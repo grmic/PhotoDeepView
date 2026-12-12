@@ -220,7 +220,7 @@ public class PhotoDatabaseTests
     }
 
     [Fact]
-    public void Upgrading_a_v5_database_backs_it_up_and_keeps_its_data()
+    public void Upgrading_a_v5_database_to_the_current_version_backs_it_up_and_keeps_its_data()
     {
         using var tmp = new TempFolder();
         var path = System.IO.Path.Combine(tmp.Path, "pdv.db");
@@ -270,7 +270,7 @@ public class PhotoDatabaseTests
         Assert.True(File.Exists(path + ".v5.bak"));
     }
 
-    /// <summary>Ramène une base à la version 5 (avant description_prompt / described_utc).</summary>
+    /// <summary>Ramène une base à la version 5 (avant description_prompt / described_utc et la table embeddings).</summary>
     private static void DowngradeToV5(string path)
     {
         SqliteConnection.ClearAllPools(); // la connexion de PhotoDatabase ne doit pas garder l'ancien schéma en cache
@@ -278,6 +278,7 @@ public class PhotoDatabaseTests
         c.Open();
         using var cmd = c.CreateCommand();
         cmd.CommandText = """
+            DROP TABLE embeddings;
             ALTER TABLE photos DROP COLUMN description_prompt;
             ALTER TABLE photos DROP COLUMN described_utc;
             PRAGMA user_version = 5;

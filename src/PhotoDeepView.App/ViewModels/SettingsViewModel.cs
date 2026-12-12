@@ -1,3 +1,4 @@
+using PhotoDeepView.App.Resources;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -35,6 +36,9 @@ public partial class SettingsViewModel : ViewModelBase
         ThumbnailSize = settings.ThumbnailSize;
         LightroomFolder = settings.LightroomFolder;
         AvailableModels.Add(Model);
+        EmbeddingModel = string.IsNullOrWhiteSpace(settings.Vision.EmbeddingModel) ? Strings.EmbeddingDisabled : settings.Vision.EmbeddingModel;
+        AvailableEmbeddingModels.Add(Strings.EmbeddingDisabled);
+        if (EmbeddingModel != Strings.EmbeddingDisabled) AvailableEmbeddingModels.Add(EmbeddingModel);
         Mappings = string.Join(Environment.NewLine, settings.LightroomPathMappings.Select(kv => $"{kv.Key} => {kv.Value}"));
         _providerInitialized = true;
     }
@@ -56,6 +60,11 @@ public partial class SettingsViewModel : ViewModelBase
     ];
 
     public ObservableCollection<string> AvailableModels { get; } = [];
+
+    /// <summary>Modèles proposés pour les embeddings : « Désactivée » puis les modèles du serveur.</summary>
+    public ObservableCollection<string> AvailableEmbeddingModels { get; } = [];
+
+    [ObservableProperty] public partial string? EmbeddingModel { get; set; }
 
     /// <summary>Fichiers à ne plus indexer (base ouverte). Les changements ne sont appliqués qu'à l'enregistrement.</summary>
     public ObservableCollection<string> Exclusions { get; } = [];
@@ -123,6 +132,16 @@ public partial class SettingsViewModel : ViewModelBase
             var current = Model;
             AvailableModels.Clear();
             foreach (var m in models) AvailableModels.Add(m);
+            var currentEmbedding = EmbeddingModel;
+            AvailableEmbeddingModels.Clear();
+            AvailableEmbeddingModels.Add(Strings.EmbeddingDisabled);
+            foreach (var m in models) AvailableEmbeddingModels.Add(m);
+            if (currentEmbedding is not null && !AvailableEmbeddingModels.Contains(currentEmbedding))
+            {
+                // Modèle choisi mais pas (encore) installé : on le garde, et on le signale.
+                AvailableEmbeddingModels.Add(currentEmbedding);
+            }
+            EmbeddingModel = currentEmbedding ?? Strings.EmbeddingDisabled;
             if (models.Count == 0)
             {
                 ConnectionStatus = "Connecté, mais aucun modèle n'est installé sur ce serveur.";
@@ -132,6 +151,10 @@ public partial class SettingsViewModel : ViewModelBase
             {
                 Model = current is not null && models.Contains(current) ? current : models[0];
                 ConnectionStatus = $"Connecté. {models.Count} modèle(s) disponible(s).";
+                if (EmbeddingModel != Strings.EmbeddingDisabled && EmbeddingModel is not null && !models.Any(m => IsSameModel(m, EmbeddingModel)))
+                {
+                    ConnectionStatus += $" Le modèle d'embeddings « {EmbeddingModel} » n'est pas installé (Ollama : ollama pull {EmbeddingModel}).";
+                }
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
@@ -145,6 +168,12 @@ public partial class SettingsViewModel : ViewModelBase
             IsTesting = false;
         }
     }
+
+    /// <summary>« bge-m3 » et « bge-m3:latest » désignent le même modèle Ollama.</summary>
+    private static bool IsSameModel(string a, string b) =>
+        string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(a, b + ":latest", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(a + ":latest", b, StringComparison.OrdinalIgnoreCase);
 
     private bool TryBuildVision(out VisionSettings vision)
     {
@@ -162,6 +191,7 @@ public partial class SettingsViewModel : ViewModelBase
             Model = Model?.Trim() ?? string.Empty,
             ApiKey = string.IsNullOrWhiteSpace(ApiKey) ? null : ApiKey.Trim(),
             Language = DescriptionLanguage.Code,
+            EmbeddingModel = EmbeddingModel is null || EmbeddingModel == Strings.EmbeddingDisabled ? string.Empty : EmbeddingModel.Trim(),
         };
         return true;
     }

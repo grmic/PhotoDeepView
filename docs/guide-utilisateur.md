@@ -62,9 +62,26 @@ Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvell
 
 La liste de gauche montre chaque photo avec sa vignette, son nom et sa description complète. Une étiquette signale les photos en noir et blanc (**N&B**) ou virées (**Viré**, par exemple sépia).
 
-Pour chercher, tapez des mots dans le champ **Rechercher** puis appuyez sur Entrée ou cliquez sur **Rechercher**. La recherche porte sur les descriptions, les chemins des fichiers et les réponses enregistrées depuis le chat. Elle ignore les accents : « foret » trouve « forêt ».
+Tapez votre recherche dans le champ en haut de la liste, puis appuyez sur Entrée ou cliquez sur **Rechercher**. La recherche porte sur les descriptions et les réponses enregistrées depuis le chat. Elle ignore les accents : « foret » trouve « forêt ».
 
-Exemple : `plage coucher soleil`.
+### Recherche en langage naturel
+
+Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplement la photo avec vos mots, par exemple : « C'est une femme avec des cheveux roux, elle est de dos ». PhotoDeepView propose alors les photos qui ressemblent le plus à votre description, de la plus proche à la moins proche. Une étiquette bleue indique le degré de ressemblance (par exemple **79 %**).
+
+![Recherche en langage naturel](images/recherche-langage-naturel.png)
+
+- L'interrupteur **Langage naturel**, sous le champ de recherche, active ce mode. Il est actif par défaut.
+- La recherche compare le **sens** de votre phrase à celui des fiches. « Roux » trouve aussi « rousse », et « de dos » trouve « vue de dos ». Elle tient aussi compte des mots exacts que vous tapez.
+- Les mots de liaison (le, une, est, avec…) sont ignorés.
+- Une étiquette **mots-clés** signale une photo trouvée uniquement grâce aux mots, sans comparaison de sens.
+
+**Ce qu'il faut.** Ce mode utilise un *modèle d'embeddings* sur le même serveur que le modèle vision. Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. Le modèle recommandé, multilingue, est **bge-m3** : avec Ollama, installez-le avec `ollama pull bge-m3`. Vous pouvez le changer, ou désactiver ce mode, dans **Paramètres › Modèle d'IA**. Sans ce modèle, la recherche se fait par mots-clés seulement, et la ligne d'état l'indique.
+
+**Préparation.** Chaque fiche doit être « préparée » une fois pour la recherche en langage naturel. C'est automatique : après chaque indexation, et avant chaque recherche pour les fiches nouvelles ou modifiées. La ligne d'état indique la progression. Pour une grande photothèque déjà indexée, la première préparation peut prendre quelques minutes. Vous pouvez la lancer à l'avance avec **Fichier › Préparer la recherche en langage naturel**.
+
+### Recherche par mots-clés
+
+Désactivez l'interrupteur **Langage naturel** pour retrouver la recherche classique. Elle affiche toutes les photos qui contiennent **tous** les mots tapés, y compris dans le chemin du fichier. Exemple : `plage coucher soleil`.
 
 ## 4. La fiche d'une photo
 
@@ -171,6 +188,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
 - **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur. Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
 - **Langue des descriptions** : français par défaut.
+- **Modèle pour la recherche en langage naturel (embeddings)** : bge-m3 par défaut, ou « Désactivée ». Si le modèle choisi n'est pas installé sur le serveur, un message l'indique après **Actualiser la liste**.
 
 **Interface**
 - **Langue de l'interface** : français pour le moment. D'autres langues viendront.
@@ -199,6 +217,7 @@ Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dan
 ## 12. En cas de problème
 
 - **« Échec de la connexion » dans les paramètres** : vérifiez que le serveur d'IA est démarré, que l'adresse et le port sont justes, et qu'aucun pare-feu ne bloque l'accès depuis un autre ordinateur.
+- **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas installé ou ne répond pas. Avec Ollama : `ollama pull bge-m3`. La recherche par mots-clés fonctionne en attendant.
 - **Aucun lien Lightroom** : vérifiez le dossier des catalogues, puis relancez une indexation. Pour un catalogue créé sur l'autre système, ajoutez une correspondance de disques.
 - **Erreur inattendue** : elle est notée dans le fichier `errors.log` du dossier des données :
   - macOS : `~/Library/Application Support/PhotoDeepView/`

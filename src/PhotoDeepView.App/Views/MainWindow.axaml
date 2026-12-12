@@ -54,9 +54,12 @@
         <Grid ColumnDefinitions="2*,8,3*">
             <!-- Recherche et résultats -->
             <DockPanel Grid.Column="0">
-                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
-                    <TextBox Text="{Binding SearchText}" PlaceholderText="{x:Static r:Strings.SearchPlaceholder}" />
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+                    <TextBox Text="{Binding SearchText}" PlaceholderText="{Binding SearchPlaceholder}" />
                     <Button Grid.Column="1" Content="{x:Static r:Strings.Search}" Command="{Binding SearchCommand}" IsDefault="True" />
+                    <ToggleSwitch Grid.Row="1" IsChecked="{Binding NaturalLanguageSearch}" IsVisible="{Binding SemanticSearchAvailable}"
+                                  OnContent="{x:Static r:Strings.NaturalLanguageSearch}" OffContent="{x:Static r:Strings.NaturalLanguageSearch}"
+                                  ToolTip.Tip="{x:Static r:Strings.NaturalLanguageSearchTip}" />
                 </Grid>
                 <ListBox x:Name="ResultsList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedItem}"
                          SelectionMode="Multiple" KeyDown="ResultsList_KeyDown">
@@ -80,6 +83,9 @@
                                         <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" />
                                         <Border IsVisible="{Binding HasColorBadge}" Background="#33808080" CornerRadius="3" Padding="4,0">
                                             <TextBlock Text="{Binding ColorBadge}" FontSize="11" />
+                                        </Border>
+                                        <Border IsVisible="{Binding HasScore}" Background="#330078D4" CornerRadius="3" Padding="4,0">
+                                            <TextBlock Text="{Binding Score}" FontSize="11" />
                                         </Border>
                                     </StackPanel>
                                     <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity="0.8" />

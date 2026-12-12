@@ -5,6 +5,7 @@ using PhotoDeepView.Core;
 using PhotoDeepView.Core.Imaging;
 using PhotoDeepView.Core.Lightroom;
 using PhotoDeepView.Core.Metadata;
+using PhotoDeepView.Core.Search;
 using PhotoDeepView.Core.Scanning;
 using PhotoDeepView.Core.Settings;
 using PhotoDeepView.Core.Storage;
@@ -43,14 +44,15 @@ public partial class MainViewModel : ViewModelBase
         IncludeSubfolders = Settings.IncludeSubfolders;
         Detail = new PhotoDetailViewModel(() => DatabasePath);
         Chat = new ChatViewModel(() => DatabasePath, () => Settings.Vision, SelectPhotoAsync, () => Detail.ReloadAnnotations());
-        Search(); // affiche les photos déjà indexées
+        NaturalLanguageSearch = Settings.NaturalLanguageSearch;
+        ShowKeywordResults(); // affiche les photos déjà indexées
     }
 
     public PhotoDetailViewModel Detail { get; }
     public ChatViewModel Chat { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ModelSummary), nameof(ShowThumbnails), nameof(ThumbnailSize), nameof(DatabasePath), nameof(WindowTitle))]
+    [NotifyPropertyChangedFor(nameof(ModelSummary), nameof(SemanticSearchAvailable), nameof(SearchPlaceholder), nameof(ShowThumbnails), nameof(ThumbnailSize), nameof(DatabasePath), nameof(WindowTitle))]
     public partial AppSettings Settings { get; private set; }
 
     public bool ShowThumbnails => Settings.ShowThumbnails;
@@ -103,6 +105,23 @@ public partial class MainViewModel : ViewModelBase
     partial void OnDescribeWithAiChanged(bool value) => SaveSettings(Settings with { DescribeWithAi = value });
     partial void OnIncludeSubfoldersChanged(bool value) => SaveSettings(Settings with { IncludeSubfolders = value });
 
+    /// <summary>La saisie est une description en langage naturel (sinon : mots-clés exacts).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SearchPlaceholder))]
+    public partial bool NaturalLanguageSearch { get; set; }
+
+    public string SearchPlaceholder => NaturalLanguageSearch && SemanticSearchAvailable
+        ? Resources.Strings.SearchPlaceholderNatural
+        : Resources.Strings.SearchPlaceholder;
+
+    /// <summary>Un modèle d'embeddings est choisi dans les paramètres.</summary>
+    public bool SemanticSearchAvailable => !string.IsNullOrWhiteSpace(Settings.Vision.EmbeddingModel);
+
+    partial void OnNaturalLanguageSearchChanged(bool value)
+    {
+        if (Settings.NaturalLanguageSearch != value) SaveSettings(Settings with { NaturalLanguageSearch = value });
+    }
+
     /// <summary>Applique et enregistre de nouveaux réglages (fenêtre « Paramètres »).</summary>
     public void ApplySettings(AppSettings settings)
     {
@@ -147,7 +166,7 @@ public partial class MainViewModel : ViewModelBase
         SaveSettings(Settings.WithDatabase(path));
         SelectedItem = null;
         SearchText = string.Empty;
-        Search();
+        ShowKeywordResults();
         Status = create ? $"Nouvelle base créée : {path}" : $"Base ouverte : {path} ({Results.Count} photo(s) affichée(s))";
         return null;
     }
@@ -218,6 +237,7 @@ public partial class MainViewModel : ViewModelBase
             var token = _cts.Token;
             await Task.Run(() => pipeline.RunAsync(folder, progress, token, _pause));
             Status = $"Terminé. {errors} erreur(s). Base : {DatabasePath}";
+            await PrepareSemanticSearchCoreAsync($"Terminé. {errors} erreur(s). ", token);
         }
         catch (OperationCanceledException)
         {
@@ -272,6 +292,8 @@ public partial class MainViewModel : ViewModelBase
             using var db = new PhotoDatabase(DatabasePath);
             var photo = db.GetById(id);
             if (photo is null || !db.Matches(id, SearchText)) return;
+            // Recherche en langage naturel affichée : son classement ne doit pas être bousculé.
+            if (NaturalLanguageSearch && !string.IsNullOrWhiteSpace(SearchText)) return;
 
             var index = Results.ToList().FindIndex(i => i.Photo.Id == id);
             if (index >= 0 && ReferenceEquals(Results[index], SelectedItem)) return;
@@ -362,11 +384,22 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void Search()
+    private async Task SearchAsync()
     {
-        _thumbnailsCts.Cancel();
-        _thumbnailsCts = new CancellationTokenSource();
-        Results.Clear();
+        if (NaturalLanguageSearch && SemanticSearchAvailable && !string.IsNullOrWhiteSpace(SearchText))
+        {
+            await NaturalLanguageSearchAsync(SearchText.Trim());
+        }
+        else
+        {
+            ShowKeywordResults();
+        }
+    }
+
+    /// <summary>Recherche classique : toutes les photos qui contiennent tous les mots saisis.</summary>
+    private void ShowKeywordResults()
+    {
+        ResetResults();
         if (!File.Exists(DatabasePath))
         {
             return;
@@ -382,6 +415,122 @@ public partial class MainViewModel : ViewModelBase
         if (ShowThumbnails)
         {
             LoadThumbnails();
+        }
+    }
+
+    private void ResetResults()
+    {
+        _thumbnailsCts.Cancel();
+        _thumbnailsCts = new CancellationTokenSource();
+        Results.Clear();
+    }
+
+    private bool _searching;
+
+    /// <summary>
+    /// Recherche en langage naturel : met d'abord à jour les embeddings manquants, puis classe
+    /// les photos par ressemblance avec la description saisie (sens et mots-clés).
+    /// </summary>
+    private async Task NaturalLanguageSearchAsync(string query)
+    {
+        if (_searching || !File.Exists(DatabasePath))
+        {
+            return;
+        }
+        _searching = true;
+        try
+        {
+            var vision = Settings.Vision;
+            using var http = new HttpClient { Timeout = vision.Timeout };
+            var client = EmbeddingClient.Create(http, vision);
+            string? warning = null;
+            if (!await PrepareSemanticSearchCoreAsync(string.Empty, CancellationToken.None))
+            {
+                warning = Status;
+                client = null; // serveur ou modèle indisponible : mots-clés seulement
+            }
+
+            Status = "Recherche…";
+            var path = DatabasePath;
+            var (hits, photos) = await Task.Run(async () =>
+            {
+                using var db = new PhotoDatabase(path);
+                IReadOnlyList<SearchHit> found;
+                try
+                {
+                    found = await SemanticSearch.SearchAsync(db, client, query);
+                }
+                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+                {
+                    found = await SemanticSearch.SearchAsync(db, null, query);
+                }
+                return (found, found.Select(h => db.GetById(h.PhotoId)).ToList());
+            });
+
+            ResetResults();
+            for (var i = 0; i < hits.Count; i++)
+            {
+                if (photos[i] is not { } photo) continue;
+                Results.Add(new PhotoItemViewModel(photo) { Score = ScoreLabel(hits[i]) });
+            }
+            if (ShowThumbnails) LoadThumbnails();
+            Status = warning ?? (hits.Count == 0
+                ? "Aucune photo ne ressemble à cette description."
+                : $"{hits.Count} photo(s), de la plus ressemblante à la moins ressemblante.");
+        }
+        finally
+        {
+            _searching = false;
+        }
+    }
+
+    private static string ScoreLabel(SearchHit hit) => hit.Similarity is { } s
+        ? $"{Math.Clamp(s, 0f, 1f) * 100:0} %"
+        : "mots-clés";
+
+    [RelayCommand]
+    private async Task PrepareSemanticSearchAsync()
+    {
+        if (await PrepareSemanticSearchCoreAsync(string.Empty, CancellationToken.None) && Status.Length == 0)
+        {
+            Status = "La recherche en langage naturel est à jour.";
+        }
+    }
+
+    /// <summary>
+    /// Calcule les embeddings des fiches nouvelles ou modifiées. Renvoie faux (avec un message dans
+    /// <see cref="Status"/>) si le serveur ou le modèle d'embeddings ne répond pas.
+    /// </summary>
+    private async Task<bool> PrepareSemanticSearchCoreAsync(string statusPrefix, CancellationToken cancellationToken)
+    {
+        var vision = Settings.Vision;
+        if (string.IsNullOrWhiteSpace(vision.EmbeddingModel) || !File.Exists(DatabasePath))
+        {
+            return false;
+        }
+
+        var path = DatabasePath;
+        try
+        {
+            using var http = new HttpClient { Timeout = vision.Timeout };
+            var client = EmbeddingClient.Create(http, vision)!;
+            var progress = new Progress<(int Done, int Total)>(p =>
+            {
+                if (p.Total > 0) Status = $"{statusPrefix}Préparation de la recherche en langage naturel : {p.Done} / {p.Total} fiche(s)…";
+            });
+            var count = await Task.Run(async () =>
+            {
+                using var db = new PhotoDatabase(path);
+                return await EmbeddingIndexer.UpdateAsync(db, client, progress, cancellationToken);
+            }, cancellationToken);
+            Status = count > 0 ? $"{statusPrefix}Recherche en langage naturel prête ({count} fiche(s) mises à jour)." : statusPrefix.TrimEnd();
+            return true;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            Status = $"{statusPrefix}Recherche en langage naturel indisponible : le modèle « {vision.EmbeddingModel} » ne répond pas "
+                   + $"({ex.Message}). Vérifiez qu'il est installé (Ollama : ollama pull {vision.EmbeddingModel}). Recherche par mots-clés seulement.";
+            return false;
         }
     }
 

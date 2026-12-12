@@ -28,6 +28,11 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
 
     [ObservableProperty] public partial Bitmap? Thumbnail { get; private set; }
 
+    /// <summary>Pertinence pour la recherche en langage naturel, ex. « 82 % » (null hors de cette recherche).</summary>
+    public string? Score { get; init; }
+
+    public bool HasScore => Score is not null;
+
     public async Task LoadThumbnailAsync(ThumbnailCache cache, CancellationToken cancellationToken)
     {
         if (_requested) return;

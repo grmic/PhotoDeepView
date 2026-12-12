@@ -56,6 +56,8 @@ public partial class MainWindow : Window
         openDb.Click += (_, _) => RunSafely(OpenDatabaseAsync);
         var settings = new NativeMenuItem(Strings.MenuSettings) { Gesture = new KeyGesture(Key.OemComma, PlatformCommand) };
         settings.Click += (_, _) => RunSafely(ShowSettingsAsync);
+        var prepare = new NativeMenuItem(Strings.MenuPrepareSemanticSearch);
+        prepare.Click += (_, _) => RunSafely(() => Vm.PrepareSemanticSearchCommand.ExecuteAsync(null));
         var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
         quit.Click += (_, _) => Close();
         _recentItem = new NativeMenuItem(Strings.MenuRecentDatabases) { Menu = _recentMenu };
@@ -66,6 +68,7 @@ public partial class MainWindow : Window
             openDb,
             _recentItem,
             new NativeMenuItemSeparator(),
+            prepare,
             settings,
             new NativeMenuItemSeparator(),
             quit,

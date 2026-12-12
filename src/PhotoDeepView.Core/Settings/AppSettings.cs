@@ -17,6 +17,9 @@ public sealed record AppSettings
     /// <summary>Taille des vignettes dans la liste, en pixels.</summary>
     public int ThumbnailSize { get; init; } = 64;
 
+    /// <summary>La recherche interprète la saisie comme une description en langage naturel.</summary>
+    public bool NaturalLanguageSearch { get; init; } = true;
+
     /// <summary>Faire décrire les photos par l'IA pendant l'indexation.</summary>
     public bool DescribeWithAi { get; init; } = true;
 

@@ -73,7 +73,7 @@ Chaque base porte une signature dans son en-tête SQLite (`PRAGMA application_id
 | `annotations` | Réponses du chat validées par l'utilisateur : photo, intitulé, consigne, réponse, modèle, date. |
 | `photos_fts`, `annotations_fts` | Index plein texte FTS5, accents ignorés, tenus à jour par des déclencheurs. La recherche interroge les deux. |
 
-La version du schéma est dans `PRAGMA user_version` (actuellement 6 : la version 6 ajoute `description_prompt` et `described_utc` à `photos`). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base. Avant toute migration d'une base existante, une copie complète est faite à côté d'elle (`<base>.v<ancienne version>.bak`, API de sauvegarde SQLite, jamais écrasée).
+La version du schéma est dans `PRAGMA user_version` (actuellement 7 : la version 6 ajoute `description_prompt` et `described_utc` à `photos`, la version 7 la table `embeddings`). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base. Avant toute migration d'une base existante, une copie complète est faite à côté d'elle (`<base>.v<ancienne version>.bak`, API de sauvegarde SQLite, jamais écrasée).
 
 ## 5. Modèle vision
 
@@ -87,6 +87,13 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 6 : la versio
 - **RAW** (`EmbeddedJpegExtractor`) : presque tous les boîtiers (Canon CR2/CR3, Nikon NEF, Sony ARW, Fujifilm RAF, DNG…) enregistrent un aperçu JPEG pleine taille dans le fichier. On parcourt le fichier à la recherche des débuts de JPEG, on suit leur structure jusqu'à la fin, et on garde le plus grand. Les données RAW compressées en « JPEG sans perte » sont écartées. Si aucun aperçu d'au moins 1 000 pixels n'existe, Magick.NET développe le RAW avec LibRaw (plus lent). Comme l'aperçu n'a souvent pas sa propre orientation, on reprend celle du RAW.
 - **HEIC/HEIF, TIFF** : décodés par Magick.NET.
 - **JPEG, PNG, WebP** : simplement réduits.
+
+## 5 bis. Recherche en langage naturel
+
+- `Search/EmbeddingClient` : embeddings via le même serveur que le modèle vision (Ollama `POST /api/embed`, ou `POST /v1/embeddings` pour les API compatibles OpenAI). Modèle réglable (`VisionSettings.EmbeddingModel`, bge-m3 par défaut ; vide = désactivé). Préfixes « search_query: / search_document: » (nomic) ou « query: / passage: » (e5) ajoutés automatiquement.
+- Texte indexé (`SemanticText`) : description puis réponses enregistrées du chat. Son empreinte (SHA-256 du modèle et du texte) dit si l'embedding est à refaire : fiche modifiée ou autre modèle.
+- Table `embeddings` (une ligne par photo, vecteur float32 normalisé en BLOB, supprimée avec la photo). `EmbeddingIndexer` calcule par lots de 16 les embeddings manquants ou périmés : après chaque indexation, avant chaque recherche, ou depuis le menu Fichier.
+- `SemanticSearch` : similarité cosinus en force brute en mémoire (suffisant pour quelques dizaines de milliers de photos), plus mots-clés FTS5 en OU avec classement BM25 et mots vides retirés. Les deux classements sont fusionnés par Reciprocal Rank Fusion (k = 60), et les 50 premières photos sont gardées. La liste affiche la similarité en pourcentage.
 
 ## 6. Couleur ou noir et blanc
 

@@ -21,6 +21,12 @@ public sealed record VisionSettings
     /// <summary>Nom du modèle, par exemple « qwen2.5vl:7b » ou « gemma3:12b ».</summary>
     public string Model { get; init; } = "qwen2.5vl:7b";
 
+    /// <summary>
+    /// Modèle d'embeddings, sur le même serveur, pour la recherche en langage naturel
+    /// (ex. « bge-m3 », multilingue). Vide = recherche en langage naturel désactivée.
+    /// </summary>
+    public string EmbeddingModel { get; init; } = "bge-m3";
+
     /// <summary>Langue de la description (code BCP 47). Français par défaut.</summary>
     public string Language { get; init; } = "fr";
 

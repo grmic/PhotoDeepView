@@ -1,13 +1,14 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using PhotoDeepView.Core.Models;
+using PhotoDeepView.Core.Search;
 
 namespace PhotoDeepView.Core.Storage;
 
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 6;
+    private const int SchemaVersion = 7;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -84,6 +85,19 @@ public sealed class PhotoDatabase : IDisposable
             Execute("""
                 ALTER TABLE photos ADD COLUMN description_prompt TEXT;
                 ALTER TABLE photos ADD COLUMN described_utc TEXT;
+                """, tx);
+        }
+        if (current < 7)
+        {
+            // Recherche en langage naturel : un vecteur (embedding) par photo, normalisé, en float32.
+            Execute("""
+                CREATE TABLE embeddings (
+                    photo_id    INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+                    model       TEXT NOT NULL,
+                    text_hash   TEXT NOT NULL,
+                    vector      BLOB NOT NULL,
+                    updated_utc TEXT NOT NULL
+                );
                 """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
@@ -511,6 +525,115 @@ public sealed class PhotoDatabase : IDisposable
                 WHERE annotations_fts MATCH $q)
             ORDER BY id DESC LIMIT {limit}
             """, ("$q", ToFtsQuery(query)));
+    }
+
+    /// <summary>
+    /// Recherche par mots-clés pour la recherche en langage naturel : un seul mot suffit (OU),
+    /// les mots vides sont ignorés, les meilleures correspondances (BM25) d'abord.
+    /// </summary>
+    public IReadOnlyList<long> KeywordRanking(string query, int limit = 100)
+    {
+        var words = FrenchStopWords.Significant(query);
+        if (words.Count == 0)
+        {
+            return [];
+        }
+        var fts = string.Join(" OR ", words.Select(w => "\"" + w.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"*"));
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT photo_id FROM (
+                SELECT rowid AS photo_id, bm25(photos_fts) AS score FROM photos_fts WHERE photos_fts MATCH $q
+                UNION ALL
+                SELECT a.photo_id, bm25(annotations_fts) FROM annotations_fts JOIN annotations a ON a.id = annotations_fts.rowid
+                WHERE annotations_fts MATCH $q)
+            GROUP BY photo_id ORDER BY min(score) LIMIT {limit};
+            """;
+        cmd.Parameters.AddWithValue("$q", fts);
+        using var r = cmd.ExecuteReader();
+        var ids = new List<long>();
+        while (r.Read())
+        {
+            ids.Add(r.GetInt64(0));
+        }
+        return ids;
+    }
+
+    /// <summary>Enregistre l'embedding (normalisé) d'une photo pour un modèle donné.</summary>
+    public void UpsertEmbedding(long photoId, string model, string textHash, float[] vector) =>
+        Execute("""
+            INSERT INTO embeddings (photo_id, model, text_hash, vector, updated_utc) VALUES ($id, $m, $h, $v, $now)
+            ON CONFLICT(photo_id) DO UPDATE SET model = excluded.model, text_hash = excluded.text_hash,
+                vector = excluded.vector, updated_utc = excluded.updated_utc;
+            """, null,
+            ("$id", photoId), ("$m", model), ("$h", textHash), ("$v", VectorMath.ToBytes(vector)),
+            ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
+
+    /// <summary>Embeddings calculés avec ce modèle.</summary>
+    public IReadOnlyList<(long PhotoId, float[] Vector)> GetEmbeddings(string model)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT photo_id, vector FROM embeddings WHERE model = $m;";
+        cmd.Parameters.AddWithValue("$m", model);
+        using var r = cmd.ExecuteReader();
+        var list = new List<(long, float[])>();
+        while (r.Read())
+        {
+            list.Add((r.GetInt64(0), VectorMath.FromBytes((byte[])r[1])));
+        }
+        return list;
+    }
+
+    /// <summary>Empreinte du texte de chaque embedding existant (tous modèles confondus).</summary>
+    public Dictionary<long, string> GetEmbeddingHashes()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT photo_id, text_hash FROM embeddings;";
+        using var r = cmd.ExecuteReader();
+        var map = new Dictionary<long, string>();
+        while (r.Read())
+        {
+            map[r.GetInt64(0)] = r.GetString(1);
+        }
+        return map;
+    }
+
+    /// <summary>Description et réponses du chat de chaque photo qui en a, pour calculer les embeddings.</summary>
+    public IReadOnlyList<(long PhotoId, string? Description, IReadOnlyList<Annotation> Annotations)> GetSearchableTexts()
+    {
+        var annotations = new Dictionary<long, List<Annotation>>();
+        using (var cmd = _connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT id, photo_id, title, prompt, content, model, created_utc FROM annotations ORDER BY id;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var a = new Annotation(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4),
+                    r.IsDBNull(5) ? null : r.GetString(5), DateTimeOffset.Parse(r.GetString(6), CultureInfo.InvariantCulture));
+                if (!annotations.TryGetValue(a.PhotoId, out var list))
+                {
+                    annotations[a.PhotoId] = list = [];
+                }
+                list.Add(a);
+            }
+        }
+
+        var result = new List<(long, string?, IReadOnlyList<Annotation>)>();
+        using (var cmd = _connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT id, description FROM photos ORDER BY id;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var id = r.GetInt64(0);
+                var description = r.IsDBNull(1) ? null : r.GetString(1);
+                var notes = annotations.TryGetValue(id, out var l) ? l : (IReadOnlyList<Annotation>)[];
+                if (!string.IsNullOrWhiteSpace(description) || notes.Count > 0)
+                {
+                    result.Add((id, description, notes));
+                }
+            }
+        }
+        return result;
     }
 
     /// <summary>Vrai si la photo fait partie des résultats de la recherche (toujours vrai pour une recherche vide).</summary>

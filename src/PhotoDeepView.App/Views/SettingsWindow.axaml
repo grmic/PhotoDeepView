@@ -41,6 +41,10 @@
 
                         <TextBlock Text="{x:Static r:Strings.SettingsDescriptionLanguage}" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding DescriptionLanguages}" SelectedItem="{Binding DescriptionLanguage}" Width="240" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsEmbeddingModel}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding AvailableEmbeddingModels}" SelectedItem="{Binding EmbeddingModel}" HorizontalAlignment="Stretch" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsEmbeddingHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
