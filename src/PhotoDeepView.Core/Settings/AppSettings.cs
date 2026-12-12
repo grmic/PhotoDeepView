@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Search;
 using PhotoDeepView.Core.Vision;
 
 namespace PhotoDeepView.Core.Settings;
@@ -16,6 +17,12 @@ public sealed record AppSettings
 
     /// <summary>Taille des vignettes dans la liste, en pixels.</summary>
     public int ThumbnailSize { get; init; } = 64;
+
+    /// <summary>Modèle d'embeddings pour la recherche en langage naturel, et son serveur.</summary>
+    public EmbeddingSettings Embedding { get; init; } = new();
+
+    /// <summary>Réglages d'embeddings effectifs (serveur du modèle vision si demandé).</summary>
+    public EmbeddingSettings EffectiveEmbedding => Embedding.Resolve(Vision);
 
     /// <summary>La recherche interprète la saisie comme une description en langage naturel.</summary>
     public bool NaturalLanguageSearch { get; init; } = true;

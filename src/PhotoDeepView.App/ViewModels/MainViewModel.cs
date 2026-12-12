@@ -115,7 +115,7 @@ public partial class MainViewModel : ViewModelBase
         : Resources.Strings.SearchPlaceholder;
 
     /// <summary>Un modèle d'embeddings est choisi dans les paramètres.</summary>
-    public bool SemanticSearchAvailable => !string.IsNullOrWhiteSpace(Settings.Vision.EmbeddingModel);
+    public bool SemanticSearchAvailable => Settings.Embedding.Enabled;
 
     partial void OnNaturalLanguageSearchChanged(bool value)
     {
@@ -440,9 +440,9 @@ public partial class MainViewModel : ViewModelBase
         _searching = true;
         try
         {
-            var vision = Settings.Vision;
-            using var http = new HttpClient { Timeout = vision.Timeout };
-            var client = EmbeddingClient.Create(http, vision);
+            var embedding = Settings.EffectiveEmbedding;
+            using var http = new HttpClient { Timeout = embedding.Timeout };
+            var client = EmbeddingClient.Create(http, embedding);
             string? warning = null;
             if (!await PrepareSemanticSearchCoreAsync(string.Empty, CancellationToken.None))
             {
@@ -503,8 +503,8 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private async Task<bool> PrepareSemanticSearchCoreAsync(string statusPrefix, CancellationToken cancellationToken)
     {
-        var vision = Settings.Vision;
-        if (string.IsNullOrWhiteSpace(vision.EmbeddingModel) || !File.Exists(DatabasePath))
+        var embedding = Settings.EffectiveEmbedding;
+        if (!embedding.Enabled || !File.Exists(DatabasePath))
         {
             return false;
         }
@@ -512,8 +512,8 @@ public partial class MainViewModel : ViewModelBase
         var path = DatabasePath;
         try
         {
-            using var http = new HttpClient { Timeout = vision.Timeout };
-            var client = EmbeddingClient.Create(http, vision)!;
+            using var http = new HttpClient { Timeout = embedding.Timeout };
+            var client = EmbeddingClient.Create(http, embedding)!;
             var progress = new Progress<(int Done, int Total)>(p =>
             {
                 if (p.Total > 0) Status = $"{statusPrefix}Préparation de la recherche en langage naturel : {p.Done} / {p.Total} fiche(s)…";
@@ -528,8 +528,9 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
         {
-            Status = $"{statusPrefix}Recherche en langage naturel indisponible : le modèle « {vision.EmbeddingModel} » ne répond pas "
-                   + $"({ex.Message}). Vérifiez qu'il est installé (Ollama : ollama pull {vision.EmbeddingModel}). Recherche par mots-clés seulement.";
+            Status = $"{statusPrefix}Recherche en langage naturel indisponible : le modèle « {embedding.Model} » "
+                   + $"sur {embedding.Endpoint.Authority} ne répond pas ({ex.Message}). Vérifiez-le dans Paramètres › Recherche "
+                   + "(bouton « Tester »). Recherche par mots-clés seulement.";
             return false;
         }
     }

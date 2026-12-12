@@ -98,10 +98,13 @@
   <data name="DescriptionEditedByUser" xml:space="preserve"><value>Fiche modifiée à la main depuis.</value></data>
   <data name="PromptNotRecorded" xml:space="preserve"><value>non enregistré (description rédigée avant cette version)</value></data>
   <data name="SettingsEmbeddingModel" xml:space="preserve"><value>Modèle pour la recherche en langage naturel (embeddings)</value></data>
-  <data name="SettingsEmbeddingHelp" xml:space="preserve"><value>Un modèle d'embeddings multilingue, sur le même serveur, permet de retrouver une photo en la décrivant avec vos mots. Recommandé : bge-m3 (ollama pull bge-m3). Choisissez « Désactivée » pour ne garder que la recherche par mots-clés.</value></data>
   <data name="EmbeddingDisabled" xml:space="preserve"><value>Désactivée</value></data>
   <data name="NaturalLanguageSearch" xml:space="preserve"><value>Langage naturel</value></data>
   <data name="NaturalLanguageSearchTip" xml:space="preserve"><value>Décrivez la photo avec vos mots, ex. « une femme aux cheveux roux, de dos ». Les résultats sont classés du plus au moins ressemblant.</value></data>
   <data name="SearchPlaceholderNatural" xml:space="preserve"><value>Décrivez la photo (ex. : une femme aux cheveux roux, de dos)</value></data>
   <data name="MenuPrepareSemanticSearch" xml:space="preserve"><value>Préparer la recherche en langage naturel</value></data>
+  <data name="SettingsSearchSection" xml:space="preserve"><value>Recherche</value></data>
+  <data name="SettingsEmbeddingHelp" xml:space="preserve"><value>La recherche en langage naturel utilise un modèle d'embeddings. Ce modèle n'est pas chargé par PhotoDeepView : il doit être téléchargé et servi par Ollama, LM Studio ou un autre serveur compatible OpenAI. Choisissez-le dans la liste des modèles de ce serveur, puis cliquez sur « Tester ». Exemples : bge-m3 (Ollama : ollama pull bge-m3), text-embedding-bge-m3 ou text-embedding-nomic-embed-text (LM Studio).</value></data>
+  <data name="SettingsEmbeddingSameServer" xml:space="preserve"><value>Utiliser le même serveur que le modèle d'IA (onglet « Modèle d'IA »)</value></data>
+  <data name="SettingsTest" xml:space="preserve"><value>Tester</value></data>
 </root>

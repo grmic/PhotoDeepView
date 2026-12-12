@@ -20,12 +20,13 @@ public interface IEmbeddingClient
 /// Client d'embeddings sur le même serveur que le modèle vision :
 /// Ollama (POST /api/embed) ou API compatible OpenAI (POST /v1/embeddings).
 /// </summary>
-public sealed class EmbeddingClient(HttpClient http, VisionSettings settings) : IEmbeddingClient
+public sealed class EmbeddingClient(HttpClient http, EmbeddingSettings settings) : IEmbeddingClient
 {
-    public string Model => settings.EmbeddingModel;
+    public string Model => settings.Model;
 
-    public static IEmbeddingClient? Create(HttpClient http, VisionSettings settings) =>
-        string.IsNullOrWhiteSpace(settings.EmbeddingModel) ? null : new EmbeddingClient(http, settings);
+    /// <summary>Client pour des réglages effectifs (voir <see cref="EmbeddingSettings.Resolve"/>), ou null si désactivé.</summary>
+    public static IEmbeddingClient? Create(HttpClient http, EmbeddingSettings settings) =>
+        settings.Enabled ? new EmbeddingClient(http, settings) : null;
 
     public async Task<float[][]> EmbedAsync(IReadOnlyList<string> texts, CancellationToken cancellationToken = default)
     {
@@ -36,7 +37,7 @@ public sealed class EmbeddingClient(HttpClient http, VisionSettings settings) : 
 
         var ollama = settings.Provider == VisionProvider.Ollama;
         var path = ollama ? "api/embed" : "v1/embeddings";
-        var json = JsonSerializer.Serialize(new EmbedRequest(settings.EmbeddingModel, texts));
+        var json = JsonSerializer.Serialize(new EmbedRequest(settings.Model, texts));
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(settings.Endpoint, path))
         {
             // Corps en mémoire tampon : envoyé avec Content-Length.
@@ -48,7 +49,13 @@ public sealed class EmbeddingClient(HttpClient http, VisionSettings settings) : 
         }
 
         using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var detail = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            throw new HttpRequestException(
+                $"le serveur a répondu {(int)response.StatusCode} pour le modèle « {settings.Model} »"
+                + (string.IsNullOrWhiteSpace(detail) ? "" : $" : {Shorten(detail)}"), null, response.StatusCode);
+        }
 
         float[][]? vectors;
         if (ollama)
@@ -65,10 +72,12 @@ public sealed class EmbeddingClient(HttpClient http, VisionSettings settings) : 
         if (vectors is null || vectors.Length != texts.Count)
         {
             throw new InvalidOperationException(
-                $"Le serveur n'a pas renvoyé d'embeddings. Vérifiez que le modèle « {settings.EmbeddingModel} » est installé.");
+                $"Le serveur n'a pas renvoyé d'embeddings. Vérifiez que « {settings.Model} » est bien un modèle d'embeddings chargé sur le serveur.");
         }
         return vectors;
     }
+
+    private static string Shorten(string text) => text.Length <= 200 ? text.Trim() : text[..200].Trim() + "…";
 
     private sealed record EmbedRequest(
         [property: JsonPropertyName("model")] string Model,

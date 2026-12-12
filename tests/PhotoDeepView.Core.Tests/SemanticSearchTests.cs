@@ -115,7 +115,7 @@ public class SemanticSearchTests
     public async Task Ollama_embed_request_and_response()
     {
         var handler = new FakeHandler("""{"embeddings":[[0.1,0.2],[0.3,0.4]]}""");
-        var client = new EmbeddingClient(new HttpClient(handler), new VisionSettings { EmbeddingModel = "bge-m3" });
+        var client = new EmbeddingClient(new HttpClient(handler), new EmbeddingSettings { Model = "bge-m3" }.Resolve(new VisionSettings()));
 
         var vectors = await client.EmbedAsync(["a", "b"], TestContext.Current.CancellationToken);
 
@@ -129,11 +129,11 @@ public class SemanticSearchTests
     public async Task OpenAi_compatible_embed_request_and_response_in_index_order()
     {
         var handler = new FakeHandler("""{"data":[{"index":1,"embedding":[9,9]},{"index":0,"embedding":[1,2]}]}""");
-        var client = new EmbeddingClient(new HttpClient(handler), new VisionSettings
+        var client = new EmbeddingClient(new HttpClient(handler), new EmbeddingSettings
         {
-            Provider = VisionProvider.OpenAiCompatible, Endpoint = new Uri("http://localhost:1234"),
-            EmbeddingModel = "text-embedding-nomic-embed-text-v1.5", ApiKey = "k",
-        });
+            SameServerAsVision = false, Provider = VisionProvider.OpenAiCompatible, Endpoint = new Uri("http://localhost:1234"),
+            Model = "text-embedding-nomic-embed-text-v1.5", ApiKey = "k",
+        }.Resolve(new VisionSettings())); // serveur propre : celui du modèle vision (Ollama) est ignoré
 
         var vectors = await client.EmbedAsync(["a", "b"], TestContext.Current.CancellationToken);
 
@@ -150,5 +150,60 @@ public class SemanticSearchTests
         Assert.Equal([0.6f, 0.8f], VectorMath.FromBytes(VectorMath.ToBytes(a)));
         Assert.Equal(1f, VectorMath.Similarity(a, a), 5);
         Assert.Equal(0f, VectorMath.Similarity(a, [1f, 2f, 3f]));
+    }
+
+    private sealed class RoutingHandler(Dictionary<string, (HttpStatusCode Status, string Json)> routes) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var (status, json) = routes.TryGetValue(request.RequestUri!.AbsolutePath, out var r) ? r : (HttpStatusCode.NotFound, "");
+            return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") });
+        }
+    }
+
+    [Fact]
+    public async Task Lm_studio_lists_only_embedding_models()
+    {
+        var http = new HttpClient(new RoutingHandler(new()
+        {
+            ["/api/v0/models"] = (HttpStatusCode.OK, """
+                {"data":[{"id":"qwen2.5-vl-7b","type":"vlm"},{"id":"text-embedding-nomic-embed-text-v1.5","type":"embeddings"},
+                         {"id":"text-embedding-bge-m3","type":"embeddings"}]}
+                """),
+        }));
+        var settings = new EmbeddingSettings { SameServerAsVision = false, Endpoint = new Uri("http://mac:1234") };
+
+        var list = await EmbeddingServerProbe.ListModelsAsync(http, settings, TestContext.Current.CancellationToken);
+
+        Assert.True(list.OnlyEmbeddings);
+        Assert.Equal(["text-embedding-bge-m3", "text-embedding-nomic-embed-text-v1.5"], list.Models);
+    }
+
+    [Fact]
+    public async Task Other_servers_list_all_models_with_embedding_models_first()
+    {
+        var http = new HttpClient(new RoutingHandler(new()
+        {
+            ["/api/tags"] = (HttpStatusCode.OK, """{"models":[{"name":"qwen2.5vl:7b"},{"name":"bge-m3:latest"},{"name":"gemma3:12b"}]}"""),
+        }));
+        var settings = new EmbeddingSettings { Model = "x" }.Resolve(new VisionSettings()); // Ollama par défaut
+
+        var list = await EmbeddingServerProbe.ListModelsAsync(http, settings, TestContext.Current.CancellationToken);
+
+        Assert.False(list.OnlyEmbeddings);
+        Assert.Equal(["bge-m3:latest", "gemma3:12b", "qwen2.5vl:7b"], list.Models);
+    }
+
+    [Fact]
+    public async Task Testing_a_model_reports_vector_size_or_a_clear_error()
+    {
+        var ok = new HttpClient(new RoutingHandler(new() { ["/api/embed"] = (HttpStatusCode.OK, """{"embeddings":[[0.1,0.2,0.3]]}""") }));
+        var settings = new EmbeddingSettings { Model = "bge-m3" }.Resolve(new VisionSettings());
+        Assert.Equal(3, await EmbeddingServerProbe.TestAsync(ok, settings, TestContext.Current.CancellationToken));
+
+        var missing = new HttpClient(new RoutingHandler(new() { ["/api/embed"] = (HttpStatusCode.NotFound, """{"error":"model \"bge-m3\" not found"}""") }));
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() => EmbeddingServerProbe.TestAsync(missing, settings, TestContext.Current.CancellationToken));
+        Assert.Contains("404", ex.Message);
+        Assert.Contains("not found", ex.Message);
     }
 }

@@ -42,9 +42,32 @@
                         <TextBlock Text="{x:Static r:Strings.SettingsDescriptionLanguage}" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding DescriptionLanguages}" SelectedItem="{Binding DescriptionLanguage}" Width="240" />
 
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="{x:Static r:Strings.SettingsSearchSection}">
+                <ScrollViewer>
+                    <StackPanel Spacing="10" Margin="0,12">
+                        <TextBlock Text="{x:Static r:Strings.SettingsEmbeddingHelp}" TextWrapping="Wrap" Opacity="0.8" />
+                        <CheckBox IsChecked="{Binding EmbeddingSameServer}" Content="{x:Static r:Strings.SettingsEmbeddingSameServer}" />
+
+                        <StackPanel Spacing="10" IsVisible="{Binding !EmbeddingSameServer}">
+                            <TextBlock Text="{x:Static r:Strings.SettingsProvider}" FontWeight="SemiBold" />
+                            <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding EmbeddingProvider}" Width="240" />
+                            <TextBlock Text="{x:Static r:Strings.SettingsEndpoint}" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding EmbeddingEndpoint}" />
+                            <TextBlock Text="{x:Static r:Strings.SettingsApiKey}" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding EmbeddingApiKey}" PasswordChar="•" />
+                        </StackPanel>
+
                         <TextBlock Text="{x:Static r:Strings.SettingsEmbeddingModel}" FontWeight="SemiBold" />
-                        <ComboBox ItemsSource="{Binding AvailableEmbeddingModels}" SelectedItem="{Binding EmbeddingModel}" HorizontalAlignment="Stretch" />
-                        <TextBlock Text="{x:Static r:Strings.SettingsEmbeddingHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <ComboBox ItemsSource="{Binding AvailableEmbeddingModels}" SelectedItem="{Binding EmbeddingModel}" HorizontalAlignment="Stretch" />
+                            <Button Grid.Column="1" Content="{x:Static r:Strings.SettingsRefreshModels}" Command="{Binding RefreshEmbeddingModelsCommand}" />
+                            <Button Grid.Column="2" Content="{x:Static r:Strings.SettingsTest}" Command="{Binding TestEmbeddingCommand}" />
+                        </Grid>
+                        <TextBlock Text="{Binding EmbeddingStatus}" TextWrapping="Wrap" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

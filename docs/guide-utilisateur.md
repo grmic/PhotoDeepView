@@ -70,12 +70,26 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 
 ![Recherche en langage naturel](images/recherche-langage-naturel.png)
 
-- L'interrupteur **Langage naturel**, sous le champ de recherche, active ce mode. Il est actif par défaut.
+- L'interrupteur **Langage naturel**, sous le champ de recherche, active ce mode. Il apparaît dès qu'un modèle d'embeddings est choisi (voir ci-dessous).
 - La recherche compare le **sens** de votre phrase à celui des fiches. « Roux » trouve aussi « rousse », et « de dos » trouve « vue de dos ». Elle tient aussi compte des mots exacts que vous tapez.
 - Les mots de liaison (le, une, est, avec…) sont ignorés.
 - Une étiquette **mots-clés** signale une photo trouvée uniquement grâce aux mots, sans comparaison de sens.
 
-**Ce qu'il faut.** Ce mode utilise un *modèle d'embeddings* sur le même serveur que le modèle vision. Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. Le modèle recommandé, multilingue, est **bge-m3** : avec Ollama, installez-le avec `ollama pull bge-m3`. Vous pouvez le changer, ou désactiver ce mode, dans **Paramètres › Modèle d'IA**. Sans ce modèle, la recherche se fait par mots-clés seulement, et la ligne d'état l'indique.
+**Ce qu'il faut : un modèle d'embeddings.** Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. **PhotoDeepView ne télécharge ni ne charge aucun modèle lui-même** : comme pour le modèle vision, le modèle doit être téléchargé et servi par **Ollama**, **LM Studio** ou un autre serveur compatible OpenAI. Une adresse de page Hugging Face ne suffit donc pas : il faut d'abord récupérer le modèle dans le serveur.
+
+- **Ollama** : `ollama pull bge-m3` (multilingue, recommandé).
+- **LM Studio** : dans l'onglet de recherche de modèles, cherchez « bge-m3 » ou « nomic embed » et téléchargez un modèle d'embeddings (il apparaît sous un nom comme `text-embedding-bge-m3`). Si un modèle téléchargé n'apparaît pas dans la liste de PhotoDeepView, c'est que LM Studio ne le reconnaît pas comme modèle d'embeddings : prenez-en une autre version.
+
+Ensuite, choisissez le modèle dans **Paramètres › Recherche** :
+
+![Paramètres de la recherche](images/parametres-recherche.png)
+
+1. Laissez cochée **Utiliser le même serveur que le modèle d'IA**, ou décochez-la pour indiquer un autre serveur. Par exemple, le modèle vision peut tourner sur Ollama et le modèle d'embeddings sur LM Studio.
+2. Cliquez sur **Actualiser la liste**. Avec LM Studio, seuls les modèles d'embeddings sont proposés. Avec Ollama, tous les modèles sont listés, et ceux qui ressemblent à des modèles d'embeddings sont en tête.
+3. Choisissez le modèle, puis cliquez sur **Tester**. Un message confirme qu'il fonctionne, ou explique pourquoi il ne fonctionne pas (modèle introuvable, modèle de chat au lieu d'un modèle d'embeddings…).
+4. Cliquez sur **Enregistrer**.
+
+Choisissez « Désactivée » pour ne garder que la recherche par mots-clés. Si le modèle ne répond pas au moment d'une recherche, la recherche se fait par mots-clés et la ligne d'état l'indique. Si vous changez de modèle, toutes les fiches sont préparées à nouveau.
 
 **Préparation.** Chaque fiche doit être « préparée » une fois pour la recherche en langage naturel. C'est automatique : après chaque indexation, et avant chaque recherche pour les fiches nouvelles ou modifiées. La ligne d'état indique la progression. Pour une grande photothèque déjà indexée, la première préparation peut prendre quelques minutes. Vous pouvez la lancer à l'avance avec **Fichier › Préparer la recherche en langage naturel**.
 
@@ -179,7 +193,7 @@ La base ouverte est rappelée dans la ligne d'état et dans les paramètres. Pho
 
 ## 10. Paramètres
 
-Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répartis en quatre onglets. Cliquez sur **Enregistrer** pour les appliquer.
+Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répartis en cinq onglets. Cliquez sur **Enregistrer** pour les appliquer.
 
 ![Paramètres](images/parametres.png)
 
@@ -188,7 +202,9 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
 - **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur. Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
 - **Langue des descriptions** : français par défaut.
-- **Modèle pour la recherche en langage naturel (embeddings)** : bge-m3 par défaut, ou « Désactivée ». Si le modèle choisi n'est pas installé sur le serveur, un message l'indique après **Actualiser la liste**.
+
+**Recherche**
+- Le serveur et le **modèle d'embeddings** de la recherche en langage naturel, avec les boutons **Actualiser la liste** et **Tester** (voir la section 3).
 
 **Interface**
 - **Langue de l'interface** : français pour le moment. D'autres langues viendront.
@@ -217,7 +233,7 @@ Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dan
 ## 12. En cas de problème
 
 - **« Échec de la connexion » dans les paramètres** : vérifiez que le serveur d'IA est démarré, que l'adresse et le port sont justes, et qu'aucun pare-feu ne bloque l'accès depuis un autre ordinateur.
-- **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas installé ou ne répond pas. Avec Ollama : `ollama pull bge-m3`. La recherche par mots-clés fonctionne en attendant.
+- **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas téléchargé dans le serveur, ou le serveur ne répond pas. Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique le problème. La recherche par mots-clés fonctionne en attendant.
 - **Aucun lien Lightroom** : vérifiez le dossier des catalogues, puis relancez une indexation. Pour un catalogue créé sur l'autre système, ajoutez une correspondance de disques.
 - **Erreur inattendue** : elle est notée dans le fichier `errors.log` du dossier des données :
   - macOS : `~/Library/Application Support/PhotoDeepView/`

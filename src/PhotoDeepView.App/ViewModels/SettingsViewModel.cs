@@ -2,6 +2,7 @@ using PhotoDeepView.App.Resources;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PhotoDeepView.Core.Search;
 using PhotoDeepView.Core.Settings;
 using PhotoDeepView.Core.Vision;
 
@@ -16,6 +17,9 @@ public sealed record LanguageOption(string Code, string Name)
 public partial class SettingsViewModel : ViewModelBase
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+
+    /// <summary>Le premier appel peut charger le modèle en mémoire : délai plus long pour le test.</summary>
+    private static readonly HttpClient SlowHttp = new() { Timeout = TimeSpan.FromMinutes(2) };
     private readonly AppSettings _original;
 
     public SettingsViewModel(AppSettings settings, string dataFolder, string databasePath, IReadOnlyList<string>? exclusions = null)
@@ -36,9 +40,14 @@ public partial class SettingsViewModel : ViewModelBase
         ThumbnailSize = settings.ThumbnailSize;
         LightroomFolder = settings.LightroomFolder;
         AvailableModels.Add(Model);
-        EmbeddingModel = string.IsNullOrWhiteSpace(settings.Vision.EmbeddingModel) ? Strings.EmbeddingDisabled : settings.Vision.EmbeddingModel;
+        var embedding = settings.Embedding;
+        EmbeddingSameServer = embedding.SameServerAsVision;
+        EmbeddingProvider = embedding.Provider;
+        EmbeddingEndpoint = embedding.Endpoint.ToString();
+        EmbeddingApiKey = embedding.ApiKey ?? string.Empty;
         AvailableEmbeddingModels.Add(Strings.EmbeddingDisabled);
-        if (EmbeddingModel != Strings.EmbeddingDisabled) AvailableEmbeddingModels.Add(EmbeddingModel);
+        if (embedding.Enabled) AvailableEmbeddingModels.Add(embedding.Model);
+        EmbeddingModel = embedding.Enabled ? embedding.Model : Strings.EmbeddingDisabled;
         Mappings = string.Join(Environment.NewLine, settings.LightroomPathMappings.Select(kv => $"{kv.Key} => {kv.Value}"));
         _providerInitialized = true;
     }
@@ -65,6 +74,131 @@ public partial class SettingsViewModel : ViewModelBase
     public ObservableCollection<string> AvailableEmbeddingModels { get; } = [];
 
     [ObservableProperty] public partial string? EmbeddingModel { get; set; }
+
+    /// <summary>Le modèle d'embeddings est servi par le même serveur que le modèle vision.</summary>
+    [ObservableProperty] public partial bool EmbeddingSameServer { get; set; }
+    [ObservableProperty] public partial VisionProvider EmbeddingProvider { get; set; }
+    [ObservableProperty] public partial string EmbeddingEndpoint { get; set; } = string.Empty;
+    [ObservableProperty] public partial string EmbeddingApiKey { get; set; } = string.Empty;
+    [ObservableProperty] public partial string EmbeddingStatus { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshEmbeddingModelsCommand), nameof(TestEmbeddingCommand))]
+    public partial bool IsTestingEmbedding { get; set; }
+
+    private bool CanTestEmbedding() => !IsTestingEmbedding;
+
+    /// <summary>Liste les modèles d'embeddings du serveur choisi (LM Studio : seulement ceux de type « embeddings »).</summary>
+    [RelayCommand(CanExecute = nameof(CanTestEmbedding))]
+    private async Task RefreshEmbeddingModelsAsync()
+    {
+        if (!TryBuildEmbedding(out var embedding, requireModel: false)) return;
+        IsTestingEmbedding = true;
+        EmbeddingStatus = "Connexion…";
+        try
+        {
+            var list = await EmbeddingServerProbe.ListModelsAsync(Http, embedding);
+            var current = EmbeddingModel;
+            AvailableEmbeddingModels.Clear();
+            AvailableEmbeddingModels.Add(Strings.EmbeddingDisabled);
+            foreach (var m in list.Models) AvailableEmbeddingModels.Add(m);
+            if (current is not null && current != Strings.EmbeddingDisabled && !list.Models.Contains(current))
+            {
+                EmbeddingStatus = $"Le modèle « {current} » est introuvable sur ce serveur ({embedding.Endpoint.Authority}). Choisissez-en un dans la liste.";
+                current = list.OnlyEmbeddings && list.Models.Count > 0 ? list.Models[0] : Strings.EmbeddingDisabled;
+            }
+            else
+            {
+                EmbeddingStatus = list.Models.Count == 0
+                    ? "Aucun modèle d'embeddings sur ce serveur. Avec LM Studio, téléchargez par exemple « text-embedding-bge-m3 » ; avec Ollama : ollama pull bge-m3."
+                    : list.OnlyEmbeddings
+                        ? $"{list.Models.Count} modèle(s) d'embeddings disponible(s)."
+                        : $"{list.Models.Count} modèle(s) sur le serveur. Ce serveur n'indique pas leur type : ceux qui ressemblent à des modèles d'embeddings sont en tête. Cliquez sur « Tester » pour vérifier.";
+            }
+            EmbeddingModel = current ?? Strings.EmbeddingDisabled;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            EmbeddingStatus = $"Échec de la connexion à {embedding.Endpoint.Authority} : {ex.Message}";
+            if (EmbeddingModel is not null && !AvailableEmbeddingModels.Contains(EmbeddingModel)) AvailableEmbeddingModels.Add(EmbeddingModel);
+        }
+        finally
+        {
+            IsTestingEmbedding = false;
+        }
+    }
+
+    /// <summary>Envoie une phrase au modèle choisi pour vérifier qu'il calcule bien des embeddings.</summary>
+    [RelayCommand(CanExecute = nameof(CanTestEmbedding))]
+    private async Task TestEmbeddingAsync()
+    {
+        if (!TryBuildEmbedding(out var embedding, requireModel: true)) return;
+        IsTestingEmbedding = true;
+        EmbeddingStatus = $"Test de « {embedding.Model} »…";
+        try
+        {
+            var size = await EmbeddingServerProbe.TestAsync(SlowHttp, embedding);
+            EmbeddingStatus = $"Le modèle « {embedding.Model} » fonctionne (vecteurs de {size} nombres). La recherche en langage naturel peut l'utiliser.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            EmbeddingStatus = $"Le modèle « {embedding.Model} » ne fonctionne pas sur {embedding.Endpoint.Authority} : {ex.Message}. "
+                            + "Vérifiez qu'il est téléchargé et que c'est bien un modèle d'embeddings (pas un modèle de chat).";
+        }
+        finally
+        {
+            IsTestingEmbedding = false;
+        }
+    }
+
+    /// <summary>Réglages d'embeddings saisis, avec le serveur du modèle vision si « même serveur ».</summary>
+    private bool TryBuildEmbedding(out EmbeddingSettings embedding, bool requireModel)
+    {
+        embedding = _original.Embedding;
+        Error = string.Empty;
+        var model = EmbeddingModel is null || EmbeddingModel == Strings.EmbeddingDisabled ? string.Empty : EmbeddingModel.Trim();
+        var endpoint = _original.Embedding.Endpoint;
+        if (!EmbeddingSameServer
+            && (!Uri.TryCreate(EmbeddingEndpoint.Trim(), UriKind.Absolute, out endpoint!) || (endpoint.Scheme != "http" && endpoint.Scheme != "https")))
+        {
+            EmbeddingStatus = "Adresse du serveur d'embeddings non valide (ex. http://localhost:1234).";
+            return false;
+        }
+        if (requireModel && model.Length == 0)
+        {
+            EmbeddingStatus = "Choisissez d'abord un modèle dans la liste.";
+            return false;
+        }
+        embedding = _original.Embedding with
+        {
+            SameServerAsVision = EmbeddingSameServer,
+            Provider = EmbeddingProvider,
+            Endpoint = endpoint,
+            ApiKey = string.IsNullOrWhiteSpace(EmbeddingApiKey) ? null : EmbeddingApiKey.Trim(),
+            Model = model,
+        };
+        if (!EmbeddingSameServer)
+        {
+            return true;
+        }
+        if (!TryBuildVision(out var vision))
+        {
+            EmbeddingStatus = Error;
+            return false;
+        }
+        embedding = embedding.Resolve(vision);
+        return true;
+    }
+
+    partial void OnEmbeddingProviderChanged(VisionProvider value)
+    {
+        if (!_providerInitialized) return;
+        // Port par défaut du type choisi, si l'adresse était celle par défaut de l'autre type.
+        if (value == VisionProvider.Ollama && EmbeddingEndpoint.Contains(":1234", StringComparison.Ordinal))
+            EmbeddingEndpoint = EmbeddingEndpoint.Replace(":1234", ":11434", StringComparison.Ordinal);
+        else if (value == VisionProvider.OpenAiCompatible && EmbeddingEndpoint.Contains(":11434", StringComparison.Ordinal))
+            EmbeddingEndpoint = EmbeddingEndpoint.Replace(":11434", ":1234", StringComparison.Ordinal);
+    }
 
     /// <summary>Fichiers à ne plus indexer (base ouverte). Les changements ne sont appliqués qu'à l'enregistrement.</summary>
     public ObservableCollection<string> Exclusions { get; } = [];
@@ -132,16 +266,6 @@ public partial class SettingsViewModel : ViewModelBase
             var current = Model;
             AvailableModels.Clear();
             foreach (var m in models) AvailableModels.Add(m);
-            var currentEmbedding = EmbeddingModel;
-            AvailableEmbeddingModels.Clear();
-            AvailableEmbeddingModels.Add(Strings.EmbeddingDisabled);
-            foreach (var m in models) AvailableEmbeddingModels.Add(m);
-            if (currentEmbedding is not null && !AvailableEmbeddingModels.Contains(currentEmbedding))
-            {
-                // Modèle choisi mais pas (encore) installé : on le garde, et on le signale.
-                AvailableEmbeddingModels.Add(currentEmbedding);
-            }
-            EmbeddingModel = currentEmbedding ?? Strings.EmbeddingDisabled;
             if (models.Count == 0)
             {
                 ConnectionStatus = "Connecté, mais aucun modèle n'est installé sur ce serveur.";
@@ -151,10 +275,7 @@ public partial class SettingsViewModel : ViewModelBase
             {
                 Model = current is not null && models.Contains(current) ? current : models[0];
                 ConnectionStatus = $"Connecté. {models.Count} modèle(s) disponible(s).";
-                if (EmbeddingModel != Strings.EmbeddingDisabled && EmbeddingModel is not null && !models.Any(m => IsSameModel(m, EmbeddingModel)))
-                {
-                    ConnectionStatus += $" Le modèle d'embeddings « {EmbeddingModel} » n'est pas installé (Ollama : ollama pull {EmbeddingModel}).";
-                }
+
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
@@ -168,12 +289,6 @@ public partial class SettingsViewModel : ViewModelBase
             IsTesting = false;
         }
     }
-
-    /// <summary>« bge-m3 » et « bge-m3:latest » désignent le même modèle Ollama.</summary>
-    private static bool IsSameModel(string a, string b) =>
-        string.Equals(a, b, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(a, b + ":latest", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(a + ":latest", b, StringComparison.OrdinalIgnoreCase);
 
     private bool TryBuildVision(out VisionSettings vision)
     {
@@ -191,7 +306,6 @@ public partial class SettingsViewModel : ViewModelBase
             Model = Model?.Trim() ?? string.Empty,
             ApiKey = string.IsNullOrWhiteSpace(ApiKey) ? null : ApiKey.Trim(),
             Language = DescriptionLanguage.Code,
-            EmbeddingModel = EmbeddingModel is null || EmbeddingModel == Strings.EmbeddingDisabled ? string.Empty : EmbeddingModel.Trim(),
         };
         return true;
     }
@@ -221,9 +335,25 @@ public partial class SettingsViewModel : ViewModelBase
             mappings[parts[0]] = parts[1];
         }
 
+        if (!TryBuildEmbedding(out _, requireModel: false))
+        {
+            Error = EmbeddingStatus;
+            return null;
+        }
+        var model = EmbeddingModel is null || EmbeddingModel == Strings.EmbeddingDisabled ? string.Empty : EmbeddingModel.Trim();
+        var embedding = _original.Embedding with
+        {
+            SameServerAsVision = EmbeddingSameServer,
+            Provider = EmbeddingProvider,
+            Endpoint = EmbeddingSameServer || !Uri.TryCreate(EmbeddingEndpoint.Trim(), UriKind.Absolute, out var e) ? _original.Embedding.Endpoint : e,
+            ApiKey = string.IsNullOrWhiteSpace(EmbeddingApiKey) ? null : EmbeddingApiKey.Trim(),
+            Model = model,
+        };
+
         return _original with
         {
             Vision = vision,
+            Embedding = embedding,
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),
