@@ -86,7 +86,7 @@ public sealed class LightroomCatalogReader
 
     private static string CopyToTemp(string catalogPath)
     {
-        var copy = Path.Combine(Path.GetTempPath(), $"pdv-{Guid.NewGuid():N}.lrcat");
+        var copy = Path.Combine(Path.GetTempPath(), $"{TempPrefix}{Guid.NewGuid():N}.lrcat");
         using (var source = new FileStream(catalogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
         using (var target = File.Create(copy))
         {
@@ -102,11 +102,33 @@ public sealed class LightroomCatalogReader
         return copy;
     }
 
-    private static void TryDelete(string copy)
+    private const string TempPrefix = "pdv-lrcat-copy-";
+
+    /// <summary>
+    /// Supprime la copie temporaire et ses fichiers -wal/-shm. Garde-fou : ne supprime rien qui ne soit pas
+    /// une copie créée par <see cref="CopyToTemp"/> (dossier temporaire du système, nom « pdv-lrcat-copy-… »),
+    /// pour ne jamais pouvoir toucher un catalogue ou une photo de l'utilisateur.
+    /// </summary>
+    internal static void TryDelete(string copy)
     {
+        if (!IsOwnTempCopy(copy))
+        {
+            return;
+        }
         foreach (var f in new[] { copy, copy + "-wal", copy + "-shm" })
         {
             try { File.Delete(f); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
+
+    internal static bool IsOwnTempCopy(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var temp = Path.GetFullPath(Path.GetTempPath());
+        return string.Equals(Path.GetDirectoryName(full)?.TrimEnd(Path.DirectorySeparatorChar),
+                   temp.TrimEnd(Path.DirectorySeparatorChar), StringComparison.Ordinal)
+               && Path.GetFileName(full).StartsWith(TempPrefix, StringComparison.Ordinal)
+               && full.EndsWith(".lrcat", StringComparison.Ordinal);
+    }
+
 }

@@ -52,6 +52,22 @@ public class LightroomTests
     }
 
     [Fact]
+    public void TryDelete_never_touches_a_user_catalog()
+    {
+        using var tmp = new TempFolder();
+        var userCatalog = tmp.File("Mon Catalogue.lrcat");
+        var lookalike = tmp.File("pdv-lrcat-copy-abc.lrcat"); // bon nom mais hors du dossier temporaire du système
+
+        LightroomCatalogReader.TryDelete(userCatalog);
+        LightroomCatalogReader.TryDelete(lookalike);
+
+        Assert.True(File.Exists(userCatalog));
+        Assert.True(File.Exists(lookalike));
+        Assert.True(LightroomCatalogReader.IsOwnTempCopy(Path.Combine(Path.GetTempPath(), "pdv-lrcat-copy-123.lrcat")));
+        Assert.False(LightroomCatalogReader.IsOwnTempCopy(Path.Combine(Path.GetTempPath(), "Catalogue.lrcat")));
+    }
+
+    [Fact]
     public void FindCatalogs_lists_lrcat_files()
     {
         using var tmp = new TempFolder();
