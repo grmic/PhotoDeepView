@@ -53,6 +53,12 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - L'utilisateur indique un ou plusieurs catalogues `.lrcat`, ou un dossier où les chercher.
 - Pour chaque photo, le logiciel retrouve le ou les catalogues qui la référencent.
 - Les catalogues sont ouverts **en lecture seule**. Si Lightroom est ouvert et verrouille le catalogue, on lit une copie temporaire.
+- **Correspondance par le nom** : un catalogue peut ne référencer que les RAW alors que le fichier indexé est un JPEG exporté. Le logiciel cherche donc d'abord le même fichier (même chemin), puis le même nom de fichier sans l'extension, en ignorant la casse et les suffixes d'export courants (« -c », « -Modifier », « -Edit », « -2 »…). Comme des noms comme _DSF1082 se répètent d'un appareil ou d'une année à l'autre, la date de prise de vue (et l'appareil, s'il est connu) confirme le lien :
+  - même fichier : **même fichier** ;
+  - même nom et même date : **certain** ;
+  - même nom, date inconnue d'un côté : **probable** ;
+  - même nom mais date ou appareil différents : pas de lien.
+  Le degré de certitude est affiché dans la fiche, avec le chemin vu par Lightroom.
 - Les chemins sont comparés sans tenir compte de la casse, des séparateurs (`\` ou `/`) ni de la forme Unicode des accents. L'utilisateur peut déclarer des correspondances de disques (ex. `D:\Photos` ↔ `/Volumes/Photos`) pour un catalogue créé sur l'autre système.
 
 ### F5. Base de données et recherche

@@ -98,10 +98,12 @@ public class PhotoDatabaseTests
 
         db.ReplaceMetadata(id, [new("Exif IFD0", "Model", "X100V"), new("XMP", "Rating", null)]);
         db.ReplaceMetadata(id, [new("Exif IFD0", "Model", "X-T5")]);
-        db.ReplaceLightroomRefs(id, [new("/c/A.lrcat", "/p/a.jpg", 7), new("/c/B.lrcat", "/p/a.jpg", 9)]);
+        db.ReplaceLightroomRefs(id, [new("/c/A.lrcat", "/p/a.jpg", 7), new("/c/B.lrcat", "/p/a.raf", 9) { Match = LightroomMatch.NameAndDate }]);
 
         Assert.Equal("X-T5", Assert.Single(db.GetMetadata(id)).Value);
-        Assert.Equal(2, db.GetLightroomRefs(id).Count);
+        var refs = db.GetLightroomRefs(id);
+        Assert.Equal(2, refs.Count);
+        Assert.Equal(LightroomMatch.NameAndDate, refs.Single(r => r.CatalogPath == "/c/B.lrcat").Match);
     }
 
     [Fact]

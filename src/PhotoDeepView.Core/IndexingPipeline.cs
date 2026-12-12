@@ -75,7 +75,7 @@ public sealed class IndexingPipeline(
             {
                 database.SetColorMode(existing.Id, await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false));
             }
-            LinkLightroom(existing.Id, path);
+            LinkLightroom(existing.Id, path, existing.TakenAt, existing.CameraModel);
             return existing.Id;
         }
 
@@ -145,7 +145,7 @@ public sealed class IndexingPipeline(
             });
         }
 
-        LinkLightroom(id, path);
+        LinkLightroom(id, path, record.TakenAt, record.CameraModel);
         return id;
     }
 
@@ -162,11 +162,12 @@ public sealed class IndexingPipeline(
         }
     }
 
-    private void LinkLightroom(long photoId, string path)
+    private void LinkLightroom(long photoId, string path, DateTimeOffset? takenAt, string? cameraModel)
     {
         if (lightroomIndex is not null)
         {
-            database.ReplaceLightroomRefs(photoId, lightroomIndex.Find(path));
+            // TakenAt contient l'heure locale de l'appareil (EXIF), comme captureTime dans Lightroom.
+            database.ReplaceLightroomRefs(photoId, lightroomIndex.Find(path, takenAt?.DateTime, cameraModel));
         }
     }
 }

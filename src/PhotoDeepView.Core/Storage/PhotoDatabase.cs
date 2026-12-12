@@ -7,7 +7,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 4;
+    private const int SchemaVersion = 5;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -66,6 +66,11 @@ public sealed class PhotoDatabase : IDisposable
                     added_utc TEXT NOT NULL
                 );
                 """, tx);
+        }
+        if (current < 5)
+        {
+            // Degré de certitude du lien Lightroom : 0 même fichier, 1 même nom + même date, 2 même nom seulement.
+            Execute("ALTER TABLE lightroom_refs ADD COLUMN match_kind INTEGER NOT NULL DEFAULT 0;", tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -417,9 +422,9 @@ public sealed class PhotoDatabase : IDisposable
         foreach (var r in refs)
         {
             Execute("""
-                INSERT OR IGNORE INTO lightroom_refs (photo_id, catalog_path, lr_file_id, lr_path)
-                VALUES ($id, $c, $f, $p);
-                """, tx, ("$id", photoId), ("$c", r.CatalogPath), ("$f", r.LightroomFileId), ("$p", r.FilePath));
+                INSERT OR IGNORE INTO lightroom_refs (photo_id, catalog_path, lr_file_id, lr_path, match_kind)
+                VALUES ($id, $c, $f, $p, $m);
+                """, tx, ("$id", photoId), ("$c", r.CatalogPath), ("$f", r.LightroomFileId), ("$p", r.FilePath), ("$m", (int)r.Match));
         }
         tx.Commit();
     }
@@ -427,13 +432,13 @@ public sealed class PhotoDatabase : IDisposable
     public IReadOnlyList<LightroomReference> GetLightroomRefs(long photoId)
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT catalog_path, lr_path, lr_file_id FROM lightroom_refs WHERE photo_id = $id;";
+        cmd.CommandText = "SELECT catalog_path, lr_path, lr_file_id, match_kind FROM lightroom_refs WHERE photo_id = $id ORDER BY match_kind, catalog_path;";
         cmd.Parameters.AddWithValue("$id", photoId);
         using var r = cmd.ExecuteReader();
         var list = new List<LightroomReference>();
         while (r.Read())
         {
-            list.Add(new LightroomReference(r.GetString(0), r.GetString(1), r.GetInt64(2)));
+            list.Add(new LightroomReference(r.GetString(0), r.GetString(1), r.GetInt64(2)) { Match = (LightroomMatch)r.GetInt32(3) });
         }
         return list;
     }

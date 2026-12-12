@@ -9,11 +9,12 @@ namespace PhotoDeepView.Core.Lightroom;
 /// </summary>
 public sealed class LightroomCatalogReader
 {
-    private const string Query = """
-        SELECT f.id_local, r.absolutePath, fo.pathFromRoot, f.idx_filename
+    private const string BaseQuery = """
+        SELECT f.id_local, r.absolutePath, fo.pathFromRoot, f.idx_filename, {0}, {1}
         FROM AgLibraryFile f
         JOIN AgLibraryFolder fo ON fo.id_local = f.folder
         JOIN AgLibraryRootFolder r ON r.id_local = fo.rootFolder
+        {2}
         """;
 
     /// <summary>Cherche les fichiers .lrcat dans un dossier et ses sous-dossiers.</summary>
@@ -59,7 +60,7 @@ public sealed class LightroomCatalogReader
         using var connection = new SqliteConnection(cs);
         connection.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = Query;
+        command.CommandText = BuildQuery(connection);
 
         var results = new List<LightroomReference>();
         using var reader = command.ExecuteReader();
@@ -68,9 +69,55 @@ public sealed class LightroomCatalogReader
             var root = reader.GetString(1);
             var sub = reader.IsDBNull(2) ? string.Empty : reader.GetString(2);
             var name = reader.GetString(3);
-            results.Add(new LightroomReference(reportedCatalogPath, Combine(root, sub, name), reader.GetInt64(0)));
+            results.Add(new LightroomReference(reportedCatalogPath, Combine(root, sub, name), reader.GetInt64(0))
+            {
+                CaptureTime = reader.IsDBNull(4) ? null : ParseCaptureTime(reader.GetValue(4)?.ToString()),
+                CameraModel = reader.IsDBNull(5) ? null : reader.GetValue(5)?.ToString(),
+            });
         }
         return results;
+    }
+
+    /// <summary>
+    /// Date et appareil viennent de tables (Adobe_images, AgHarvestedExifMetadata, AgInternedExifCameraModel)
+    /// qu'on n'utilise que si elles existent, pour rester compatible avec les différentes versions de Lightroom.
+    /// Une copie virtuelle partage le fichier de l'original : on garde une seule ligne par fichier.
+    /// </summary>
+    private static string BuildQuery(SqliteConnection connection)
+    {
+        var tables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table';";
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) tables.Add(r.GetString(0));
+        }
+
+        var hasImages = tables.Contains("Adobe_images");
+        var hasCamera = hasImages && tables.Contains("AgHarvestedExifMetadata") && tables.Contains("AgInternedExifCameraModel");
+        var joins = "";
+        if (hasImages)
+        {
+            joins += "LEFT JOIN Adobe_images i ON i.id_local = (SELECT min(id_local) FROM Adobe_images WHERE rootFile = f.id_local)\n";
+        }
+        if (hasCamera)
+        {
+            joins += "LEFT JOIN AgHarvestedExifMetadata em ON em.image = i.id_local\n"
+                   + "LEFT JOIN AgInternedExifCameraModel cm ON cm.id_local = em.cameraModelRef\n";
+        }
+        return string.Format(System.Globalization.CultureInfo.InvariantCulture, BaseQuery,
+            hasImages ? "i.captureTime" : "NULL", hasCamera ? "cm.value" : "NULL", joins);
+    }
+
+    /// <summary>Lightroom écrit la date sous la forme « 2019-05-12T14:23:11 », parfois avec fractions ou fuseau : on garde l'heure locale.</summary>
+    internal static DateTime? ParseCaptureTime(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length < 19)
+        {
+            return null;
+        }
+        return DateTime.TryParseExact(text[..19], "yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var d) ? d : null;
     }
 
     internal static string Combine(string root, string sub, string name)

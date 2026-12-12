@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using PhotoDeepView.Core.Lightroom;
+using PhotoDeepView.Core.Models;
 
 namespace PhotoDeepView.Core.Tests;
 
@@ -91,6 +92,79 @@ public class LightroomTests
         Assert.Single(hits);
         Assert.Equal(100, hits[0].LightroomFileId);
         Assert.Empty(index.Find("/Volumes/Photos/absente.jpg"));
+    }
+
+    [Theory]
+    [InlineData("/Volumes/Photos/_DSF1082.RAF", "_dsf1082")]
+    [InlineData(@"D:\Export\_DSF1082-c.jpg", "_dsf1082")]
+    [InlineData("/x/_DSF1082-Modifier.jpg", "_dsf1082")]
+    [InlineData("/x/IMG_1234-Edit-2.jpg", "img_1234")]
+    [InlineData("/x/IMG_1234 (1).jpg", "img_1234")]
+    [InlineData("/x/IMG_1234.jpg", "img_1234")]
+    [InlineData("/x/2024.jpg", "2024")]
+    [InlineData("/x/DSC-01.jpg", "dsc-01")]
+    public void NameKey_ignores_extension_case_and_export_suffixes(string path, string expected) =>
+        Assert.Equal(expected, LightroomIndex.NameKey(path));
+
+    private static LightroomReference Raw(string catalog, long id, DateTime? capture, string? camera = "X-T5") =>
+        new(catalog, $"/Volumes/RAW/{id}/_DSF1082.RAF", id) { CaptureTime = capture, CameraModel = camera };
+
+    [Fact]
+    public void Index_matches_exported_jpeg_to_raw_by_name_confirmed_by_date()
+    {
+        var shot = new DateTime(2024, 7, 14, 18, 30, 5);
+        var index = new LightroomIndex(new PathNormalizer());
+        index.Add([
+            Raw("/c/2024.lrcat", 1, shot),
+            Raw("/c/2019.lrcat", 2, new DateTime(2019, 3, 2, 10, 0, 0)), // homonyme d'une autre année
+            Raw("/c/Vieux.lrcat", 3, null),                              // pas de date dans ce catalogue
+            Raw("/c/Autre.lrcat", 4, shot, camera: "Canon EOS R5"),      // autre appareil
+        ]);
+
+        var hits = index.Find("/Users/zem/Export/_DSF1082-c.jpg", shot.AddSeconds(1), "X-T5");
+
+        Assert.Equal(2, hits.Count);
+        Assert.Equal(LightroomMatch.NameAndDate, hits.Single(h => h.CatalogPath == "/c/2024.lrcat").Match);
+        Assert.Equal(LightroomMatch.NameOnly, hits.Single(h => h.CatalogPath == "/c/Vieux.lrcat").Match);
+    }
+
+    [Fact]
+    public void Index_reports_exact_path_once()
+    {
+        var index = new LightroomIndex(new PathNormalizer());
+        index.Add([new LightroomReference("/c/A.lrcat", "/p/IMG_1.jpg", 1)]);
+
+        var hit = Assert.Single(index.Find("/p/IMG_1.jpg"));
+        Assert.Equal(LightroomMatch.ExactPath, hit.Match);
+    }
+
+    [Fact]
+    public void ReadAll_reads_capture_time_and_camera_when_available()
+    {
+        using var tmp = new TempFolder();
+        var catalog = CreateCatalog(tmp, "/Volumes/Photos/");
+        using (var c = new SqliteConnection($"Data Source={catalog};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = """
+                CREATE TABLE Adobe_images (id_local INTEGER PRIMARY KEY, rootFile INTEGER, captureTime TEXT);
+                CREATE TABLE AgHarvestedExifMetadata (id_local INTEGER PRIMARY KEY, image INTEGER, cameraModelRef INTEGER);
+                CREATE TABLE AgInternedExifCameraModel (id_local INTEGER PRIMARY KEY, value TEXT);
+                INSERT INTO Adobe_images VALUES (500, 100, '2024-07-14T18:30:05.120');
+                INSERT INTO Adobe_images VALUES (501, 100, '2024-07-14T18:30:05'); -- copie virtuelle
+                INSERT INTO AgInternedExifCameraModel VALUES (7, 'X-T5');
+                INSERT INTO AgHarvestedExifMetadata VALUES (1, 500, 7);
+                """;
+            cmd.ExecuteNonQuery();
+        }
+
+        var refs = new LightroomCatalogReader().ReadAll(catalog);
+
+        var raw = Assert.Single(refs, r => r.LightroomFileId == 100);
+        Assert.Equal(new DateTime(2024, 7, 14, 18, 30, 5), raw.CaptureTime);
+        Assert.Equal("X-T5", raw.CameraModel);
+        Assert.Null(Assert.Single(refs, r => r.LightroomFileId == 101).CaptureTime);
     }
 
     [Theory]
