@@ -15,6 +15,23 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Filet de sécurité : une erreur imprévue dans l'interface est notée dans errors.log
+        // (dossier des données) au lieu de fermer l'application.
+        Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) =>
+        {
+            try
+            {
+                var folder = Core.Settings.SettingsStore.DefaultDataFolder;
+                System.IO.Directory.CreateDirectory(folder);
+                System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "errors.log"),
+                    $"{System.DateTime.Now:O} {e.Exception}{System.Environment.NewLine}");
+            }
+            catch (System.IO.IOException)
+            {
+            }
+            e.Handled = true;
+        };
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow

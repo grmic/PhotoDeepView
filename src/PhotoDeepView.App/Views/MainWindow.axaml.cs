@@ -22,7 +22,12 @@ public partial class MainWindow : Window
                 vm.Chat.Lines.CollectionChanged += (_, _) => ChatScroll.ScrollToEnd();
                 vm.PropertyChanged += (_, e) =>
                 {
-                    if (e.PropertyName == nameof(MainViewModel.Settings)) BuildMenu();
+                    // Le menu n'est construit qu'une fois : on met seulement à jour la liste des bases récentes,
+                    // après la fin de l'événement en cours (remplacer le menu pendant un clic fait planter macOS).
+                    if (e.PropertyName == nameof(MainViewModel.Settings))
+                    {
+                        Avalonia.Threading.Dispatcher.UIThread.Post(UpdateRecentMenu);
+                    }
                 };
                 BuildMenu();
             }
@@ -31,40 +36,73 @@ public partial class MainWindow : Window
 
     private MainViewModel Vm => (MainViewModel)DataContext!;
 
+    private readonly NativeMenu _recentMenu = new();
+    private NativeMenuItem? _recentItem;
+    private List<string> _shownRecent = [];
+    private bool _menuBuilt;
+
     /// <summary>
-    /// Menu « Fichier ». Construit en code pour tenir à jour la liste des bases récentes.
-    /// Sur macOS il apparaît dans la barre de menus du système, sous Windows en haut de la fenêtre.
+    /// Menu « Fichier », construit une seule fois. Sur macOS il apparaît dans la barre de menus du système,
+    /// sous Windows en haut de la fenêtre.
     /// </summary>
     private void BuildMenu()
     {
-        var recent = new NativeMenu();
-        foreach (var path in Vm.Settings.RecentDatabases)
-        {
-            var item = new NativeMenuItem(path);
-            item.Click += (_, _) => ShowError(Vm.OpenDatabase(path, create: false));
-            recent.Add(item);
-        }
+        if (_menuBuilt) return;
+        _menuBuilt = true;
 
         var newDb = new NativeMenuItem(Strings.MenuNewDatabase) { Gesture = new KeyGesture(Key.N, PlatformCommand) };
-        newDb.Click += async (_, _) => await NewDatabaseAsync();
+        newDb.Click += (_, _) => RunSafely(NewDatabaseAsync);
         var openDb = new NativeMenuItem(Strings.MenuOpenDatabase) { Gesture = new KeyGesture(Key.O, PlatformCommand) };
-        openDb.Click += async (_, _) => await OpenDatabaseAsync();
+        openDb.Click += (_, _) => RunSafely(OpenDatabaseAsync);
         var settings = new NativeMenuItem(Strings.MenuSettings) { Gesture = new KeyGesture(Key.OemComma, PlatformCommand) };
-        settings.Click += async (_, _) => await ShowSettingsAsync();
+        settings.Click += (_, _) => RunSafely(ShowSettingsAsync);
         var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
         quit.Click += (_, _) => Close();
+        _recentItem = new NativeMenuItem(Strings.MenuRecentDatabases) { Menu = _recentMenu };
 
         var file = new NativeMenu
         {
             newDb,
             openDb,
-            new NativeMenuItem(Strings.MenuRecentDatabases) { Menu = recent, IsEnabled = recent.Items.Count > 0 },
+            _recentItem,
             new NativeMenuItemSeparator(),
             settings,
             new NativeMenuItemSeparator(),
             quit,
         };
+        UpdateRecentMenu();
         NativeMenu.SetMenu(this, new NativeMenu { new NativeMenuItem(Strings.MenuFile) { Menu = file } });
+    }
+
+    /// <summary>Met à jour, sans remplacer le menu, la liste des bases récentes.</summary>
+    private void UpdateRecentMenu()
+    {
+        if (DataContext is not MainViewModel vm || _recentItem is null) return;
+        var recent = vm.Settings.RecentDatabases;
+        if (recent.SequenceEqual(_shownRecent)) return;
+        _shownRecent = [.. recent];
+
+        _recentMenu.Items.Clear();
+        foreach (var path in recent)
+        {
+            var item = new NativeMenuItem(path);
+            item.Click += (_, _) => ShowError(Vm.OpenDatabase(path, create: false));
+            _recentMenu.Items.Add(item);
+        }
+        _recentItem.IsEnabled = recent.Count > 0;
+    }
+
+    /// <summary>Une erreur dans une action du menu s'affiche dans la barre d'état au lieu de fermer l'application.</summary>
+    private async void RunSafely(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            Vm.Status = $"Erreur : {ex.Message}";
+        }
     }
 
     private static KeyModifiers PlatformCommand => OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
