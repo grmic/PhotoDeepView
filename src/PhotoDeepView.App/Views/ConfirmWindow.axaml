@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="using:PhotoDeepView.App.Resources"
+        x:Class="PhotoDeepView.App.Views.ConfirmWindow"
+        Width="460" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontWeight="SemiBold" />
+        <TextBlock x:Name="DetailText" TextWrapping="Wrap" Opacity="0.8" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+            <Button Content="{x:Static r:Strings.Cancel}" Click="Cancel_Click" IsCancel="True" IsDefault="True" />
+            <Button x:Name="ConfirmButton" Click="Confirm_Click" Classes="accent" />
+        </StackPanel>
+    </StackPanel>
+</Window>

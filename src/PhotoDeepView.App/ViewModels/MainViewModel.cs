@@ -287,6 +287,33 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Supprime des photos de l'index (base seulement : les fichiers ne sont pas touchés).</summary>
+    public void DeleteFromIndex(IReadOnlyList<PhotoItemViewModel> items)
+    {
+        if (items.Count == 0) return;
+        try
+        {
+            int deleted;
+            using (var db = new PhotoDatabase(DatabasePath))
+            {
+                deleted = db.DeletePhotos(items.Select(i => i.Photo.Id));
+            }
+            if (SelectedItem is not null && items.Contains(SelectedItem))
+            {
+                SelectedItem = null;
+            }
+            foreach (var item in items)
+            {
+                Results.Remove(item);
+            }
+            Status = $"{deleted} photo(s) supprimée(s) de l'index. Les fichiers n'ont pas été touchés.";
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException ex)
+        {
+            Status = $"Suppression impossible : {ex.Message}";
+        }
+    }
+
     private bool CanCancel() => IsRunning;
 
     /// <summary>Arrête l'indexation. Ce qui est déjà traité reste dans la base.</summary>

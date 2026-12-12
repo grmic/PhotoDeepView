@@ -73,6 +73,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Pour chaque photo indexée, l'utilisateur peut modifier : la description, la date de prise de vue, l'appareil, la latitude et la longitude.
 - Il peut aussi modifier ou supprimer les réponses enregistrées depuis le chat.
 - Une fiche modifiée à la main est marquée : une réindexation ne remplace jamais les changements de l'utilisateur.
+- L'utilisateur peut **supprimer des entrées de l'index** : il sélectionne une ou plusieurs photos dans la liste (Cmd/Ctrl ou Maj + clic), puis touche Suppr ou clic droit « Supprimer de l'index… ». Une confirmation est demandée. Seule la base est modifiée : les fichiers photo ne sont jamais supprimés.
 - Les métadonnées brutes (EXIF, IPTC, XMP) restent en lecture seule, car elles reflètent le contenu du fichier.
 
 ### F8. Paramètres

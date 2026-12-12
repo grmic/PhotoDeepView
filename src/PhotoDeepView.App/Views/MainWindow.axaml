@@ -47,7 +47,13 @@
                     <TextBox Text="{Binding SearchText}" PlaceholderText="{x:Static r:Strings.SearchPlaceholder}" />
                     <Button Grid.Column="1" Content="{x:Static r:Strings.Search}" Command="{Binding SearchCommand}" IsDefault="True" />
                 </Grid>
-                <ListBox x:Name="ResultsList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedItem}">
+                <ListBox x:Name="ResultsList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedItem}"
+                         SelectionMode="Multiple" KeyDown="ResultsList_KeyDown">
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{x:Static r:Strings.DeleteFromIndex}" Click="DeleteFromIndex_Click" />
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:PhotoItemViewModel">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,4">

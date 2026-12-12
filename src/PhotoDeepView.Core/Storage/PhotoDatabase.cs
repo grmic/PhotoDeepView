@@ -263,6 +263,27 @@ public sealed class PhotoDatabase : IDisposable
             ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
     }
 
+    /// <summary>
+    /// Supprime des photos de l'index, avec leurs métadonnées, réponses du chat et liens Lightroom.
+    /// Les fichiers photo eux-mêmes ne sont jamais touchés. Renvoie le nombre de photos supprimées.
+    /// </summary>
+    public int DeletePhotos(IEnumerable<long> ids)
+    {
+        using var tx = _connection.BeginTransaction();
+        using var cmd = _connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "DELETE FROM photos WHERE id = $id;";
+        var p = cmd.Parameters.Add("$id", SqliteType.Integer);
+        var count = 0;
+        foreach (var id in ids.Distinct())
+        {
+            p.Value = id;
+            count += cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
+        return count;
+    }
+
     /// <summary>Enregistre le résultat de l'analyse couleur sans toucher au reste de la fiche.</summary>
     public void SetColorMode(long id, ColorMode mode) =>
         Execute("UPDATE photos SET color_mode = $c WHERE id = $id;", null, ("$id", id), ("$c", (int)mode));

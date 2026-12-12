@@ -57,6 +57,29 @@ public class PhotoDatabaseTests
     }
 
     [Fact]
+    public void DeletePhotos_removes_entries_and_everything_attached_but_not_the_files()
+    {
+        using var tmp = new TempFolder();
+        var file = tmp.File("a.jpg");
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var a = db.UpsertPhoto(Sample(file, "Une église."));
+        var b = db.UpsertPhoto(Sample("/p/b.jpg", "Une plage."));
+        db.ReplaceMetadata(a, [new("Exif IFD0", "Model", "X100V")]);
+        db.ReplaceLightroomRefs(a, [new("/c/A.lrcat", file, 1)]);
+        db.AddAnnotation(a, "Critique", "?", "Belle église.", null);
+
+        Assert.Equal(1, db.DeletePhotos([a, a, 999]));
+
+        Assert.Null(db.GetById(a));
+        Assert.Empty(db.GetMetadata(a));
+        Assert.Empty(db.GetLightroomRefs(a));
+        Assert.Empty(db.GetAnnotations(a));
+        Assert.Empty(db.Search("eglise"));
+        Assert.NotNull(db.GetById(b));
+        Assert.True(File.Exists(file));
+    }
+
+    [Fact]
     public void Search_survives_fts_special_characters()
     {
         using var tmp = new TempFolder();

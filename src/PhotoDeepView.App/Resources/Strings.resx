@@ -59,6 +59,8 @@
   <data name="SettingsDataFolder" xml:space="preserve"><value>Dossier des données (base, réglages, vignettes)</value></data>
   <data name="OpenFolder" xml:space="preserve"><value>Ouvrir</value></data>
   <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="DeleteFromIndex" xml:space="preserve"><value>Supprimer de l'index…</value></data>
+  <data name="DeleteFromIndexDetail" xml:space="preserve"><value>Les fichiers photo ne sont pas touchés. Les fiches de ces photos (description, réponses du chat, liens Lightroom) sont effacées de la base. Elles seront de nouveau indexées si vous réindexez leur dossier.</value></data>
   <data name="Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="Resume" xml:space="preserve"><value>Reprendre</value></data>
   <data name="IncludeSubfolders" xml:space="preserve"><value>Inclure les sous-dossiers</value></data>

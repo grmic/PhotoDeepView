@@ -153,6 +153,34 @@ public partial class MainWindow : Window
         if (error is not null) Vm.Status = error;
     }
 
+    /// <summary>Touche Suppr (ou Retour arrière sur Mac) : supprimer la sélection de l'index.</summary>
+    private void ResultsList_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Delete or Key.Back)
+        {
+            e.Handled = true;
+            RunSafely(ConfirmDeleteSelectionAsync);
+        }
+    }
+
+    private void DeleteFromIndex_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmDeleteSelectionAsync);
+
+    /// <summary>Demande confirmation, puis supprime de l'index les photos sélectionnées (Cmd/Ctrl ou Maj + clic pour en choisir plusieurs).</summary>
+    private async Task ConfirmDeleteSelectionAsync()
+    {
+        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
+        if (items.Count == 0) return;
+
+        var message = items.Count == 1
+            ? $"Supprimer « {items[0].FileName} » de l'index ?"
+            : $"Supprimer {items.Count} photos de l'index ?";
+        var dialog = new ConfirmWindow(Strings.DeleteFromIndex, message, Strings.DeleteFromIndexDetail, Strings.Delete);
+        if (await dialog.ShowDialog<bool>(this))
+        {
+            Vm.DeleteFromIndex(items);
+        }
+    }
+
     /// <summary>Entrée envoie le message du chat.</summary>
     private void ChatInput_KeyDown(object? sender, KeyEventArgs e)
     {
