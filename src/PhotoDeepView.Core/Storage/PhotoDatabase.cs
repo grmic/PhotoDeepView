@@ -36,7 +36,9 @@ public sealed class PhotoDatabase : IDisposable
 
         if (current == 0 && Convert.ToInt64(Scalar("SELECT count(*) FROM sqlite_master;"), CultureInfo.InvariantCulture) > 0)
         {
-            // Fichier SQLite qui n'est pas à nous (catalogue Lightroom…) : on n'y touche surtout pas.
+            // Fichier SQLite qui n'est pas à nous (catalogue Lightroom…) : on n'y touche surtout pas,
+            // et on libère vraiment le fichier (sinon le pool de connexions le garde ouvert, ce qui le verrouille sous Windows).
+            SqliteConnection.ClearPool(_connection);
             _connection.Dispose();
             throw new InvalidDataException("Ce fichier n'est pas une base PhotoDeepView.");
         }
