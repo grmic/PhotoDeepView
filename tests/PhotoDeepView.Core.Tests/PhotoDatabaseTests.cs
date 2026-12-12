@@ -237,7 +237,9 @@ public class PhotoDatabaseTests
 
         using (var db = new PhotoDatabase(path))
         {
-            Assert.Equal(path + ".v5.bak", db.BackupPath);
+            // Nom seul : sur macOS, SQLite renvoie le chemin réel (/private/var/… au lieu de /var/…).
+            Assert.Equal("pdv.db.v5.bak", System.IO.Path.GetFileName(db.BackupPath));
+            Assert.True(File.Exists(path + ".v5.bak"));
             var photo = db.GetById(id)!;
             Assert.Equal("Une église romane.", photo.Description);
             Assert.Null(photo.DescriptionPrompt);
@@ -262,7 +264,8 @@ public class PhotoDatabaseTests
         DowngradeToV5(path);
         using (var db = new PhotoDatabase(path))
         {
-            Assert.Equal(path + ".v5-2.bak", db.BackupPath);
+            Assert.Equal("pdv.db.v5-2.bak", System.IO.Path.GetFileName(db.BackupPath));
+            Assert.True(File.Exists(path + ".v5-2.bak"));
         }
         Assert.True(File.Exists(path + ".v5.bak"));
     }
