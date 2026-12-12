@@ -1,6 +1,6 @@
 # PhotoDeepView : architecture
 
-_Version 0.1, 12 décembre 2026._
+_Version 0.2, 12 décembre 2026._
 
 ## 1. Choix techniques
 
@@ -9,6 +9,7 @@ _Version 0.1, 12 décembre 2026._
 | Langage et runtime | **C# / .NET 10** (LTS, support jusqu'en novembre 2028) | Natif sur Apple Silicon et Windows. .NET 11 est sorti mais n'est supporté que 18 mois. |
 | Interface | **Avalonia UI 12**, MVVM avec CommunityToolkit.Mvvm | Rendu identique sur macOS et Windows, plus mûr que MAUI sur Mac. |
 | Base de données | **SQLite** via Microsoft.Data.Sqlite, **FTS5** pour la recherche | Un fichier, aucun serveur. FTS5 est inclus dans le SQLite fourni. |
+| Images | **Magick.NET** (ImageMagick, avec LibRaw et libheif) + extraction maison de l'aperçu JPEG des RAW | Une seule bibliothèque pour HEIC, TIFF et RAW, avec des binaires natifs pour macOS arm64, Windows x64 et ARM64. Licence Apache 2.0. |
 | Métadonnées | **MetadataExtractor** | Lit EXIF, IPTC, XMP, GPS, ICC et les notes des fabricants dans JPEG, HEIC, PNG, TIFF et la plupart des RAW. |
 | IA vision | Client HTTP maison pour **Ollama** et l'**API compatible OpenAI** | Deux formats d'appel couvrent Ollama, LM Studio, llama.cpp, vLLM, LocalAI. |
 | Lightroom | Lecture SQLite directe du `.lrcat` | Un catalogue Lightroom Classic est une base SQLite. |
@@ -25,12 +26,12 @@ PhotoDeepView.slnx
 │   │   ├── Scanning/              Parcours des dossiers, formats reconnus
 │   │   ├── Hashing/               Empreinte SHA-256
 │   │   ├── Metadata/              Lecture EXIF/IPTC/XMP/GPS
-│   │   ├── Imaging/               Préparation de l'image pour l'IA (conversion, réduction)
-│   │   ├── Vision/                Clients Ollama / compatible OpenAI, consigne (prompt)
+│   │   ├── Imaging/               Aperçu des RAW, conversion et réduction (Magick.NET)
+│   │   ├── Vision/                Clients Ollama / compatible OpenAI, consigne, session de chat
 │   │   ├── Lightroom/             Lecture des .lrcat, normalisation des chemins, index
 │   │   ├── Storage/               Base SQLite et recherche FTS5
 │   │   └── IndexingPipeline.cs    Enchaînement des étapes
-│   └── PhotoDeepView.App/         Interface Avalonia (vues + modèles de vue)
+│   └── PhotoDeepView.App/         Interface Avalonia : liste, fiche modifiable, métadonnées, chat
 └── tests/
     └── PhotoDeepView.Core.Tests/  Tests unitaires du noyau
 ```
@@ -44,6 +45,7 @@ Scan du dossier ──► pour chaque fichier image :
    1. Fichier déjà décrit et inchangé (taille + date) ?  ──► oui : mise à jour du lien Lightroom, fin
    2. Empreinte SHA-256
    3. Métadonnées (MetadataExtractor) ──► table metadata + champs résumés
+   3b. Fiche modifiée par l'utilisateur ? ──► on garde ses champs et sa description
    4. Même empreinte déjà décrite ailleurs ? ──► oui : on recopie la description
    5. Sinon : préparation de l'image ──► modèle vision ──► description
    6. Recherche dans l'index Lightroom ──► table lightroom_refs
@@ -59,12 +61,13 @@ Fichier : `photodeepview.db`, dans le dossier des données de l'application (`~/
 
 | Table | Contenu |
 |---|---|
-| `photos` | Une ligne par fichier : chemin (unique), SHA-256, taille, date de modification, date de prise de vue, appareil, GPS, description, langue, modèle, statut. |
+| `photos` | Une ligne par fichier : chemin (unique), SHA-256, taille, date de modification, date de prise de vue, appareil, GPS, description, langue, modèle, statut, `user_edited` (fiche modifiée à la main). |
 | `metadata` | Toutes les balises brutes : groupe, nom, valeur. |
 | `lightroom_refs` | Lien photo ↔ catalogue : chemin du `.lrcat`, identifiant Lightroom, chemin vu par Lightroom. |
-| `photos_fts` | Index plein texte FTS5 (description + chemin), accents ignorés, tenu à jour par des déclencheurs. |
+| `annotations` | Réponses du chat validées par l'utilisateur : photo, intitulé, consigne, réponse, modèle, date. |
+| `photos_fts`, `annotations_fts` | Index plein texte FTS5, accents ignorés, tenus à jour par des déclencheurs. La recherche interroge les deux. |
 
-La version du schéma est dans `PRAGMA user_version`, pour gérer les migrations.
+La version du schéma est dans `PRAGMA user_version` (actuellement 2). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base.
 
 ## 5. Modèle vision
 
@@ -73,9 +76,19 @@ La version du schéma est dans `PRAGMA user_version`, pour gérer les migrations
 - La consigne demande 3 à 5 phrases (sujet, personnes, lieu, moment, ambiance) puis une ligne de mots-clés, sans rien inventer. Elle est écrite en français pour le français, et en anglais avec la langue cible pour les autres langues.
 - Ports par défaut : Ollama `11434`, LM Studio `1234`. Pour un serveur sur un autre ordinateur, il doit écouter sur le réseau (pour Ollama : `OLLAMA_HOST=0.0.0.0`).
 
-**Préparation de l'image (à faire) :** les modèles acceptent JPEG et PNG. Pour les RAW, on extraira d'abord l'aperçu JPEG intégré au fichier, et pour les HEIC on passera par une bibliothèque de conversion (Magick.NET ou équivalent). Les images seront réduites à environ 1 500 pixels de côté pour accélérer l'analyse. Aujourd'hui, seuls JPEG, PNG et WebP sont envoyés : les autres formats reçoivent leurs métadonnées mais pas de description.
+**Préparation de l'image** (`MagickImagePreparer`) : tout part en JPEG de 1 536 pixels de côté au plus, orientation EXIF appliquée.
 
-## 6. Lightroom Classic
+- **RAW** (`EmbeddedJpegExtractor`) : presque tous les boîtiers (Canon CR2/CR3, Nikon NEF, Sony ARW, Fujifilm RAF, DNG…) enregistrent un aperçu JPEG pleine taille dans le fichier. On parcourt le fichier à la recherche des débuts de JPEG, on suit leur structure jusqu'à la fin, et on garde le plus grand. Les données RAW compressées en « JPEG sans perte » sont écartées. Si aucun aperçu d'au moins 1 000 pixels n'existe, Magick.NET développe le RAW avec LibRaw (plus lent). Comme l'aperçu n'a souvent pas sa propre orientation, on reprend celle du RAW.
+- **HEIC/HEIF, TIFF** : décodés par Magick.NET.
+- **JPEG, PNG, WebP** : simplement réduits.
+
+## 6. Chat
+
+- `PhotoChatSession` garde l'historique d'une conversation au sujet d'une photo. L'image est préparée une seule fois et jointe au premier message ; les messages suivants ne renvoient que le texte, et le modèle reçoit tout l'historique à chaque question.
+- Un nom de fichier cité dans le message (« IMG3456.jpg ») est reconnu et la photo correspondante est cherchée dans la base (`FindByFileName`, casse ignorée). S'il y en a plusieurs, l'utilisateur choisit.
+- La réponse n'est écrite dans la base (`annotations`) que lorsque l'utilisateur clique « Enregistrer dans la base », après avoir pu la corriger et lui donner un intitulé.
+
+## 7. Lightroom Classic
 
 Requête utilisée (lecture seule) :
 
@@ -93,16 +106,16 @@ Chemin complet = `absolutePath` + `pathFromRoot` + `idx_filename`.
 - Normalisation : `/` partout, minuscules, accents en forme Unicode composée (macOS stocke parfois les noms en forme décomposée), puis correspondances de préfixes définies par l'utilisateur.
 - Les copies virtuelles Lightroom pointent vers le même fichier : elles donnent une seule référence par fichier.
 
-## 7. Tests et intégration continue
+## 8. Tests et intégration continue
 
-- `dotnet test` lance les tests du noyau : scan, base de données et recherche, lecture d'un mini-catalogue Lightroom, normalisation des chemins Mac/Windows, format des requêtes Ollama et OpenAI (serveur simulé), pipeline complet.
+- `dotnet test` lance les tests du noyau (30 tests) : scan, extraction de l'aperçu RAW, conversion et orientation, base de données, réponses enregistrées et recherche, modifications de l'utilisateur protégées, lecture d'un mini-catalogue Lightroom, normalisation des chemins Mac/Windows, format des requêtes Ollama et OpenAI (serveur simulé), conversation en plusieurs messages, pipeline complet.
 - GitHub Actions compile et teste sur **macOS (Apple Silicon)** et **Windows** à chaque push.
 
-## 8. Prochaines étapes
+## 9. Prochaines étapes
 
-1. Conversion RAW/HEIC et réduction des images.
+1. Essais sur de vrais RAW et HEIC de votre photothèque (le Mac M5 Pro), et choix du modèle par défaut.
 2. Écran de réglages persistant (fichier JSON dans le dossier de l'application), test de connexion au serveur IA et liste des modèles disponibles.
 3. Files parallèles (Channels) et nombre d'appels IA simultanés réglable.
-4. Fiche détaillée d'une photo : vignette, métadonnées, catalogues Lightroom.
+4. Réponses du chat en continu (affichage mot à mot) et modèles de consignes réutilisables (« critique artistique », « légende Instagram »…).
 5. Filtres de recherche (date, appareil, lieu, catalogue).
 6. Paquets d'installation : `.app` signée et notarisée pour macOS, installeur Windows.

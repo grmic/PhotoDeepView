@@ -82,4 +82,58 @@ public class PhotoDatabaseTests
         using var reopened = new PhotoDatabase(file);
         Assert.Single(reopened.Search("montagne"));
     }
+
+    [Fact]
+    public void Annotations_are_saved_edited_searched_and_deleted()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var id = db.UpsertPhoto(Sample("/p/IMG3456.jpg", "Un portrait."));
+
+        var noteId = db.AddAnnotation(id, "Critique artistique", "Donne une critique", "Cadrage serré, clair-obscur réussi.", "gemma3");
+        Assert.Equal("/p/IMG3456.jpg", Assert.Single(db.Search("clair obscur")).Path);
+
+        db.UpdateAnnotation(noteId, "Critique", "Lumière douce.");
+        var note = Assert.Single(db.GetAnnotations(id));
+        Assert.Equal(("Critique", "Lumière douce.", "Donne une critique"), (note.Title, note.Content, note.Prompt));
+        Assert.Empty(db.Search("clair obscur"));
+        Assert.Single(db.Search("lumiere"));
+
+        db.DeleteAnnotation(noteId);
+        Assert.Empty(db.GetAnnotations(id));
+    }
+
+    [Fact]
+    public void UpdateByUser_saves_fields_and_flags_the_photo()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var id = db.UpsertPhoto(Sample("/p/a.jpg"));
+        var taken = new DateTimeOffset(2023, 5, 1, 9, 30, 0, TimeSpan.FromHours(2));
+
+        db.UpdateByUser(id, "Le Mont-Saint-Michel à marée haute", taken, "X100V", 48.636, -1.511);
+
+        var p = db.GetById(id)!;
+        Assert.True(p.UserEdited);
+        Assert.Equal(PhotoStatus.Described, p.Status);
+        Assert.Equal(taken, p.TakenAt);
+        Assert.Equal(-1.511, p.Longitude);
+        Assert.Single(db.Search("marée"));
+    }
+
+    [Fact]
+    public void FindByFileName_matches_name_case_insensitively_on_both_separators()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        db.UpsertPhoto(Sample("/Users/zem/Pictures/2024/IMG3456.JPG"));
+        db.UpsertPhoto(Sample(@"D:\Photos\img3456.jpg"));
+        db.UpsertPhoto(Sample("/Users/zem/Pictures/XIMG3456.JPG"));
+        db.UpsertPhoto(Sample("/Users/zem/Pictures/IMG_3456.jpg"));
+
+        var hits = db.FindByFileName("IMG3456.Jpg");
+
+        Assert.Equal(2, hits.Count);
+        Assert.Single(db.FindByFileName("IMG_3456.jpg"));
+    }
 }

@@ -1,0 +1,175 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Models;
+using PhotoDeepView.Core.Storage;
+
+namespace PhotoDeepView.App.ViewModels;
+
+/// <summary>Fiche d'une photo : champs modifiables, métadonnées, catalogues Lightroom, réponses enregistrées.</summary>
+public partial class PhotoDetailViewModel(string databasePath) : ViewModelBase
+{
+    private static readonly MagickImagePreparer ThumbnailPreparer = new(maxLongSide: 640);
+    private long _photoId;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPhoto))]
+    public partial PhotoRecord? Photo { get; private set; }
+
+    public bool HasPhoto => Photo is not null;
+
+    [ObservableProperty] public partial Bitmap? Thumbnail { get; private set; }
+    [ObservableProperty] public partial string Description { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TakenAt { get; set; } = string.Empty;
+    [ObservableProperty] public partial string CameraModel { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Latitude { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Longitude { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Message { get; set; } = string.Empty;
+
+    public ObservableCollection<MetadataEntry> Metadata { get; } = [];
+    public ObservableCollection<LightroomReference> LightroomRefs { get; } = [];
+    public ObservableCollection<AnnotationViewModel> Annotations { get; } = [];
+
+    public async Task LoadAsync(long? photoId)
+    {
+        Metadata.Clear();
+        LightroomRefs.Clear();
+        Annotations.Clear();
+        Thumbnail = null;
+        Message = string.Empty;
+        Photo = null;
+        if (photoId is null)
+        {
+            return;
+        }
+
+        _photoId = photoId.Value;
+        using (var db = new PhotoDatabase(databasePath))
+        {
+            Photo = db.GetById(_photoId);
+            if (Photo is null)
+            {
+                return;
+            }
+            Description = Photo.Description ?? string.Empty;
+            TakenAt = Photo.TakenAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? string.Empty;
+            CameraModel = Photo.CameraModel ?? string.Empty;
+            Latitude = Photo.Latitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            Longitude = Photo.Longitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            foreach (var m in db.GetMetadata(_photoId)) Metadata.Add(m);
+            foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
+            ReloadAnnotations(db);
+        }
+
+        var path = Photo.Path;
+        try
+        {
+            var image = await ThumbnailPreparer.PrepareAsync(path);
+            if (Photo?.Path == path)
+            {
+                Thumbnail = new Bitmap(new MemoryStream(image.Bytes));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ImageMagick.MagickException or NotSupportedException)
+        {
+            Message = $"Aperçu indisponible : {ex.Message}";
+        }
+    }
+
+    /// <summary>Recharge les réponses enregistrées (appelé aussi après un enregistrement depuis le chat).</summary>
+    public void ReloadAnnotations()
+    {
+        if (Photo is null) return;
+        using var db = new PhotoDatabase(databasePath);
+        ReloadAnnotations(db);
+    }
+
+    private void ReloadAnnotations(PhotoDatabase db)
+    {
+        Annotations.Clear();
+        foreach (var a in db.GetAnnotations(_photoId))
+        {
+            Annotations.Add(new AnnotationViewModel(a, SaveAnnotation, DeleteAnnotation));
+        }
+    }
+
+    [RelayCommand]
+    private void Save()
+    {
+        if (Photo is null) return;
+
+        DateTimeOffset? taken = null;
+        if (!string.IsNullOrWhiteSpace(TakenAt))
+        {
+            if (!DateTimeOffset.TryParse(TakenAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t)
+                && !DateTimeOffset.TryParse(TakenAt, CultureInfo.CurrentCulture, DateTimeStyles.AssumeUniversal, out t))
+            {
+                Message = "Date non reconnue. Format attendu : 2024-07-14 18:30.";
+                return;
+            }
+            taken = t;
+        }
+
+        if (!TryParseCoordinate(Latitude, -90, 90, out var lat) || !TryParseCoordinate(Longitude, -180, 180, out var lon))
+        {
+            Message = "Coordonnées non valides (ex. 48.8566 et 2.3522).";
+            return;
+        }
+
+        using var db = new PhotoDatabase(databasePath);
+        db.UpdateByUser(_photoId, NullIfEmpty(Description), taken, NullIfEmpty(CameraModel), lat, lon);
+        Photo = db.GetById(_photoId);
+        Message = "Fiche enregistrée. Une réindexation ne remplacera pas vos modifications.";
+    }
+
+    private void SaveAnnotation(AnnotationViewModel a)
+    {
+        using var db = new PhotoDatabase(databasePath);
+        db.UpdateAnnotation(a.Id, a.Title, a.Content);
+        Message = $"« {a.Title} » enregistré.";
+    }
+
+    private void DeleteAnnotation(AnnotationViewModel a)
+    {
+        using var db = new PhotoDatabase(databasePath);
+        db.DeleteAnnotation(a.Id);
+        Annotations.Remove(a);
+        Message = $"« {a.Title} » supprimé.";
+    }
+
+    internal static bool TryParseCoordinate(string text, double min, double max, out double? value)
+    {
+        value = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        if (double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
+            && v >= min && v <= max)
+        {
+            value = v;
+            return true;
+        }
+        return false;
+    }
+
+    private static string? NullIfEmpty(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+}
+
+/// <summary>Une réponse enregistrée, modifiable dans la fiche.</summary>
+public partial class AnnotationViewModel(
+    Annotation annotation,
+    Action<AnnotationViewModel> save,
+    Action<AnnotationViewModel> delete) : ViewModelBase
+{
+    public long Id { get; } = annotation.Id;
+    public string Prompt { get; } = annotation.Prompt;
+    public string Origin { get; } =
+        $"{annotation.Model ?? "modèle inconnu"}, {annotation.CreatedUtc.ToLocalTime():dd/MM/yyyy HH:mm}";
+
+    [ObservableProperty] public partial string Title { get; set; } = annotation.Title;
+    [ObservableProperty] public partial string Content { get; set; } = annotation.Content;
+
+    [RelayCommand] private void Save() => save(this);
+    [RelayCommand] private void Delete() => delete(this);
+}

@@ -2,8 +2,28 @@ using PhotoDeepView.Core.Imaging;
 
 namespace PhotoDeepView.Core.Vision;
 
-/// <summary>Demande à un modèle vision de décrire une image.</summary>
+/// <summary>Un message d'une conversation avec le modèle.</summary>
+/// <param name="Role">« user » ou « assistant ».</param>
+public sealed record ChatTurn(string Role, string Content)
+{
+    public static ChatTurn User(string content) => new("user", content);
+    public static ChatTurn Assistant(string content) => new("assistant", content);
+}
+
+/// <summary>Converse avec un modèle vision au sujet d'une image.</summary>
 public interface IVisionClient
 {
-    Task<string> DescribeAsync(PreparedImage image, string prompt, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Envoie la conversation et renvoie la réponse du modèle.
+    /// L'image est jointe au premier message de l'utilisateur.
+    /// </summary>
+    Task<string> ChatAsync(PreparedImage image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default);
+}
+
+public static class VisionClientExtensions
+{
+    /// <summary>Description d'une image en une seule question.</summary>
+    public static Task<string> DescribeAsync(this IVisionClient client, PreparedImage image, string prompt,
+        CancellationToken cancellationToken = default) =>
+        client.ChatAsync(image, [ChatTurn.User(prompt)], cancellationToken);
 }

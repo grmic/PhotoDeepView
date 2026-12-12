@@ -16,6 +16,13 @@ public static class SupportedFormats
         ".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2", ".pef", ".srw",
     };
 
+    public static readonly IReadOnlySet<string> Raw = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2", ".pef", ".srw",
+    };
+
+    public static bool IsRaw(string path) => Raw.Contains(System.IO.Path.GetExtension(path));
+
     public static bool IsSupported(string path)
     {
         var ext = System.IO.Path.GetExtension(path);

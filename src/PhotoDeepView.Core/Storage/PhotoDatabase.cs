@@ -7,7 +7,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
     private readonly SqliteConnection _connection;
 
     public PhotoDatabase(string databasePath)
@@ -32,6 +32,19 @@ public sealed class PhotoDatabase : IDisposable
         }
 
         using var tx = _connection.BeginTransaction();
+        if (current < 1)
+        {
+            MigrateTo1(tx);
+        }
+        if (current < 2)
+        {
+            MigrateTo2(tx);
+        }
+        Execute($"PRAGMA user_version = {SchemaVersion};", tx);
+        tx.Commit();
+    }
+
+    private void MigrateTo1(SqliteTransaction tx) =>
         Execute("""
             CREATE TABLE IF NOT EXISTS photos (
                 id                   INTEGER PRIMARY KEY,
@@ -82,9 +95,37 @@ public sealed class PhotoDatabase : IDisposable
                 INSERT INTO photos_fts(rowid, description, path) VALUES (new.id, new.description, new.path);
             END;
             """, tx);
-        Execute($"PRAGMA user_version = {SchemaVersion};", tx);
-        tx.Commit();
-    }
+
+    /// <summary>Version 2 : modifications de l'utilisateur protégées, réponses du chat enregistrées.</summary>
+    private void MigrateTo2(SqliteTransaction tx) =>
+        Execute("""
+            ALTER TABLE photos ADD COLUMN user_edited INTEGER NOT NULL DEFAULT 0;
+
+            CREATE TABLE annotations (
+                id          INTEGER PRIMARY KEY,
+                photo_id    INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                title       TEXT NOT NULL,
+                prompt      TEXT NOT NULL,
+                content     TEXT NOT NULL,
+                model       TEXT,
+                created_utc TEXT NOT NULL
+            );
+            CREATE INDEX ix_annotations_photo ON annotations(photo_id);
+
+            CREATE VIRTUAL TABLE annotations_fts USING fts5(
+                title, content, content='annotations', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
+            );
+            CREATE TRIGGER annotations_ai AFTER INSERT ON annotations BEGIN
+                INSERT INTO annotations_fts(rowid, title, content) VALUES (new.id, new.title, new.content);
+            END;
+            CREATE TRIGGER annotations_ad AFTER DELETE ON annotations BEGIN
+                INSERT INTO annotations_fts(annotations_fts, rowid, title, content) VALUES ('delete', old.id, old.title, old.content);
+            END;
+            CREATE TRIGGER annotations_au AFTER UPDATE ON annotations BEGIN
+                INSERT INTO annotations_fts(annotations_fts, rowid, title, content) VALUES ('delete', old.id, old.title, old.content);
+                INSERT INTO annotations_fts(rowid, title, content) VALUES (new.id, new.title, new.content);
+            END;
+            """, tx);
 
     /// <summary>Insère ou met à jour une photo (clé : chemin) et renvoie son identifiant.</summary>
     public long UpsertPhoto(PhotoRecord photo)
@@ -92,14 +133,15 @@ public sealed class PhotoDatabase : IDisposable
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """
             INSERT INTO photos (path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
-                                description, description_language, description_model, status, updated_utc)
-            VALUES ($path, $sha, $size, $mod, $taken, $camera, $lat, $lon, $desc, $lang, $model, $status, $now)
+                                description, description_language, description_model, status, user_edited, updated_utc)
+            VALUES ($path, $sha, $size, $mod, $taken, $camera, $lat, $lon, $desc, $lang, $model, $status, $edited, $now)
             ON CONFLICT(path) DO UPDATE SET
                 sha256 = excluded.sha256, size_bytes = excluded.size_bytes, modified_utc = excluded.modified_utc,
                 taken_at = excluded.taken_at, camera_model = excluded.camera_model,
                 latitude = excluded.latitude, longitude = excluded.longitude,
                 description = excluded.description, description_language = excluded.description_language,
-                description_model = excluded.description_model, status = excluded.status, updated_utc = excluded.updated_utc
+                description_model = excluded.description_model, status = excluded.status,
+                user_edited = excluded.user_edited, updated_utc = excluded.updated_utc
             RETURNING id;
             """;
         cmd.Parameters.AddWithValue("$path", photo.Path);
@@ -114,8 +156,82 @@ public sealed class PhotoDatabase : IDisposable
         cmd.Parameters.AddWithValue("$lang", (object?)photo.DescriptionLanguage ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$model", (object?)photo.DescriptionModel ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$status", (int)photo.Status);
+        cmd.Parameters.AddWithValue("$edited", photo.UserEdited ? 1 : 0);
         cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    public PhotoRecord? GetById(long id) => QueryPhotos("WHERE id = $id", ("$id", id)).FirstOrDefault();
+
+    /// <summary>Photos dont le nom de fichier correspond (casse ignorée), ex. « IMG3456.jpg ».</summary>
+    public IReadOnlyList<PhotoRecord> FindByFileName(string fileName)
+    {
+        var name = Path.GetFileName(fileName.Replace('\\', '/')).ToLowerInvariant();
+        var escaped = name.Replace("!", "!!", StringComparison.Ordinal)
+            .Replace("%", "!%", StringComparison.Ordinal)
+            .Replace("_", "!_", StringComparison.Ordinal);
+        return QueryPhotos(
+            "WHERE lower(path) LIKE $a ESCAPE '!' OR lower(path) LIKE $b ESCAPE '!' ORDER BY path",
+            ("$a", "%/" + escaped), ("$b", "%\\" + escaped));
+    }
+
+    /// <summary>
+    /// Enregistre les champs modifiés à la main par l'utilisateur et marque la fiche comme modifiée,
+    /// pour qu'une réindexation ne les écrase pas.
+    /// </summary>
+    public void UpdateByUser(long id, string? description, DateTimeOffset? takenAt, string? cameraModel,
+        double? latitude, double? longitude)
+    {
+        Execute("""
+            UPDATE photos SET description = $desc, taken_at = $taken, camera_model = $camera,
+                latitude = $lat, longitude = $lon, user_edited = 1,
+                status = CASE WHEN $desc IS NOT NULL AND $desc <> '' THEN 2 ELSE status END,
+                updated_utc = $now
+            WHERE id = $id;
+            """, null,
+            ("$id", id),
+            ("$desc", (object?)description ?? DBNull.Value),
+            ("$taken", (object?)takenAt?.ToString("O", CultureInfo.InvariantCulture) ?? DBNull.Value),
+            ("$camera", (object?)cameraModel ?? DBNull.Value),
+            ("$lat", (object?)latitude ?? DBNull.Value),
+            ("$lon", (object?)longitude ?? DBNull.Value),
+            ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
+    }
+
+    public long AddAnnotation(long photoId, string title, string prompt, string content, string? model)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO annotations (photo_id, title, prompt, content, model, created_utc)
+            VALUES ($p, $t, $q, $c, $m, $now) RETURNING id;
+            """;
+        cmd.Parameters.AddWithValue("$p", photoId);
+        cmd.Parameters.AddWithValue("$t", title);
+        cmd.Parameters.AddWithValue("$q", prompt);
+        cmd.Parameters.AddWithValue("$c", content);
+        cmd.Parameters.AddWithValue("$m", (object?)model ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    public void UpdateAnnotation(long id, string title, string content) =>
+        Execute("UPDATE annotations SET title = $t, content = $c WHERE id = $id;", null, ("$id", id), ("$t", title), ("$c", content));
+
+    public void DeleteAnnotation(long id) => Execute("DELETE FROM annotations WHERE id = $id;", null, ("$id", id));
+
+    public IReadOnlyList<Annotation> GetAnnotations(long photoId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id, photo_id, title, prompt, content, model, created_utc FROM annotations WHERE photo_id = $p ORDER BY id;";
+        cmd.Parameters.AddWithValue("$p", photoId);
+        using var r = cmd.ExecuteReader();
+        var list = new List<Annotation>();
+        while (r.Read())
+        {
+            list.Add(new Annotation(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4),
+                r.IsDBNull(5) ? null : r.GetString(5), DateTimeOffset.Parse(r.GetString(6), CultureInfo.InvariantCulture)));
+        }
+        return list;
     }
 
     public PhotoRecord? GetByPath(string path) => QueryPhotos("WHERE path = $p", ("$p", path)).FirstOrDefault();
@@ -195,9 +311,14 @@ public sealed class PhotoDatabase : IDisposable
         {
             return QueryPhotos($"ORDER BY id DESC LIMIT {limit}");
         }
-        return QueryPhotos(
-            $"WHERE id IN (SELECT rowid FROM photos_fts WHERE photos_fts MATCH $q ORDER BY rank LIMIT {limit})",
-            ("$q", ToFtsQuery(query)));
+        return QueryPhotos($"""
+            WHERE id IN (
+                SELECT rowid FROM photos_fts WHERE photos_fts MATCH $q
+                UNION
+                SELECT a.photo_id FROM annotations_fts JOIN annotations a ON a.id = annotations_fts.rowid
+                WHERE annotations_fts MATCH $q)
+            ORDER BY id DESC LIMIT {limit}
+            """, ("$q", ToFtsQuery(query)));
     }
 
     /// <summary>Transforme une saisie libre en requête FTS5 sûre : chaque mot devient un préfixe entre guillemets.</summary>
@@ -210,7 +331,7 @@ public sealed class PhotoDatabase : IDisposable
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = $"""
             SELECT id, path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
-                   description, description_language, description_model, status
+                   description, description_language, description_model, status, user_edited
             FROM photos {where};
             """;
         foreach (var (name, value) in parameters)
@@ -237,6 +358,7 @@ public sealed class PhotoDatabase : IDisposable
                 DescriptionLanguage = r.IsDBNull(10) ? null : r.GetString(10),
                 DescriptionModel = r.IsDBNull(11) ? null : r.GetString(11),
                 Status = (PhotoStatus)r.GetInt32(12),
+                UserEdited = r.GetInt32(13) != 0,
             });
         }
         return list;

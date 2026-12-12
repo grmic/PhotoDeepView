@@ -16,6 +16,11 @@ public sealed record PhotoRecord
     public string? DescriptionLanguage { get; init; }
     public string? DescriptionModel { get; init; }
     public PhotoStatus Status { get; init; } = PhotoStatus.Discovered;
+
+    /// <summary>L'utilisateur a modifié la fiche : une réindexation ne doit pas écraser ses changements.</summary>
+    public bool UserEdited { get; init; }
+
+    public string FileName => System.IO.Path.GetFileName(Path);
 }
 
 /// <summary>Étapes du traitement d'une photo. La file reprend là où elle s'est arrêtée.</summary>

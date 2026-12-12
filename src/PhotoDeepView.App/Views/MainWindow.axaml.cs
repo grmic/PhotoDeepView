@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using PhotoDeepView.App.ViewModels;
@@ -10,6 +11,23 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                vm.Chat.Lines.CollectionChanged += (_, _) => ChatScroll.ScrollToEnd();
+            }
+        };
+    }
+
+    /// <summary>Entrée envoie le message du chat.</summary>
+    private void ChatInput_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Vm.Chat.SendCommand.CanExecute(null))
+        {
+            Vm.Chat.SendCommand.Execute(null);
+            e.Handled = true;
+        }
     }
 
     private MainViewModel Vm => (MainViewModel)DataContext!;

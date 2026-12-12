@@ -66,6 +66,62 @@ public class VisionClientTests
     }
 
     [Fact]
+    public async Task Ollama_attaches_the_image_only_to_the_first_user_message()
+    {
+        var handler = new FakeHandler("""{"message":{"role":"assistant","content":"Composition en diagonale."}}""");
+        var client = new OllamaVisionClient(new HttpClient(handler), new VisionSettings());
+
+        await client.ChatAsync(Image,
+            [ChatTurn.User("Décris"), ChatTurn.Assistant("Un phare."), ChatTurn.User("Critique la composition")],
+            TestContext.Current.CancellationToken);
+
+        var messages = handler.Body!["messages"]!.AsArray();
+        Assert.Equal(3, messages.Count);
+        Assert.NotNull(messages[0]!["images"]);
+        Assert.Null(messages[1]!["images"]);
+        Assert.Null(messages[2]!["images"]);
+        Assert.Equal("assistant", (string?)messages[1]!["role"]);
+    }
+
+    [Fact]
+    public async Task Chat_session_keeps_history_and_exposes_last_exchange()
+    {
+        var handler = new FakeHandler("""{"choices":[{"message":{"content":"Belle lumière rasante."}}]}""");
+        var settings = new VisionSettings { Provider = VisionProvider.OpenAiCompatible, Endpoint = new Uri("http://localhost:1234") };
+        var preparer = new StubPreparer();
+        var session = new PhotoChatSession(VisionClientFactory.Create(new HttpClient(handler), settings), preparer,
+            new Models.PhotoRecord { Id = 1, Path = "/p/IMG3456.jpg", Sha256 = "x" });
+
+        await session.SendAsync("Décris", TestContext.Current.CancellationToken);
+        await session.SendAsync("Donne une critique artistique", TestContext.Current.CancellationToken);
+
+        Assert.Equal(4, session.Turns.Count);
+        Assert.Equal(1, preparer.Calls); // l'image n'est préparée qu'une fois
+        Assert.Equal(("Donne une critique artistique", "Belle lumière rasante."), session.LastExchange);
+        var messages = handler.Body!["messages"]!.AsArray();
+        Assert.Equal(3, messages.Count);
+        Assert.Equal("Donne une critique artistique", (string?)messages[2]!["content"]);
+    }
+
+    [Fact]
+    public void FindFileNames_extracts_image_names_from_a_message()
+    {
+        var names = PhotoChatSession.FindFileNames("J'aimerais une critique artistique de l'image IMG3456.Jpg et de « vacances_2024.CR3 ».");
+        Assert.Equal(["IMG3456.Jpg", "vacances_2024.CR3"], names);
+    }
+
+    private sealed class StubPreparer : IImagePreparer
+    {
+        public int Calls { get; private set; }
+        public bool CanPrepare(string path) => true;
+        public Task<PreparedImage> PrepareAsync(string path, CancellationToken ct = default)
+        {
+            Calls++;
+            return Task.FromResult(Image);
+        }
+    }
+
+    [Fact]
     public void Prompt_is_french_by_default_and_follows_other_languages()
     {
         Assert.Contains("en français", PromptBuilder.Build(new VisionSettings().Language));

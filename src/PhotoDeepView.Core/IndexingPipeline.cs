@@ -75,8 +75,25 @@ public sealed class IndexingPipeline(
             Status = PhotoStatus.MetadataExtracted,
         };
 
+        // Fiche modifiée à la main : on garde les changements de l'utilisateur.
+        if (existing is { UserEdited: true })
+        {
+            record = record with
+            {
+                TakenAt = existing.TakenAt,
+                CameraModel = existing.CameraModel,
+                Latitude = existing.Latitude,
+                Longitude = existing.Longitude,
+                Description = existing.Description,
+                DescriptionLanguage = existing.DescriptionLanguage,
+                DescriptionModel = existing.DescriptionModel,
+                Status = string.IsNullOrEmpty(existing.Description) ? record.Status : PhotoStatus.Described,
+                UserEdited = true,
+            };
+        }
+
         // Même contenu déjà décrit ailleurs (copie ou déplacement) : on réutilise la description.
-        var twin = database.FindDescribedBySha256(sha);
+        var twin = record.Status == PhotoStatus.Described ? null : database.FindDescribedBySha256(sha);
         if (twin is not null)
         {
             record = record with

@@ -14,11 +14,48 @@ public class IndexingPipelineTests
     {
         public int Calls { get; private set; }
 
-        public Task<string> DescribeAsync(PreparedImage image, string prompt, CancellationToken ct = default)
+        public Task<string> ChatAsync(PreparedImage image, IReadOnlyList<ChatTurn> turns, CancellationToken ct = default)
         {
             Calls++;
             return Task.FromResult("Un pixel solitaire.");
         }
+    }
+
+    /// <summary>Ne prépare que les PNG, pour tester le cas d'un format non convertible.</summary>
+    private sealed class PngOnlyPreparer : IImagePreparer
+    {
+        public bool CanPrepare(string path) => path.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
+        public async Task<PreparedImage> PrepareAsync(string path, CancellationToken ct = default) =>
+            new(await File.ReadAllBytesAsync(path, ct), "image/png");
+    }
+
+    private static IndexingPipeline CreatePipeline(PhotoDatabase db, IVisionClient vision, LightroomIndex? index = null) =>
+        new(db, new PhotoScanner(), new PhotoMetadataReader(), new PngOnlyPreparer(), vision, new VisionSettings(), index);
+
+    [Fact]
+    public async Task Reindexing_a_modified_file_keeps_user_edits()
+    {
+        using var tmp = new TempFolder();
+        var a = tmp.File("photos/a.png", TempFolder.TinyPng);
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var vision = new CountingVision();
+        var pipeline = CreatePipeline(db, vision);
+        var ct = TestContext.Current.CancellationToken;
+
+        await pipeline.RunAsync(Path.Combine(tmp.Path, "photos"), null, ct);
+        var id = db.GetByPath(a)!.Id;
+        db.UpdateByUser(id, "Ma description à moi", null, "Leica M6", 48.85, 2.35);
+
+        File.WriteAllBytes(a, [.. TempFolder.TinyPng, 0, 0]); // le fichier change
+        File.SetLastWriteTimeUtc(a, DateTime.UtcNow.AddMinutes(5));
+        await pipeline.RunAsync(Path.Combine(tmp.Path, "photos"), null, ct);
+
+        var stored = db.GetByPath(a)!;
+        Assert.Equal(1, vision.Calls);
+        Assert.True(stored.UserEdited);
+        Assert.Equal("Ma description à moi", stored.Description);
+        Assert.Equal("Leica M6", stored.CameraModel);
+        Assert.Equal(TempFolder.TinyPng.Length + 2, stored.SizeBytes);
     }
 
     [Fact]
@@ -35,8 +72,7 @@ public class IndexingPipelineTests
 
         using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
         var vision = new CountingVision();
-        var pipeline = new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(),
-            new PassthroughImagePreparer(), vision, new VisionSettings(), index);
+        var pipeline = CreatePipeline(db, vision, index);
 
         var errors = new List<string>();
         var progress = new SynchronousProgress(p => { if (p.Error is not null) errors.Add(p.Error); });
