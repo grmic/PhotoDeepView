@@ -7,7 +7,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 5;
+    private const int SchemaVersion = 6;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -71,6 +71,14 @@ public sealed class PhotoDatabase : IDisposable
         {
             // Degré de certitude du lien Lightroom : 0 même fichier, 1 même nom + même date, 2 même nom seulement.
             Execute("ALTER TABLE lightroom_refs ADD COLUMN match_kind INTEGER NOT NULL DEFAULT 0;", tx);
+        }
+        if (current < 6)
+        {
+            // Traçabilité de la description : consigne envoyée au modèle et date de rédaction.
+            Execute("""
+                ALTER TABLE photos ADD COLUMN description_prompt TEXT;
+                ALTER TABLE photos ADD COLUMN described_utc TEXT;
+                """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -211,14 +219,17 @@ public sealed class PhotoDatabase : IDisposable
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """
             INSERT INTO photos (path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
-                                description, description_language, description_model, status, user_edited, color_mode, updated_utc)
-            VALUES ($path, $sha, $size, $mod, $taken, $camera, $lat, $lon, $desc, $lang, $model, $status, $edited, $color, $now)
+                                description, description_language, description_model, description_prompt, described_utc,
+                                status, user_edited, color_mode, updated_utc)
+            VALUES ($path, $sha, $size, $mod, $taken, $camera, $lat, $lon, $desc, $lang, $model, $prompt, $described,
+                    $status, $edited, $color, $now)
             ON CONFLICT(path) DO UPDATE SET
                 sha256 = excluded.sha256, size_bytes = excluded.size_bytes, modified_utc = excluded.modified_utc,
                 taken_at = excluded.taken_at, camera_model = excluded.camera_model,
                 latitude = excluded.latitude, longitude = excluded.longitude,
                 description = excluded.description, description_language = excluded.description_language,
-                description_model = excluded.description_model, status = excluded.status,
+                description_model = excluded.description_model, description_prompt = excluded.description_prompt,
+                described_utc = excluded.described_utc, status = excluded.status,
                 user_edited = excluded.user_edited, color_mode = excluded.color_mode, updated_utc = excluded.updated_utc
             RETURNING id;
             """;
@@ -233,6 +244,8 @@ public sealed class PhotoDatabase : IDisposable
         cmd.Parameters.AddWithValue("$desc", (object?)photo.Description ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$lang", (object?)photo.DescriptionLanguage ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$model", (object?)photo.DescriptionModel ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$prompt", (object?)photo.DescriptionPrompt ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$described", (object?)photo.DescribedUtc?.ToString("O", CultureInfo.InvariantCulture) ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$status", (int)photo.Status);
         cmd.Parameters.AddWithValue("$edited", photo.UserEdited ? 1 : 0);
         cmd.Parameters.AddWithValue("$color", (int)photo.ColorMode);
@@ -486,7 +499,8 @@ public sealed class PhotoDatabase : IDisposable
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = $"""
             SELECT id, path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
-                   description, description_language, description_model, status, user_edited, color_mode
+                   description, description_language, description_model, status, user_edited, color_mode,
+                   description_prompt, described_utc
             FROM photos {where};
             """;
         foreach (var (name, value) in parameters)
@@ -515,6 +529,8 @@ public sealed class PhotoDatabase : IDisposable
                 Status = (PhotoStatus)r.GetInt32(12),
                 UserEdited = r.GetInt32(13) != 0,
                 ColorMode = (ColorMode)r.GetInt32(14),
+                DescriptionPrompt = r.IsDBNull(15) ? null : r.GetString(15),
+                DescribedUtc = r.IsDBNull(16) ? null : DateTimeOffset.Parse(r.GetString(16), CultureInfo.InvariantCulture),
             });
         }
         return list;

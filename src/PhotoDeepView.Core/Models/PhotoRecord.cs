@@ -15,6 +15,12 @@ public sealed record PhotoRecord
     public string? Description { get; init; }
     public string? DescriptionLanguage { get; init; }
     public string? DescriptionModel { get; init; }
+
+    /// <summary>Consigne envoyée au modèle pour rédiger la description.</summary>
+    public string? DescriptionPrompt { get; init; }
+
+    /// <summary>Date à laquelle le modèle a rédigé la description.</summary>
+    public DateTimeOffset? DescribedUtc { get; init; }
     public PhotoStatus Status { get; init; } = PhotoStatus.Discovered;
 
     /// <summary>Couleur, noir et blanc ou monochrome viré.</summary>

@@ -108,6 +108,8 @@ public sealed class IndexingPipeline(
                 Description = existing.Description,
                 DescriptionLanguage = existing.DescriptionLanguage,
                 DescriptionModel = existing.DescriptionModel,
+                DescriptionPrompt = existing.DescriptionPrompt,
+                DescribedUtc = existing.DescribedUtc,
                 Status = string.IsNullOrEmpty(existing.Description) ? record.Status : PhotoStatus.Described,
                 ColorMode = existing.ColorMode == ColorMode.Unknown ? record.ColorMode : existing.ColorMode,
                 UserEdited = true,
@@ -123,6 +125,8 @@ public sealed class IndexingPipeline(
                 Description = twin.Description,
                 DescriptionLanguage = twin.DescriptionLanguage,
                 DescriptionModel = twin.DescriptionModel,
+                DescriptionPrompt = twin.DescriptionPrompt,
+                DescribedUtc = twin.DescribedUtc,
                 Status = PhotoStatus.Described,
             };
         }
@@ -133,14 +137,15 @@ public sealed class IndexingPipeline(
         if (record.Status != PhotoStatus.Described && visionClient is not null && imagePreparer.CanPrepare(path))
         {
             var image = await imagePreparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
-            var description = await visionClient
-                .DescribeAsync(image, PromptBuilder.Build(visionSettings.Language), cancellationToken)
-                .ConfigureAwait(false);
+            var prompt = PromptBuilder.Build(visionSettings.Language);
+            var description = await visionClient.DescribeAsync(image, prompt, cancellationToken).ConfigureAwait(false);
             database.UpsertPhoto(record with
             {
                 Description = description,
                 DescriptionLanguage = visionSettings.Language,
                 DescriptionModel = visionSettings.Model,
+                DescriptionPrompt = prompt,
+                DescribedUtc = DateTimeOffset.UtcNow,
                 Status = PhotoStatus.Described,
             });
         }

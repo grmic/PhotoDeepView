@@ -91,4 +91,10 @@
   <data name="MetadataColValue" xml:space="preserve"><value>Valeur</value></data>
   <data name="MetadataCount" xml:space="preserve"><value>{0} / {1} balises</value></data>
   <data name="MetadataClearFilter" xml:space="preserve"><value>Effacer le filtre</value></data>
+  <data name="AiModelLabel" xml:space="preserve"><value>Modèle :</value></data>
+  <data name="AiPromptLabel" xml:space="preserve"><value>Prompt :</value></data>
+  <data name="UnknownModel" xml:space="preserve"><value>modèle inconnu</value></data>
+  <data name="ModelAndDate" xml:space="preserve"><value>{0}, le {1}</value></data>
+  <data name="DescriptionEditedByUser" xml:space="preserve"><value>Fiche modifiée à la main depuis.</value></data>
+  <data name="PromptNotRecorded" xml:space="preserve"><value>non enregistré (description rédigée avant cette version)</value></data>
 </root>

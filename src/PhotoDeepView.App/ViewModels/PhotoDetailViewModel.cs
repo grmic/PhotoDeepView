@@ -34,6 +34,18 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
 
     public IReadOnlyList<ColorModeOption> ColorModes => ColorModeOption.All;
 
+    /// <summary>Modèle et date de la description rédigée par l'IA (vide si aucune).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDescriptionOrigin))]
+    public partial string DescriptionOrigin { get; private set; } = string.Empty;
+
+    /// <summary>Consigne envoyée au modèle pour la description.</summary>
+    [ObservableProperty] public partial string DescriptionPromptText { get; private set; } = string.Empty;
+
+    [ObservableProperty] public partial bool DescriptionEditedByUser { get; private set; }
+
+    public bool HasDescriptionOrigin => DescriptionOrigin.Length > 0;
+
     private List<MetadataEntry> _allMetadata = [];
 
     /// <summary>Métadonnées affichées, après filtre et tri.</summary>
@@ -116,6 +128,9 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         Thumbnail = null;
         Message = string.Empty;
         Photo = null;
+        DescriptionOrigin = string.Empty;
+        DescriptionPromptText = string.Empty;
+        DescriptionEditedByUser = false;
         if (photoId is null)
         {
             return;
@@ -135,6 +150,12 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             Latitude = Photo.Latitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
             Longitude = Photo.Longitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
             ColorMode = ColorModeOption.For(Photo.ColorMode);
+            if (Photo.DescriptionModel is not null)
+            {
+                DescriptionOrigin = AiOrigin.Format(Photo.DescriptionModel, Photo.DescribedUtc);
+                DescriptionPromptText = Photo.DescriptionPrompt ?? Strings.PromptNotRecorded;
+                DescriptionEditedByUser = Photo.UserEdited;
+            }
             SetMetadata(db.GetMetadata(_photoId));
             foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
             ReloadAnnotations(db);
@@ -240,14 +261,26 @@ public partial class AnnotationViewModel(
 {
     public long Id { get; } = annotation.Id;
     public string Prompt { get; } = annotation.Prompt;
-    public string Origin { get; } =
-        $"{annotation.Model ?? "modèle inconnu"}, {annotation.CreatedUtc.ToLocalTime():dd/MM/yyyy HH:mm}";
+    public string Origin { get; } = AiOrigin.Format(annotation.Model, annotation.CreatedUtc);
 
     [ObservableProperty] public partial string Title { get; set; } = annotation.Title;
     [ObservableProperty] public partial string Content { get; set; } = annotation.Content;
 
     [RelayCommand] private void Save() => save(this);
     [RelayCommand] private void Delete() => delete(this);
+}
+
+/// <summary>Texte « modèle, le date » affiché pour ce qu'a rédigé l'IA.</summary>
+public static class AiOrigin
+{
+    public static string Format(string? model, DateTimeOffset? whenUtc)
+    {
+        var name = string.IsNullOrWhiteSpace(model) ? Strings.UnknownModel : model;
+        return whenUtc is null
+            ? name
+            : string.Format(CultureInfo.CurrentCulture, Strings.ModelAndDate, name,
+                whenUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.CurrentCulture));
+    }
 }
 
 /// <summary>Choix « Couleur / Noir et blanc / Monochrome viré » proposé dans la fiche.</summary>

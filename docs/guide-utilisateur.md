@@ -72,12 +72,16 @@ Cliquez sur une photo pour ouvrir sa fiche (onglet **Fiche**). Elle montre :
 
 - un aperçu de l'image et son chemin ;
 - le **rendu** : Couleur, Noir et blanc ou Viré (monochrome teinté) ;
-- la **description** ;
+- la **description**, avec le **modèle** qui l'a rédigée, la date et le **prompt** utilisé ;
 - la date de prise de vue, l'appareil, la latitude et la longitude ;
 - les **catalogues Lightroom** qui contiennent la photo (voir la section 6) ;
-- les **réponses enregistrées depuis le chat**.
+- les **réponses enregistrées depuis le chat**, chacune avec son modèle, sa date et son prompt.
+
+![Fiche d'une photo](images/fiche.png)
 
 Tous ces champs sont modifiables : corrigez-les, puis cliquez sur **Enregistrer la fiche**. Vos modifications sont conservées lors des indexations suivantes. Les réponses du chat peuvent aussi être corrigées ou supprimées.
+
+**Modèle et prompt.** Sous la description, la fiche indique quel modèle l'a rédigée, quand, et le prompt (la consigne) qui lui a été envoyé. Si vous avez modifié la fiche à la main ensuite, une mention le signale. Pour les descriptions rédigées avant la version qui enregistre le prompt, le prompt est indiqué « non enregistré ».
 
 **Le rendu (couleur ou noir et blanc)** est détecté automatiquement en analysant les couleurs de l'image. Si la détection se trompe, choisissez la bonne valeur dans la liste « Rendu » et enregistrez.
 
@@ -127,7 +131,7 @@ L'onglet **Chat** permet de poser au modèle n'importe quelle question sur une p
 - La conversation peut continuer sur plusieurs messages : le modèle garde le fil.
 - **Arrêter** interrompt une réponse en cours.
 
-**Rien n'est enregistré sans votre accord.** Après chaque réponse, vous pouvez la corriger, lui donner un intitulé (par exemple « Critique artistique »), puis cliquer sur **Enregistrer dans la base**, ou sur **Ignorer**. Les réponses enregistrées apparaissent dans la fiche et sont trouvées par la recherche.
+**Rien n'est enregistré sans votre accord.** Après chaque réponse, vous pouvez la corriger, lui donner un intitulé (par exemple « Critique artistique »), puis cliquer sur **Enregistrer dans la base**, ou sur **Ignorer**. Les réponses enregistrées apparaissent dans la fiche, avec le modèle utilisé, la date et votre message (le prompt). Elles sont trouvées par la recherche.
 
 ## 8. Supprimer des photos de l'index
 

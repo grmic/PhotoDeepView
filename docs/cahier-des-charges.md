@@ -73,7 +73,8 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - La photo est celle sélectionnée dans la liste, ou celle dont le nom de fichier est cité dans le message. Si plusieurs photos portent ce nom, l'utilisateur choisit la bonne dans la liste.
 - La conversation peut continuer sur plusieurs messages (le modèle garde le fil).
 - **Rien n'est écrit dans la base sans validation.** Après chaque réponse, l'utilisateur peut la corriger, lui donner un intitulé (« Critique artistique ») puis l'enregistrer, ou l'ignorer.
-- Les réponses enregistrées apparaissent dans la fiche de la photo et sont trouvées par la recherche.
+- Les réponses enregistrées apparaissent dans la fiche de la photo, avec le modèle utilisé, la date et le prompt, et sont trouvées par la recherche.
+- De même, la fiche indique pour la description automatique le modèle, la date de rédaction et le prompt envoyé (base v6 : `description_prompt`, `described_utc`).
 
 ### F7. Modification des fiches
 - Pour chaque photo indexée, l'utilisateur peut modifier : la description, la date de prise de vue, l'appareil, la latitude et la longitude.

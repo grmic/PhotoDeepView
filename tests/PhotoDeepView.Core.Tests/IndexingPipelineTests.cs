@@ -153,7 +153,7 @@ public class IndexingPipelineTests
         using var tmp = new TempFolder();
         var photos = Path.Combine(tmp.Path, "photos");
         var a = tmp.File("photos/a.png", TempFolder.TinyPng);
-        tmp.File("photos/copie/a-copie.png", TempFolder.TinyPng);
+        var aCopy = tmp.File("photos/copie/a-copie.png", TempFolder.TinyPng);
         var raw = tmp.File("photos/b.dng", [.. TempFolder.TinyPng, 0]); // pas encore convertible : métadonnées seulement
 
         var index = new LightroomIndex(new PathNormalizer());
@@ -178,6 +178,11 @@ public class IndexingPipelineTests
         Assert.Equal(PhotoStatus.Described, stored.Status);
         Assert.Equal("Un pixel solitaire.", stored.Description);
         Assert.Equal("fr", stored.DescriptionLanguage);
+        Assert.Equal(PromptBuilder.Build("fr"), stored.DescriptionPrompt); // consigne gardée dans la fiche
+        Assert.NotNull(stored.DescribedUtc);
+        var copy = db.GetByPath(aCopy)!;
+        Assert.Equal(stored.DescriptionPrompt, copy.DescriptionPrompt); // la copie hérite de la traçabilité
+        Assert.Equal(stored.DescribedUtc, copy.DescribedUtc);
         Assert.NotEmpty(db.GetMetadata(stored.Id));
         Assert.Equal("/c/Main.lrcat", Assert.Single(db.GetLightroomRefs(stored.Id)).CatalogPath);
         Assert.Equal(PhotoStatus.MetadataExtracted, db.GetByPath(raw)!.Status);
