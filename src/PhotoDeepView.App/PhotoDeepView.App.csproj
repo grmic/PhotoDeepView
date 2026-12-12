@@ -4,7 +4,19 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>PhotoDeepView</AssemblyName>
     <RootNamespace>PhotoDeepView.App</RootNamespace>
+    <!-- Langue des textes de Resources/Strings.resx. Une traduction = un fichier Strings.xx.resx de plus. -->
+    <NeutralLanguage>fr</NeutralLanguage>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Strings.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)Strings.Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>PhotoDeepView.App.Resources</StronglyTypedNamespace>
+      <StronglyTypedClassName>Strings</StronglyTypedClassName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
+  </ItemGroup>
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />

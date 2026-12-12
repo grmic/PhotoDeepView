@@ -10,7 +10,7 @@ using PhotoDeepView.Core.Storage;
 namespace PhotoDeepView.App.ViewModels;
 
 /// <summary>Fiche d'une photo : champs modifiables, métadonnées, catalogues Lightroom, réponses enregistrées.</summary>
-public partial class PhotoDetailViewModel(string databasePath) : ViewModelBase
+public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModelBase
 {
     private static readonly MagickImagePreparer ThumbnailPreparer = new(maxLongSide: 640);
     private long _photoId;
@@ -28,6 +28,9 @@ public partial class PhotoDetailViewModel(string databasePath) : ViewModelBase
     [ObservableProperty] public partial string Latitude { get; set; } = string.Empty;
     [ObservableProperty] public partial string Longitude { get; set; } = string.Empty;
     [ObservableProperty] public partial string Message { get; set; } = string.Empty;
+    [ObservableProperty] public partial ColorModeOption ColorMode { get; set; } = ColorModeOption.All[0];
+
+    public IReadOnlyList<ColorModeOption> ColorModes => ColorModeOption.All;
 
     public ObservableCollection<MetadataEntry> Metadata { get; } = [];
     public ObservableCollection<LightroomReference> LightroomRefs { get; } = [];
@@ -47,7 +50,7 @@ public partial class PhotoDetailViewModel(string databasePath) : ViewModelBase
         }
 
         _photoId = photoId.Value;
-        using (var db = new PhotoDatabase(databasePath))
+        using (var db = new PhotoDatabase(databasePath()))
         {
             Photo = db.GetById(_photoId);
             if (Photo is null)
@@ -59,6 +62,7 @@ public partial class PhotoDetailViewModel(string databasePath) : ViewModelBase
             CameraModel = Photo.CameraModel ?? string.Empty;
             Latitude = Photo.Latitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
             Longitude = Photo.Longitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            ColorMode = ColorModeOption.For(Photo.ColorMode);
             foreach (var m in db.GetMetadata(_photoId)) Metadata.Add(m);
             foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
             ReloadAnnotations(db);
@@ -83,7 +87,7 @@ public partial class PhotoDetailViewModel(string databasePath) : ViewModelBase
     public void ReloadAnnotations()
     {
         if (Photo is null) return;
-        using var db = new PhotoDatabase(databasePath);
+        using var db = new PhotoDatabase(databasePath());
         ReloadAnnotations(db);
     }
 
@@ -119,22 +123,22 @@ public partial class PhotoDetailViewModel(string databasePath) : ViewModelBase
             return;
         }
 
-        using var db = new PhotoDatabase(databasePath);
-        db.UpdateByUser(_photoId, NullIfEmpty(Description), taken, NullIfEmpty(CameraModel), lat, lon);
+        using var db = new PhotoDatabase(databasePath());
+        db.UpdateByUser(_photoId, NullIfEmpty(Description), taken, NullIfEmpty(CameraModel), lat, lon, ColorMode.Mode);
         Photo = db.GetById(_photoId);
         Message = "Fiche enregistrée. Une réindexation ne remplacera pas vos modifications.";
     }
 
     private void SaveAnnotation(AnnotationViewModel a)
     {
-        using var db = new PhotoDatabase(databasePath);
+        using var db = new PhotoDatabase(databasePath());
         db.UpdateAnnotation(a.Id, a.Title, a.Content);
         Message = $"« {a.Title} » enregistré.";
     }
 
     private void DeleteAnnotation(AnnotationViewModel a)
     {
-        using var db = new PhotoDatabase(databasePath);
+        using var db = new PhotoDatabase(databasePath());
         db.DeleteAnnotation(a.Id);
         Annotations.Remove(a);
         Message = $"« {a.Title} » supprimé.";
@@ -172,4 +176,17 @@ public partial class AnnotationViewModel(
 
     [RelayCommand] private void Save() => save(this);
     [RelayCommand] private void Delete() => delete(this);
+}
+
+/// <summary>Choix « Couleur / Noir et blanc / Monochrome viré » proposé dans la fiche.</summary>
+public sealed record ColorModeOption(ColorMode Mode)
+{
+    public static IReadOnlyList<ColorModeOption> All { get; } =
+        [new(Core.Models.ColorMode.Unknown), new(Core.Models.ColorMode.Color), new(Core.Models.ColorMode.BlackAndWhite), new(Core.Models.ColorMode.Toned)];
+
+    public static ColorModeOption For(ColorMode mode) => All.First(o => o.Mode == mode);
+
+    public string Label => Mode.ToFrench();
+
+    public override string ToString() => Label;
 }

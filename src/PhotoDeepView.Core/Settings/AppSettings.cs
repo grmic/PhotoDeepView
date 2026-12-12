@@ -1,0 +1,44 @@
+using PhotoDeepView.Core.Vision;
+
+namespace PhotoDeepView.Core.Settings;
+
+/// <summary>Réglages de l'application, enregistrés dans settings.json.</summary>
+public sealed record AppSettings
+{
+    /// <summary>Serveur et modèle d'IA, langue des descriptions.</summary>
+    public VisionSettings Vision { get; init; } = new();
+
+    /// <summary>Langue de l'interface (code BCP 47). Seul le français existe pour l'instant.</summary>
+    public string UiLanguage { get; init; } = "fr";
+
+    /// <summary>Affiche une vignette à côté du nom de fichier dans la liste.</summary>
+    public bool ShowThumbnails { get; init; } = true;
+
+    /// <summary>Taille des vignettes dans la liste, en pixels.</summary>
+    public int ThumbnailSize { get; init; } = 64;
+
+    /// <summary>Faire décrire les photos par l'IA pendant l'indexation.</summary>
+    public bool DescribeWithAi { get; init; } = true;
+
+    /// <summary>Base d'indexation ouverte. Vide = base par défaut dans le dossier des données.</summary>
+    public string DatabasePath { get; init; } = string.Empty;
+
+    /// <summary>Bases ouvertes récemment, la plus récente en premier.</summary>
+    public List<string> RecentDatabases { get; init; } = [];
+
+    /// <summary>Renvoie des réglages où <paramref name="path"/> est la base ouverte et en tête des récentes.</summary>
+    public AppSettings WithDatabase(string path, int maxRecent = 8) => this with
+    {
+        DatabasePath = path,
+        RecentDatabases = [path, .. RecentDatabases.Where(p => !string.Equals(p, path, StringComparison.Ordinal)).Take(maxRecent - 1)],
+    };
+
+    public string PhotoFolder { get; init; } = string.Empty;
+    public string LightroomFolder { get; init; } = string.Empty;
+
+    /// <summary>Correspondances de disques entre systèmes, ex. « D:\Photos » → « /Volumes/Photos ».</summary>
+    public Dictionary<string, string> LightroomPathMappings { get; init; } = [];
+
+    /// <summary>Langues d'interface disponibles (code, nom affiché).</summary>
+    public static IReadOnlyList<(string Code, string Name)> AvailableUiLanguages { get; } = [("fr", "Français")];
+}

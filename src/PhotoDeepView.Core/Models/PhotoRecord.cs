@@ -17,6 +17,9 @@ public sealed record PhotoRecord
     public string? DescriptionModel { get; init; }
     public PhotoStatus Status { get; init; } = PhotoStatus.Discovered;
 
+    /// <summary>Couleur, noir et blanc ou monochrome viré.</summary>
+    public ColorMode ColorMode { get; init; } = ColorMode.Unknown;
+
     /// <summary>L'utilisateur a modifié la fiche : une réindexation ne doit pas écraser ses changements.</summary>
     public bool UserEdited { get; init; }
 
@@ -30,4 +33,27 @@ public enum PhotoStatus
     MetadataExtracted = 1,
     Described = 2,
     Failed = 9,
+}
+
+/// <summary>Rendu colorimétrique d'une photo.</summary>
+public enum ColorMode
+{
+    /// <summary>Pas encore analysée.</summary>
+    Unknown = 0,
+    Color = 1,
+    BlackAndWhite = 2,
+
+    /// <summary>Monochrome teinté : sépia, cyanotype, virage sélénium…</summary>
+    Toned = 3,
+}
+
+public static class ColorModeExtensions
+{
+    public static string ToFrench(this ColorMode mode) => mode switch
+    {
+        ColorMode.Color => "Couleur",
+        ColorMode.BlackAndWhite => "Noir et blanc",
+        ColorMode.Toned => "Monochrome viré (sépia…)",
+        _ => "Non analysée",
+    };
 }

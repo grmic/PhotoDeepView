@@ -15,7 +15,7 @@ public sealed record ChatLine(string Author, string Text, bool IsUser);
 /// Une réponse n'est écrite dans la base que si l'utilisateur clique « Enregistrer ».
 /// </summary>
 public partial class ChatViewModel(
-    string databasePath,
+    Func<string> databasePath,
     Func<VisionSettings> settingsProvider,
     Func<long, Task> selectPhoto,
     Action onAnnotationSaved) : ViewModelBase
@@ -73,7 +73,7 @@ public partial class ChatViewModel(
         var names = PhotoChatSession.FindFileNames(message);
         if (names.Count > 0 && !string.Equals(names[0], _photo?.FileName, StringComparison.OrdinalIgnoreCase))
         {
-            using var db = new PhotoDatabase(databasePath);
+            using var db = new PhotoDatabase(databasePath());
             var matches = db.FindByFileName(names[0]);
             if (matches.Count == 0)
             {
@@ -143,7 +143,7 @@ public partial class ChatViewModel(
     private void SaveAnswer()
     {
         if (_photo is null || PendingAnswer is null) return;
-        using (var db = new PhotoDatabase(databasePath))
+        using (var db = new PhotoDatabase(databasePath()))
         {
             db.AddAnnotation(_photo.Id, string.IsNullOrWhiteSpace(PendingTitle) ? "Réponse du modèle" : PendingTitle.Trim(),
                 _pendingPrompt ?? string.Empty, PendingAnswer.Trim(), _sessionSettings?.Model);

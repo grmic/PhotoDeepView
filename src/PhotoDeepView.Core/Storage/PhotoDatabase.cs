@@ -7,7 +7,10 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 3;
+
+    /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
+    public const int ApplicationId = 0x50445642;
     private readonly SqliteConnection _connection;
 
     public PhotoDatabase(string databasePath)
@@ -19,8 +22,8 @@ public sealed class PhotoDatabase : IDisposable
             ForeignKeys = true,
         }.ToString());
         _connection.Open();
+        EnsureSchema(); // d'abord : vérifie que le fichier est bien à nous avant toute écriture
         Execute("PRAGMA journal_mode = WAL;");
-        EnsureSchema();
     }
 
     private void EnsureSchema()
@@ -31,17 +34,33 @@ public sealed class PhotoDatabase : IDisposable
             return;
         }
 
+        if (current == 0 && Convert.ToInt64(Scalar("SELECT count(*) FROM sqlite_master;"), CultureInfo.InvariantCulture) > 0)
+        {
+            // Fichier SQLite qui n'est pas à nous (catalogue Lightroom…) : on n'y touche surtout pas.
+            _connection.Dispose();
+            throw new InvalidDataException("Ce fichier n'est pas une base PhotoDeepView.");
+        }
+
         using var tx = _connection.BeginTransaction();
         if (current < 1)
         {
             MigrateTo1(tx);
+            Execute($"PRAGMA application_id = {ApplicationId};", tx);
         }
         if (current < 2)
         {
             MigrateTo2(tx);
         }
+        if (current < 3)
+        {
+            Execute("ALTER TABLE photos ADD COLUMN color_mode INTEGER NOT NULL DEFAULT 0;", tx);
+        }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
+        if (current >= 1 && Convert.ToInt64(Scalar("PRAGMA application_id;"), CultureInfo.InvariantCulture) == 0)
+        {
+            Execute($"PRAGMA application_id = {ApplicationId};");
+        }
     }
 
     private void MigrateTo1(SqliteTransaction tx) =>
@@ -127,21 +146,63 @@ public sealed class PhotoDatabase : IDisposable
             END;
             """, tx);
 
+    /// <summary>
+    /// Vrai si le fichier est une base PhotoDeepView (ou un fichier vide, utilisable comme nouvelle base).
+    /// Ouvre le fichier en lecture seule, sans rien modifier.
+    /// </summary>
+    public static bool IsPhotoDeepViewDatabase(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return false;
+        }
+        if (new FileInfo(path).Length == 0)
+        {
+            return true;
+        }
+
+        try
+        {
+            using var c = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "PRAGMA application_id;";
+            if (Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) == ApplicationId)
+            {
+                return true;
+            }
+            // Bases créées avant l'ajout de la signature : table photos avec sa colonne sha256.
+            cmd.CommandText = "SELECT count(*) FROM pragma_table_info('photos') WHERE name = 'sha256';";
+            return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) == 1;
+        }
+        catch (SqliteException)
+        {
+            return false; // pas un fichier SQLite
+        }
+    }
+
+    public string FilePath => _connection.DataSource;
+
     /// <summary>Insère ou met à jour une photo (clé : chemin) et renvoie son identifiant.</summary>
     public long UpsertPhoto(PhotoRecord photo)
     {
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """
             INSERT INTO photos (path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
-                                description, description_language, description_model, status, user_edited, updated_utc)
-            VALUES ($path, $sha, $size, $mod, $taken, $camera, $lat, $lon, $desc, $lang, $model, $status, $edited, $now)
+                                description, description_language, description_model, status, user_edited, color_mode, updated_utc)
+            VALUES ($path, $sha, $size, $mod, $taken, $camera, $lat, $lon, $desc, $lang, $model, $status, $edited, $color, $now)
             ON CONFLICT(path) DO UPDATE SET
                 sha256 = excluded.sha256, size_bytes = excluded.size_bytes, modified_utc = excluded.modified_utc,
                 taken_at = excluded.taken_at, camera_model = excluded.camera_model,
                 latitude = excluded.latitude, longitude = excluded.longitude,
                 description = excluded.description, description_language = excluded.description_language,
                 description_model = excluded.description_model, status = excluded.status,
-                user_edited = excluded.user_edited, updated_utc = excluded.updated_utc
+                user_edited = excluded.user_edited, color_mode = excluded.color_mode, updated_utc = excluded.updated_utc
             RETURNING id;
             """;
         cmd.Parameters.AddWithValue("$path", photo.Path);
@@ -157,6 +218,7 @@ public sealed class PhotoDatabase : IDisposable
         cmd.Parameters.AddWithValue("$model", (object?)photo.DescriptionModel ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$status", (int)photo.Status);
         cmd.Parameters.AddWithValue("$edited", photo.UserEdited ? 1 : 0);
+        cmd.Parameters.AddWithValue("$color", (int)photo.ColorMode);
         cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
@@ -180,11 +242,11 @@ public sealed class PhotoDatabase : IDisposable
     /// pour qu'une réindexation ne les écrase pas.
     /// </summary>
     public void UpdateByUser(long id, string? description, DateTimeOffset? takenAt, string? cameraModel,
-        double? latitude, double? longitude)
+        double? latitude, double? longitude, ColorMode colorMode)
     {
         Execute("""
             UPDATE photos SET description = $desc, taken_at = $taken, camera_model = $camera,
-                latitude = $lat, longitude = $lon, user_edited = 1,
+                latitude = $lat, longitude = $lon, color_mode = $color, user_edited = 1,
                 status = CASE WHEN $desc IS NOT NULL AND $desc <> '' THEN 2 ELSE status END,
                 updated_utc = $now
             WHERE id = $id;
@@ -195,8 +257,13 @@ public sealed class PhotoDatabase : IDisposable
             ("$camera", (object?)cameraModel ?? DBNull.Value),
             ("$lat", (object?)latitude ?? DBNull.Value),
             ("$lon", (object?)longitude ?? DBNull.Value),
+            ("$color", (int)colorMode),
             ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
     }
+
+    /// <summary>Enregistre le résultat de l'analyse couleur sans toucher au reste de la fiche.</summary>
+    public void SetColorMode(long id, ColorMode mode) =>
+        Execute("UPDATE photos SET color_mode = $c WHERE id = $id;", null, ("$id", id), ("$c", (int)mode));
 
     public long AddAnnotation(long photoId, string title, string prompt, string content, string? model)
     {
@@ -331,7 +398,7 @@ public sealed class PhotoDatabase : IDisposable
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = $"""
             SELECT id, path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
-                   description, description_language, description_model, status, user_edited
+                   description, description_language, description_model, status, user_edited, color_mode
             FROM photos {where};
             """;
         foreach (var (name, value) in parameters)
@@ -359,6 +426,7 @@ public sealed class PhotoDatabase : IDisposable
                 DescriptionModel = r.IsDBNull(11) ? null : r.GetString(11),
                 Status = (PhotoStatus)r.GetInt32(12),
                 UserEdited = r.GetInt32(13) != 0,
+                ColorMode = (ColorMode)r.GetInt32(14),
             });
         }
         return list;

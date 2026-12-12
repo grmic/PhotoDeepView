@@ -29,8 +29,39 @@ public class IndexingPipelineTests
             new(await File.ReadAllBytesAsync(path, ct), "image/png");
     }
 
-    private static IndexingPipeline CreatePipeline(PhotoDatabase db, IVisionClient vision, LightroomIndex? index = null) =>
-        new(db, new PhotoScanner(), new PhotoMetadataReader(), new PngOnlyPreparer(), vision, new VisionSettings(), index);
+    private static IndexingPipeline CreatePipeline(PhotoDatabase db, IVisionClient vision, LightroomIndex? index = null,
+        IColorAnalyzer? colors = null) =>
+        new(db, new PhotoScanner(), new PhotoMetadataReader(), new PngOnlyPreparer(), vision, new VisionSettings(), index, colors);
+
+    private sealed class FixedColor(ColorMode mode) : IColorAnalyzer
+    {
+        public int Calls { get; private set; }
+        public Task<ColorMode> AnalyzeAsync(string path, CancellationToken ct = default)
+        {
+            Calls++;
+            return Task.FromResult(mode);
+        }
+    }
+
+    [Fact]
+    public async Task Color_mode_is_saved_and_filled_in_for_photos_indexed_before()
+    {
+        using var tmp = new TempFolder();
+        var a = tmp.File("photos/a.png", TempFolder.TinyPng);
+        var folder = Path.Combine(tmp.Path, "photos");
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var ct = TestContext.Current.CancellationToken;
+
+        await CreatePipeline(db, new CountingVision()).RunAsync(folder, null, ct); // sans analyse couleur
+        Assert.Equal(ColorMode.Unknown, db.GetByPath(a)!.ColorMode);
+
+        var colors = new FixedColor(ColorMode.BlackAndWhite);
+        await CreatePipeline(db, new CountingVision(), colors: colors).RunAsync(folder, null, ct);
+        await CreatePipeline(db, new CountingVision(), colors: colors).RunAsync(folder, null, ct);
+
+        Assert.Equal(ColorMode.BlackAndWhite, db.GetByPath(a)!.ColorMode);
+        Assert.Equal(1, colors.Calls); // déjà analysée au 3e passage
+    }
 
     [Fact]
     public async Task Reindexing_a_modified_file_keeps_user_edits()
@@ -44,7 +75,7 @@ public class IndexingPipelineTests
 
         await pipeline.RunAsync(Path.Combine(tmp.Path, "photos"), null, ct);
         var id = db.GetByPath(a)!.Id;
-        db.UpdateByUser(id, "Ma description à moi", null, "Leica M6", 48.85, 2.35);
+        db.UpdateByUser(id, "Ma description à moi", null, "Leica M6", 48.85, 2.35, ColorMode.BlackAndWhite);
 
         File.WriteAllBytes(a, [.. TempFolder.TinyPng, 0, 0]); // le fichier change
         File.SetLastWriteTimeUtc(a, DateTime.UtcNow.AddMinutes(5));
@@ -55,6 +86,7 @@ public class IndexingPipelineTests
         Assert.True(stored.UserEdited);
         Assert.Equal("Ma description à moi", stored.Description);
         Assert.Equal("Leica M6", stored.CameraModel);
+        Assert.Equal(ColorMode.BlackAndWhite, stored.ColorMode);
         Assert.Equal(TempFolder.TinyPng.Length + 2, stored.SizeBytes);
     }
 

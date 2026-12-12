@@ -1,5 +1,6 @@
 using ImageMagick;
 using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Models;
 
 namespace PhotoDeepView.Core.Tests;
 
@@ -82,5 +83,52 @@ public class ImagingTests
 
         using var result = new MagickImage(prepared.Bytes);
         Assert.Equal((800u, 1200u), (result.Width, result.Height));
+    }
+
+    private static byte[] Pixels(int count, Func<int, (int R, int G, int B)> pixel)
+    {
+        var bytes = new byte[count * 3];
+        for (var i = 0; i < count; i++)
+        {
+            var (r, g, b) = pixel(i);
+            bytes[3 * i] = (byte)Math.Clamp(r, 0, 255);
+            bytes[3 * i + 1] = (byte)Math.Clamp(g, 0, 255);
+            bytes[3 * i + 2] = (byte)Math.Clamp(b, 0, 255);
+        }
+        return bytes;
+    }
+
+    [Fact]
+    public void Classify_recognises_gray_toned_and_color_pixels()
+    {
+        var gray = Pixels(10_000, i => (i % 256, i % 256, i % 256));
+        var sepia = Pixels(10_000, i => { var l = 20 + i % 210; return (l + 20, l + 5, l - 15); });
+        var color = Pixels(10_000, i => i % 2 == 0 ? (200, 60, 60) : (60, 80, 200));
+        // Photo grise avec quelques pixels bruités (compression JPEG) : reste noir et blanc.
+        var noisyGray = Pixels(10_000, i => i % 200 == 0 ? (140, 120, 120) : (128, 128, 128));
+
+        Assert.Equal(ColorMode.BlackAndWhite, ColorAnalyzer.Classify(gray));
+        Assert.Equal(ColorMode.Toned, ColorAnalyzer.Classify(sepia));
+        Assert.Equal(ColorMode.Color, ColorAnalyzer.Classify(color));
+        Assert.Equal(ColorMode.BlackAndWhite, ColorAnalyzer.Classify(noisyGray));
+    }
+
+    [Fact]
+    public async Task Analyzer_works_on_real_image_files()
+    {
+        using var tmp = new TempFolder();
+        var ct = TestContext.Current.CancellationToken;
+
+        using var colorful = new MagickImage("plasma:", 600, 400) { Format = MagickFormat.Jpeg };
+        using var bw = colorful.Clone();
+        // Saturation à zéro (et non Grayscale(), qui passe l'image en niveaux de gris et empêche ensuite de la virer).
+        bw.Modulate(new Percentage(100), new Percentage(0), new Percentage(100));
+        using var toned = bw.Clone();
+        toned.SepiaTone();
+
+        var analyzer = new ColorAnalyzer();
+        Assert.Equal(ColorMode.Color, await analyzer.AnalyzeAsync(tmp.File("c.jpg", colorful.ToByteArray()), ct));
+        Assert.Equal(ColorMode.BlackAndWhite, await analyzer.AnalyzeAsync(tmp.File("bw.jpg", bw.ToByteArray()), ct));
+        Assert.Equal(ColorMode.Toned, await analyzer.AnalyzeAsync(tmp.File("sepia.jpg", toned.ToByteArray()), ct));
     }
 }

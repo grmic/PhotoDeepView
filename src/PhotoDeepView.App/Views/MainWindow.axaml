@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PhotoDeepView.App.ViewModels"
         xmlns:models="using:PhotoDeepView.Core.Models"
+        xmlns:r="using:PhotoDeepView.App.Resources"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
@@ -9,33 +10,29 @@
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
         Width="1280" Height="800"
-        Title="PhotoDeepView">
+        Title="{Binding WindowTitle}">
 
     <Design.DataContext>
         <vm:MainViewModel />
     </Design.DataContext>
 
     <DockPanel Margin="16">
-        <!-- Réglages et lancement de l'indexation -->
-        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
-            <Grid ColumnDefinitions="160,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-                <TextBlock Grid.Row="0" Text="Dossier de photos" VerticalAlignment="Center" />
-                <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding PhotoFolder}" PlaceholderText="/Users/moi/Pictures" />
-                <Button Grid.Row="0" Grid.Column="2" Content="Parcourir…" Click="BrowsePhotos_Click" />
+        <!-- Menu : barre de menus de macOS, ou barre en haut de la fenêtre sous Windows -->
+        <NativeMenuBar DockPanel.Dock="Top" />
 
-                <TextBlock Grid.Row="1" Text="Catalogues Lightroom" VerticalAlignment="Center" />
-                <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding LightroomFolder}" PlaceholderText="Facultatif : dossier contenant les .lrcat" />
-                <Button Grid.Row="1" Grid.Column="2" Content="Parcourir…" Click="BrowseLightroom_Click" />
+        <!-- Lancement de l'indexation -->
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+            <Grid ColumnDefinitions="160,*,Auto" ColumnSpacing="8">
+                <TextBlock Text="{x:Static r:Strings.PhotoFolder}" VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Text="{Binding PhotoFolder}" PlaceholderText="{x:Static r:Strings.PhotoFolderPlaceholder}" />
+                <Button Grid.Column="2" Content="{x:Static r:Strings.Browse}" Click="BrowsePhotos_Click" />
             </Grid>
 
             <WrapPanel ItemSpacing="8" LineSpacing="8">
-                <CheckBox Content="Décrire avec l'IA" IsChecked="{Binding DescribeWithAi}" />
-                <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" Width="170" />
-                <TextBox Text="{Binding Endpoint}" Width="240" PlaceholderText="Adresse du serveur" />
-                <TextBox Text="{Binding Model}" Width="180" PlaceholderText="Modèle" />
-                <TextBox Text="{Binding Language}" Width="60" PlaceholderText="fr" />
-                <Button Content="Lancer l'indexation" Command="{Binding StartCommand}" Classes="accent" />
-                <Button Content="Arrêter" Command="{Binding CancelCommand}" />
+                <CheckBox Content="{x:Static r:Strings.DescribeWithAi}" IsChecked="{Binding DescribeWithAi}" VerticalAlignment="Center" />
+                <Button Content="{x:Static r:Strings.StartIndexing}" Command="{Binding StartCommand}" Classes="accent" />
+                <Button Content="{x:Static r:Strings.Stop}" Command="{Binding CancelCommand}" />
+                <TextBlock Text="{Binding ModelSummary}" VerticalAlignment="Center" Opacity="0.7" />
             </WrapPanel>
 
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Opacity="0.8" />
@@ -45,16 +42,29 @@
             <!-- Recherche et résultats -->
             <DockPanel Grid.Column="0">
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
-                    <TextBox Text="{Binding SearchText}" PlaceholderText="Rechercher (ex. : plage coucher soleil)" />
-                    <Button Grid.Column="1" Content="Rechercher" Command="{Binding SearchCommand}" IsDefault="True" />
+                    <TextBox Text="{Binding SearchText}" PlaceholderText="{x:Static r:Strings.SearchPlaceholder}" />
+                    <Button Grid.Column="1" Content="{x:Static r:Strings.Search}" Command="{Binding SearchCommand}" IsDefault="True" />
                 </Grid>
-                <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedPhoto}">
+                <ListBox x:Name="ResultsList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedItem}">
                     <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="models:PhotoRecord">
-                            <StackPanel Spacing="2" Margin="0,4">
-                                <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Opacity="0.8" />
-                            </StackPanel>
+                        <DataTemplate x:DataType="vm:PhotoItemViewModel">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,4">
+                                <Border Width="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ThumbnailSize}"
+                                        Height="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ThumbnailSize}"
+                                        IsVisible="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ShowThumbnails}"
+                                        CornerRadius="4" ClipToBounds="True" Background="#22808080">
+                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" />
+                                        <Border IsVisible="{Binding HasColorBadge}" Background="#33808080" CornerRadius="3" Padding="4,0">
+                                            <TextBlock Text="{Binding ColorBadge}" FontSize="11" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Opacity="0.8" />
+                                </StackPanel>
+                            </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
@@ -64,33 +74,38 @@
 
             <!-- Fiche de la photo sélectionnée -->
             <TabControl Grid.Column="2" x:Name="Tabs">
-                <TabItem Header="Fiche">
+                <TabItem Header="{x:Static r:Strings.TabRecord}">
                     <ScrollViewer>
                         <StackPanel Spacing="8" Margin="0,8" DataContext="{Binding Detail}" x:DataType="vm:PhotoDetailViewModel"
                                     IsEnabled="{Binding HasPhoto}">
                             <Image Source="{Binding Thumbnail}" MaxHeight="300" HorizontalAlignment="Left" />
                             <SelectableTextBlock Text="{Binding Photo.Path, FallbackValue=''}" Opacity="0.7" TextWrapping="Wrap" />
+                            <Border HorizontalAlignment="Left" Background="#33808080" CornerRadius="4" Padding="8,3">
+                                <TextBlock Text="{Binding ColorMode.Label}" FontWeight="SemiBold" />
+                            </Border>
 
-                            <TextBlock Text="Description" FontWeight="SemiBold" />
+                            <TextBlock Text="{x:Static r:Strings.Description}" FontWeight="SemiBold" />
                             <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" />
 
-                            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-                                <TextBlock Text="Prise de vue" VerticalAlignment="Center" />
-                                <TextBox Grid.Column="1" Text="{Binding TakenAt}" PlaceholderText="2024-07-14 18:30" />
-                                <TextBlock Grid.Column="2" Text="Appareil" VerticalAlignment="Center" />
+                            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                                <TextBlock Text="{x:Static r:Strings.TakenAt}" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Text="{Binding TakenAt}" PlaceholderText="{x:Static r:Strings.TakenAtPlaceholder}" />
+                                <TextBlock Grid.Column="2" Text="{x:Static r:Strings.Camera}" VerticalAlignment="Center" />
                                 <TextBox Grid.Column="3" Text="{Binding CameraModel}" />
-                                <TextBlock Grid.Row="1" Text="Latitude" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="1" Text="{x:Static r:Strings.Latitude}" VerticalAlignment="Center" />
                                 <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Latitude}" />
-                                <TextBlock Grid.Row="1" Grid.Column="2" Text="Longitude" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{x:Static r:Strings.Longitude}" VerticalAlignment="Center" />
                                 <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Longitude}" />
+                                <TextBlock Grid.Row="2" Text="{x:Static r:Strings.ColorMode}" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ColorModes}" SelectedItem="{Binding ColorMode}" HorizontalAlignment="Stretch" />
                             </Grid>
 
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="Enregistrer la fiche" Command="{Binding SaveCommand}" Classes="accent" />
+                                <Button Content="{x:Static r:Strings.SaveRecord}" Command="{Binding SaveCommand}" Classes="accent" />
                                 <TextBlock Text="{Binding Message}" VerticalAlignment="Center" TextWrapping="Wrap" Opacity="0.8" />
                             </StackPanel>
 
-                            <TextBlock Text="Catalogues Lightroom" FontWeight="SemiBold" Margin="0,8,0,0" />
+                            <TextBlock Text="{x:Static r:Strings.LightroomCatalogs}" FontWeight="SemiBold" Margin="0,8,0,0" />
                             <ItemsControl ItemsSource="{Binding LightroomRefs}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="models:LightroomReference">
@@ -99,7 +114,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <TextBlock Text="Réponses enregistrées depuis le chat" FontWeight="SemiBold" Margin="0,8,0,0" />
+                            <TextBlock Text="{x:Static r:Strings.SavedAnswers}" FontWeight="SemiBold" Margin="0,8,0,0" />
                             <ItemsControl ItemsSource="{Binding Annotations}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:AnnotationViewModel">
@@ -107,11 +122,11 @@
                                                 CornerRadius="6" Padding="8" Margin="0,0,0,8">
                                             <StackPanel Spacing="6">
                                                 <TextBox Text="{Binding Title}" FontWeight="SemiBold" />
-                                                <TextBlock Text="{Binding Prompt, StringFormat='Consigne : {0}'}" TextWrapping="Wrap" Opacity="0.7" />
+                                                <TextBlock Text="{Binding Prompt}" TextWrapping="Wrap" Opacity="0.7" />
                                                 <TextBox Text="{Binding Content}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" />
                                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <Button Content="Enregistrer" Command="{Binding SaveCommand}" />
-                                                    <Button Content="Supprimer" Command="{Binding DeleteCommand}" />
+                                                    <Button Content="{x:Static r:Strings.Save}" Command="{Binding SaveCommand}" />
+                                                    <Button Content="{x:Static r:Strings.Delete}" Command="{Binding DeleteCommand}" />
                                                     <TextBlock Text="{Binding Origin}" VerticalAlignment="Center" Opacity="0.6" />
                                                 </StackPanel>
                                             </StackPanel>
@@ -123,7 +138,7 @@
                     </ScrollViewer>
                 </TabItem>
 
-                <TabItem Header="Métadonnées">
+                <TabItem Header="{x:Static r:Strings.TabMetadata}">
                     <ListBox ItemsSource="{Binding Detail.Metadata}" Margin="0,8">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:MetadataEntry">
@@ -137,7 +152,7 @@
                     </ListBox>
                 </TabItem>
 
-                <TabItem Header="Chat">
+                <TabItem Header="{x:Static r:Strings.TabChat}">
                     <DockPanel Margin="0,8" DataContext="{Binding Chat}" x:DataType="vm:ChatViewModel">
                         <TextBlock DockPanel.Dock="Top" Text="{Binding Header}" FontWeight="SemiBold" Margin="0,0,0,8" />
 
@@ -145,21 +160,21 @@
                         <Border DockPanel.Dock="Bottom" IsVisible="{Binding HasPendingAnswer}" BorderThickness="1" CornerRadius="6" Padding="8" Margin="0,8,0,0"
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Enregistrer cette réponse dans la fiche ? Vous pouvez la corriger avant." TextWrapping="Wrap" />
-                                <TextBox Text="{Binding PendingTitle}" PlaceholderText="Intitulé (ex. Critique artistique)" />
+                                <TextBlock Text="{x:Static r:Strings.SaveAnswerQuestion}" TextWrapping="Wrap" />
+                                <TextBox Text="{Binding PendingTitle}" PlaceholderText="{x:Static r:Strings.AnswerTitlePlaceholder}" />
                                 <TextBox Text="{Binding PendingAnswer}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="160" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Content="Enregistrer dans la base" Command="{Binding SaveAnswerCommand}" Classes="accent" />
-                                    <Button Content="Ignorer" Command="{Binding DiscardAnswerCommand}" />
+                                    <Button Content="{x:Static r:Strings.SaveToDatabase}" Command="{Binding SaveAnswerCommand}" Classes="accent" />
+                                    <Button Content="{x:Static r:Strings.Ignore}" Command="{Binding DiscardAnswerCommand}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,8,0,0">
                             <TextBox Text="{Binding Input}" AcceptsReturn="False" TextWrapping="Wrap"
-                                     PlaceholderText="Ex. : Donne-moi une critique artistique de l'image IMG3456.jpg" KeyDown="ChatInput_KeyDown" />
-                            <Button Grid.Column="1" Content="Envoyer" Command="{Binding SendCommand}" />
-                            <Button Grid.Column="2" Content="Arrêter" Command="{Binding StopCommand}" />
+                                     PlaceholderText="{x:Static r:Strings.ChatPlaceholder}" KeyDown="ChatInput_KeyDown" />
+                            <Button Grid.Column="1" Content="{x:Static r:Strings.Send}" Command="{Binding SendCommand}" />
+                            <Button Grid.Column="2" Content="{x:Static r:Strings.Stop}" Command="{Binding StopCommand}" />
                         </Grid>
 
                         <ScrollViewer x:Name="ChatScroll">

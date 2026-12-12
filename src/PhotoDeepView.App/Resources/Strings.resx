@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>PhotoDeepView</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>Fichier</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Paramètres…</value></data>
+  <data name="MenuQuit" xml:space="preserve"><value>Quitter</value></data>
+  <data name="PhotoFolder" xml:space="preserve"><value>Dossier de photos</value></data>
+  <data name="PhotoFolderPlaceholder" xml:space="preserve"><value>/Users/moi/Pictures</value></data>
+  <data name="Browse" xml:space="preserve"><value>Parcourir…</value></data>
+  <data name="DescribeWithAi" xml:space="preserve"><value>Décrire avec l'IA</value></data>
+  <data name="StartIndexing" xml:space="preserve"><value>Lancer l'indexation</value></data>
+  <data name="Stop" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher (ex. : plage coucher soleil)</value></data>
+  <data name="Search" xml:space="preserve"><value>Rechercher</value></data>
+  <data name="TabRecord" xml:space="preserve"><value>Fiche</value></data>
+  <data name="TabMetadata" xml:space="preserve"><value>Métadonnées</value></data>
+  <data name="TabChat" xml:space="preserve"><value>Chat</value></data>
+  <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="TakenAt" xml:space="preserve"><value>Prise de vue</value></data>
+  <data name="TakenAtPlaceholder" xml:space="preserve"><value>2024-07-14 18:30</value></data>
+  <data name="Camera" xml:space="preserve"><value>Appareil</value></data>
+  <data name="Latitude" xml:space="preserve"><value>Latitude</value></data>
+  <data name="Longitude" xml:space="preserve"><value>Longitude</value></data>
+  <data name="SaveRecord" xml:space="preserve"><value>Enregistrer la fiche</value></data>
+  <data name="LightroomCatalogs" xml:space="preserve"><value>Catalogues Lightroom</value></data>
+  <data name="SavedAnswers" xml:space="preserve"><value>Réponses enregistrées depuis le chat</value></data>
+  <data name="PromptFormat" xml:space="preserve"><value>Consigne : {0}</value></data>
+  <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="SaveAnswerQuestion" xml:space="preserve"><value>Enregistrer cette réponse dans la fiche ? Vous pouvez la corriger avant.</value></data>
+  <data name="AnswerTitlePlaceholder" xml:space="preserve"><value>Intitulé (ex. Critique artistique)</value></data>
+  <data name="SaveToDatabase" xml:space="preserve"><value>Enregistrer dans la base</value></data>
+  <data name="Ignore" xml:space="preserve"><value>Ignorer</value></data>
+  <data name="ChatPlaceholder" xml:space="preserve"><value>Ex. : Donne-moi une critique artistique de l'image IMG3456.jpg</value></data>
+  <data name="Send" xml:space="preserve"><value>Envoyer</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="SettingsAiSection" xml:space="preserve"><value>Modèle d'IA</value></data>
+  <data name="SettingsProvider" xml:space="preserve"><value>Type de serveur</value></data>
+  <data name="SettingsEndpoint" xml:space="preserve"><value>Adresse du serveur</value></data>
+  <data name="SettingsEndpointHelp" xml:space="preserve"><value>Ollama : port 11434. LM Studio : port 1234. Pour un autre ordinateur du réseau, indiquez son adresse, ex. http://192.168.1.20:11434.</value></data>
+  <data name="SettingsModel" xml:space="preserve"><value>Modèle</value></data>
+  <data name="SettingsApiKey" xml:space="preserve"><value>Clé d'API (facultative)</value></data>
+  <data name="SettingsDescriptionLanguage" xml:space="preserve"><value>Langue des descriptions</value></data>
+  <data name="SettingsTestConnection" xml:space="preserve"><value>Tester la connexion</value></data>
+  <data name="SettingsInterfaceSection" xml:space="preserve"><value>Interface</value></data>
+  <data name="SettingsUiLanguage" xml:space="preserve"><value>Langue de l'interface</value></data>
+  <data name="SettingsUiLanguageHelp" xml:space="preserve"><value>D'autres langues seront ajoutées plus tard. Le changement s'applique au prochain démarrage.</value></data>
+  <data name="SettingsShowThumbnails" xml:space="preserve"><value>Afficher une vignette à côté du nom de fichier</value></data>
+  <data name="SettingsThumbnailSize" xml:space="preserve"><value>Taille des vignettes (pixels)</value></data>
+  <data name="SettingsLightroomSection" xml:space="preserve"><value>Lightroom</value></data>
+  <data name="SettingsLightroomFolder" xml:space="preserve"><value>Dossier des catalogues (.lrcat)</value></data>
+  <data name="SettingsLightroomFolderPlaceholder" xml:space="preserve"><value>Facultatif</value></data>
+  <data name="SettingsMappings" xml:space="preserve"><value>Correspondances de disques entre Windows et Mac, une par ligne</value></data>
+  <data name="SettingsMappingsPlaceholder" xml:space="preserve"><value>D:\Photos =&gt; /Volumes/Photos</value></data>
+  <data name="SettingsDataFolder" xml:space="preserve"><value>Dossier des données (base, réglages, vignettes)</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="ColorMode" xml:space="preserve"><value>Rendu</value></data>
+  <data name="SettingsRefreshModels" xml:space="preserve"><value>Actualiser la liste</value></data>
+  <data name="SettingsModelHelp" xml:space="preserve"><value>Liste des modèles installés sur le serveur. Cliquez sur « Actualiser la liste » après avoir changé de serveur.</value></data>
+  <data name="MenuNewDatabase" xml:space="preserve"><value>Nouvelle base…</value></data>
+  <data name="MenuOpenDatabase" xml:space="preserve"><value>Ouvrir une base…</value></data>
+  <data name="MenuRecentDatabases" xml:space="preserve"><value>Bases récentes</value></data>
+  <data name="SettingsCurrentDatabase" xml:space="preserve"><value>Base d'indexation ouverte</value></data>
+</root>

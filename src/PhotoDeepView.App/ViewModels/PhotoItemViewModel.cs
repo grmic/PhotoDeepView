@@ -1,0 +1,54 @@
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Models;
+
+namespace PhotoDeepView.App.ViewModels;
+
+/// <summary>Une ligne de la liste : la photo et sa vignette, chargée en arrière-plan.</summary>
+public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
+{
+    // Deux vignettes calculées à la fois au plus, pour ne pas saturer le disque et le processeur.
+    private static readonly SemaphoreSlim Throttle = new(2);
+    private bool _requested;
+
+    public PhotoRecord Photo { get; } = photo;
+    public string FileName => Photo.FileName;
+    public string? Description => Photo.Description;
+
+    /// <summary>Repère court affiché dans la liste pour les photos non colorées.</summary>
+    public string? ColorBadge => Photo.ColorMode switch
+    {
+        ColorMode.BlackAndWhite => "N&B",
+        ColorMode.Toned => "Viré",
+        _ => null,
+    };
+
+    public bool HasColorBadge => ColorBadge is not null;
+
+    [ObservableProperty] public partial Bitmap? Thumbnail { get; private set; }
+
+    public async Task LoadThumbnailAsync(ThumbnailCache cache, CancellationToken cancellationToken)
+    {
+        if (_requested) return;
+        _requested = true;
+        await Throttle.WaitAsync(cancellationToken);
+        try
+        {
+            var bytes = await cache.GetOrCreateAsync(Photo, cancellationToken);
+            Thumbnail = new Bitmap(new MemoryStream(bytes));
+        }
+        catch (OperationCanceledException)
+        {
+            _requested = false;
+        }
+        catch (Exception ex) when (ex is IOException or ImageMagick.MagickException or NotSupportedException or UnauthorizedAccessException)
+        {
+            // Pas de vignette pour ce fichier (absent, illisible) : la ligne reste sans image.
+        }
+        finally
+        {
+            Throttle.Release();
+        }
+    }
+}

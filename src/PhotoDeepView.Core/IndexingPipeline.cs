@@ -23,7 +23,8 @@ public sealed class IndexingPipeline(
     IImagePreparer imagePreparer,
     IVisionClient? visionClient,
     VisionSettings visionSettings,
-    LightroomIndex? lightroomIndex)
+    LightroomIndex? lightroomIndex,
+    IColorAnalyzer? colorAnalyzer = null)
 {
     public async Task RunAsync(string rootFolder, IProgress<IndexingProgress>? progress = null,
         CancellationToken cancellationToken = default)
@@ -55,6 +56,11 @@ public sealed class IndexingPipeline(
 
         if (existing is { Status: PhotoStatus.Described } && existing.SizeBytes == info.Length && existing.ModifiedUtc == modified)
         {
+            // Photo indexée avant l'arrivée de l'analyse couleur : on la complète.
+            if (existing.ColorMode == ColorMode.Unknown && colorAnalyzer is not null)
+            {
+                database.SetColorMode(existing.Id, await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false));
+            }
             LinkLightroom(existing.Id, path);
             return;
         }
@@ -73,6 +79,7 @@ public sealed class IndexingPipeline(
             Latitude = metadata.Latitude,
             Longitude = metadata.Longitude,
             Status = PhotoStatus.MetadataExtracted,
+            ColorMode = colorAnalyzer is null ? ColorMode.Unknown : await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false),
         };
 
         // Fiche modifiée à la main : on garde les changements de l'utilisateur.
@@ -88,6 +95,7 @@ public sealed class IndexingPipeline(
                 DescriptionLanguage = existing.DescriptionLanguage,
                 DescriptionModel = existing.DescriptionModel,
                 Status = string.IsNullOrEmpty(existing.Description) ? record.Status : PhotoStatus.Described,
+                ColorMode = existing.ColorMode == ColorMode.Unknown ? record.ColorMode : existing.ColorMode,
                 UserEdited = true,
             };
         }
@@ -124,6 +132,19 @@ public sealed class IndexingPipeline(
         }
 
         LinkLightroom(id, path);
+    }
+
+    /// <summary>Un format illisible ne doit pas bloquer l'indexation : la couleur reste « non analysée ».</summary>
+    private async Task<ColorMode> AnalyzeColorAsync(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await colorAnalyzer!.AnalyzeAsync(path, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is ImageMagick.MagickException or NotSupportedException or IOException)
+        {
+            return ColorMode.Unknown;
+        }
     }
 
     private void LinkLightroom(long photoId, string path)

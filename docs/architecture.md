@@ -1,6 +1,6 @@
 # PhotoDeepView : architecture
 
-_Version 0.2, 12 décembre 2026._
+_Version 0.3, 12 décembre 2026._
 
 ## 1. Choix techniques
 
@@ -26,12 +26,14 @@ PhotoDeepView.slnx
 │   │   ├── Scanning/              Parcours des dossiers, formats reconnus
 │   │   ├── Hashing/               Empreinte SHA-256
 │   │   ├── Metadata/              Lecture EXIF/IPTC/XMP/GPS
-│   │   ├── Imaging/               Aperçu des RAW, conversion et réduction (Magick.NET)
+│   │   ├── Imaging/               Aperçu des RAW, conversion, vignettes, analyse couleur
+│   │   ├── Settings/              Réglages (settings.json)
 │   │   ├── Vision/                Clients Ollama / compatible OpenAI, consigne, session de chat
 │   │   ├── Lightroom/             Lecture des .lrcat, normalisation des chemins, index
 │   │   ├── Storage/               Base SQLite et recherche FTS5
 │   │   └── IndexingPipeline.cs    Enchaînement des étapes
-│   └── PhotoDeepView.App/         Interface Avalonia : liste, fiche modifiable, métadonnées, chat
+│   └── PhotoDeepView.App/         Interface Avalonia : menu, liste avec vignettes, fiche, métadonnées, chat, paramètres
+│       └── Resources/Strings.resx Tous les textes de l'interface (français), à traduire plus tard
 └── tests/
     └── PhotoDeepView.Core.Tests/  Tests unitaires du noyau
 ```
@@ -44,6 +46,7 @@ Le noyau ne dépend pas de l'interface. On peut donc ajouter plus tard un outil 
 Scan du dossier ──► pour chaque fichier image :
    1. Fichier déjà décrit et inchangé (taille + date) ?  ──► oui : mise à jour du lien Lightroom, fin
    2. Empreinte SHA-256
+   2b. Analyse couleur / noir et blanc / viré (aussi pour les photos déjà décrites qui ne l'ont pas encore)
    3. Métadonnées (MetadataExtractor) ──► table metadata + champs résumés
    3b. Fiche modifiée par l'utilisateur ? ──► on garde ses champs et sa description
    4. Même empreinte déjà décrite ailleurs ? ──► oui : on recopie la description
@@ -57,17 +60,19 @@ Chaque étape enregistre un **statut** (`Discovered`, `MetadataExtracted`, `Desc
 
 ## 4. Base de données
 
-Fichier : `photodeepview.db`, dans le dossier des données de l'application (`~/Library/Application Support/PhotoDeepView` sur Mac, `%LOCALAPPDATA%\PhotoDeepView` sous Windows).
+Fichier par défaut : `photodeepview.db`, dans le dossier des données de l'application (`~/Library/Application Support/PhotoDeepView` sur Mac, `%LOCALAPPDATA%\PhotoDeepView` sous Windows). L'utilisateur peut créer ou ouvrir d'autres bases depuis le menu Fichier ; le chemin de la base ouverte et la liste des bases récentes sont dans les réglages.
+
+Chaque base porte une signature dans son en-tête SQLite (`PRAGMA application_id` = « PDVB »). Avant toute écriture, le logiciel vérifie qu'un fichier est vide ou est bien une base PhotoDeepView : un autre fichier SQLite (catalogue Lightroom…) est refusé sans être modifié.
 
 | Table | Contenu |
 |---|---|
-| `photos` | Une ligne par fichier : chemin (unique), SHA-256, taille, date de modification, date de prise de vue, appareil, GPS, description, langue, modèle, statut, `user_edited` (fiche modifiée à la main). |
+| `photos` | Une ligne par fichier : chemin (unique), SHA-256, taille, date de modification, date de prise de vue, appareil, GPS, description, langue, modèle, statut, `user_edited` (fiche modifiée à la main), `color_mode` (0 non analysée, 1 couleur, 2 noir et blanc, 3 viré). |
 | `metadata` | Toutes les balises brutes : groupe, nom, valeur. |
 | `lightroom_refs` | Lien photo ↔ catalogue : chemin du `.lrcat`, identifiant Lightroom, chemin vu par Lightroom. |
 | `annotations` | Réponses du chat validées par l'utilisateur : photo, intitulé, consigne, réponse, modèle, date. |
 | `photos_fts`, `annotations_fts` | Index plein texte FTS5, accents ignorés, tenus à jour par des déclencheurs. La recherche interroge les deux. |
 
-La version du schéma est dans `PRAGMA user_version` (actuellement 2). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base.
+La version du schéma est dans `PRAGMA user_version` (actuellement 3). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base.
 
 ## 5. Modèle vision
 
@@ -82,13 +87,30 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 2). Chaque ve
 - **HEIC/HEIF, TIFF** : décodés par Magick.NET.
 - **JPEG, PNG, WebP** : simplement réduits.
 
-## 6. Chat
+## 6. Couleur ou noir et blanc
+
+`ColorAnalyzer` réduit l'image à 256 pixels, puis calcule pour chaque pixel sa chrominance (composantes Cb/Cr, c'est-à-dire l'écart à un gris de même luminosité). Les ombres et hautes lumières extrêmes sont ignorées.
+
+- Moins de 1 % de pixels colorés : **noir et blanc** (le bruit de compression JPEG reste sous ce seuil).
+- Pixels colorés tous de la même teinte (concentration de la teinte > 0,96) et chrominance moyenne modérée : **monochrome viré**.
+- Sinon : **couleur**.
+
+Limite connue : une photo couleur presque d'une seule teinte (coucher de soleil tout orange) peut être classée « virée ». L'utilisateur peut corriger dans la fiche.
+
+## 7. Réglages, vignettes, traduction
+
+- `SettingsStore` écrit `settings.json` dans le dossier des données (écriture dans un fichier temporaire puis renommage). Un fichier absent ou abîmé redonne les réglages par défaut.
+- `VisionServerProbe` liste les modèles du serveur pour la liste déroulante : `GET /api/tags` (Ollama) ou `GET /v1/models` (compatible OpenAI).
+- `ThumbnailCache` garde des vignettes JPEG de 192 pixels dans `thumbnails/`, nommées par l'empreinte SHA-256. Elles sont chargées en arrière-plan, deux à la fois au plus.
+- Traduction : les textes de l'interface sont dans `Resources/Strings.resx` (français, langue neutre). Traduire = ajouter `Strings.en.resx`, `Strings.de.resx`… et la langue dans `AppSettings.AvailableUiLanguages`. Les messages d'état produits par le code sont encore écrits en dur et passeront dans ce fichier lors de la traduction.
+
+## 8. Chat
 
 - `PhotoChatSession` garde l'historique d'une conversation au sujet d'une photo. L'image est préparée une seule fois et jointe au premier message ; les messages suivants ne renvoient que le texte, et le modèle reçoit tout l'historique à chaque question.
 - Un nom de fichier cité dans le message (« IMG3456.jpg ») est reconnu et la photo correspondante est cherchée dans la base (`FindByFileName`, casse ignorée). S'il y en a plusieurs, l'utilisateur choisit.
 - La réponse n'est écrite dans la base (`annotations`) que lorsque l'utilisateur clique « Enregistrer dans la base », après avoir pu la corriger et lui donner un intitulé.
 
-## 7. Lightroom Classic
+## 9. Lightroom Classic
 
 Requête utilisée (lecture seule) :
 
@@ -106,15 +128,15 @@ Chemin complet = `absolutePath` + `pathFromRoot` + `idx_filename`.
 - Normalisation : `/` partout, minuscules, accents en forme Unicode composée (macOS stocke parfois les noms en forme décomposée), puis correspondances de préfixes définies par l'utilisateur.
 - Les copies virtuelles Lightroom pointent vers le même fichier : elles donnent une seule référence par fichier.
 
-## 8. Tests et intégration continue
+## 10. Tests et intégration continue
 
-- `dotnet test` lance les tests du noyau (30 tests) : scan, extraction de l'aperçu RAW, conversion et orientation, base de données, réponses enregistrées et recherche, modifications de l'utilisateur protégées, lecture d'un mini-catalogue Lightroom, normalisation des chemins Mac/Windows, format des requêtes Ollama et OpenAI (serveur simulé), conversation en plusieurs messages, pipeline complet.
+- `dotnet test` lance les tests du noyau (41 tests) : scan, extraction de l'aperçu RAW, conversion et orientation, analyse couleur / noir et blanc / viré, vignettes, réglages, liste des modèles, création et ouverture de bases (refus des fichiers étrangers), base de données, réponses enregistrées et recherche, modifications de l'utilisateur protégées, lecture d'un mini-catalogue Lightroom, normalisation des chemins Mac/Windows, format des requêtes Ollama et OpenAI (serveur simulé), conversation en plusieurs messages, pipeline complet.
 - GitHub Actions compile et teste sur **macOS (Apple Silicon)** et **Windows** à chaque push.
 
-## 9. Prochaines étapes
+## 11. Prochaines étapes
 
 1. Essais sur de vrais RAW et HEIC de votre photothèque (le Mac M5 Pro), et choix du modèle par défaut.
-2. Écran de réglages persistant (fichier JSON dans le dossier de l'application), test de connexion au serveur IA et liste des modèles disponibles.
+2. Filtres « couleur / noir et blanc » dans la recherche.
 3. Files parallèles (Channels) et nombre d'appels IA simultanés réglable.
 4. Réponses du chat en continu (affichage mot à mot) et modèles de consignes réutilisables (« critique artistique », « légende Instagram »…).
 5. Filtres de recherche (date, appareil, lieu, catalogue).

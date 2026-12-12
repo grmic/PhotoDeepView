@@ -26,4 +26,4 @@ dotnet run --project src/PhotoDeepView.App
 
 ## État
 
-Première version fonctionnelle : scan, métadonnées, conversion RAW/HEIC, description IA, lien Lightroom, base SQLite et recherche, fiche modifiable, chat avec le modèle (réponses enregistrées après validation). Prochaines étapes : voir l'architecture, section 9.
+Première version fonctionnelle : scan, métadonnées, conversion RAW/HEIC, description IA, lien Lightroom, base SQLite et recherche, fiche modifiable, détection couleur / noir et blanc, vignettes, menu Paramètres, création et ouverture de bases, chat avec le modèle (réponses enregistrées après validation). Prochaines étapes : voir l'architecture, section 11.

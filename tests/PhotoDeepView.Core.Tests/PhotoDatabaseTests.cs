@@ -111,13 +111,14 @@ public class PhotoDatabaseTests
         var id = db.UpsertPhoto(Sample("/p/a.jpg"));
         var taken = new DateTimeOffset(2023, 5, 1, 9, 30, 0, TimeSpan.FromHours(2));
 
-        db.UpdateByUser(id, "Le Mont-Saint-Michel à marée haute", taken, "X100V", 48.636, -1.511);
+        db.UpdateByUser(id, "Le Mont-Saint-Michel à marée haute", taken, "X100V", 48.636, -1.511, ColorMode.Toned);
 
         var p = db.GetById(id)!;
         Assert.True(p.UserEdited);
         Assert.Equal(PhotoStatus.Described, p.Status);
         Assert.Equal(taken, p.TakenAt);
         Assert.Equal(-1.511, p.Longitude);
+        Assert.Equal(ColorMode.Toned, p.ColorMode);
         Assert.Single(db.Search("marée"));
     }
 
@@ -135,5 +136,48 @@ public class PhotoDatabaseTests
 
         Assert.Equal(2, hits.Count);
         Assert.Single(db.FindByFileName("IMG_3456.jpg"));
+    }
+
+    [Fact]
+    public void Foreign_sqlite_files_are_refused_and_left_untouched()
+    {
+        using var tmp = new TempFolder();
+        var foreign = Path.Combine(tmp.Path, "Catalogue.lrcat");
+        using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={foreign};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "CREATE TABLE AgLibraryFile (id_local INTEGER PRIMARY KEY);";
+            cmd.ExecuteNonQuery();
+        }
+        var before = File.ReadAllBytes(foreign);
+        var notSqlite = tmp.File("notes.db", "pas une base"u8.ToArray());
+
+        Assert.False(PhotoDatabase.IsPhotoDeepViewDatabase(foreign));
+        Assert.False(PhotoDatabase.IsPhotoDeepViewDatabase(notSqlite));
+        Assert.Throws<InvalidDataException>(() => new PhotoDatabase(foreign));
+        Assert.Equal(before, File.ReadAllBytes(foreign));
+        Assert.False(File.Exists(foreign + "-wal"));
+    }
+
+    [Fact]
+    public void New_database_is_signed_and_recognised()
+    {
+        using var tmp = new TempFolder();
+        var path = Path.Combine(tmp.Path, "Famille.db");
+        using (new PhotoDatabase(path)) { }
+
+        Assert.True(PhotoDatabase.IsPhotoDeepViewDatabase(path));
+    }
+
+    [Fact]
+    public void WithDatabase_puts_the_base_first_in_recent_list_without_duplicates()
+    {
+        var s = new Core.Settings.AppSettings { RecentDatabases = ["/a.db", "/b.db", "/c.db"] };
+
+        var updated = s.WithDatabase("/b.db", maxRecent: 3).WithDatabase("/d.db", maxRecent: 3);
+
+        Assert.Equal("/d.db", updated.DatabasePath);
+        Assert.Equal(["/d.db", "/b.db", "/a.db"], updated.RecentDatabases);
     }
 }

@@ -1,6 +1,6 @@
 # PhotoDeepView : cahier des charges
 
-_Version 0.2, 12 décembre 2026. Document de travail._
+_Version 0.3, 12 décembre 2026. Document de travail._
 
 ## 1. Objectif
 
@@ -30,12 +30,18 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Les champs utiles à la recherche sont aussi rangés à part : date de prise de vue, appareil, latitude, longitude.
 - Chaque photo reçoit une empreinte SHA-256. Une photo déplacée, renommée ou copiée est reconnue et n'est pas réanalysée.
 
+### F2 bis. Couleur ou noir et blanc
+- Chaque photo est classée automatiquement : **Couleur**, **Noir et blanc** ou **Monochrome viré** (sépia, cyanotype…).
+- L'analyse porte sur les pixels de l'image, sans IA : elle est rapide et donne toujours le même résultat.
+- Le résultat est affiché clairement dans la fiche, et un repère « N&B » ou « Viré » apparaît dans la liste. L'utilisateur peut le corriger.
+- Les photos indexées avant l'arrivée de cette fonction sont analysées à la prochaine indexation.
+
 ### F3. Description par IA
 - Le modèle est **local** (sur la même machine) ou sur un **ordinateur du réseau local**.
 - Fournisseurs pris en charge, au choix de l'utilisateur :
   - **Ollama** (API native) ;
   - **toute API compatible OpenAI** : LM Studio, llama.cpp server, vLLM, LocalAI…
-- Réglages : adresse du serveur, nom du modèle, clé d'API facultative, langue.
+- Réglages : adresse du serveur, modèle (choisi dans une liste déroulante des modèles installés sur le serveur, avec un bouton pour l'actualiser), clé d'API facultative, langue des descriptions.
 - La description est rédigée **en français par défaut**, ou dans la langue choisie. Elle se termine par une liste de mots-clés.
 - Les images sont converties en JPEG et réduites (1 536 pixels de côté au plus) avant l'envoi :
   - **RAW** : on utilise l'aperçu JPEG pleine taille que le boîtier enregistre dans le fichier. C'est rapide et fidèle au rendu de l'appareil. S'il n'y en a pas, le RAW est développé par Magick.NET (LibRaw).
@@ -50,7 +56,9 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Les chemins sont comparés sans tenir compte de la casse, des séparateurs (`\` ou `/`) ni de la forme Unicode des accents. L'utilisateur peut déclarer des correspondances de disques (ex. `D:\Photos` ↔ `/Volumes/Photos`) pour un catalogue créé sur l'autre système.
 
 ### F5. Base de données et recherche
-- Tous les résultats sont stockés dans **une seule base SQLite** locale, pour toutes les photothèques.
+- Une base **SQLite** locale contient toutes les photothèques indexées.
+- Depuis le menu Fichier, l'utilisateur peut **créer une nouvelle base** ou **ouvrir une base existante** (par exemple une base par disque ou par projet). Les bases récentes sont proposées dans le menu, et la dernière base ouverte est rouverte au démarrage.
+- Le logiciel refuse d'ouvrir un fichier qui n'est pas une base PhotoDeepView (un catalogue Lightroom, par exemple), sans le modifier.
 - Recherche plein texte dans les descriptions, les chemins et les réponses enregistrées depuis le chat, insensible aux accents.
 - Filtres à venir : date, appareil, lieu, catalogue Lightroom.
 
@@ -67,7 +75,18 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Une fiche modifiée à la main est marquée : une réindexation ne remplace jamais les changements de l'utilisateur.
 - Les métadonnées brutes (EXIF, IPTC, XMP) restent en lecture seule, car elles reflètent le contenu du fichier.
 
-### F8. Traitement par lots
+### F8. Paramètres
+- Un menu « Paramètres » ouvre une fenêtre qui regroupe les réglages, enregistrés d'une session à l'autre :
+  - **Modèle d'IA** : type de serveur, adresse, clé d'API, modèle (liste déroulante), langue des descriptions.
+  - **Interface** : langue de l'interface (français seulement pour l'instant), affichage et taille des vignettes.
+  - **Lightroom** : dossier des catalogues, correspondances de disques entre Windows et Mac.
+- Tous les textes de l'interface sont regroupés dans un fichier de ressources, pour que la traduction soit simple le moment venu.
+
+### F9. Vignettes
+- Une petite vignette s'affiche à côté du nom de chaque fichier dans la liste. Elle peut être masquée dans les paramètres.
+- Les vignettes sont gardées sur disque : elles ne sont calculées qu'une fois.
+
+### F10. Traitement par lots
 - Le traitement tourne en arrière-plan, avec une barre d'avancement et la possibilité de l'arrêter.
 - Un traitement interrompu reprend là où il s'est arrêté. Une photo inchangée et déjà décrite est sautée.
 - Une erreur sur une photo (fichier corrompu, serveur IA indisponible) n'arrête pas le lot. Elle est comptée et visible.
@@ -95,4 +114,5 @@ Décisions prises le 12 décembre 2026 : application de bureau (Avalonia), une s
 2. **Écriture XMP** : faut-il, plus tard, écrire les descriptions et mots-clés dans des fichiers XMP lisibles par Lightroom ?
 3. **Modèle par défaut** : à choisir après essais sur le M5 Pro (candidats : Qwen2.5-VL, Qwen3-VL, Gemma 3).
 4. **Distribution** : signature et notarisation Apple, installeur Windows ?
-5. **Champs modifiables** : faut-il d'autres champs dans la fiche (titre, note, mots-clés séparés, personnes) ?
+5. **Traduction** : quelles langues d'interface, le moment venu ?
+6. **Champs modifiables** : faut-il d'autres champs dans la fiche (titre, note, mots-clés séparés, personnes) ?
