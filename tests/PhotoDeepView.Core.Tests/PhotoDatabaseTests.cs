@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using PhotoDeepView.Core.Models;
 using PhotoDeepView.Core.Storage;
 
@@ -216,5 +217,68 @@ public class PhotoDatabaseTests
 
         Assert.Equal("/d.db", updated.DatabasePath);
         Assert.Equal(["/d.db", "/b.db", "/a.db"], updated.RecentDatabases);
+    }
+
+    [Fact]
+    public void Upgrading_a_v5_database_backs_it_up_and_keeps_its_data()
+    {
+        using var tmp = new TempFolder();
+        var path = System.IO.Path.Combine(tmp.Path, "pdv.db");
+        long id;
+        using (var db = new PhotoDatabase(path))
+        {
+            id = db.UpsertPhoto(Sample("/p/a.jpg", "Une église romane."));
+            db.AddAnnotation(id, "Critique artistique", "Donne-moi une critique", "Belle lumière.", "gemma3:27b");
+            db.AddExclusions(["/p/exclue.jpg"]);
+            Assert.Null(db.BackupPath); // base neuve : rien à sauvegarder
+        }
+
+        DowngradeToV5(path);
+
+        using (var db = new PhotoDatabase(path))
+        {
+            Assert.Equal(path + ".v5.bak", db.BackupPath);
+            var photo = db.GetById(id)!;
+            Assert.Equal("Une église romane.", photo.Description);
+            Assert.Null(photo.DescriptionPrompt);
+            Assert.Equal("Belle lumière.", Assert.Single(db.GetAnnotations(id)).Content);
+            Assert.Contains("/p/exclue.jpg", db.GetExclusions());
+            Assert.Single(db.Search("eglise"));
+        }
+
+        // La copie de sécurité est une base v5 complète.
+        using (var c = new SqliteConnection($"Data Source={path}.v5.bak;Mode=ReadOnly;Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT (SELECT user_version FROM pragma_user_version), (SELECT description FROM photos);";
+            using var r = cmd.ExecuteReader();
+            Assert.True(r.Read());
+            Assert.Equal(5, r.GetInt32(0));
+            Assert.Equal("Une église romane.", r.GetString(1));
+        }
+
+        // Une deuxième migration ne remplace jamais une copie existante.
+        DowngradeToV5(path);
+        using (var db = new PhotoDatabase(path))
+        {
+            Assert.Equal(path + ".v5-2.bak", db.BackupPath);
+        }
+        Assert.True(File.Exists(path + ".v5.bak"));
+    }
+
+    /// <summary>Ramène une base à la version 5 (avant description_prompt / described_utc).</summary>
+    private static void DowngradeToV5(string path)
+    {
+        SqliteConnection.ClearAllPools(); // la connexion de PhotoDatabase ne doit pas garder l'ancien schéma en cache
+        using var c = new SqliteConnection($"Data Source={path};Pooling=False");
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = """
+            ALTER TABLE photos DROP COLUMN description_prompt;
+            ALTER TABLE photos DROP COLUMN described_utc;
+            PRAGMA user_version = 5;
+            """;
+        cmd.ExecuteNonQuery();
     }
 }

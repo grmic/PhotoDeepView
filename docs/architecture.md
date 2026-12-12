@@ -73,7 +73,7 @@ Chaque base porte une signature dans son en-tête SQLite (`PRAGMA application_id
 | `annotations` | Réponses du chat validées par l'utilisateur : photo, intitulé, consigne, réponse, modèle, date. |
 | `photos_fts`, `annotations_fts` | Index plein texte FTS5, accents ignorés, tenus à jour par des déclencheurs. La recherche interroge les deux. |
 
-La version du schéma est dans `PRAGMA user_version` (actuellement 6 : la version 6 ajoute `description_prompt` et `described_utc` à `photos`). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base.
+La version du schéma est dans `PRAGMA user_version` (actuellement 6 : la version 6 ajoute `description_prompt` et `described_utc` à `photos`). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base. Avant toute migration d'une base existante, une copie complète est faite à côté d'elle (`<base>.v<ancienne version>.bak`, API de sauvegarde SQLite, jamais écrasée).
 
 ## 5. Modèle vision
 

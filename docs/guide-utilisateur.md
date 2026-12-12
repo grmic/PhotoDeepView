@@ -158,6 +158,8 @@ Toutes vos photothèques peuvent tenir dans une seule base. Vous pouvez aussi en
 
 La base ouverte est rappelée dans la ligne d'état et dans les paramètres. PhotoDeepView refuse d'ouvrir un fichier SQLite qui n'est pas une de ses bases, pour ne jamais l'abîmer.
 
+**Copie de sécurité automatique.** Quand une nouvelle version du logiciel doit faire évoluer la structure d'une base, elle en fait d'abord une copie à côté d'elle, par exemple `photodeepview.db.v5.bak`. Une copie existante n'est jamais écrasée. Si quelque chose se passait mal, il suffit d'ouvrir cette copie (après l'avoir renommée en `.db`).
+
 ## 10. Paramètres
 
 Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répartis en quatre onglets. Cliquez sur **Enregistrer** pour les appliquer.

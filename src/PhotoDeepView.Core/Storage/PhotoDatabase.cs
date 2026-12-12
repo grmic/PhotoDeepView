@@ -43,6 +43,12 @@ public sealed class PhotoDatabase : IDisposable
             throw new InvalidDataException("Ce fichier n'est pas une base PhotoDeepView.");
         }
 
+        if (current >= 1)
+        {
+            // Base existante d'une version précédente : copie de sécurité avant de la faire évoluer.
+            BackupPath = BackupBeforeMigration(current);
+        }
+
         using var tx = _connection.BeginTransaction();
         if (current < 1)
         {
@@ -212,6 +218,40 @@ public sealed class PhotoDatabase : IDisposable
     }
 
     public string FilePath => _connection.DataSource;
+
+    /// <summary>Copie de sécurité faite à l'ouverture, avant une mise à jour du schéma (null si aucune).</summary>
+    public string? BackupPath { get; private set; }
+
+    /// <summary>
+    /// Copie la base telle quelle à côté d'elle (ex. photodeepview.db.v5.bak) avant migration.
+    /// Une copie existante n'est jamais écrasée : on ajoute un numéro.
+    /// </summary>
+    private string? BackupBeforeMigration(int fromVersion)
+    {
+        var source = _connection.DataSource;
+        if (string.IsNullOrEmpty(source) || source == ":memory:")
+        {
+            return null;
+        }
+
+        var target = $"{source}.v{fromVersion}.bak";
+        for (var n = 2; File.Exists(target); n++)
+        {
+            target = $"{source}.v{fromVersion}-{n}.bak";
+        }
+
+        using (var backup = new SqliteConnection(new SqliteConnectionStringBuilder
+               {
+                   DataSource = target,
+                   Mode = SqliteOpenMode.ReadWriteCreate,
+                   Pooling = false,
+               }.ToString()))
+        {
+            backup.Open();
+            _connection.BackupDatabase(backup); // copie cohérente, y compris le contenu du journal WAL
+        }
+        return target;
+    }
 
     /// <summary>Insère ou met à jour une photo (clé : chemin) et renvoie son identifiant.</summary>
     public long UpsertPhoto(PhotoRecord photo)
