@@ -3,7 +3,9 @@ using System.Globalization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PhotoDeepView.App.Resources;
 using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Metadata;
 using PhotoDeepView.Core.Models;
 using PhotoDeepView.Core.Storage;
 
@@ -32,13 +34,83 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
 
     public IReadOnlyList<ColorModeOption> ColorModes => ColorModeOption.All;
 
+    private List<MetadataEntry> _allMetadata = [];
+
+    /// <summary>Métadonnées affichées, après filtre et tri.</summary>
     public ObservableCollection<MetadataEntry> Metadata { get; } = [];
+
+    /// <summary>Choix du filtre par groupe ; le premier élément signifie « tous les groupes ».</summary>
+    public ObservableCollection<string> MetadataGroups { get; } = [Strings.MetadataAllGroups];
+
+    [ObservableProperty] public partial string MetadataFilter { get; set; } = string.Empty;
+    [ObservableProperty] public partial string? SelectedMetadataGroup { get; set; } = Strings.MetadataAllGroups;
+    [ObservableProperty] public partial MetadataSortColumn MetadataSort { get; private set; } = MetadataSortColumn.Directory;
+    [ObservableProperty] public partial bool MetadataSortDescending { get; private set; }
+    [ObservableProperty] public partial string MetadataCount { get; private set; } = string.Empty;
+
+    public string GroupHeader => SortHeader(Strings.MetadataColGroup, MetadataSortColumn.Directory);
+    public string TagHeader => SortHeader(Strings.MetadataColTag, MetadataSortColumn.Tag);
+    public string ValueHeader => SortHeader(Strings.MetadataColValue, MetadataSortColumn.Value);
+
+    partial void OnMetadataFilterChanged(string value) => ApplyMetadataView();
+    partial void OnSelectedMetadataGroupChanged(string? value) => ApplyMetadataView();
+
+    /// <summary>Clic sur un en-tête : trie sur cette colonne, ou inverse le sens si elle est déjà active.</summary>
+    [RelayCommand]
+    private void SortMetadata(string column)
+    {
+        var col = Enum.Parse<MetadataSortColumn>(column);
+        if (col == MetadataSort)
+        {
+            MetadataSortDescending = !MetadataSortDescending;
+        }
+        else
+        {
+            MetadataSort = col;
+            MetadataSortDescending = false;
+        }
+        OnPropertyChanged(nameof(GroupHeader));
+        OnPropertyChanged(nameof(TagHeader));
+        OnPropertyChanged(nameof(ValueHeader));
+        ApplyMetadataView();
+    }
+
+    [RelayCommand]
+    private void ClearMetadataFilter()
+    {
+        MetadataFilter = string.Empty;
+        SelectedMetadataGroup = MetadataGroups[0];
+    }
+
+    private string SortHeader(string label, MetadataSortColumn column) =>
+        column != MetadataSort ? label : label + (MetadataSortDescending ? " ▼" : " ▲");
+
+    private void SetMetadata(IEnumerable<MetadataEntry> entries)
+    {
+        _allMetadata = entries.ToList();
+        var previous = SelectedMetadataGroup;
+        MetadataGroups.Clear();
+        MetadataGroups.Add(Strings.MetadataAllGroups);
+        foreach (var g in MetadataQuery.Groups(_allMetadata)) MetadataGroups.Add(g);
+        // Garde le groupe choisi d'une photo à l'autre s'il existe encore.
+        SelectedMetadataGroup = previous is not null && MetadataGroups.Contains(previous) ? previous : MetadataGroups[0];
+        ApplyMetadataView();
+    }
+
+    private void ApplyMetadataView()
+    {
+        var group = SelectedMetadataGroup == Strings.MetadataAllGroups ? null : SelectedMetadataGroup;
+        var view = MetadataQuery.Apply(_allMetadata, MetadataFilter, group, MetadataSort, MetadataSortDescending);
+        Metadata.Clear();
+        foreach (var m in view) Metadata.Add(m);
+        MetadataCount = string.Format(CultureInfo.CurrentCulture, Strings.MetadataCount, view.Count, _allMetadata.Count);
+    }
     public ObservableCollection<LightroomReference> LightroomRefs { get; } = [];
     public ObservableCollection<AnnotationViewModel> Annotations { get; } = [];
 
     public async Task LoadAsync(long? photoId)
     {
-        Metadata.Clear();
+        SetMetadata([]);
         LightroomRefs.Clear();
         Annotations.Clear();
         Thumbnail = null;
@@ -63,7 +135,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             Latitude = Photo.Latitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
             Longitude = Photo.Longitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
             ColorMode = ColorModeOption.For(Photo.ColorMode);
-            foreach (var m in db.GetMetadata(_photoId)) Metadata.Add(m);
+            SetMetadata(db.GetMetadata(_photoId));
             foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
             ReloadAnnotations(db);
         }

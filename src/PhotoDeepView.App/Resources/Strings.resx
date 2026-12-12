@@ -84,4 +84,11 @@
   <data name="MenuOpenDatabase" xml:space="preserve"><value>Ouvrir une base…</value></data>
   <data name="MenuRecentDatabases" xml:space="preserve"><value>Bases récentes</value></data>
   <data name="SettingsCurrentDatabase" xml:space="preserve"><value>Base d'indexation ouverte</value></data>
+  <data name="MetadataFilterPlaceholder" xml:space="preserve"><value>Filtrer (groupe, balise ou valeur)</value></data>
+  <data name="MetadataAllGroups" xml:space="preserve"><value>Tous les groupes</value></data>
+  <data name="MetadataColGroup" xml:space="preserve"><value>Groupe</value></data>
+  <data name="MetadataColTag" xml:space="preserve"><value>Balise</value></data>
+  <data name="MetadataColValue" xml:space="preserve"><value>Valeur</value></data>
+  <data name="MetadataCount" xml:space="preserve"><value>{0} / {1} balises</value></data>
+  <data name="MetadataClearFilter" xml:space="preserve"><value>Effacer le filtre</value></data>
 </root>

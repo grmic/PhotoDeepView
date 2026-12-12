@@ -72,13 +72,12 @@ public partial class MainWindow : Window
         };
         UpdateRecentMenu();
         var bar = new NativeMenu { new NativeMenuItem(Strings.MenuFile) { Menu = file } };
-        if (!OperatingSystem.IsMacOS())
-        {
-            // Sur macOS, « À propos » est dans le menu de l'application (voir App.axaml.cs).
-            var about = new NativeMenuItem(Strings.MenuAbout);
-            about.Click += (_, _) => RunSafely(ShowAboutAsync);
-            bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { about } });
-        }
+        // Menu Aide sur toutes les plateformes. Sur macOS, « À propos » est aussi dans le menu
+        // de l'application (App.axaml.cs), mais ce menu n'est pas toujours visible quand
+        // l'exécutable est lancé hors d'un paquet .app.
+        var about = new NativeMenuItem(Strings.MenuAbout);
+        about.Click += (_, _) => RunSafely(ShowAboutAsync);
+        bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { about } });
         NativeMenu.SetMenu(this, bar);
     }
 
@@ -195,7 +194,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Fenêtre « À propos » (menu de l'application sur macOS, menu Aide ailleurs).</summary>
+    /// <summary>Fenêtre « À propos » (menu Aide, et menu de l'application sur macOS).</summary>
     public async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(this);
 
     /// <summary>Entrée envoie le message du chat.</summary>

@@ -11,6 +11,17 @@
         Icon="/Assets/avalonia-logo.ico"
         Width="1280" Height="800"
         Title="{Binding WindowTitle}">
+    <Window.Styles>
+        <Style Selector="Button.metadataHeader">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,2" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+    </Window.Styles>
+
 
     <Design.DataContext>
         <vm:MainViewModel />
@@ -152,17 +163,32 @@
                 </TabItem>
 
                 <TabItem Header="{x:Static r:Strings.TabMetadata}">
-                    <ListBox ItemsSource="{Binding Detail.Metadata}" Margin="0,8">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="models:MetadataEntry">
-                                <Grid ColumnDefinitions="150,200,*" ColumnSpacing="8">
-                                    <TextBlock Text="{Binding Directory}" Opacity="0.6" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Tag}" TextTrimming="CharacterEllipsis" />
-                                    <SelectableTextBlock Grid.Column="2" Text="{Binding Value}" TextWrapping="Wrap" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <DockPanel Margin="0,8" DataContext="{Binding Detail}" x:DataType="vm:PhotoDetailViewModel">
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,200,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                            <TextBox Text="{Binding MetadataFilter}" PlaceholderText="{x:Static r:Strings.MetadataFilterPlaceholder}" />
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding MetadataGroups}" SelectedItem="{Binding SelectedMetadataGroup}"
+                                      HorizontalAlignment="Stretch" />
+                            <Button Grid.Column="2" Content="{x:Static r:Strings.MetadataClearFilter}" Command="{Binding ClearMetadataFilterCommand}" />
+                        </Grid>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding MetadataCount}" Opacity="0.6" Margin="0,0,0,4" />
+                        <!-- En-têtes cliquables : un clic trie, un second clic inverse le sens -->
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="150,200,*" ColumnSpacing="8" Margin="12,0,12,2">
+                            <Button Classes="metadataHeader" Content="{Binding GroupHeader}" Command="{Binding SortMetadataCommand}" CommandParameter="Directory" />
+                            <Button Grid.Column="1" Classes="metadataHeader" Content="{Binding TagHeader}" Command="{Binding SortMetadataCommand}" CommandParameter="Tag" />
+                            <Button Grid.Column="2" Classes="metadataHeader" Content="{Binding ValueHeader}" Command="{Binding SortMetadataCommand}" CommandParameter="Value" />
+                        </Grid>
+                        <ListBox ItemsSource="{Binding Metadata}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:MetadataEntry">
+                                    <Grid ColumnDefinitions="150,200,*" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding Directory}" Opacity="0.6" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Tag}" TextTrimming="CharacterEllipsis" />
+                                        <SelectableTextBlock Grid.Column="2" Text="{Binding Value}" TextWrapping="Wrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
                 </TabItem>
 
                 <TabItem Header="{x:Static r:Strings.TabChat}">

@@ -85,6 +85,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Seule la base est modifiée : les fichiers photo ne sont jamais supprimés.
 - La liste des exclusions (propre à chaque base) se consulte et se modifie dans **Paramètres › Exclusions** : retirer un fichier, ou en ajouter.
 - Les métadonnées brutes (EXIF, IPTC, XMP) restent en lecture seule, car elles reflètent le contenu du fichier.
+- Dans l'onglet Métadonnées, chaque colonne (groupe, balise, valeur) se trie d'un clic sur son en-tête (second clic : ordre inverse). Un champ filtre les lignes sur le texte (casse et accents ignorés, tous les mots doivent correspondre) et une liste restreint l'affichage à un groupe (EXIF, IPTC, XMP, GPS…).
 
 ### F8. Paramètres
 - Un menu « Paramètres » ouvre une fenêtre qui regroupe les réglages, enregistrés d'une session à l'autre :
@@ -94,7 +95,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Tous les textes de l'interface sont regroupés dans un fichier de ressources, pour que la traduction soit simple le moment venu.
 
 ### F8 bis. À propos
-- Une entrée « À propos de PhotoDeepView… » affiche le nom du logiciel, sa version et l'auteur : Micg (www.raga.photos). Sur macOS, elle est dans le menu de l'application ; sous Windows, dans le menu Aide.
+- Une entrée « À propos de PhotoDeepView… » affiche le nom du logiciel, sa version et l'auteur : Micg (www.raga.photos). Elle est dans le menu Aide sur toutes les plateformes, et aussi dans le menu de l'application sur macOS.
 
 ### F9. Vignettes
 - Une petite vignette s'affiche à côté du nom de chaque fichier dans la liste. Elle peut être masquée dans les paramètres.
