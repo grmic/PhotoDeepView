@@ -52,17 +52,17 @@
                                 <Border Width="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ThumbnailSize}"
                                         Height="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ThumbnailSize}"
                                         IsVisible="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ShowThumbnails}"
-                                        CornerRadius="4" ClipToBounds="True" Background="#22808080">
+                                        CornerRadius="4" ClipToBounds="True" Background="#22808080" VerticalAlignment="Top">
                                     <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
                                 </Border>
-                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Top">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" />
                                         <Border IsVisible="{Binding HasColorBadge}" Background="#33808080" CornerRadius="3" Padding="4,0">
                                             <TextBlock Text="{Binding ColorBadge}" FontSize="11" />
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Opacity="0.8" />
+                                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity="0.8" />
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>
