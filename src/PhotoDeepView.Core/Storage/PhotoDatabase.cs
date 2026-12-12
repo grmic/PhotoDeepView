@@ -390,6 +390,22 @@ public sealed class PhotoDatabase : IDisposable
             """, ("$q", ToFtsQuery(query)));
     }
 
+    /// <summary>Vrai si la photo fait partie des résultats de la recherche (toujours vrai pour une recherche vide).</summary>
+    public bool Matches(long id, string query)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return true;
+        }
+        return QueryPhotos("""
+            WHERE id = $id AND id IN (
+                SELECT rowid FROM photos_fts WHERE photos_fts MATCH $q
+                UNION
+                SELECT a.photo_id FROM annotations_fts JOIN annotations a ON a.id = annotations_fts.rowid
+                WHERE annotations_fts MATCH $q)
+            """, ("$id", id), ("$q", ToFtsQuery(query))).Count > 0;
+    }
+
     /// <summary>Transforme une saisie libre en requête FTS5 sûre : chaque mot devient un préfixe entre guillemets.</summary>
     internal static string ToFtsQuery(string input) =>
         string.Join(' ', input.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

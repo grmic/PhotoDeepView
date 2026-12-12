@@ -21,7 +21,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 ## 3. Exigences fonctionnelles
 
 ### F1. Scan d'un dossier
-- L'utilisateur choisit un dossier racine. Le logiciel parcourt aussi ses sous-dossiers.
+- L'utilisateur choisit un dossier racine. Une case « Inclure les sous-dossiers », cochée par défaut et mémorisée, indique s'il faut aussi indexer les images des sous-dossiers.
 - Formats reconnus : JPEG, PNG, WebP, HEIC/HEIF, TIFF et les RAW courants (DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2, PEF, SRW).
 - Les fichiers cachés, les fichiers système et les dossiers inaccessibles sont ignorés sans bloquer le scan.
 
@@ -87,7 +87,10 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Les vignettes sont gardées sur disque : elles ne sont calculées qu'une fois.
 
 ### F10. Traitement par lots
-- Le traitement tourne en arrière-plan, avec une barre d'avancement et la possibilité de l'arrêter.
+- Le traitement tourne en arrière-plan, avec son avancement affiché.
+- **Pause / Reprendre** : la pause intervient après la photo en cours ; « Reprendre » continue au même endroit.
+- **Consultation pendant l'indexation** : chaque photo apparaît dans la liste dès qu'elle est traitée. La recherche, les fiches et le chat restent utilisables pendant que l'indexation tourne, et la photo sélectionnée n'est pas remplacée.
+- **Arrêter** : chaque photo est enregistrée dans la base dès qu'elle est terminée, donc rien de ce qui est déjà traité n'est perdu. Seule la photo en cours est refaite au prochain lancement.
 - Un traitement interrompu reprend là où il s'est arrêté. Une photo inchangée et déjà décrite est sautée.
 - Une erreur sur une photo (fichier corrompu, serveur IA indisponible) n'arrête pas le lot. Elle est comptée et visible.
 

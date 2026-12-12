@@ -45,6 +45,18 @@ public class PhotoDatabaseTests
     }
 
     [Fact]
+    public void Matches_tells_whether_a_photo_is_in_the_search_results()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var church = db.UpsertPhoto(Sample("/p/a.jpg", "Une église romane."));
+
+        Assert.True(db.Matches(church, ""));
+        Assert.True(db.Matches(church, "eglise"));
+        Assert.False(db.Matches(church, "plage"));
+    }
+
+    [Fact]
     public void Search_survives_fts_special_characters()
     {
         using var tmp = new TempFolder();

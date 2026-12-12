@@ -34,6 +34,9 @@ public sealed record AppSettings
     };
 
     public string PhotoFolder { get; init; } = string.Empty;
+
+    /// <summary>Indexer aussi les images des sous-dossiers du dossier de photos.</summary>
+    public bool IncludeSubfolders { get; init; } = true;
     public string LightroomFolder { get; init; } = string.Empty;
 
     /// <summary>Correspondances de disques entre systèmes, ex. « D:\Photos » → « /Volumes/Photos ».</summary>

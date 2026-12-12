@@ -10,7 +10,8 @@ using PhotoDeepView.Core.Vision;
 namespace PhotoDeepView.Core;
 
 /// <summary>Avancement transmis à l'interface.</summary>
-public sealed record IndexingProgress(int Processed, string CurrentPath, string? Error = null);
+/// <param name="PhotoId">Identifiant de la photo enregistrée, pour l'afficher tout de suite (null en cas d'erreur avant l'enregistrement).</param>
+public sealed record IndexingProgress(int Processed, string CurrentPath, string? Error = null, long? PhotoId = null);
 
 /// <summary>
 /// Enchaîne les étapes pour chaque photo : empreinte → métadonnées → description IA → lien Lightroom.
@@ -26,16 +27,24 @@ public sealed class IndexingPipeline(
     LightroomIndex? lightroomIndex,
     IColorAnalyzer? colorAnalyzer = null)
 {
+    /// <summary>
+    /// Traite toutes les photos du dossier. Chaque photo est enregistrée dès qu'elle est terminée :
+    /// un arrêt (annulation) ne fait perdre que la photo en cours, reprise au prochain lancement.
+    /// </summary>
     public async Task RunAsync(string rootFolder, IProgress<IndexingProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, PauseController? pause = null)
     {
         var processed = 0;
         foreach (var path in scanner.Scan(rootFolder, cancellationToken))
         {
+            if (pause is not null)
+            {
+                await pause.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
+            }
             try
             {
-                await ProcessAsync(path, cancellationToken).ConfigureAwait(false);
-                progress?.Report(new IndexingProgress(++processed, path));
+                var id = await ProcessAsync(path, cancellationToken).ConfigureAwait(false);
+                progress?.Report(new IndexingProgress(++processed, path, PhotoId: id));
             }
             catch (OperationCanceledException)
             {
@@ -43,12 +52,12 @@ public sealed class IndexingPipeline(
             }
             catch (Exception ex)
             {
-                progress?.Report(new IndexingProgress(++processed, path, ex.Message));
+                progress?.Report(new IndexingProgress(++processed, path, ex.Message, database.GetByPath(path)?.Id));
             }
         }
     }
 
-    internal async Task ProcessAsync(string path, CancellationToken cancellationToken)
+    internal async Task<long> ProcessAsync(string path, CancellationToken cancellationToken)
     {
         var info = new FileInfo(path);
         var existing = database.GetByPath(path);
@@ -62,7 +71,7 @@ public sealed class IndexingPipeline(
                 database.SetColorMode(existing.Id, await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false));
             }
             LinkLightroom(existing.Id, path);
-            return;
+            return existing.Id;
         }
 
         var sha = await FileHasher.Sha256Async(path, cancellationToken).ConfigureAwait(false);
@@ -132,6 +141,7 @@ public sealed class IndexingPipeline(
         }
 
         LinkLightroom(id, path);
+        return id;
     }
 
     /// <summary>Un format illisible ne doit pas bloquer l'indexation : la couleur reste « non analysée ».</summary>

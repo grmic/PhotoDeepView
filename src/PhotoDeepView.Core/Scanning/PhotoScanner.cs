@@ -1,11 +1,13 @@
 namespace PhotoDeepView.Core.Scanning;
 
-/// <summary>Parcourt un dossier et ses sous-dossiers à la recherche d'images.</summary>
-public sealed class PhotoScanner
+/// <summary>Parcourt un dossier (et, si demandé, ses sous-dossiers) à la recherche d'images.</summary>
+public sealed class PhotoScanner(bool includeSubfolders = true)
 {
-    private static readonly EnumerationOptions Options = new()
+    public bool IncludeSubfolders { get; } = includeSubfolders;
+
+    private EnumerationOptions Options => new()
     {
-        RecurseSubdirectories = true,
+        RecurseSubdirectories = IncludeSubfolders,
         IgnoreInaccessible = true,
         AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
         MatchCasing = MatchCasing.CaseInsensitive,

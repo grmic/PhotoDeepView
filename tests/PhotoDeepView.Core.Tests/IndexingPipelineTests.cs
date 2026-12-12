@@ -64,6 +64,40 @@ public class IndexingPipelineTests
     }
 
     [Fact]
+    public async Task Pause_holds_indexing_and_stop_keeps_finished_photos()
+    {
+        using var tmp = new TempFolder();
+        tmp.File("photos/a.png", TempFolder.TinyPng);
+        tmp.File("photos/b.png", [.. TempFolder.TinyPng, 1]);
+        var folder = Path.Combine(tmp.Path, "photos");
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var vision = new CountingVision();
+        var pipeline = CreatePipeline(db, vision);
+        var pause = new PauseController();
+        var processed = 0;
+        using var cts = new CancellationTokenSource();
+        var progress = new SynchronousProgress(_ =>
+        {
+            // Après la première photo : pause.
+            if (Interlocked.Increment(ref processed) == 1) pause.Pause();
+        });
+
+        var run = Task.Run(() => pipeline.RunAsync(folder, progress, cts.Token, pause), TestContext.Current.CancellationToken);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Assert.False(run.IsCompleted); // en pause
+        Assert.Equal(1, processed);
+
+        cts.Cancel(); // arrêt pendant la pause
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+        Assert.Single(db.Search("pixel")); // la photo terminée est bien enregistrée
+
+        pause.Resume();
+        await pipeline.RunAsync(folder, null, TestContext.Current.CancellationToken, pause);
+        Assert.Equal(2, db.Search("pixel").Count); // la reprise traite le reste
+        Assert.Equal(2, vision.Calls);
+    }
+
+    [Fact]
     public async Task Reindexing_a_modified_file_keeps_user_edits()
     {
         using var tmp = new TempFolder();
@@ -107,13 +141,15 @@ public class IndexingPipelineTests
         var pipeline = CreatePipeline(db, vision, index);
 
         var errors = new List<string>();
-        var progress = new SynchronousProgress(p => { if (p.Error is not null) errors.Add(p.Error); });
+        var ids = new List<long?>();
+        var progress = new SynchronousProgress(p => { ids.Add(p.PhotoId); if (p.Error is not null) errors.Add(p.Error); });
         var ct = TestContext.Current.CancellationToken;
 
         await pipeline.RunAsync(photos, progress, ct);
         await pipeline.RunAsync(photos, progress, ct);
 
         Assert.Empty(errors);
+        Assert.All(ids, id => Assert.NotNull(id)); // chaque photo est consultable dès qu'elle est traitée
         Assert.Equal(1, vision.Calls); // la copie identique réutilise la description, le 2e passage ne refait rien
         var stored = db.GetByPath(a)!;
         Assert.Equal(PhotoStatus.Described, stored.Status);

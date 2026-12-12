@@ -59,6 +59,9 @@
   <data name="SettingsDataFolder" xml:space="preserve"><value>Dossier des données (base, réglages, vignettes)</value></data>
   <data name="OpenFolder" xml:space="preserve"><value>Ouvrir</value></data>
   <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Resume" xml:space="preserve"><value>Reprendre</value></data>
+  <data name="IncludeSubfolders" xml:space="preserve"><value>Inclure les sous-dossiers</value></data>
   <data name="ColorMode" xml:space="preserve"><value>Rendu</value></data>
   <data name="SettingsRefreshModels" xml:space="preserve"><value>Actualiser la liste</value></data>
   <data name="SettingsModelHelp" xml:space="preserve"><value>Liste des modèles installés sur le serveur. Cliquez sur « Actualiser la liste » après avoir changé de serveur.</value></data>

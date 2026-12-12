@@ -22,15 +22,17 @@
 
         <!-- Lancement de l'indexation -->
         <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
-            <Grid ColumnDefinitions="160,*,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="160,*,Auto,Auto" ColumnSpacing="8">
                 <TextBlock Text="{x:Static r:Strings.PhotoFolder}" VerticalAlignment="Center" />
                 <TextBox Grid.Column="1" Text="{Binding PhotoFolder}" PlaceholderText="{x:Static r:Strings.PhotoFolderPlaceholder}" />
                 <Button Grid.Column="2" Content="{x:Static r:Strings.Browse}" Click="BrowsePhotos_Click" />
+                <CheckBox Grid.Column="3" Content="{x:Static r:Strings.IncludeSubfolders}" IsChecked="{Binding IncludeSubfolders}" />
             </Grid>
 
             <WrapPanel ItemSpacing="8" LineSpacing="8">
                 <CheckBox Content="{x:Static r:Strings.DescribeWithAi}" IsChecked="{Binding DescribeWithAi}" VerticalAlignment="Center" />
                 <Button Content="{x:Static r:Strings.StartIndexing}" Command="{Binding StartCommand}" Classes="accent" />
+                <Button Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" MinWidth="100" />
                 <Button Content="{x:Static r:Strings.Stop}" Command="{Binding CancelCommand}" />
                 <TextBlock Text="{Binding ModelSummary}" VerticalAlignment="Center" Opacity="0.7" />
             </WrapPanel>

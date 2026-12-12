@@ -15,6 +15,7 @@ namespace PhotoDeepView.App.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private CancellationTokenSource? _cts;
+    private readonly PauseController _pause = new();
     private CancellationTokenSource _thumbnailsCts = new();
 
     public static string DataFolder => SettingsStore.DefaultDataFolder;
@@ -39,6 +40,7 @@ public partial class MainViewModel : ViewModelBase
         }
         PhotoFolder = Settings.PhotoFolder;
         DescribeWithAi = Settings.DescribeWithAi;
+        IncludeSubfolders = Settings.IncludeSubfolders;
         Detail = new PhotoDetailViewModel(() => DatabasePath);
         Chat = new ChatViewModel(() => DatabasePath, () => Settings.Vision, SelectPhotoAsync, () => Detail.ReloadAnnotations());
         Search(); // affiche les photos déjà indexées
@@ -65,8 +67,19 @@ public partial class MainViewModel : ViewModelBase
     public partial bool DescribeWithAi { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(CancelCommand))]
+    public partial bool IncludeSubfolders { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(CancelCommand), nameof(TogglePauseCommand))]
     public partial bool IsRunning { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PauseLabel))]
+    public partial bool IsPaused { get; set; }
+
+    public string PauseLabel => IsPaused ? Resources.Strings.Resume : Resources.Strings.Pause;
+
+    private string _lastProgress = string.Empty;
 
     [ObservableProperty]
     public partial string Status { get; set; } = "Prêt.";
@@ -88,6 +101,7 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnPhotoFolderChanged(string value) => SaveSettings(Settings with { PhotoFolder = value });
     partial void OnDescribeWithAiChanged(bool value) => SaveSettings(Settings with { DescribeWithAi = value });
+    partial void OnIncludeSubfoldersChanged(bool value) => SaveSettings(Settings with { IncludeSubfolders = value });
 
     /// <summary>Applique et enregistre de nouveaux réglages (fenêtre « Paramètres »).</summary>
     public void ApplySettings(AppSettings settings)
@@ -175,8 +189,11 @@ public partial class MainViewModel : ViewModelBase
     private async Task StartAsync()
     {
         IsRunning = true;
+        _pause.Resume();
+        IsPaused = false;
         _cts = new CancellationTokenSource();
         var errors = 0;
+        var done = 0;
         try
         {
             Directory.CreateDirectory(DataFolder);
@@ -185,22 +202,26 @@ public partial class MainViewModel : ViewModelBase
             var lightroom = await LoadLightroomAsync();
 
             using var db = new PhotoDatabase(DatabasePath);
-            var pipeline = new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(),
+            var pipeline = new IndexingPipeline(db, new PhotoScanner(IncludeSubfolders), new PhotoMetadataReader(),
                 new MagickImagePreparer(), DescribeWithAi ? VisionClientFactory.Create(http, settings) : null,
                 settings, lightroom, new ColorAnalyzer());
 
             var progress = new Progress<IndexingProgress>(p =>
             {
                 if (p.Error is not null) errors++;
-                Status = $"{p.Processed} photo(s) traitée(s), {errors} erreur(s) — {Path.GetFileName(p.CurrentPath)}";
+                done = p.Processed;
+                _lastProgress = $"{p.Processed} photo(s) traitée(s), {errors} erreur(s) — {Path.GetFileName(p.CurrentPath)}";
+                Status = IsPaused ? $"En pause après la photo en cours. {_lastProgress}" : _lastProgress;
+                if (p.PhotoId is { } id) ShowIndexedPhoto(id);
             });
             var folder = PhotoFolder;
-            await Task.Run(() => pipeline.RunAsync(folder, progress, _cts.Token));
+            var token = _cts.Token;
+            await Task.Run(() => pipeline.RunAsync(folder, progress, token, _pause));
             Status = $"Terminé. {errors} erreur(s). Base : {DatabasePath}";
         }
         catch (OperationCanceledException)
         {
-            Status = "Arrêté. Relancez pour reprendre là où le traitement s'est arrêté.";
+            Status = $"Arrêté. Les {done} photo(s) déjà traitée(s) sont enregistrées ; relancez pour continuer là où vous vous êtes arrêté.";
         }
         catch (Exception ex)
         {
@@ -209,9 +230,12 @@ public partial class MainViewModel : ViewModelBase
         finally
         {
             IsRunning = false;
+            _pause.Resume();
+            IsPaused = false;
             _cts.Dispose();
             _cts = null;
-            Search();
+            // Pas de nouvelle recherche ici : la liste a été mise à jour au fil de l'eau,
+            // et la relancer ferait perdre la photo sélectionnée.
         }
     }
 
@@ -237,10 +261,55 @@ public partial class MainViewModel : ViewModelBase
         });
     }
 
+    /// <summary>
+    /// Affiche dans la liste une photo qui vient d'être indexée, sans attendre la fin de l'indexation.
+    /// La photo sélectionnée n'est pas remplacée, pour ne pas perdre une modification en cours dans sa fiche.
+    /// </summary>
+    private void ShowIndexedPhoto(long id)
+    {
+        try
+        {
+            using var db = new PhotoDatabase(DatabasePath);
+            var photo = db.GetById(id);
+            if (photo is null || !db.Matches(id, SearchText)) return;
+
+            var index = Results.ToList().FindIndex(i => i.Photo.Id == id);
+            if (index >= 0 && ReferenceEquals(Results[index], SelectedItem)) return;
+
+            var item = new PhotoItemViewModel(photo);
+            if (index >= 0) Results[index] = item;
+            else Results.Insert(0, item);
+            if (ShowThumbnails) _ = item.LoadThumbnailAsync(Thumbnails, _thumbnailsCts.Token);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            // Base momentanément occupée : la photo apparaîtra à la prochaine recherche.
+        }
+    }
+
     private bool CanCancel() => IsRunning;
 
+    /// <summary>Arrête l'indexation. Ce qui est déjà traité reste dans la base.</summary>
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel() => _cts?.Cancel();
+
+    /// <summary>Pause (après la photo en cours) ou reprise de l'indexation.</summary>
+    [RelayCommand(CanExecute = nameof(CanCancel))]
+    private void TogglePause()
+    {
+        if (IsPaused)
+        {
+            _pause.Resume();
+            IsPaused = false;
+            Status = string.IsNullOrEmpty(_lastProgress) ? "Reprise…" : _lastProgress;
+        }
+        else
+        {
+            _pause.Pause();
+            IsPaused = true;
+            Status = "En pause après la photo en cours. Cliquez sur « Reprendre » pour continuer.";
+        }
+    }
 
     [RelayCommand]
     private void Search()
