@@ -1,0 +1,207 @@
+# Guide utilisateur de PhotoDeepView
+
+*Version 0.1.0. Ce guide est mis à jour à chaque évolution du logiciel.*
+
+PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
+
+Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
+
+**Vos fichiers ne sont jamais modifiés ni supprimés.** PhotoDeepView lit les photos et les catalogues Lightroom sans jamais y écrire. Il n'écrit que dans sa propre base.
+
+![Fenêtre principale](images/fenetre-principale.png)
+
+## Sommaire
+
+1. [Avant de commencer](#1-avant-de-commencer)
+2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
+3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
+4. [La fiche d'une photo](#4-la-fiche-dune-photo)
+5. [Les métadonnées](#5-les-métadonnées)
+6. [Le lien avec Lightroom](#6-le-lien-avec-lightroom)
+7. [Discuter avec le modèle (Chat)](#7-discuter-avec-le-modèle-chat)
+8. [Supprimer des photos de l'index](#8-supprimer-des-photos-de-lindex)
+9. [Les bases d'indexation](#9-les-bases-dindexation)
+10. [Paramètres](#10-paramètres)
+11. [Formats pris en charge](#11-formats-pris-en-charge)
+12. [En cas de problème](#12-en-cas-de-problème)
+
+## 1. Avant de commencer
+
+Pour les descriptions, il faut un serveur de modèle d'IA vision. Deux solutions simples :
+
+- **Ollama** : installez-le, puis téléchargez un modèle vision, par exemple `ollama pull qwen2.5vl:7b`. Il écoute sur le port 11434.
+- **LM Studio** : chargez un modèle vision et démarrez le serveur local. Il écoute sur le port 1234.
+
+Le serveur peut tourner sur un autre ordinateur du réseau local. Indiquez alors son adresse dans les paramètres (par exemple `http://192.168.1.20:11434`).
+
+Sans serveur d'IA, PhotoDeepView fonctionne quand même : décochez « Décrire avec l'IA ». Les métadonnées, les vignettes, la détection couleur / noir et blanc et le lien avec Lightroom sont alors enregistrés sans description.
+
+## 2. Indexer un dossier de photos
+
+1. Cliquez sur **Parcourir…** à côté de « Dossier de photos » et choisissez le dossier.
+2. Laissez **Inclure les sous-dossiers** coché pour indexer aussi tout ce qui se trouve dans les sous-dossiers (réglage par défaut). Décochez-le pour ne traiter que le dossier choisi.
+3. Cochez **Décrire avec l'IA** si vous voulez une description de chaque photo. Le modèle utilisé est rappelé à droite des boutons.
+4. Cliquez sur **Lancer l'indexation**.
+
+La ligne d'état indique la progression, le nombre de photos traitées et d'erreurs.
+
+![Indexation en pause](images/indexation-pause.png)
+
+**Pause et arrêt.** Pendant l'indexation :
+
+- **Pause** suspend le travail après la photo en cours. Le bouton devient **Reprendre**.
+- **Arrêter** termine l'indexation après la photo en cours.
+
+Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvelle indexation du même dossier reprend là où vous en étiez : les photos inchangées ne sont pas retraitées.
+
+**Consulter pendant l'indexation.** Les photos apparaissent dans la liste au fur et à mesure. Vous pouvez les ouvrir, les rechercher et les modifier sans attendre la fin.
+
+**Réindexer.** Une photo modifiée sur le disque est retraitée. Les corrections que vous avez faites à la main dans une fiche sont conservées.
+
+## 3. Parcourir et rechercher
+
+La liste de gauche montre chaque photo avec sa vignette, son nom et sa description complète. Une étiquette signale les photos en noir et blanc (**N&B**) ou virées (**Viré**, par exemple sépia).
+
+Pour chercher, tapez des mots dans le champ **Rechercher** puis appuyez sur Entrée ou cliquez sur **Rechercher**. La recherche porte sur les descriptions, les chemins des fichiers et les réponses enregistrées depuis le chat. Elle ignore les accents : « foret » trouve « forêt ».
+
+Exemple : `plage coucher soleil`.
+
+## 4. La fiche d'une photo
+
+Cliquez sur une photo pour ouvrir sa fiche (onglet **Fiche**). Elle montre :
+
+- un aperçu de l'image et son chemin ;
+- le **rendu** : Couleur, Noir et blanc ou Viré (monochrome teinté) ;
+- la **description** ;
+- la date de prise de vue, l'appareil, la latitude et la longitude ;
+- les **catalogues Lightroom** qui contiennent la photo (voir la section 6) ;
+- les **réponses enregistrées depuis le chat**.
+
+Tous ces champs sont modifiables : corrigez-les, puis cliquez sur **Enregistrer la fiche**. Vos modifications sont conservées lors des indexations suivantes. Les réponses du chat peuvent aussi être corrigées ou supprimées.
+
+**Le rendu (couleur ou noir et blanc)** est détecté automatiquement en analysant les couleurs de l'image. Si la détection se trompe, choisissez la bonne valeur dans la liste « Rendu » et enregistrez.
+
+## 5. Les métadonnées
+
+L'onglet **Métadonnées** liste toutes les informations lues dans le fichier (EXIF, IPTC, XMP, GPS…), en trois colonnes : groupe, balise et valeur. Elles sont en lecture seule, car elles reflètent le contenu du fichier.
+
+![Métadonnées triées et filtrées](images/metadonnees.png)
+
+- **Trier** : cliquez sur l'en-tête **Groupe**, **Balise** ou **Valeur**. Un second clic inverse l'ordre (▲ croissant, ▼ décroissant). Les nombres sont triés dans l'ordre naturel (3, 20, 100).
+- **Filtrer** : tapez un ou plusieurs mots dans le champ au-dessus du tableau. Seules les lignes qui contiennent tous ces mots (dans n'importe quelle colonne) restent affichées. La casse et les accents sont ignorés.
+- **Un seul groupe** : choisissez-le dans la liste à droite du filtre (par exemple « GPS »).
+- **Effacer le filtre** remet tout à zéro. Le compteur indique combien de balises sont affichées sur le total.
+
+Le tri et le groupe choisis restent actifs quand vous passez d'une photo à l'autre.
+
+## 6. Le lien avec Lightroom
+
+Si vous utilisez Lightroom Classic, indiquez dans **Paramètres › Lightroom** le dossier qui contient vos catalogues `.lrcat`. À l'indexation suivante, chaque fiche indique les catalogues qui contiennent la photo.
+
+Les catalogues sont lus **en lecture seule**. Si Lightroom est ouvert, PhotoDeepView lit une copie temporaire.
+
+**Correspondance par le nom de fichier.** Un catalogue contient souvent les RAW, alors que le fichier indexé est un JPEG exporté. PhotoDeepView cherche donc :
+
+1. le même fichier (même chemin) ;
+2. sinon, le même nom de fichier sans l'extension. La casse et les suffixes d'export courants sont ignorés (`-Modifier`, `-Edit`, `-HDR`, `-2`, ` (1)`…). Ainsi, `_DSF1057.jpg` est relié à `_DSF1057.RAF`.
+
+Comme un même nom peut revenir d'une année à l'autre, la date de prise de vue (à 2 secondes près) et l'appareil confirment le lien. La fiche affiche le degré de certitude :
+
+| Niveau | Signification |
+|---|---|
+| **même fichier** | le chemin est identique |
+| **certain** | même nom et même date de prise de vue |
+| **probable** | même nom, mais une des deux dates est inconnue |
+
+Si la date ou l'appareil diffère, aucun lien n'est créé.
+
+**Catalogue créé sur l'autre système.** Si un catalogue a été fait sous Windows et que vous indexez sur Mac (ou l'inverse), déclarez la correspondance des disques dans **Paramètres › Lightroom**, une par ligne, par exemple `D:\Photos => /Volumes/Photos`.
+
+## 7. Discuter avec le modèle (Chat)
+
+L'onglet **Chat** permet de poser au modèle n'importe quelle question sur une photo, par exemple : « Donne-moi une critique artistique de l'image IMG3456.jpg ».
+
+![Chat](images/chat.png)
+
+- La photo concernée est celle sélectionnée dans la liste, ou celle dont vous citez le nom de fichier dans le message. Si plusieurs photos portent ce nom, choisissez la bonne dans la liste.
+- La conversation peut continuer sur plusieurs messages : le modèle garde le fil.
+- **Arrêter** interrompt une réponse en cours.
+
+**Rien n'est enregistré sans votre accord.** Après chaque réponse, vous pouvez la corriger, lui donner un intitulé (par exemple « Critique artistique »), puis cliquer sur **Enregistrer dans la base**, ou sur **Ignorer**. Les réponses enregistrées apparaissent dans la fiche et sont trouvées par la recherche.
+
+## 8. Supprimer des photos de l'index
+
+Sélectionnez une ou plusieurs photos dans la liste (Maj ou Cmd/Ctrl + clic), puis appuyez sur la touche **Suppr** ou faites un clic droit.
+
+![Suppression](images/suppression.png)
+
+Deux choix :
+
+- **Supprimer** : les fiches sont effacées de la base. Elles reviendront si vous réindexez leur dossier.
+- **Supprimer et ne plus indexer** : les fiches sont effacées et les fichiers sont ajoutés à la liste des exclusions. Ils seront ignorés lors des prochaines indexations.
+
+**Les fichiers photo ne sont jamais supprimés du disque.** Seules les fiches de la base sont effacées : description, réponses du chat et liens Lightroom.
+
+La liste des exclusions se consulte et se modifie dans **Paramètres › Exclusions** (section 10).
+
+## 9. Les bases d'indexation
+
+Toutes vos photothèques peuvent tenir dans une seule base. Vous pouvez aussi en créer plusieurs, par exemple une par disque ou par projet. Le menu **Fichier** propose :
+
+- **Nouvelle base…** (Cmd/Ctrl + N) : crée une base vide à l'endroit choisi ;
+- **Ouvrir une base…** (Cmd/Ctrl + O) : ouvre une base existante ;
+- **Bases récentes** : rouvre rapidement une base utilisée récemment.
+
+La base ouverte est rappelée dans la ligne d'état et dans les paramètres. PhotoDeepView refuse d'ouvrir un fichier SQLite qui n'est pas une de ses bases, pour ne jamais l'abîmer.
+
+## 10. Paramètres
+
+Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répartis en quatre onglets. Cliquez sur **Enregistrer** pour les appliquer.
+
+![Paramètres](images/parametres.png)
+
+**Modèle d'IA**
+- **Type de serveur** : Ollama, ou compatible OpenAI (LM Studio, llama.cpp, vLLM…).
+- **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
+- **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur. Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
+- **Langue des descriptions** : français par défaut.
+
+**Interface**
+- **Langue de l'interface** : français pour le moment. D'autres langues viendront.
+- **Afficher une vignette à côté du nom de fichier**, et **taille des vignettes**.
+- **Dossier des données** et **base d'indexation ouverte**, pour information.
+
+**Lightroom**
+- **Dossier des catalogues (.lrcat)**, facultatif.
+- **Correspondances de disques** entre Windows et Mac (voir la section 6).
+
+**Exclusions**
+- La liste des fichiers à ne plus indexer dans la base ouverte.
+- **Retirer de la liste** : le fichier sera de nouveau indexé à la prochaine indexation.
+- **Ajouter des fichiers…** : exclut des fichiers sans passer par la liste principale.
+
+## 11. Formats pris en charge
+
+| Type | Extensions |
+|---|---|
+| Images courantes | JPEG, PNG, WebP |
+| HEIC et TIFF | `.heic`, `.heif`, `.tif`, `.tiff` |
+| RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.srw` |
+
+Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dans le fichier : c'est rapide et fidèle au rendu de l'appareil. S'il n'y en a pas, le RAW est développé. Avant l'envoi au modèle, les images sont réduites et remises à l'endroit selon leur orientation EXIF.
+
+## 12. En cas de problème
+
+- **« Échec de la connexion » dans les paramètres** : vérifiez que le serveur d'IA est démarré, que l'adresse et le port sont justes, et qu'aucun pare-feu ne bloque l'accès depuis un autre ordinateur.
+- **Aucun lien Lightroom** : vérifiez le dossier des catalogues, puis relancez une indexation. Pour un catalogue créé sur l'autre système, ajoutez une correspondance de disques.
+- **Erreur inattendue** : elle est notée dans le fichier `errors.log` du dossier des données :
+  - macOS : `~/Library/Application Support/PhotoDeepView/`
+  - Windows : `%LOCALAPPDATA%\PhotoDeepView\`
+
+**À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version et son auteur.
+
+![À propos](images/a-propos.png)
+
+---
+
+PhotoDeepView, par Micg ([www.raga.photos](https://www.raga.photos)).

@@ -6,6 +6,7 @@ PhotoDeepView parcourt un dossier de photos, extrait toutes les métadonnées (E
 
 Application de bureau pour **macOS** et **Windows**, en C# / .NET 10 et Avalonia UI.
 
+- **[Guide utilisateur](docs/guide-utilisateur.md)** : comment se servir du logiciel, avec captures d'écran
 - [Cahier des charges](docs/cahier-des-charges.md)
 - [Architecture](docs/architecture.md)
 
@@ -26,4 +27,4 @@ dotnet run --project src/PhotoDeepView.App
 
 ## État
 
-Première version fonctionnelle : scan, métadonnées, conversion RAW/HEIC, description IA, lien Lightroom, base SQLite et recherche, fiche modifiable, détection couleur / noir et blanc, vignettes, menu Paramètres, création et ouverture de bases, chat avec le modèle (réponses enregistrées après validation). Prochaines étapes : voir l'architecture, section 11.
+Première version fonctionnelle : scan, métadonnées, conversion RAW/HEIC, description IA, lien Lightroom, base SQLite et recherche, fiche modifiable, détection couleur / noir et blanc, vignettes, menu Paramètres, création et ouverture de bases, chat avec le modèle (réponses enregistrées après validation), pause et arrêt de l'indexation, suppression et exclusions, correspondance Lightroom par nom de fichier, tri et filtre des métadonnées. Prochaines étapes : voir l'architecture, section 11.
