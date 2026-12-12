@@ -7,7 +7,7 @@ public sealed class TempFolder : IDisposable
 
     public string File(string relative, byte[]? content = null)
     {
-        var full = System.IO.Path.Combine(Path, relative);
+        var full = System.IO.Path.GetFullPath(System.IO.Path.Combine(Path, relative)); // séparateurs natifs (Windows)
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full)!);
         System.IO.File.WriteAllBytes(full, content ?? [1, 2, 3]);
         return full;
