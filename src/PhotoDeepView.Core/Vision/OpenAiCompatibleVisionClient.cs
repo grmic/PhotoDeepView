@@ -12,11 +12,11 @@ namespace PhotoDeepView.Core.Vision;
 /// </summary>
 public sealed class OpenAiCompatibleVisionClient(HttpClient http, VisionSettings settings) : IVisionClient
 {
-    public async Task<string> ChatAsync(PreparedImage image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default)
+    public async Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default)
     {
-        var dataUrl = $"data:{image.MimeType};base64,{Convert.ToBase64String(image.Bytes)}";
+        var dataUrl = image is null ? null : $"data:{image.MimeType};base64,{Convert.ToBase64String(image.Bytes)}";
         var messages = new JsonArray();
-        var imageAttached = false;
+        var imageAttached = image is null;
         foreach (var turn in turns)
         {
             JsonNode content;

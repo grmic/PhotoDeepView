@@ -13,6 +13,31 @@ public static class FrenchStopWords
         "toute", "toutes", "photo", "photos", "image", "images", "voit", "vois", "on", "il", "y", "the", "a", "an", "of", "with",
     };
 
+    /// <summary>
+    /// Racine simplifiée : retire la marque du féminin et du pluriel (« nue », « nus », « nues » → « nu » ;
+    /// « rousses » → « rouss »). Les mots courts ne sont pas touchés.
+    /// </summary>
+    public static string Stem(string word)
+    {
+        var w = word.ToLowerInvariant();
+        foreach (var suffix in (string[])["es", "s", "x", "e"])
+        {
+            if (w.Length - suffix.Length >= 2 && w.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                return w[..^suffix.Length];
+            }
+        }
+        return w;
+    }
+
+    /// <summary>Formes accordées d'un mot (masculin, féminin, pluriels) pour la recherche par mots-clés.</summary>
+    public static IReadOnlyList<string> Forms(string word)
+    {
+        var stem = Stem(word);
+        return new[] { word.ToLowerInvariant(), stem, stem + "e", stem + "s", stem + "es", stem + "x" }
+            .Distinct(StringComparer.Ordinal).ToList();
+    }
+
     /// <summary>Mots significatifs de la phrase (sans ponctuation ni mots vides).</summary>
     public static IReadOnlyList<string> Significant(string text) =>
         text.Split((char[])[' ', '\t', '\n', '\r', ',', ';', '.', ':', '!', '?', '\'', '’', '"', '«', '»', '(', ')', '-'],

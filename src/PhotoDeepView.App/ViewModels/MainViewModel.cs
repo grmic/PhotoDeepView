@@ -5,6 +5,7 @@ using PhotoDeepView.Core;
 using PhotoDeepView.Core.Imaging;
 using PhotoDeepView.Core.Lightroom;
 using PhotoDeepView.Core.Metadata;
+using PhotoDeepView.Core.Models;
 using PhotoDeepView.Core.Search;
 using PhotoDeepView.Core.Scanning;
 using PhotoDeepView.Core.Settings;
@@ -467,20 +468,57 @@ public partial class MainViewModel : ViewModelBase
                 return (found, found.Select(h => db.GetById(h.PhotoId)).ToList());
             });
 
-            ResetResults();
+            var items = new List<(PhotoRecord Photo, SearchHit Hit, bool Confirmed)>();
             for (var i = 0; i < hits.Count; i++)
             {
-                if (photos[i] is not { } photo) continue;
-                Results.Add(new PhotoItemViewModel(photo) { Score = ScoreLabel(hits[i]) });
+                if (photos[i] is { } photo) items.Add((photo, hits[i], false));
+            }
+
+            string? rerankNote = null;
+            if (Settings.RerankWithAi && items.Count > 1)
+            {
+                Status = $"Le modèle {Settings.Vision.Model} affine le classement…";
+                (items, rerankNote) = await RerankAsync(query, items);
+            }
+
+            ResetResults();
+            foreach (var (photo, hit, confirmed) in items)
+            {
+                Results.Add(new PhotoItemViewModel(photo) { Score = (confirmed ? "✓ IA · " : "") + ScoreLabel(hit) });
             }
             if (ShowThumbnails) LoadThumbnails();
-            Status = warning ?? (hits.Count == 0
+            Status = warning ?? rerankNote ?? (items.Count == 0
                 ? "Aucune photo ne ressemble à cette description."
-                : $"{hits.Count} photo(s), de la plus ressemblante à la moins ressemblante.");
+                : $"{items.Count} photo(s), de la plus ressemblante à la moins ressemblante.");
         }
         finally
         {
             _searching = false;
+        }
+    }
+
+    /// <summary>Le modèle d'IA relit les meilleurs résultats ; ceux qu'il retient passent en tête, dans son ordre.</summary>
+    private async Task<(List<(PhotoRecord Photo, SearchHit Hit, bool Confirmed)> Items, string Note)> RerankAsync(
+        string query, List<(PhotoRecord Photo, SearchHit Hit, bool Confirmed)> items)
+    {
+        var top = items.Take(AiReranker.MaxCandidates).ToList();
+        try
+        {
+            var vision = Settings.Vision;
+            using var http = new HttpClient { Timeout = vision.Timeout };
+            var client = VisionClientFactory.Create(http, vision);
+            var candidates = top.Select(i => (i.Photo.Id, i.Photo.Description ?? i.Photo.FileName)).ToList();
+            var relevant = await Task.Run(() => AiReranker.RerankAsync(client, query, candidates));
+            var byId = items.ToDictionary(i => i.Photo.Id);
+            var ordered = relevant.Select(id => byId[id] with { Confirmed = true }).ToList();
+            ordered.AddRange(items.Where(i => !relevant.Contains(i.Photo.Id)));
+            return (ordered, relevant.Count == 0
+                ? $"Le modèle {vision.Model} n'a trouvé aucune photo qui corresponde vraiment ; voici les plus proches."
+                : $"{relevant.Count} photo(s) retenue(s) par le modèle {vision.Model} (✓ IA), puis les autres résultats proches.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            return (items, $"Classement non affiné ({ex.Message}). Résultats de la recherche en langage naturel seule.");
         }
     }
 

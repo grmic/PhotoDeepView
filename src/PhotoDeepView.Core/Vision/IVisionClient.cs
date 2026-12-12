@@ -15,9 +15,9 @@ public interface IVisionClient
 {
     /// <summary>
     /// Envoie la conversation et renvoie la réponse du modèle.
-    /// L'image est jointe au premier message de l'utilisateur.
+    /// L'image est jointe au premier message de l'utilisateur (aucune image si null : question sur du texte seul).
     /// </summary>
-    Task<string> ChatAsync(PreparedImage image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default);
+    Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default);
 }
 
 public static class VisionClientExtensions
@@ -26,4 +26,8 @@ public static class VisionClientExtensions
     public static Task<string> DescribeAsync(this IVisionClient client, PreparedImage image, string prompt,
         CancellationToken cancellationToken = default) =>
         client.ChatAsync(image, [ChatTurn.User(prompt)], cancellationToken);
+
+    /// <summary>Question sur du texte seul, sans image (ex. reclasser des résultats de recherche).</summary>
+    public static Task<string> AskTextAsync(this IVisionClient client, string prompt, CancellationToken cancellationToken = default) =>
+        client.ChatAsync(null, [ChatTurn.User(prompt)], cancellationToken);
 }

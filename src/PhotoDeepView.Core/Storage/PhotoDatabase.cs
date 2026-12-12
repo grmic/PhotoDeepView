@@ -8,7 +8,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 7;
+    private const int SchemaVersion = 8;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -99,6 +99,11 @@ public sealed class PhotoDatabase : IDisposable
                     updated_utc TEXT NOT NULL
                 );
                 """, tx);
+        }
+        if (current < 8)
+        {
+            // Second vecteur, calculé sur la seule ligne « Mots-clés » : plus net pour les questions courtes.
+            Execute("ALTER TABLE embeddings ADD COLUMN keywords_vector BLOB;", tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -528,17 +533,24 @@ public sealed class PhotoDatabase : IDisposable
     }
 
     /// <summary>
-    /// Recherche par mots-clés pour la recherche en langage naturel : un seul mot suffit (OU),
-    /// les mots vides sont ignorés, les meilleures correspondances (BM25) d'abord.
+    /// Recherche par mots-clés pour la recherche en langage naturel. Un seul mot suffit (OU) ; chaque mot est
+    /// cherché sous ses formes accordées (« nu » trouve « nue », pas « nuit ») ; les mots vides sont ignorés.
+    /// Avec <paramref name="nearOnly"/>, seules les fiches où les mots se suivent (« femme nue ») sont gardées.
+    /// Les meilleures correspondances (BM25) d'abord.
     /// </summary>
-    public IReadOnlyList<long> KeywordRanking(string query, int limit = 100)
+    public IReadOnlyList<long> KeywordRanking(string query, int limit = 100, bool nearOnly = false)
     {
         var words = FrenchStopWords.Significant(query);
-        if (words.Count == 0)
+        if (words.Count == 0 || (nearOnly && words.Count < 2))
         {
             return [];
         }
-        var fts = string.Join(" OR ", words.Select(w => "\"" + w.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"*"));
+        static string Quote(string w) => "\"" + w.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+        var fts = nearOnly
+            // NEAR n'accepte que des expressions simples : racine + préfixe, mots à au plus 1 mot d'écart par paire.
+            ? $"NEAR({string.Join(' ', words.Select(w => Quote(FrenchStopWords.Stem(w)) + "*"))}, {words.Count - 1})"
+            : string.Join(" OR ", words.SelectMany(FrenchStopWords.Forms).Distinct().Select(Quote));
+
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = $"""
             SELECT photo_id FROM (
@@ -559,26 +571,27 @@ public sealed class PhotoDatabase : IDisposable
     }
 
     /// <summary>Enregistre l'embedding (normalisé) d'une photo pour un modèle donné.</summary>
-    public void UpsertEmbedding(long photoId, string model, string textHash, float[] vector) =>
+    public void UpsertEmbedding(long photoId, string model, string textHash, float[] vector, float[]? keywordsVector = null) =>
         Execute("""
-            INSERT INTO embeddings (photo_id, model, text_hash, vector, updated_utc) VALUES ($id, $m, $h, $v, $now)
+            INSERT INTO embeddings (photo_id, model, text_hash, vector, keywords_vector, updated_utc) VALUES ($id, $m, $h, $v, $k, $now)
             ON CONFLICT(photo_id) DO UPDATE SET model = excluded.model, text_hash = excluded.text_hash,
-                vector = excluded.vector, updated_utc = excluded.updated_utc;
+                vector = excluded.vector, keywords_vector = excluded.keywords_vector, updated_utc = excluded.updated_utc;
             """, null,
             ("$id", photoId), ("$m", model), ("$h", textHash), ("$v", VectorMath.ToBytes(vector)),
+            ("$k", keywordsVector is null ? DBNull.Value : VectorMath.ToBytes(keywordsVector)),
             ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
 
     /// <summary>Embeddings calculés avec ce modèle.</summary>
-    public IReadOnlyList<(long PhotoId, float[] Vector)> GetEmbeddings(string model)
+    public IReadOnlyList<(long PhotoId, float[] Vector, float[]? KeywordsVector)> GetEmbeddings(string model)
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT photo_id, vector FROM embeddings WHERE model = $m;";
+        cmd.CommandText = "SELECT photo_id, vector, keywords_vector FROM embeddings WHERE model = $m;";
         cmd.Parameters.AddWithValue("$m", model);
         using var r = cmd.ExecuteReader();
-        var list = new List<(long, float[])>();
+        var list = new List<(long, float[], float[]?)>();
         while (r.Read())
         {
-            list.Add((r.GetInt64(0), VectorMath.FromBytes((byte[])r[1])));
+            list.Add((r.GetInt64(0), VectorMath.FromBytes((byte[])r[1]), r.IsDBNull(2) ? null : VectorMath.FromBytes((byte[])r[2])));
         }
         return list;
     }

@@ -9,15 +9,15 @@ namespace PhotoDeepView.Core.Vision;
 /// <summary>Client pour l'API native d'Ollama : POST /api/chat avec les images en base64.</summary>
 public sealed class OllamaVisionClient(HttpClient http, VisionSettings settings) : IVisionClient
 {
-    public async Task<string> ChatAsync(PreparedImage image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default)
+    public async Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default)
     {
-        var imageAttached = false;
+        var imageAttached = image is null;
         var messages = turns.Select(t =>
         {
             IReadOnlyList<string>? images = null;
             if (!imageAttached && t.Role == "user")
             {
-                images = [Convert.ToBase64String(image.Bytes)];
+                images = [Convert.ToBase64String(image!.Bytes)];
                 imageAttached = true;
             }
             return new ChatMessage(t.Role, t.Content, images);

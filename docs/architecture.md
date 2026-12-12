@@ -73,7 +73,7 @@ Chaque base porte une signature dans son en-tête SQLite (`PRAGMA application_id
 | `annotations` | Réponses du chat validées par l'utilisateur : photo, intitulé, consigne, réponse, modèle, date. |
 | `photos_fts`, `annotations_fts` | Index plein texte FTS5, accents ignorés, tenus à jour par des déclencheurs. La recherche interroge les deux. |
 
-La version du schéma est dans `PRAGMA user_version` (actuellement 7 : la version 6 ajoute `description_prompt` et `described_utc` à `photos`, la version 7 la table `embeddings`). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base. Avant toute migration d'une base existante, une copie complète est faite à côté d'elle (`<base>.v<ancienne version>.bak`, API de sauvegarde SQLite, jamais écrasée).
+La version du schéma est dans `PRAGMA user_version` (actuellement 7 : la version 6 ajoute `description_prompt` et `described_utc` à `photos`, la version 7 la table `embeddings`, la version 8 `embeddings.keywords_vector`). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base. Avant toute migration d'une base existante, une copie complète est faite à côté d'elle (`<base>.v<ancienne version>.bak`, API de sauvegarde SQLite, jamais écrasée).
 
 ## 5. Modèle vision
 
@@ -93,7 +93,10 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 7 : la versio
 - `Search/EmbeddingClient` : embeddings via le même serveur que le modèle vision (Ollama `POST /api/embed`, ou `POST /v1/embeddings` pour les API compatibles OpenAI). Réglages `AppSettings.Embedding` (`EmbeddingSettings` : même serveur que le modèle vision ou serveur propre, modèle ; vide = désactivé). `EmbeddingServerProbe` liste les modèles (LM Studio : `GET /api/v0/models`, filtrés sur `type = embeddings` ; sinon tous, ceux qui ressemblent à des modèles d'embeddings en tête) et teste le modèle choisi. Préfixes « search_query: / search_document: » (nomic) ou « query: / passage: » (e5) ajoutés automatiquement.
 - Texte indexé (`SemanticText`) : description puis réponses enregistrées du chat. Son empreinte (SHA-256 du modèle et du texte) dit si l'embedding est à refaire : fiche modifiée ou autre modèle.
 - Table `embeddings` (une ligne par photo, vecteur float32 normalisé en BLOB, supprimée avec la photo). `EmbeddingIndexer` calcule par lots de 16 les embeddings manquants ou périmés : après chaque indexation, avant chaque recherche, ou depuis le menu Fichier.
-- `SemanticSearch` : similarité cosinus en force brute en mémoire (suffisant pour quelques dizaines de milliers de photos), plus mots-clés FTS5 en OU avec classement BM25 et mots vides retirés. Les deux classements sont fusionnés par Reciprocal Rank Fusion (k = 60), et les 50 premières photos sont gardées. La liste affiche la similarité en pourcentage.
+- `SemanticSearch` : similarité cosinus en force brute en mémoire (suffisant pour quelques dizaines de milliers de photos). Chaque fiche a deux vecteurs (base v8) : le texte entier et la ligne « Mots-clés » seule ; la similarité est leur moyenne. S'y ajoutent les mots-clés FTS5 en OU, chaque mot sous ses formes accordées (`FrenchStopWords.Forms` : nu, nue, nus, nues), et les expressions (FTS5 `NEAR` sur les racines, mots consécutifs). Les trois classements sont fusionnés par Reciprocal Rank Fusion pondérée (k = 60 ; sens 1, mots 0,7, expressions 2). Une photo dont la similarité est à plus de 0,12 de la meilleure est écartée, sauf expression exacte. 50 photos au plus. La liste affiche la similarité en pourcentage.
+- `AiReranker` (option `RerankWithAi`) : le modèle vision, en texte seul, relit les 15 premiers résultats et renvoie un tableau JSON des numéros pertinents, dans l'ordre (bloc `<think>` ignoré). Ces photos passent en tête, marquées « ✓ IA ».
+- `EmbeddingServerProbe.LooksMultilingual` : avertit quand le modèle choisi semble surtout anglophone.
+- Jeu d'évaluation en français dans les tests (`French_evaluation_set_puts_the_expected_photo_first`), dont le cas « une femme nu ».
 
 ## 6. Couleur ou noir et blanc
 

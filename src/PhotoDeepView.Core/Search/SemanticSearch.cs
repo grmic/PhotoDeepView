@@ -5,16 +5,23 @@ namespace PhotoDeepView.Core.Search;
 /// <summary>Un résultat de recherche en langage naturel.</summary>
 /// <param name="Similarity">Proximité de sens entre la question et la fiche (0 à 1), si l'embedding existe.</param>
 /// <param name="KeywordMatch">La fiche contient aussi des mots de la question.</param>
-public sealed record SearchHit(long PhotoId, double Score, float? Similarity, bool KeywordMatch);
+/// <param name="PhraseMatch">Les mots de la question s'y suivent (« femme nue »).</param>
+public sealed record SearchHit(long PhotoId, double Score, float? Similarity, bool KeywordMatch, bool PhraseMatch = false);
 
 /// <summary>
-/// Recherche hybride : proximité de sens (embeddings) et mots-clés (FTS5, BM25),
-/// combinés par fusion des rangs (Reciprocal Rank Fusion).
+/// Recherche hybride : proximité de sens (embeddings du texte entier et de la ligne de mots-clés),
+/// mots-clés (FTS5, BM25) et expressions exactes, combinés par fusion pondérée des rangs (Reciprocal Rank Fusion).
 /// </summary>
 public static class SemanticSearch
 {
     private const int FusionK = 60;
     private const int Candidates = 100;
+    private const double SemanticWeight = 1.0;
+    private const double KeywordWeight = 0.7;
+    private const double PhraseWeight = 2.0;
+
+    /// <summary>Écart de similarité au-delà duquel une photo n'est plus proposée (sauf expression exacte).</summary>
+    public const float RelativeCutoff = 0.12f;
 
     public static async Task<IReadOnlyList<SearchHit>> SearchAsync(
         PhotoDatabase database, IEmbeddingClient? client, string query, int limit = 50, CancellationToken cancellationToken = default)
@@ -33,33 +40,42 @@ public static class SemanticSearch
                 var q = (await client.EmbedAsync([SemanticText.AsQuery(client.Model, query.Trim())], cancellationToken)
                     .ConfigureAwait(false))[0];
                 q = VectorMath.Normalize(q);
-                foreach (var (id, vector) in stored)
+                foreach (var (id, vector, keywords) in stored)
                 {
-                    similarities[id] = VectorMath.Similarity(q, vector);
+                    var full = VectorMath.Similarity(q, vector);
+                    // Moyenne avec la ligne de mots-clés : une question courte y ressemble davantage qu'à un long texte.
+                    similarities[id] = keywords is null ? full : (full + VectorMath.Similarity(q, keywords)) / 2;
                 }
             }
         }
 
         var scores = new Dictionary<long, double>();
-        var semanticRank = 0;
-        foreach (var (id, _) in similarities.OrderByDescending(p => p.Value).Take(Candidates))
+        void AddRanking(IEnumerable<long> ranked, double weight)
         {
-            scores[id] = 1.0 / (FusionK + ++semanticRank);
+            var rank = 0;
+            foreach (var id in ranked)
+            {
+                scores[id] = scores.GetValueOrDefault(id) + weight / (FusionK + ++rank);
+            }
         }
 
+        AddRanking(similarities.OrderByDescending(p => p.Value).Take(Candidates).Select(p => p.Key), SemanticWeight);
         var keywordIds = database.KeywordRanking(query, Candidates);
-        for (var i = 0; i < keywordIds.Count; i++)
-        {
-            scores[keywordIds[i]] = scores.GetValueOrDefault(keywordIds[i]) + 1.0 / (FusionK + i + 1);
-        }
+        AddRanking(keywordIds, KeywordWeight);
+        var phraseIds = database.KeywordRanking(query, Candidates, nearOnly: true);
+        AddRanking(phraseIds, PhraseWeight);
 
         var keywordSet = keywordIds.ToHashSet();
+        var phraseSet = phraseIds.ToHashSet();
+        var best = similarities.Count > 0 ? similarities.Values.Max() : 0f;
         return scores
+            .Where(p => phraseSet.Contains(p.Key)
+                || (similarities.TryGetValue(p.Key, out var s) ? s >= best - RelativeCutoff : keywordSet.Contains(p.Key)))
             .OrderByDescending(p => p.Value)
             .Take(limit)
             .Select(p => new SearchHit(p.Key, p.Value,
                 similarities.TryGetValue(p.Key, out var s) ? s : null,
-                keywordSet.Contains(p.Key)))
+                keywordSet.Contains(p.Key), phraseSet.Contains(p.Key)))
             .ToList();
     }
 }

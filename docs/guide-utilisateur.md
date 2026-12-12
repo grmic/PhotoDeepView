@@ -71,9 +71,16 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 ![Recherche en langage naturel](images/recherche-langage-naturel.png)
 
 - L'interrupteur **Langage naturel**, sous le champ de recherche, active ce mode. Il apparaît dès qu'un modèle d'embeddings est choisi (voir ci-dessous).
-- La recherche compare le **sens** de votre phrase à celui des fiches. « Roux » trouve aussi « rousse », et « de dos » trouve « vue de dos ». Elle tient aussi compte des mots exacts que vous tapez.
+- La recherche compare le **sens** de votre phrase à celui de chaque fiche : la description entière, et à part sa ligne « Mots-clés », plus parlante pour une question courte.
+- Elle tient aussi compte des **mots exacts**, sous toutes leurs formes : « nu » trouve « nue » et « nus », mais pas « nuit ».
+- Les **expressions** comptent davantage : si les mots se suivent dans la fiche (« femme nue » pour la recherche « une femme nu »), la photo remonte en tête.
 - Les mots de liaison (le, une, est, avec…) sont ignorés.
+- Les photos trop éloignées de la meilleure ne sont pas proposées.
 - Une étiquette **mots-clés** signale une photo trouvée uniquement grâce aux mots, sans comparaison de sens.
+
+**Affiner avec le modèle d'IA (option).** Dans **Paramètres › Recherche**, cochez **Affiner le classement avec le modèle d'IA**. Le modèle de l'onglet « Modèle d'IA » relit alors les 15 meilleurs résultats et place en tête ceux qui correspondent vraiment à votre description, marqués **✓ IA**. C'est plus précis, mais chaque recherche prend quelques secondes de plus.
+
+**La qualité dépend du modèle d'embeddings.** Les descriptions sont en français : choisissez un modèle **multilingue**, comme **bge-m3**. Un modèle surtout entraîné sur l'anglais, comme `nomic-embed-text` v1.5, comprend mal le français et classe moins bien. Le bouton **Tester** vous prévient dans ce cas.
 
 **Ce qu'il faut : un modèle d'embeddings.** Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. **PhotoDeepView ne télécharge ni ne charge aucun modèle lui-même** : comme pour le modèle vision, le modèle doit être téléchargé et servi par **Ollama**, **LM Studio** ou un autre serveur compatible OpenAI. Une adresse de page Hugging Face ne suffit donc pas : il faut d'abord récupérer le modèle dans le serveur.
 
@@ -205,6 +212,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 
 **Recherche**
 - Le serveur et le **modèle d'embeddings** de la recherche en langage naturel, avec les boutons **Actualiser la liste** et **Tester** (voir la section 3).
+- **Affiner le classement avec le modèle d'IA** : option plus précise et plus lente (voir la section 3).
 
 **Interface**
 - **Langue de l'interface** : français pour le moment. D'autres langues viendront.

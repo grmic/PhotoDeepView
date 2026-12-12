@@ -206,4 +206,86 @@ public class SemanticSearchTests
         Assert.Contains("404", ex.Message);
         Assert.Contains("not found", ex.Message);
     }
+
+    /// <summary>
+    /// Petit jeu d'évaluation en français : la question de l'utilisateur doit placer la bonne photo en tête,
+    /// même quand le sens global (ici simulé par un sac de mots grossier) hésite. Cas réel : « une femme nu »
+    /// plaçait une femme âgée « pieds nus » faisant du yoga devant un tableau de « femme nue ».
+    /// </summary>
+    [Theory]
+    [InlineData("une femme nu", "/p/nue.jpg")]
+    [InlineData("femme aux cheveux roux de dos", "/p/rousse.jpg")]
+    [InlineData("un chien noir sur la plage", "/p/chien.jpg")]
+    [InlineData("église romane coucher de soleil", "/p/eglise.jpg")]
+    public async Task French_evaluation_set_puts_the_expected_photo_first(string query, string expected)
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        db.UpsertPhoto(Photo("/p/yoga.jpg", """
+            Une femme âgée, pieds nus, exécute un mouvement de danse ou de yoga dans une pièce lumineuse. Elle porte une jupe violette.
+            Mots-clés : danse, yoga, femme âgée, jupe violette, studio, lumière naturelle
+            """));
+        db.UpsertPhoto(Photo("/p/nue.jpg", """
+            Peinture à l'huile représentant une femme nue aux longs cheveux roux, allongée contre une roche sombre près d'un lac.
+            Mots-clés : femme nue, cheveux roux, lac, roche, peinture, académisme
+            """));
+        db.UpsertPhoto(Photo("/p/rousse.jpg", """
+            Portrait d'une femme vue de dos, cheveux roux détachés sur un pull vert, devant un mur de pierre.
+            Mots-clés : femme, cheveux roux, dos, portrait, automne
+            """));
+        db.UpsertPhoto(Photo("/p/chien.jpg", "Un chien noir court sur la plage au lever du jour.\nMots-clés : chien, plage, mer, matin"));
+        db.UpsertPhoto(Photo("/p/eglise.jpg", "Une église romane au coucher du soleil, pierres dorées.\nMots-clés : église, roman, coucher de soleil"));
+        db.UpsertPhoto(Photo("/p/nuit.jpg", "Une femme marche dans une rue la nuit sous la pluie.\nMots-clés : femme, nuit, pluie, rue"));
+        var embedder = new BagOfWordsEmbedder();
+        var ct = TestContext.Current.CancellationToken;
+        await EmbeddingIndexer.UpdateAsync(db, embedder, null, ct);
+
+        var hits = await SemanticSearch.SearchAsync(db, embedder, query, 10, ct);
+
+        Assert.Equal(expected, db.GetById(hits[0].PhotoId)!.Path);
+    }
+
+    [Fact]
+    public void Keyword_forms_match_gender_and_plural_but_not_other_words()
+    {
+        Assert.Equal("nu", FrenchStopWords.Stem("nues"));
+        Assert.Contains("nue", FrenchStopWords.Forms("nu"));
+        Assert.Contains("nus", FrenchStopWords.Forms("nue"));
+        Assert.DoesNotContain("nuit", FrenchStopWords.Forms("nu"));
+        Assert.Equal("femme nue, cheveux roux", SemanticText.KeywordsOf("Une peinture.\nMots-clés : femme nue, cheveux roux"));
+        Assert.Null(SemanticText.KeywordsOf("Sans ligne de mots-clés."));
+    }
+
+    [Fact]
+    public async Task Ai_reranking_keeps_only_relevant_candidates_in_the_model_order()
+    {
+        var vision = new ScriptedVision("<think>La 2 est un tableau de nu…</think> Réponse : [2, 9, 2]");
+        var ids = await AiReranker.RerankAsync(vision, "une femme nue", [(10, "yoga"), (20, "femme nue"), (30, "chien")],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal([20L], ids); // 9 hors liste et doublon ignorés
+        Assert.Contains("« une femme nue »", vision.LastPrompt);
+        Assert.Contains("[3] chien", vision.LastPrompt);
+        Assert.Throws<InvalidOperationException>(() => AiReranker.ParseAnswer("Je ne sais pas.", 3));
+    }
+
+    [Fact]
+    public void Multilingual_hint_for_embedding_models()
+    {
+        Assert.True(EmbeddingServerProbe.LooksMultilingual("bge-m3:latest"));
+        Assert.True(EmbeddingServerProbe.LooksMultilingual("text-embedding-multilingual-e5-large"));
+        Assert.False(EmbeddingServerProbe.LooksMultilingual("text-embedding-nomic-embed-text-v1.5"));
+    }
+
+    private sealed class ScriptedVision(string answer) : IVisionClient
+    {
+        public string LastPrompt { get; private set; } = string.Empty;
+
+        public Task<string> ChatAsync(Imaging.PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default)
+        {
+            Assert.Null(image);
+            LastPrompt = turns[^1].Content;
+            return Task.FromResult(answer);
+        }
+    }
 }

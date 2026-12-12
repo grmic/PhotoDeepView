@@ -21,6 +21,9 @@ public sealed record AppSettings
     /// <summary>Modèle d'embeddings pour la recherche en langage naturel, et son serveur.</summary>
     public EmbeddingSettings Embedding { get; init; } = new();
 
+    /// <summary>Faire reclasser les meilleurs résultats de la recherche en langage naturel par le modèle d'IA (plus lent).</summary>
+    public bool RerankWithAi { get; init; }
+
     /// <summary>Réglages d'embeddings effectifs (serveur du modèle vision si demandé).</summary>
     public EmbeddingSettings EffectiveEmbedding => Embedding.Resolve(Vision);
 

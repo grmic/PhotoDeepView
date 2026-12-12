@@ -43,6 +43,17 @@ public static class EmbeddingServerProbe
             OnlyEmbeddings: false);
     }
 
+    private static readonly string[] MultilingualHints =
+        ["bge-m3", "m3", "multilingual", "multi", "e5", "labse", "qwen3-embedding", "granite-embedding", "nomic-embed-text-v2",
+         "jina-embeddings-v3", "arctic-embed-l-v2", "arctic-embed-m-v2", "gte-multilingual", "paraphrase-multilingual", "xlm"];
+
+    /// <summary>
+    /// Vrai si le nom évoque un modèle multilingue. Les modèles surtout entraînés sur l'anglais
+    /// (nomic-embed-text v1, all-minilm, mxbai…) comprennent mal les descriptions en français.
+    /// </summary>
+    public static bool LooksMultilingual(string model) =>
+        MultilingualHints.Any(h => model.Contains(h, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Essaie le modèle sur un court texte ; renvoie la taille des vecteurs.</summary>
     public static async Task<int> TestAsync(HttpClient http, EmbeddingSettings settings, CancellationToken cancellationToken = default)
     {

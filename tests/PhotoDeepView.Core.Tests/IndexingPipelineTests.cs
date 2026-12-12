@@ -14,7 +14,7 @@ public class IndexingPipelineTests
     {
         public int Calls { get; private set; }
 
-        public Task<string> ChatAsync(PreparedImage image, IReadOnlyList<ChatTurn> turns, CancellationToken ct = default)
+        public Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken ct = default)
         {
             Calls++;
             return Task.FromResult("Un pixel solitaire.");

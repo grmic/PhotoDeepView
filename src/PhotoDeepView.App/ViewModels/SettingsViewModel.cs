@@ -40,6 +40,7 @@ public partial class SettingsViewModel : ViewModelBase
         ThumbnailSize = settings.ThumbnailSize;
         LightroomFolder = settings.LightroomFolder;
         AvailableModels.Add(Model);
+        RerankWithAi = settings.RerankWithAi;
         var embedding = settings.Embedding;
         EmbeddingSameServer = embedding.SameServerAsVision;
         EmbeddingProvider = embedding.Provider;
@@ -81,6 +82,7 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] public partial string EmbeddingEndpoint { get; set; } = string.Empty;
     [ObservableProperty] public partial string EmbeddingApiKey { get; set; } = string.Empty;
     [ObservableProperty] public partial string EmbeddingStatus { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool RerankWithAi { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshEmbeddingModelsCommand), nameof(TestEmbeddingCommand))]
@@ -139,6 +141,11 @@ public partial class SettingsViewModel : ViewModelBase
         {
             var size = await EmbeddingServerProbe.TestAsync(SlowHttp, embedding);
             EmbeddingStatus = $"Le modèle « {embedding.Model} » fonctionne (vecteurs de {size} nombres). La recherche en langage naturel peut l'utiliser.";
+            if (!EmbeddingServerProbe.LooksMultilingual(embedding.Model))
+            {
+                EmbeddingStatus += " Attention : ce modèle semble entraîné surtout sur l'anglais et risque de mal comprendre les descriptions "
+                                 + "en français. Préférez un modèle multilingue comme bge-m3 (LM Studio : text-embedding-bge-m3 ; Ollama : ollama pull bge-m3).";
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
@@ -354,6 +361,7 @@ public partial class SettingsViewModel : ViewModelBase
         {
             Vision = vision,
             Embedding = embedding,
+            RerankWithAi = RerankWithAi,
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),

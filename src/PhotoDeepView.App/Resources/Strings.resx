@@ -107,4 +107,6 @@
   <data name="SettingsEmbeddingHelp" xml:space="preserve"><value>La recherche en langage naturel utilise un modèle d'embeddings. Ce modèle n'est pas chargé par PhotoDeepView : il doit être téléchargé et servi par Ollama, LM Studio ou un autre serveur compatible OpenAI. Choisissez-le dans la liste des modèles de ce serveur, puis cliquez sur « Tester ». Exemples : bge-m3 (Ollama : ollama pull bge-m3), text-embedding-bge-m3 ou text-embedding-nomic-embed-text (LM Studio).</value></data>
   <data name="SettingsEmbeddingSameServer" xml:space="preserve"><value>Utiliser le même serveur que le modèle d'IA (onglet « Modèle d'IA »)</value></data>
   <data name="SettingsTest" xml:space="preserve"><value>Tester</value></data>
+  <data name="SettingsRerank" xml:space="preserve"><value>Affiner le classement avec le modèle d'IA (plus précis, quelques secondes de plus par recherche)</value></data>
+  <data name="SettingsRerankHelp" xml:space="preserve"><value>Le modèle d'IA de l'onglet « Modèle d'IA » relit les 15 meilleurs résultats et garde en tête ceux qui correspondent vraiment à votre description.</value></data>
 </root>
