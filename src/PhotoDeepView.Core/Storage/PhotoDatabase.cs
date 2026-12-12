@@ -7,7 +7,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 3;
+    private const int SchemaVersion = 4;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -56,6 +56,16 @@ public sealed class PhotoDatabase : IDisposable
         if (current < 3)
         {
             Execute("ALTER TABLE photos ADD COLUMN color_mode INTEGER NOT NULL DEFAULT 0;", tx);
+        }
+        if (current < 4)
+        {
+            // Fichiers que l'utilisateur ne veut plus voir indexés.
+            Execute("""
+                CREATE TABLE exclusions (
+                    path      TEXT NOT NULL PRIMARY KEY COLLATE NOCASE,
+                    added_utc TEXT NOT NULL
+                );
+                """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -282,6 +292,40 @@ public sealed class PhotoDatabase : IDisposable
         }
         tx.Commit();
         return count;
+    }
+
+    /// <summary>Ajoute des fichiers à la liste « ne plus indexer ».</summary>
+    public void AddExclusions(IEnumerable<string> paths)
+    {
+        using var tx = _connection.BeginTransaction();
+        foreach (var path in paths)
+        {
+            Execute("INSERT OR IGNORE INTO exclusions (path, added_utc) VALUES ($p, $now);", tx,
+                ("$p", path), ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
+        }
+        tx.Commit();
+    }
+
+    /// <summary>Retire des fichiers de la liste « ne plus indexer » : ils seront de nouveau indexés.</summary>
+    public void RemoveExclusions(IEnumerable<string> paths)
+    {
+        using var tx = _connection.BeginTransaction();
+        foreach (var path in paths)
+        {
+            Execute("DELETE FROM exclusions WHERE path = $p;", tx, ("$p", path));
+        }
+        tx.Commit();
+    }
+
+    /// <summary>Fichiers à ne plus indexer, triés par chemin.</summary>
+    public IReadOnlyList<string> GetExclusions()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT path FROM exclusions ORDER BY path;";
+        using var r = cmd.ExecuteReader();
+        var list = new List<string>();
+        while (r.Read()) list.Add(r.GetString(0));
+        return list;
     }
 
     /// <summary>Enregistre le résultat de l'analyse couleur sans toucher au reste de la fiche.</summary>

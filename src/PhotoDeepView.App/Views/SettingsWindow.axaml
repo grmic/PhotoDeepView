@@ -76,6 +76,16 @@
                     <TextBox Text="{Binding Mappings}" AcceptsReturn="True" MinHeight="90" PlaceholderText="{x:Static r:Strings.SettingsMappingsPlaceholder}" />
                 </StackPanel>
             </TabItem>
+            <TabItem Header="{x:Static r:Strings.SettingsExclusionsSection}">
+                <DockPanel Margin="0,12">
+                    <TextBlock DockPanel.Dock="Top" Text="{x:Static r:Strings.SettingsExclusionsHelp}" TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,8" />
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <Button Content="{x:Static r:Strings.SettingsExclusionsRemove}" Click="RemoveExclusions_Click" />
+                        <Button Content="{x:Static r:Strings.SettingsExclusionsAdd}" Click="AddExclusions_Click" />
+                    </StackPanel>
+                    <ListBox x:Name="ExclusionsList" ItemsSource="{Binding Exclusions}" SelectionMode="Multiple" />
+                </DockPanel>
+            </TabItem>
         </TabControl>
     </DockPanel>
 </Window>

@@ -71,7 +71,15 @@ public partial class MainWindow : Window
             quit,
         };
         UpdateRecentMenu();
-        NativeMenu.SetMenu(this, new NativeMenu { new NativeMenuItem(Strings.MenuFile) { Menu = file } });
+        var bar = new NativeMenu { new NativeMenuItem(Strings.MenuFile) { Menu = file } };
+        if (!OperatingSystem.IsMacOS())
+        {
+            // Sur macOS, « À propos » est dans le menu de l'application (voir App.axaml.cs).
+            var about = new NativeMenuItem(Strings.MenuAbout);
+            about.Click += (_, _) => RunSafely(ShowAboutAsync);
+            bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { about } });
+        }
+        NativeMenu.SetMenu(this, bar);
     }
 
     /// <summary>Met à jour, sans remplacer le menu, la liste des bases récentes.</summary>
@@ -111,10 +119,12 @@ public partial class MainWindow : Window
     {
         var window = new SettingsWindow
         {
-            DataContext = new SettingsViewModel(Vm.Settings, MainViewModel.DataFolder, Vm.DatabasePath),
+            DataContext = new SettingsViewModel(Vm.Settings, MainViewModel.DataFolder, Vm.DatabasePath, Vm.GetExclusions()),
         };
         if (await window.ShowDialog<AppSettings?>(this) is { } result)
         {
+            var svm = (SettingsViewModel)window.DataContext!;
+            Vm.UpdateExclusions(svm.AddedExclusions, svm.RemovedExclusions);
             Vm.ApplySettings(result);
         }
     }
@@ -153,20 +163,24 @@ public partial class MainWindow : Window
         if (error is not null) Vm.Status = error;
     }
 
-    /// <summary>Touche Suppr (ou Retour arrière sur Mac) : supprimer la sélection de l'index.</summary>
+    /// <summary>Touche Suppr (ou Retour arrière sur Mac) : supprimer la sélection de l'index, en proposant les deux choix.</summary>
     private void ResultsList_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key is Key.Delete or Key.Back)
         {
             e.Handled = true;
-            RunSafely(ConfirmDeleteSelectionAsync);
+            RunSafely(() => ConfirmDeleteSelectionAsync(null));
         }
     }
 
-    private void DeleteFromIndex_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmDeleteSelectionAsync);
+    private void DeleteFromIndex_Click(object? sender, RoutedEventArgs e) =>
+        RunSafely(() => ConfirmDeleteSelectionAsync(DeleteChoice.Delete));
+
+    private void DeleteAndExclude_Click(object? sender, RoutedEventArgs e) =>
+        RunSafely(() => ConfirmDeleteSelectionAsync(DeleteChoice.DeleteAndExclude));
 
     /// <summary>Demande confirmation, puis supprime de l'index les photos sélectionnées (Cmd/Ctrl ou Maj + clic pour en choisir plusieurs).</summary>
-    private async Task ConfirmDeleteSelectionAsync()
+    private async Task ConfirmDeleteSelectionAsync(DeleteChoice? only)
     {
         var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
         if (items.Count == 0) return;
@@ -174,12 +188,15 @@ public partial class MainWindow : Window
         var message = items.Count == 1
             ? $"Supprimer « {items[0].FileName} » de l'index ?"
             : $"Supprimer {items.Count} photos de l'index ?";
-        var dialog = new ConfirmWindow(Strings.DeleteFromIndex, message, Strings.DeleteFromIndexDetail, Strings.Delete);
-        if (await dialog.ShowDialog<bool>(this))
+        var choice = await new DeleteWindow(message, only).ShowDialog<DeleteChoice>(this);
+        if (choice != DeleteChoice.Cancel)
         {
-            Vm.DeleteFromIndex(items);
+            Vm.DeleteFromIndex(items, exclude: choice == DeleteChoice.DeleteAndExclude);
         }
     }
+
+    /// <summary>Fenêtre « À propos » (menu de l'application sur macOS, menu Aide ailleurs).</summary>
+    public async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(this);
 
     /// <summary>Entrée envoie le message du chat.</summary>
     private void ChatInput_KeyDown(object? sender, KeyEventArgs e)

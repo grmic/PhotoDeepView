@@ -73,7 +73,11 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Pour chaque photo indexée, l'utilisateur peut modifier : la description, la date de prise de vue, l'appareil, la latitude et la longitude.
 - Il peut aussi modifier ou supprimer les réponses enregistrées depuis le chat.
 - Une fiche modifiée à la main est marquée : une réindexation ne remplace jamais les changements de l'utilisateur.
-- L'utilisateur peut **supprimer des entrées de l'index** : il sélectionne une ou plusieurs photos dans la liste (Cmd/Ctrl ou Maj + clic), puis touche Suppr ou clic droit « Supprimer de l'index… ». Une confirmation est demandée. Seule la base est modifiée : les fichiers photo ne sont jamais supprimés.
+- L'utilisateur peut **supprimer des entrées de l'index** : il sélectionne une ou plusieurs photos dans la liste (Cmd/Ctrl ou Maj + clic), puis touche Suppr ou clic droit. Deux actions, chacune avec confirmation :
+  - **Supprimer** : la photo revient si son dossier est réindexé ;
+  - **Supprimer et ne plus indexer** : le fichier est aussi ajouté à la liste des exclusions et ignoré par les indexations suivantes.
+- Seule la base est modifiée : les fichiers photo ne sont jamais supprimés.
+- La liste des exclusions (propre à chaque base) se consulte et se modifie dans **Paramètres › Exclusions** : retirer un fichier, ou en ajouter.
 - Les métadonnées brutes (EXIF, IPTC, XMP) restent en lecture seule, car elles reflètent le contenu du fichier.
 
 ### F8. Paramètres
@@ -82,6 +86,9 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
   - **Interface** : langue de l'interface (français seulement pour l'instant), affichage et taille des vignettes.
   - **Lightroom** : dossier des catalogues, correspondances de disques entre Windows et Mac.
 - Tous les textes de l'interface sont regroupés dans un fichier de ressources, pour que la traduction soit simple le moment venu.
+
+### F8 bis. À propos
+- Une entrée « À propos de PhotoDeepView… » affiche le nom du logiciel, sa version et l'auteur : Micg (www.raga.photos). Sur macOS, elle est dans le menu de l'application ; sous Windows, dans le menu Aide.
 
 ### F9. Vignettes
 - Une petite vignette s'affiche à côté du nom de chaque fichier dans la liste. Elle peut être masquée dans les paramètres.

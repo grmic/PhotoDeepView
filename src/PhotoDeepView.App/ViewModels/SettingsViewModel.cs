@@ -17,8 +17,10 @@ public partial class SettingsViewModel : ViewModelBase
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
     private readonly AppSettings _original;
 
-    public SettingsViewModel(AppSettings settings, string dataFolder, string databasePath)
+    public SettingsViewModel(AppSettings settings, string dataFolder, string databasePath, IReadOnlyList<string>? exclusions = null)
     {
+        foreach (var path in exclusions ?? []) Exclusions.Add(path);
+        _initialExclusions = [.. Exclusions];
         _original = settings;
         DataFolder = dataFolder;
         DatabasePath = databasePath;
@@ -54,6 +56,27 @@ public partial class SettingsViewModel : ViewModelBase
     ];
 
     public ObservableCollection<string> AvailableModels { get; } = [];
+
+    /// <summary>Fichiers à ne plus indexer (base ouverte). Les changements ne sont appliqués qu'à l'enregistrement.</summary>
+    public ObservableCollection<string> Exclusions { get; } = [];
+
+    private readonly HashSet<string> _initialExclusions;
+
+    public IReadOnlyCollection<string> AddedExclusions => Exclusions.Except(_initialExclusions, StringComparer.OrdinalIgnoreCase).ToList();
+    public IReadOnlyCollection<string> RemovedExclusions => _initialExclusions.Except(Exclusions, StringComparer.OrdinalIgnoreCase).ToList();
+
+    public void RemoveExclusions(IEnumerable<string> paths)
+    {
+        foreach (var p in paths.ToList()) Exclusions.Remove(p);
+    }
+
+    public void AddExclusions(IEnumerable<string> paths)
+    {
+        foreach (var p in paths)
+        {
+            if (!Exclusions.Contains(p, StringComparer.OrdinalIgnoreCase)) Exclusions.Add(p);
+        }
+    }
 
     [ObservableProperty] public partial VisionProvider Provider { get; set; }
     [ObservableProperty] public partial string Endpoint { get; set; }

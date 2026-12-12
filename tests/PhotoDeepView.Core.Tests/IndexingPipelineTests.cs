@@ -98,6 +98,29 @@ public class IndexingPipelineTests
     }
 
     [Fact]
+    public async Task Excluded_files_are_not_indexed_again_until_removed_from_the_list()
+    {
+        using var tmp = new TempFolder();
+        var a = tmp.File("photos/a.png", TempFolder.TinyPng);
+        var folder = Path.Combine(tmp.Path, "photos");
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var pipeline = CreatePipeline(db, new CountingVision());
+        var ct = TestContext.Current.CancellationToken;
+
+        await pipeline.RunAsync(folder, null, ct);
+        db.DeletePhotos([db.GetByPath(a)!.Id]);
+        db.AddExclusions([a.ToUpperInvariant()]); // la casse ne compte pas (macOS, Windows)
+        await pipeline.RunAsync(folder, null, ct);
+        Assert.Null(db.GetByPath(a));
+        Assert.Single(db.GetExclusions());
+
+        db.RemoveExclusions(db.GetExclusions());
+        await pipeline.RunAsync(folder, null, ct);
+        Assert.NotNull(db.GetByPath(a));
+        Assert.Empty(db.GetExclusions());
+    }
+
+    [Fact]
     public async Task Reindexing_a_modified_file_keeps_user_edits()
     {
         using var tmp = new TempFolder();

@@ -35,8 +35,13 @@ public sealed class IndexingPipeline(
         CancellationToken cancellationToken = default, PauseController? pause = null)
     {
         var processed = 0;
+        var excluded = new HashSet<string>(database.GetExclusions(), StringComparer.OrdinalIgnoreCase);
         foreach (var path in scanner.Scan(rootFolder, cancellationToken))
         {
+            if (excluded.Contains(path))
+            {
+                continue; // l'utilisateur a demandé à ne plus indexer ce fichier
+            }
             if (pause is not null)
             {
                 await pause.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);

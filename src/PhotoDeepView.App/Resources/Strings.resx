@@ -60,7 +60,20 @@
   <data name="OpenFolder" xml:space="preserve"><value>Ouvrir</value></data>
   <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="DeleteFromIndex" xml:space="preserve"><value>Supprimer de l'index…</value></data>
-  <data name="DeleteFromIndexDetail" xml:space="preserve"><value>Les fichiers photo ne sont pas touchés. Les fiches de ces photos (description, réponses du chat, liens Lightroom) sont effacées de la base. Elles seront de nouveau indexées si vous réindexez leur dossier.</value></data>
+  <data name="DeleteAndExcludeMenu" xml:space="preserve"><value>Supprimer et ne plus indexer…</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Supprimer de l'index</value></data>
+  <data name="DeleteAndExclude" xml:space="preserve"><value>Supprimer et ne plus indexer</value></data>
+  <data name="DeleteAndExcludeDetail" xml:space="preserve"><value>« Supprimer et ne plus indexer » ajoute aussi les fichiers à la liste des exclusions (Paramètres › Exclusions) : ils seront ignorés lors des prochaines indexations.</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>Aide</value></data>
+  <data name="MenuAbout" xml:space="preserve"><value>À propos de PhotoDeepView…</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>À propos de PhotoDeepView</value></data>
+  <data name="AboutTagline" xml:space="preserve"><value>Référencement de photothèques personnelles avec un modèle d'IA hors ligne.</value></data>
+  <data name="AboutAuthor" xml:space="preserve"><value>Auteur : Micg (</value></data>
+  <data name="SettingsExclusionsSection" xml:space="preserve"><value>Exclusions</value></data>
+  <data name="SettingsExclusionsHelp" xml:space="preserve"><value>Fichiers à ne plus indexer dans la base ouverte. Retirez-en un de la liste pour qu'il soit de nouveau indexé à la prochaine indexation.</value></data>
+  <data name="SettingsExclusionsRemove" xml:space="preserve"><value>Retirer de la liste</value></data>
+  <data name="SettingsExclusionsAdd" xml:space="preserve"><value>Ajouter des fichiers…</value></data>
+  <data name="DeleteFromIndexDetail" xml:space="preserve"><value>Les fichiers photo ne sont jamais supprimés. Les fiches de ces photos (description, réponses du chat, liens Lightroom) sont effacées de la base. Avec « Supprimer », elles reviendront si vous réindexez leur dossier.</value></data>
   <data name="Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="Resume" xml:space="preserve"><value>Reprendre</value></data>
   <data name="IncludeSubfolders" xml:space="preserve"><value>Inclure les sous-dossiers</value></data>

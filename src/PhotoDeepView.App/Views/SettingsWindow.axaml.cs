@@ -29,6 +29,19 @@ public partial class SettingsWindow : Window
 
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close((AppSettings?)null);
 
+    private void RemoveExclusions_Click(object? sender, RoutedEventArgs e) =>
+        Vm.RemoveExclusions(ExclusionsList.SelectedItems?.OfType<string>() ?? []);
+
+    private async void AddExclusions_Click(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.SettingsExclusionsAdd,
+            AllowMultiple = true,
+        });
+        Vm.AddExclusions(files.Select(f => f.TryGetLocalPath()).OfType<string>());
+    }
+
     private async void BrowseLightroom_Click(object? sender, RoutedEventArgs e)
     {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions

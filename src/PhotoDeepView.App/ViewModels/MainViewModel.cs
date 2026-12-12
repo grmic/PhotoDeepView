@@ -288,7 +288,7 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Supprime des photos de l'index (base seulement : les fichiers ne sont pas touchés).</summary>
-    public void DeleteFromIndex(IReadOnlyList<PhotoItemViewModel> items)
+    public void DeleteFromIndex(IReadOnlyList<PhotoItemViewModel> items, bool exclude)
     {
         if (items.Count == 0) return;
         try
@@ -296,6 +296,10 @@ public partial class MainViewModel : ViewModelBase
             int deleted;
             using (var db = new PhotoDatabase(DatabasePath))
             {
+                if (exclude)
+                {
+                    db.AddExclusions(items.Select(i => i.Photo.Path));
+                }
                 deleted = db.DeletePhotos(items.Select(i => i.Photo.Id));
             }
             if (SelectedItem is not null && items.Contains(SelectedItem))
@@ -306,12 +310,31 @@ public partial class MainViewModel : ViewModelBase
             {
                 Results.Remove(item);
             }
-            Status = $"{deleted} photo(s) supprimée(s) de l'index. Les fichiers n'ont pas été touchés.";
+            Status = exclude
+                ? $"{deleted} photo(s) supprimée(s) de l'index et exclue(s) des prochaines indexations. Les fichiers n'ont pas été touchés."
+                : $"{deleted} photo(s) supprimée(s) de l'index. Les fichiers n'ont pas été touchés.";
         }
         catch (Microsoft.Data.Sqlite.SqliteException ex)
         {
             Status = $"Suppression impossible : {ex.Message}";
         }
+    }
+
+    /// <summary>Liste « ne plus indexer » de la base ouverte.</summary>
+    public IReadOnlyList<string> GetExclusions()
+    {
+        if (!File.Exists(DatabasePath)) return [];
+        using var db = new PhotoDatabase(DatabasePath);
+        return db.GetExclusions();
+    }
+
+    /// <summary>Applique les changements faits dans Paramètres › Exclusions.</summary>
+    public void UpdateExclusions(IReadOnlyCollection<string> added, IReadOnlyCollection<string> removed)
+    {
+        if (added.Count == 0 && removed.Count == 0) return;
+        using var db = new PhotoDatabase(DatabasePath);
+        db.AddExclusions(added);
+        db.RemoveExclusions(removed);
     }
 
     private bool CanCancel() => IsRunning;

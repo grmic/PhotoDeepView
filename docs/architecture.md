@@ -69,10 +69,11 @@ Chaque base porte une signature dans son en-tête SQLite (`PRAGMA application_id
 | `photos` | Une ligne par fichier : chemin (unique), SHA-256, taille, date de modification, date de prise de vue, appareil, GPS, description, langue, modèle, statut, `user_edited` (fiche modifiée à la main), `color_mode` (0 non analysée, 1 couleur, 2 noir et blanc, 3 viré). |
 | `metadata` | Toutes les balises brutes : groupe, nom, valeur. |
 | `lightroom_refs` | Lien photo ↔ catalogue : chemin du `.lrcat`, identifiant Lightroom, chemin vu par Lightroom. |
+| `exclusions` | Fichiers à ne plus indexer (chemin, sans tenir compte de la casse), ignorés par l'indexation. |
 | `annotations` | Réponses du chat validées par l'utilisateur : photo, intitulé, consigne, réponse, modèle, date. |
 | `photos_fts`, `annotations_fts` | Index plein texte FTS5, accents ignorés, tenus à jour par des déclencheurs. La recherche interroge les deux. |
 
-La version du schéma est dans `PRAGMA user_version` (actuellement 3). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base.
+La version du schéma est dans `PRAGMA user_version` (actuellement 4). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base.
 
 ## 5. Modèle vision
 

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using PhotoDeepView.App.ViewModels;
@@ -34,6 +35,17 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            if (System.OperatingSystem.IsMacOS())
+            {
+                // Menu de l'application macOS (« PhotoDeepView » à côté de la pomme) : À propos.
+                var about = new NativeMenuItem(PhotoDeepView.App.Resources.Strings.MenuAbout);
+                about.Click += async (_, _) =>
+                {
+                    if (desktop.MainWindow is MainWindow main) await main.ShowAboutAsync();
+                };
+                NativeMenu.SetMenu(this, new NativeMenu { about });
+            }
+
             desktop.MainWindow = new MainWindow
             {
                 DataContext = new MainViewModel(),
