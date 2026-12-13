@@ -74,6 +74,10 @@ Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvell
 
 La liste de gauche montre chaque photo avec sa vignette, son nom et sa description complète. Une étiquette signale les photos en noir et blanc (**N&B**) ou virées (**Viré**, par exemple sépia).
 
+**Liste ou grille.** Les boutons **☰ Liste** et **▦ Grille**, au-dessus des photos, changent l'affichage. En grille, seules les vignettes apparaissent, avec le nom du fichier et les étiquettes (N&B, pertinence de la recherche). Pour lire la description, laissez la souris sur une vignette ou ouvrez la fiche. Le curseur à côté des boutons règle la taille des vignettes, de 80 à 480 pixels. Au-delà de la taille ordinaire, PhotoDeepView calcule des vignettes plus fines, une seule fois par photo. La sélection multiple (Maj ou Cmd/Ctrl + clic), le clic droit et les flèches du clavier marchent comme dans la liste. Même avec des milliers de photos, seules les vignettes visibles sont chargées à l'écran. Le mode et la taille choisis sont gardés pour la prochaine ouverture.
+
+![Liste en grille](images/grille.png)
+
 Tapez votre recherche dans le champ en haut de la liste, puis appuyez sur Entrée ou cliquez sur **Rechercher**. La recherche porte sur les descriptions et les réponses enregistrées depuis le chat. Elle ignore les accents : « foret » trouve « forêt ».
 
 ### Recherche en langage naturel
@@ -355,7 +359,7 @@ L'option **Chercher les visages pendant l'indexation** se trouve dans **Paramèt
 
 Menu **Fichier › Exporter**, ou clic droit dans la liste des photos. Trois formats :
 
-- **Planche-contact PDF…** : les vignettes en grille sur des pages A4, avec le nom du fichier, la date, les personnes et, si vous le voulez, le début de la description. Vous choisissez le titre et le nombre de photos par ligne (2 à 6). Les vignettes sont recalculées depuis les fichiers, en tâche de fond (bandeau, bouton Arrêter). Une photo introuvable garde sa case avec « aperçu indisponible ».
+- **Planche-contact PDF…** : les vignettes en grille sur des pages A4, avec le nom du fichier, la date et les personnes. Le **titre** est le premier champ de la fenêtre d'export. Il est prérempli avec le nom de la collection ou la recherche en cours : tapez simplement le vôtre. Vous choisissez aussi le nombre de photos par ligne (2 à 6) et la description sous chaque photo : **Aucune**, **Le début** (4 lignes, cases de même hauteur) ou **Complète** (par défaut). En mode complet, les cases s'allongent et la planche continue sur les pages suivantes. La ligne technique « Sujet principal : », qui sert à la recherche, n'est pas imprimée. Les vignettes sont recalculées depuis les fichiers, en tâche de fond (bandeau, bouton Arrêter). Une photo introuvable garde sa case avec « aperçu indisponible ».
 - **Tableau CSV…** : une ligne par photo avec le fichier, le chemin, la date, l'appareil, la position GPS, la couleur, la description, les éléments visibles, les personnes et les catalogues Lightroom. Le fichier s'ouvre directement dans Excel, Numbers ou LibreOffice (séparateur « ; », accents conservés).
 - **Copier les photos dans un dossier…** : copie les fichiers originaux dans le dossier choisi, par exemple pour les envoyer ou les retoucher. Les photos sont **copiées, jamais déplacées**. Un fichier qui existe déjà dans le dossier n'est **jamais remplacé** : la copie prend un autre nom, « (2) », « (3) »… La date de modification est conservée. En option, les fichiers annexes de même nom suivent la photo (`.xmp` de Lightroom, `.aae` d'Apple).
 

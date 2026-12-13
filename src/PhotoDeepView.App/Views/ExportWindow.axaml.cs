@@ -39,9 +39,18 @@ public partial class ExportWindow : Window
         SelectionChoice.IsChecked = selected > 1 || listed == 0;
         ListChoice.IsChecked = !SelectionChoice.IsChecked;
         ListChoice.IsEnabled = listed > 0;
-        PdfOptions.IsVisible = kind == ExportKind.ContactSheet;
+        PdfOptions.IsVisible = TitleOptions.IsVisible = kind == ExportKind.ContactSheet;
         CopyOptions.IsVisible = kind == ExportKind.Copy;
         TitleBox.Text = suggestedTitle;
+        if (kind == ExportKind.ContactSheet)
+        {
+            // Titre prérempli et sélectionné : il suffit de taper le sien.
+            Opened += (_, _) =>
+            {
+                TitleBox.Focus();
+                TitleBox.SelectAll();
+            };
+        }
     }
 
     private void Ok_Click(object? sender, RoutedEventArgs e) => Close(new ExportRequest(
@@ -50,7 +59,7 @@ public partial class ExportWindow : Window
         {
             Title = string.IsNullOrWhiteSpace(TitleBox.Text) ? "Planche-contact" : TitleBox.Text.Trim(),
             Columns = (int)(ColumnsBox.Value ?? 4),
-            IncludeDescription = DescriptionBox.IsChecked == true,
+            Description = (ContactSheetDescription)Math.Clamp(DescriptionBox.SelectedIndex, 0, 2),
         },
         SidecarsBox.IsChecked == true));
 

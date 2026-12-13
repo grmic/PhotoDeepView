@@ -4,6 +4,7 @@
         xmlns:m="using:PhotoDeepView.Core.Models"
         xmlns:models="using:PhotoDeepView.Core.Models"
         xmlns:r="using:PhotoDeepView.App.Resources"
+        xmlns:c="using:PhotoDeepView.App.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
@@ -140,8 +141,20 @@
                     <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding SearchSummary}" IsVisible="{Binding HasSearchSummary}"
                                FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </Grid>
+                <!-- Affichage de la liste : liste détaillée ou grille de vignettes avec zoom -->
+                <DockPanel DockPanel.Dock="Top" Margin="0,4,0,4">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <ToggleButton Content="{x:Static r:Strings.ViewList}" IsChecked="{Binding IsListView, Mode=OneWay}"
+                                      Click="ViewList_Click" ToolTip.Tip="{x:Static r:Strings.ViewListTip}" />
+                        <ToggleButton Content="{x:Static r:Strings.ViewGrid}" IsChecked="{Binding IsGridView, Mode=OneWay}"
+                                      Click="ViewGrid_Click" ToolTip.Tip="{x:Static r:Strings.ViewGridTip}" />
+                    </StackPanel>
+                    <Slider IsVisible="{Binding IsGridView}" Minimum="{x:Static vm:MainViewModel.MinGridSize}"
+                            Maximum="{x:Static vm:MainViewModel.MaxGridSize}" Value="{Binding GridSize}"
+                            Margin="12,0,0,0" ToolTip.Tip="{x:Static r:Strings.ViewZoomTip}" />
+                </DockPanel>
                 <ListBox x:Name="ResultsList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedItem}"
-                         SelectionMode="Multiple" KeyDown="ResultsList_KeyDown">
+                         SelectionMode="Multiple" KeyDown="ResultsList_KeyDown" Classes.grid="{Binding IsGridView}">
                     <ListBox.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="{x:Static r:Strings.RedescribeMenu}" Click="Redescribe_Click" />
@@ -155,8 +168,9 @@
                             <MenuItem Header="{x:Static r:Strings.DeleteAndExcludeMenu}" Click="DeleteAndExclude_Click" />
                         </ContextMenu>
                     </ListBox.ContextMenu>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:PhotoItemViewModel">
+                    <ListBox.Resources>
+                        <!-- Mode liste : vignette, nom, badges et description -->
+                        <DataTemplate x:Key="ListItem" x:DataType="vm:PhotoItemViewModel">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,4">
                                 <Border Width="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ThumbnailSize}"
                                         Height="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ThumbnailSize}"
@@ -178,7 +192,47 @@
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>
-                    </ListBox.ItemTemplate>
+                        <!-- Mode grille : vignette au zoom choisi, nom et badges ; la description apparaît au survol -->
+                        <DataTemplate x:Key="GridItem" x:DataType="vm:PhotoItemViewModel">
+                            <StackPanel Spacing="2" ToolTip.Tip="{Binding Description}">
+                                <Grid Width="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).GridSize}"
+                                      Height="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).GridSize}">
+                                    <Border CornerRadius="4" ClipToBounds="True" Background="#22808080">
+                                        <Image Source="{Binding Thumbnail}" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal" Spacing="4" Margin="4" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <Border IsVisible="{Binding HasColorBadge}" Background="#CC303030" CornerRadius="3" Padding="4,0">
+                                            <TextBlock Text="{Binding ColorBadge}" FontSize="11" Foreground="White" />
+                                        </Border>
+                                        <Border IsVisible="{Binding HasScore}" Background="#CC0078D4" CornerRadius="3" Padding="4,0">
+                                            <TextBlock Text="{Binding Score}" FontSize="11" Foreground="White" />
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{Binding FileName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           Width="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).GridSize}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.Resources>
+                    <ListBox.Styles>
+                        <Style Selector="ListBox#ResultsList">
+                            <Setter Property="ItemTemplate" Value="{StaticResource ListItem}" />
+                        </Style>
+                        <Style Selector="ListBox#ResultsList.grid">
+                            <Setter Property="ItemTemplate" Value="{StaticResource GridItem}" />
+                            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+                            <Setter Property="ItemsPanel">
+                                <ItemsPanelTemplate>
+                                    <c:VirtualizingWrapPanel x:DataType="vm:MainViewModel"
+                                                             ItemWidth="{Binding GridItemWidth}" ItemHeight="{Binding GridItemHeight}" />
+                                </ItemsPanelTemplate>
+                            </Setter>
+                        </Style>
+                        <Style Selector="ListBox#ResultsList.grid ListBoxItem">
+                            <Setter Property="Padding" Value="4" />
+                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                        </Style>
+                    </ListBox.Styles>
                 </ListBox>
             </DockPanel>
 

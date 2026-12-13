@@ -354,6 +354,9 @@ public partial class MainWindow : Window
         else await Vm.ExportCsvAsync(ids, path);
     }
 
+    private void ViewList_Click(object? sender, RoutedEventArgs e) => Vm.IsGridView = false;
+    private void ViewGrid_Click(object? sender, RoutedEventArgs e) => Vm.IsGridView = true;
+
     private void ExportPdf_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.ContactSheet));
     private void ExportCsv_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Csv));
     private void ExportCopy_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Copy));

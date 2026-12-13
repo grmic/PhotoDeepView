@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 0.7.0
+
+- **Liste ou grille** : boutons ☰ Liste / ▦ Grille et curseur de zoom (80 à 480 px) au-dessus des photos. En grille, vignettes, nom et étiquettes, description au survol. Sélection multiple, clic droit et clavier inchangés, défilement virtualisé, vignettes plus fines au-delà de 192 px. Mode et zoom mémorisés.
+- **Planche-contact** : titre en premier champ de la fenêtre, prérempli et sélectionné ; description au choix (aucune, début, complète), complète par défaut, sur plusieurs pages si besoin ; la ligne « Sujet principal : » n'est plus imprimée.
+
 ## 0.6.1
 
 - **Télémétrie d'ONNX Runtime coupée à la source** : la variable `ORT_DISABLE_TELEMETRY` est placée dans l'environnement natif dès le lancement (la 0.5 et la 0.6 mettaient encore des événements en file sur macOS et pouvaient les envoyer à Microsoft). Un test vérifie que la file ne grossit plus.

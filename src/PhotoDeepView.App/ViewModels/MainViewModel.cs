@@ -33,6 +33,47 @@ public partial class MainViewModel : ViewModelBase
     public SettingsStore SettingsStore { get; } = new(Path.Combine(DataFolder, "settings.json"));
     public ThumbnailCache Thumbnails { get; } = new(Path.Combine(DataFolder, "thumbnails"));
 
+    /// <summary>Vignettes plus fines pour la grille agrandie (au-delà de la taille des vignettes ordinaires).</summary>
+    public ThumbnailCache LargeThumbnails { get; } = new(Path.Combine(DataFolder, "thumbnails"), 512);
+
+    // ---------- Liste ou grille (zoom) ----------
+
+    public const double MinGridSize = 80;
+    public const double MaxGridSize = 480;
+
+    /// <summary>Liste des photos en grille de vignettes (mémorisé).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsListView))]
+    public partial bool IsGridView { get; set; }
+
+    public bool IsListView => !IsGridView;
+
+    /// <summary>Taille des vignettes en grille, réglée par le curseur de zoom (mémorisée).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GridItemWidth), nameof(GridItemHeight))]
+    public partial double GridSize { get; set; } = 160;
+
+    public double GridItemWidth => GridSize + 16;
+    public double GridItemHeight => GridSize + 44;
+
+    /// <summary>Cache de vignettes adapté à l'affichage : les grandes au-delà de la taille ordinaire.</summary>
+    private ThumbnailCache CurrentThumbnails => IsGridView && GridSize > Thumbnails.Size ? LargeThumbnails : Thumbnails;
+
+    private bool ThumbnailsWanted => ShowThumbnails || IsGridView;
+
+    partial void OnIsGridViewChanged(bool value)
+    {
+        if (Settings.ResultsAsGrid != value) SaveSettings(Settings with { ResultsAsGrid = value });
+        if (ThumbnailsWanted) LoadThumbnails();
+    }
+
+    partial void OnGridSizeChanged(double value)
+    {
+        var size = (int)Math.Round(Math.Clamp(value, MinGridSize, MaxGridSize));
+        if (Settings.GridThumbnailSize != size) SaveSettings(Settings with { GridThumbnailSize = size });
+        if (IsGridView && size > Thumbnails.Size) LoadThumbnails(); // vignettes plus fines si le zoom dépasse
+    }
+
     public MainViewModel()
     {
         Settings = SettingsStore.Load();
@@ -51,6 +92,8 @@ public partial class MainViewModel : ViewModelBase
         UpdateWatcher();
         Detail = new PhotoDetailViewModel(() => DatabasePath);
         Chat = new ChatViewModel(() => DatabasePath, () => Settings.Vision, SelectPhotoAsync, () => Detail.ReloadAnnotations());
+        GridSize = Math.Clamp(Settings.GridThumbnailSize, MinGridSize, MaxGridSize);
+        IsGridView = Settings.ResultsAsGrid;
         NaturalLanguageSearch = Settings.NaturalLanguageSearch;
         SearchPrecisionLevel = (int)Settings.SearchPrecision;
         ShowKeywordResults(); // affiche les photos déjà indexées
@@ -473,7 +516,7 @@ public partial class MainViewModel : ViewModelBase
             if (photo is null) return Task.CompletedTask;
             item = new PhotoItemViewModel(photo);
             Results.Insert(0, item);
-            if (ShowThumbnails) _ = item.LoadThumbnailAsync(Thumbnails, _thumbnailsCts.Token);
+            if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token);
         }
         SelectedItem = item;
         return Task.CompletedTask;
@@ -592,7 +635,7 @@ public partial class MainViewModel : ViewModelBase
             var item = new PhotoItemViewModel(photo);
             if (index >= 0) Results[index] = item;
             else Results.Insert(0, item);
-            if (ShowThumbnails) _ = item.LoadThumbnailAsync(Thumbnails, _thumbnailsCts.Token);
+            if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token);
         }
         catch (Microsoft.Data.Sqlite.SqliteException)
         {
@@ -791,7 +834,7 @@ public partial class MainViewModel : ViewModelBase
         }
         var item = new PhotoItemViewModel(photo);
         Results[index] = item;
-        if (ShowThumbnails) _ = item.LoadThumbnailAsync(Thumbnails, _thumbnailsCts.Token);
+        if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token);
     }
 
     /// <summary>Affiche dans la liste principale les photos choisies (un groupe de doublons…).</summary>
@@ -808,7 +851,7 @@ public partial class MainViewModel : ViewModelBase
                 if (db.GetById(id) is { } photo) Results.Add(new PhotoItemViewModel(photo));
             }
         }
-        if (ShowThumbnails) LoadThumbnails();
+        if (ThumbnailsWanted) LoadThumbnails();
         SearchSummary = $"{Results.Count} photo(s) : {note}";
         if (Results.Count > 0) SelectedItem = Results[0];
     }
@@ -1127,7 +1170,7 @@ public partial class MainViewModel : ViewModelBase
                     ? $"{Results.Count} photos affichées sur {total} (les plus récemment indexées) : précisez la recherche."
                     : empty ? $"{total} photo(s) dans la base." : $"{total} photo(s) trouvée(s).";
         }
-        if (ShowThumbnails)
+        if (ThumbnailsWanted)
         {
             LoadThumbnails();
         }
@@ -1325,7 +1368,7 @@ public partial class MainViewModel : ViewModelBase
         {
             Results.Add(new PhotoItemViewModel(x.Item.Photo) { Score = x.Verdict?.Badge ?? ScoreLabel(x.Item.Hit) });
         }
-        if (ShowThumbnails) LoadThumbnails();
+        if (ThumbnailsWanted) LoadThumbnails();
         ResultCount = items.Count;
         return items.Count;
     }
@@ -1569,7 +1612,7 @@ public partial class MainViewModel : ViewModelBase
         var token = _thumbnailsCts.Token;
         foreach (var item in Results.ToList())
         {
-            _ = item.LoadThumbnailAsync(Thumbnails, token);
+            _ = item.LoadThumbnailAsync(CurrentThumbnails, token);
         }
     }
 }

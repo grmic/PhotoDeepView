@@ -10,7 +10,8 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
 {
     // Deux vignettes calculées à la fois au plus, pour ne pas saturer le disque et le processeur.
     private static readonly SemaphoreSlim Throttle = new(2);
-    private bool _requested;
+    /// <summary>Taille de la vignette demandée (0 : aucune) ; une taille plus grande remplace la petite au zoom.</summary>
+    private int _requestedSize;
 
     public PhotoRecord Photo { get; } = photo;
     public string FileName => Photo.FileName;
@@ -35,8 +36,9 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
 
     public async Task LoadThumbnailAsync(ThumbnailCache cache, CancellationToken cancellationToken)
     {
-        if (_requested) return;
-        _requested = true;
+        if (_requestedSize >= cache.Size) return;
+        var previous = _requestedSize;
+        _requestedSize = cache.Size;
         await Throttle.WaitAsync(cancellationToken);
         try
         {
@@ -45,7 +47,7 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
         }
         catch (OperationCanceledException)
         {
-            _requested = false;
+            _requestedSize = previous;
         }
         catch (Exception ex) when (ex is IOException or ImageMagick.MagickException or NotSupportedException or UnauthorizedAccessException)
         {

@@ -173,13 +173,21 @@
   <data name="ExportWhich" xml:space="preserve"><value>Quelles photos exporter ?</value></data>
   <data name="ExportSelection" xml:space="preserve"><value>Les photos sélectionnées ({0})</value></data>
   <data name="ExportList" xml:space="preserve"><value>Toute la liste affichée ({0})</value></data>
-  <data name="ExportPdfTitle" xml:space="preserve"><value>Titre de la planche</value></data>
+  <data name="ExportPdfTitle" xml:space="preserve"><value>Titre de la planche-contact</value></data>
   <data name="ExportPdfColumns" xml:space="preserve"><value>Photos par ligne</value></data>
-  <data name="ExportPdfDescriptions" xml:space="preserve"><value>Ajouter le début de la description sous chaque photo</value></data>
+  <data name="ExportPdfDescriptions" xml:space="preserve"><value>Description sous chaque photo</value></data>
+  <data name="ExportPdfDescriptionNone" xml:space="preserve"><value>Aucune</value></data>
+  <data name="ExportPdfDescriptionShort" xml:space="preserve"><value>Le début (4 lignes, cases de même hauteur)</value></data>
+  <data name="ExportPdfDescriptionFull" xml:space="preserve"><value>Complète (la planche continue sur plusieurs pages)</value></data>
   <data name="ExportCopySidecars" xml:space="preserve"><value>Copier aussi les fichiers annexes (.xmp de Lightroom, .aae)</value></data>
   <data name="ExportCopyHelp" xml:space="preserve"><value>Les photos sont copiées, jamais déplacées. Un fichier déjà présent dans le dossier n'est jamais remplacé : la copie prend un autre nom, « (2) », « (3) »…</value></data>
   <data name="ExportContinue" xml:space="preserve"><value>Continuer…</value></data>
   <data name="ExportNothing" xml:space="preserve"><value>Aucune photo à exporter : faites d'abord une recherche ou sélectionnez des photos.</value></data>
+  <data name="ViewList" xml:space="preserve"><value>☰ Liste</value></data>
+  <data name="ViewGrid" xml:space="preserve"><value>▦ Grille</value></data>
+  <data name="ViewListTip" xml:space="preserve"><value>Liste détaillée : vignette, nom et description</value></data>
+  <data name="ViewGridTip" xml:space="preserve"><value>Grille de vignettes ; la description apparaît au survol</value></data>
+  <data name="ViewZoomTip" xml:space="preserve"><value>Taille des vignettes</value></data>
   <data name="MenuAnalyzeAllContent" xml:space="preserve"><value>Analyser le contenu de toute la base…</value></data>
   <data name="AnalyzeContentTitle" xml:space="preserve"><value>Analyse détaillée du contenu</value></data>
   <data name="AnalyzeContentOne" xml:space="preserve"><value>Analyser en détail le contenu de « {0} » ?</value></data>

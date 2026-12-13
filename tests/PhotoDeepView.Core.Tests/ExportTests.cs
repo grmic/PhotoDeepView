@@ -66,6 +66,31 @@ public class ExportTests
     }
 
     [Fact]
+    public async Task Full_descriptions_flow_over_several_pages_without_the_subject_line()
+    {
+        Assert.Equal("Plan rapproché d'une femme.\nMots-clés : femme, grotte.",
+            ContactSheet.DescriptionText("Sujet principal : femme endormie\r\nPlan rapproché d'une femme.\n\nMots-clés : femme, grotte."));
+        Assert.Equal(string.Empty, ContactSheet.DescriptionText(null));
+
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var ids = new List<long>();
+        var longText = "Sujet principal : danse\n" + string.Join(" ", Enumerable.Repeat("Une femme danse dans une salle lumineuse.", 120));
+        for (var i = 0; i < 6; i++)
+        {
+            var path = Path.Combine(tmp.Path, $"p{i}.jpg");
+            using (var image = new MagickImage(MagickColors.Orange, 300, 200) { Format = MagickFormat.Jpeg }) image.Write(path);
+            ids.Add(Add(db, path, longText));
+        }
+        var output = Path.Combine(tmp.Path, "complete.pdf");
+        await ContactSheet.CreateAsync(output, ExportItem.Collect(db, ids),
+            new ContactSheetOptions { Title = "Atelier danse", Columns = 2, Description = ContactSheetDescription.Full },
+            cancellationToken: TestContext.Current.CancellationToken);
+        var pdf = Encoding.Latin1.GetString(await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
+        Assert.True(System.Text.RegularExpressions.Regex.Matches(pdf, @"/Type\s*/Page\b").Count > 1); // plusieurs pages
+    }
+
+    [Fact]
     public async Task Copy_never_overwrites_and_brings_sidecars_along()
     {
         using var tmp = new TempFolder();

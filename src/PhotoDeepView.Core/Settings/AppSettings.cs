@@ -36,6 +36,12 @@ public sealed record AppSettings
     /// <summary>Pendant l'indexation, recherche des visages (Personnes), en local, sans le modèle d'IA.</summary>
     public bool DetectFacesDuringIndexing { get; init; } = true;
 
+    /// <summary>Liste des photos affichée en grille de vignettes plutôt qu'en liste.</summary>
+    public bool ResultsAsGrid { get; init; }
+
+    /// <summary>Taille des vignettes en grille (curseur de zoom), en pixels.</summary>
+    public int GridThumbnailSize { get; init; } = 160;
+
     /// <summary>Précision de la recherche en langage naturel (curseur sous le champ de recherche).</summary>
     public SearchPrecision SearchPrecision { get; init; } = SearchPrecision.Balanced;
 

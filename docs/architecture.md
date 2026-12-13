@@ -155,6 +155,12 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la versi
 - Aucune connexion sortante à l'exécution : `OnnxTelemetry.Disable()` dès `Program.Main` (et avant tout chargement de modèle) place `ORT_DISABLE_TELEMETRY=1` dans l'environnement natif (`setenv` de la libc sous macOS/Linux, car `Environment.SetEnvironmentVariable` ne touche que la copie .NET) : sans cela, ONNX Runtime 1.32 met des événements « ProcessInfo » en file dans `~/Library/Application Support/Microsoft/DeveloperTools/.onnxruntime/onnxruntime.db` et les envoie à `mobile.events.data.microsoft.com`. `OrtEnv.DisableTelemetryEvents()` en plus pour Windows. Un test compte les événements de cette file avant et après une analyse ; crochet de télémétrie de Microsoft.Testing.Platform retiré du projet de tests. Vérifié avec `strace -e connect` sur les tests de visages et d'export.
 - `Directory.Build.targets` : `RuntimeIdentifier` = celui du SDK de la machine (bibliothèques natives d'une seule plateforme, `bin` passe de 1,3 Go à 190 Mo).
 
+## 5 nonies. Liste ou grille (v0.7)
+
+- `Controls/VirtualizingWrapPanel` : `VirtualizingPanel` maison pour cases de taille identique (Avalonia 12 n'a pas de grille virtualisée). Seules les rangées visibles, plus une de marge, ont un conteneur ; `ScrollIntoView`, `ContainerFromIndex` et la navigation au clavier (`GetControl`) gardent la sélection et le clavier de la `ListBox`. Contrôle : 10 conteneurs pour 1 007 photos (outil de captures).
+- Styles `ListBox#ResultsList` / `.grid` : modèle et panneau changés par la classe `grid` (liée à `MainViewModel.IsGridView`). `AppSettings.ResultsAsGrid` et `GridThumbnailSize` mémorisent le choix.
+- Vignettes : `ThumbnailCache` de 192 px et second cache de 512 px (`LargeThumbnails`) dès que le zoom dépasse 192 ; `PhotoItemViewModel` remplace une petite vignette par une plus grande, jamais l'inverse.
+
 ## 6. Couleur ou noir et blanc
 
 `ColorAnalyzer` réduit l'image à 256 pixels, puis calcule pour chaque pixel sa chrominance (composantes Cb/Cr, c'est-à-dire l'écart à un gris de même luminosité). Les ombres et hautes lumières extrêmes sont ignorées.

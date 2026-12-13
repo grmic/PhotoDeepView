@@ -5,6 +5,18 @@ using QuestPDF.Infrastructure;
 
 namespace PhotoDeepView.Core.Export;
 
+/// <summary>Description sous chaque photo de la planche-contact.</summary>
+public enum ContactSheetDescription
+{
+    None,
+
+    /// <summary>Le début, sur quatre lignes au plus : toutes les cases ont la même hauteur.</summary>
+    Short,
+
+    /// <summary>En entier : la case s'allonge, et la planche continue sur les pages suivantes.</summary>
+    Full,
+}
+
 /// <summary>Réglages de la planche-contact.</summary>
 public sealed record ContactSheetOptions
 {
@@ -13,8 +25,7 @@ public sealed record ContactSheetOptions
     /// <summary>Photos par ligne (2 à 6).</summary>
     public int Columns { get; init; } = 4;
 
-    /// <summary>Ajoute le début de la description sous chaque photo.</summary>
-    public bool IncludeDescription { get; init; } = true;
+    public ContactSheetDescription Description { get; init; } = ContactSheetDescription.Full;
 
     public int EffectiveColumns => Math.Clamp(Columns, 2, 6);
 }
@@ -82,7 +93,10 @@ public static class ContactSheet
                 {
                     var item = items[i];
                     var image = images[i];
-                    table.Cell().Padding(4).ShowEntire().Column(cell =>
+                    // Description complète : une case très longue peut continuer sur la page suivante.
+                    var container = table.Cell().Padding(4);
+                    if (options.Description != ContactSheetDescription.Full) container = container.ShowEntire();
+                    container.Column(cell =>
                     {
                         var frame = cell.Item().Height(imageHeight).Background(Colors.Grey.Lighten4);
                         if (image is not null) frame.AlignCenter().AlignMiddle().Image(image).FitArea();
@@ -90,9 +104,14 @@ public static class ContactSheet
                         cell.Item().PaddingTop(2).Text(item.FileName).SemiBold().ClampLines(1);
                         var line = string.Join(" · ", new[] { item.TakenAt, string.Join(", ", item.People) }.Where(s => s.Length > 0));
                         if (line.Length > 0) cell.Item().Text(line).FontColor(Colors.Grey.Darken2).ClampLines(2);
-                        if (options.IncludeDescription && !string.IsNullOrWhiteSpace(item.Photo.Description))
+                        var description = DescriptionText(item.Photo.Description);
+                        if (description.Length > 0 && options.Description == ContactSheetDescription.Short)
                         {
-                            cell.Item().Text(Shorten(item.Photo.Description!)).FontColor(Colors.Grey.Darken3).ClampLines(4);
+                            cell.Item().Text(Shorten(description)).FontColor(Colors.Grey.Darken3).ClampLines(4);
+                        }
+                        else if (description.Length > 0 && options.Description == ContactSheetDescription.Full)
+                        {
+                            cell.Item().Text(description).FontColor(Colors.Grey.Darken3);
                         }
                     });
                 }
@@ -104,6 +123,19 @@ public static class ContactSheet
                 t.TotalPages();
             });
         }));
+    }
+
+    /// <summary>
+    /// Description à imprimer : sans la ligne technique « Sujet principal : … » (elle sert à la recherche),
+    /// paragraphes gardés séparés.
+    /// </summary>
+    internal static string DescriptionText(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description)) return string.Empty;
+        var lines = description.ReplaceLineEndings("\n").Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0 && !l.StartsWith("Sujet principal", StringComparison.OrdinalIgnoreCase));
+        return string.Join("\n", lines);
     }
 
     internal static string Shorten(string text)

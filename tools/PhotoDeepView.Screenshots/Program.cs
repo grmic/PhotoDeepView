@@ -45,6 +45,25 @@ if (vm.Results.Count > 0) vm.SelectedItem = vm.Results.FirstOrDefault(r => r.Fil
 Pump(60);
 Save(main, "fenetre-principale.png");
 
+// Mode grille, zoom moyen, deux photos sélectionnées.
+vm.IsGridView = true;
+vm.GridSize = 200;
+Pump(80);
+var list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<ListBox>().First(l => l.Name == "ResultsList");
+list.SelectedItems!.Add(vm.Results.First(r => r.FileName.StartsWith("photographe", StringComparison.Ordinal)));
+Pump(20);
+Save(main, "grille.png");
+var realized = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(list).OfType<ListBoxItem>().Count();
+Console.WriteLine($"grille : {realized} cases créées pour {vm.Results.Count} photos, {list.SelectedItems.Count} sélectionnée(s)");
+// Contrôle de la virtualisation : 1 000 photos de plus, seules les cases visibles doivent exister.
+var extra = Enumerable.Range(0, 1000).Select(i => new PhotoItemViewModel(vm.Results[i % 7].Photo)).ToList();
+foreach (var item in extra) vm.Results.Add(item);
+Pump(20);
+Console.WriteLine($"grille virtualisée : {Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(list).OfType<ListBoxItem>().Count()} cases pour {vm.Results.Count} photos");
+foreach (var item in extra) vm.Results.Remove(item);
+vm.IsGridView = false;
+Pump(20);
+
 var duplicates = new DuplicatesWindow(new DuplicatesViewModel(vm));
 duplicates.Show(main);
 Pump(60);

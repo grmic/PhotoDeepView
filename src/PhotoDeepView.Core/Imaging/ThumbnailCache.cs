@@ -12,6 +12,9 @@ public sealed class ThumbnailCache(string folder, int size = 192)
 
     public string Folder { get; } = folder;
 
+    /// <summary>Côté long des vignettes de ce cache, en pixels.</summary>
+    public int Size => size;
+
     public string PathFor(PhotoRecord photo) => Path.Combine(Folder, $"{photo.Sha256}-{size}.jpg");
 
     /// <summary>Octets JPEG de la vignette, créée si besoin.</summary>
