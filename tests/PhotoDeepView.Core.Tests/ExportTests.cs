@@ -178,7 +178,7 @@ public class ExportTests
         Assert.StartsWith("Lieu probable (qwen3-vl, ", V("chat"));
         Assert.EndsWith(") : Probablement Biarritz.", V("chat"));
         Assert.Equal("Été", V("collection"));
-        Assert.Equal("/p", V("folder"));
+        Assert.Equal(Path.GetDirectoryName("/p/plage.nef"), V("folder"));
 
         // Un attribut vide n'est pas affiché.
         var fields = ExportFields.Resolve(["name", "lr-location", "chat", "lens"]);
