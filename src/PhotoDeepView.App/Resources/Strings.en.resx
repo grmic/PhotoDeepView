@@ -242,6 +242,6 @@
   <data name="DeleteCollectionOk" xml:space="preserve"><value>Delete</value></data>
   <data name="RevealInFolder" xml:space="preserve"><value>Show in folder</value></data>
   <data name="OpenFile" xml:space="preserve"><value>Open file</value></data>
-  <data name="AboutLicense" xml:space="preserve"><value>Free software under the MIT licence, provided &quot;as is&quot;, without any warranty: you use it at your own risk.</value></data>
+  <data name="AboutLicense" xml:space="preserve"><value>Free software under the MIT licence, provided &quot;as is&quot;, without any warranty: you use it at your own risk. Icon: photo © Micg, all rights reserved.</value></data>
   <data name="AboutSupport" xml:space="preserve"><value>Support my work (voluntary contribution)…</value></data>
 </root>

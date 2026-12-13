@@ -120,4 +120,4 @@ More answers in the **[FAQ](faq.md)**.
 
 ---
 
-PhotoDeepView is free software ([MIT licence](../../LICENSE)), provided "as is", without any warranty: you use it at your own risk. If you like it, you can [support my work](support.md).
+PhotoDeepView is free software ([MIT licence](../../LICENSE), except the icon: photo © Micg, all rights reserved), provided "as is", without any warranty: you use it at your own risk. If you like it, you can [support my work](support.md).

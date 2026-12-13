@@ -3,6 +3,9 @@
 PhotoDeepView est sous licence MIT ([LICENSE](LICENSE)). Il utilise des composants qui gardent leur propre licence.
 PhotoDeepView is MIT-licensed. It uses components that keep their own licence.
 
+L'icône (photo © Micg) n'est pas sous licence MIT : tous droits réservés, voir [packaging/icon/LICENSE-ICON.md](packaging/icon/LICENSE-ICON.md).
+The icon (photo © Micg) is not MIT-licensed: all rights reserved, see [packaging/icon/LICENSE-ICON.md](packaging/icon/LICENSE-ICON.md).
+
 | Composant / Component | Licence | Remarque / Note |
 |---|---|---|
 | .NET, Microsoft.Data.Sqlite, ONNX Runtime | MIT | |

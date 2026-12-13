@@ -26,6 +26,8 @@ Application de bureau pour **macOS** (puce Apple, macOS 14 ou plus récent) et *
 
 PhotoDeepView est un logiciel libre sous **[licence MIT](LICENSE)** ([traduction française indicative](LICENSE.fr.md)). Il est fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité, et l'auteur ne peut être tenu responsable des conséquences de son utilisation. Composants tiers : [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md).
 
+**Exception : l'icône** est une photo de l'auteur, **© Micg, tous droits réservés** : elle n'est pas sous licence MIT ([détails](packaging/icon/LICENSE-ICON.md)).
+
 **Soutenir mon travail.** Le logiciel est gratuit. Si vous souhaitez soutenir mon travail artistique, vous pouvez verser une contribution libre par PayPal : voir **[Soutenir mon travail](docs/soutenir.md)**.
 
 ## Pour les développeurs
@@ -67,6 +69,6 @@ Desktop application for **macOS** (Apple silicon, macOS 14 or later) and **Windo
 - **[Getting started](docs/en/getting-started.md)**: step by step for non-technical users (prerequisites, installation, LM Studio, AI models, first settings)
 - **[User guide](docs/en/user-guide.md)**, **[FAQ](docs/en/faq.md)**, [Installing from source](docs/en/installation.md)
 
-**Licence.** Free software under the **[MIT licence](LICENSE)**, provided "as is", without any warranty: you use it at your own risk. Third-party components: [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md).
+**Licence.** Free software under the **[MIT licence](LICENSE)**, provided "as is", without any warranty: you use it at your own risk. Third-party components: [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md). **Exception:** the icon is a photo by the author, **© Micg, all rights reserved**, not MIT-licensed ([details](packaging/icon/LICENSE-ICON.md)).
 
 **Support my work.** The software is free. If you would like to support my artistic work, you can make a free contribution via PayPal: see **[Support my work](docs/en/support.md)**.

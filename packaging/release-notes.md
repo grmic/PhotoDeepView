@@ -14,3 +14,7 @@ Pour l'IA, il faut aussi LM Studio ou Ollama : voir le guide **[Mise en route](h
 **First launch.** These builds are not signed with a paid certificate yet. On **Windows**, click **More info** then **Run anyway**. On **Mac**, open **System Settings › Privacy & Security** and click **Open Anyway**. For the AI part you also need LM Studio or Ollama: see the **[Getting started](https://github.com/grmic/PhotoDeepView/blob/__TAG__/docs/en/getting-started.md)** guide.
 
 Les modifications de cette version sont dans le [CHANGELOG](https://github.com/grmic/PhotoDeepView/blob/__TAG__/CHANGELOG.md).
+
+---
+
+Licence MIT, sans garantie ; l'icône (photo © Micg) est hors licence, tous droits réservés. / MIT licence, no warranty; the icon (photo © Micg) is excluded, all rights reserved.

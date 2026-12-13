@@ -120,4 +120,4 @@ D'autres réponses dans la **[FAQ](faq.md)**.
 
 ---
 
-PhotoDeepView est un logiciel libre ([licence MIT](../LICENSE.fr.md)), fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité. Si vous l'appréciez, vous pouvez [soutenir mon travail](soutenir.md).
+PhotoDeepView est un logiciel libre ([licence MIT](../LICENSE.fr.md), sauf l'icône : photo © Micg, tous droits réservés), fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité. Si vous l'appréciez, vous pouvez [soutenir mon travail](soutenir.md).

@@ -498,10 +498,10 @@ Voir aussi la [FAQ](faq.md).
   - macOS : `~/Library/Application Support/PhotoDeepView/`
   - Windows : `%LOCALAPPDATA%\PhotoDeepView\`
 
-**À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version, son auteur et sa licence, avec un lien pour [soutenir mon travail](soutenir.md). L'icône du logiciel, un papillon blanc sur des fougères, est une de mes photos.
+**À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version, son auteur et sa licence, avec un lien pour [soutenir mon travail](soutenir.md). L'icône du logiciel, un papillon blanc sur des fougères, est une de mes photos : elle n'est pas sous licence libre (© Micg, [tous droits réservés](../packaging/icon/LICENSE-ICON.md)).
 
 ![À propos](images/a-propos.png)
 
 ---
 
-PhotoDeepView, par Micg ([www.raga.photos](https://www.raga.photos)). Logiciel libre sous [licence MIT](../LICENSE.fr.md), fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité. Pour soutenir mon travail : [contribution libre](soutenir.md).
+PhotoDeepView, par Micg ([www.raga.photos](https://www.raga.photos)). Logiciel libre sous [licence MIT](../LICENSE.fr.md) (sauf l'icône, © Micg, tous droits réservés), fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité. Pour soutenir mon travail : [contribution libre](soutenir.md).

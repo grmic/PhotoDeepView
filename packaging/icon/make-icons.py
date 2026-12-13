@@ -1,4 +1,6 @@
-"""Génère les icônes de PhotoDeepView à partir d'une photo carrée (papillon blanc sur fougères, © Micg).
+"""Photo source et icônes : © Micg, tous droits réservés, hors licence MIT (voir LICENSE-ICON.md).
+
+Génère les icônes de PhotoDeepView à partir d'une photo carrée (papillon blanc sur fougères, © Micg).
 
     python3 packaging/icon/make-icons.py [photo-source]
 
