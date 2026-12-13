@@ -434,6 +434,22 @@ public sealed class PhotoDatabase : IDisposable
         return covered.OrderByDescending(p => p.Value).ThenBy(p => p.Key).Take(limit).Select(p => p.Key).ToList();
     }
 
+    /// <summary>Nom de fichier de quelques photos (pour afficher l'avancement d'une tâche de fond).</summary>
+    public IReadOnlyDictionary<long, string> GetFileNames(IEnumerable<long> ids)
+    {
+        var wanted = ids.ToHashSet();
+        var names = new Dictionary<long, string>();
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id, path FROM photos;";
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            var id = r.GetInt64(0);
+            if (wanted.Contains(id)) names[id] = System.IO.Path.GetFileName(r.GetString(1).Replace('\\', '/'));
+        }
+        return names;
+    }
+
     /// <summary>Repère de la dernière écriture d'une fiche (updated_utc), pour détecter une modification concurrente.</summary>
     public string? GetUpdatedStamp(long id)
     {

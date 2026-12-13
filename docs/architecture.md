@@ -114,6 +114,12 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la versi
 - Lancement : sélection (menu contextuel), toute la base (`IdsWithoutElements`, donc reprise après arrêt), ou pendant l'indexation (`IndexingPipeline.AnalyzeContent`, réglage `AnalyzeContentDuringIndexing`, avec l'image déjà préparée pour la description). Tâche de fond avec `PauseController` et annulation.
 - Recherche : `GetSearchText` et `GetSearchableTexts` ajoutent une ligne « Éléments visibles : … » (`SemanticText.WithElements`), donc les embeddings sont recalculés quand l'inventaire change (`SemanticText` v5) ; `ElementsOf` rejoint la ligne de mots-clés pour le vecteur `keywords_vector` et les « essentiels » du curseur de précision. `PhotoDatabase.ElementRanking` (FTS5 sur la seule colonne `elements`, classé par nombre de critères) entre dans la fusion RRF avec le poids 1,5. Un élément de l'inventaire ne compte comme sujet que si aucune photo n'a le critère dans son sujet ou ses premiers mots-clés (« seins » oui, « ciel » non quand il existe des photos du ciel). Synonymes `FrenchLexicon` : sein/poitrine/buste, yeux/regard/œil, passant/piéton/promeneur, nu/nudité/dénudé.
 
+## 5 quater. Tâches de fond
+
+- `Background/BatchRunner` : déroule une tâche photo par photo (analyse détaillée, nouvelle description) avec `PauseController`. Seul le jeton d'arrêt de l'utilisateur l'interrompt : une `OperationCanceledException` sans ce jeton (délai du client HTTP dépassé), une erreur HTTP ou une base occupée entraînent une attente (10 s, 30 s, 1 min, puis 2 min) et un nouvel essai, trois au plus par photo, puis la photo est comptée en échec et la tâche continue. `IndexingPipeline` distingue aussi le délai dépassé de l'arrêt.
+- `Background/ModelGate` et `PrioritizedVisionClient` : les demandes de l'utilisateur (recherche, chat ; `VisionClientFactory.CreateInteractive`) passent avant les tâches de fond (`CreateBackground`), qui attendent qu'aucune demande ne soit en cours avant d'envoyer la photo suivante.
+- L'app affiche un bandeau (nom, progression n / total, photo en cours, attente éventuelle, Pause et Arrêter) tant que `IsRunning`.
+
 ## 6. Couleur ou noir et blanc
 
 `ColorAnalyzer` réduit l'image à 256 pixels, puis calcule pour chaque pixel sa chrominance (composantes Cb/Cr, c'est-à-dire l'écart à un gris de même luminosité). Les ombres et hautes lumières extrêmes sont ignorées.

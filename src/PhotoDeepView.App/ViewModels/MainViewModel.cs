@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PhotoDeepView.Core;
+using PhotoDeepView.Core.Background;
 using PhotoDeepView.Core.Content;
 using PhotoDeepView.Core.Imaging;
 using PhotoDeepView.Core.Lightroom;
@@ -84,7 +85,55 @@ public partial class MainViewModel : ViewModelBase
 
     public string PauseLabel => IsPaused ? Resources.Strings.Resume : Resources.Strings.Pause;
 
-    private string _lastProgress = string.Empty;
+    partial void OnIsPausedChanged(bool value) => OnPropertyChanged(nameof(TaskHeader));
+
+    // Bandeau de la tâche de fond (indexation, analyse détaillée, nouvelle description) : toujours visible pendant
+    // qu'elle tourne, quoi que fasse l'utilisateur (recherche, fiche, chat), avec Pause et Arrêter.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TaskHeader))]
+    public partial string TaskTitle { get; private set; } = string.Empty;
+
+    [ObservableProperty] public partial string TaskDetail { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TaskCounter), nameof(TaskIndeterminate))]
+    public partial int TaskTotal { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TaskCounter))]
+    public partial int TaskDone { get; private set; }
+
+    public bool TaskIndeterminate => TaskTotal <= 0;
+
+    public string TaskHeader => IsPaused ? $"{TaskTitle} — en pause (la photo en cours se termine)" : $"{TaskTitle} — en cours";
+
+    public string TaskCounter => TaskTotal > 0 ? $"{TaskDone} / {TaskTotal}" : $"{TaskDone} photo(s)";
+
+    /// <summary>Démarre une tâche de fond : un seul jeton d'arrêt, celui des boutons Pause et Arrêter.</summary>
+    private CancellationToken BeginTask(string title, int total)
+    {
+        IsRunning = true;
+        _pause.Resume();
+        IsPaused = false;
+        _cts = new CancellationTokenSource();
+        TaskTitle = title;
+        TaskTotal = total;
+        TaskDone = 0;
+        TaskDetail = string.Empty;
+        return _cts.Token;
+    }
+
+    private void EndTask()
+    {
+        IsRunning = false;
+        _pause.Resume();
+        IsPaused = false;
+        _cts?.Dispose();
+        _cts = null;
+        TaskTitle = TaskDetail = string.Empty;
+        TaskTotal = TaskDone = 0;
+    }
+
 
     [ObservableProperty]
     public partial string Status { get; set; } = "Prêt.";
@@ -268,10 +317,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
     {
-        IsRunning = true;
-        _pause.Resume();
-        IsPaused = false;
-        _cts = new CancellationTokenSource();
+        var token = BeginTask("Indexation", 0);
         var errors = 0;
         var done = 0;
         try
@@ -283,7 +329,7 @@ public partial class MainViewModel : ViewModelBase
 
             using var db = new PhotoDatabase(DatabasePath);
             var pipeline = new IndexingPipeline(db, new PhotoScanner(IncludeSubfolders), new PhotoMetadataReader(),
-                new MagickImagePreparer(settings.EffectiveImageMaxSide), DescribeWithAi ? VisionClientFactory.Create(http, settings) : null,
+                new MagickImagePreparer(settings.EffectiveImageMaxSide), DescribeWithAi ? VisionClientFactory.CreateBackground(http, settings) : null,
                 settings, lightroom, new ColorAnalyzer())
             {
                 AnalyzeContent = DescribeWithAi && Settings.AnalyzeContentDuringIndexing,
@@ -293,17 +339,17 @@ public partial class MainViewModel : ViewModelBase
             {
                 if (p.Error is not null) errors++;
                 done = p.Processed;
-                _lastProgress = $"{p.Processed} photo(s) traitée(s), {errors} erreur(s) — {Path.GetFileName(p.CurrentPath)}";
-                Status = IsPaused ? $"En pause après la photo en cours. {_lastProgress}" : _lastProgress;
+                TaskDone = p.Processed;
+                TaskDetail = $"{errors} erreur(s) — {Path.GetFileName(p.CurrentPath)}"
+                    + (p.Error is null ? string.Empty : $" : {p.Error}");
                 if (p.PhotoId is { } id) ShowIndexedPhoto(id);
             });
             var folder = PhotoFolder;
-            var token = _cts.Token;
             await Task.Run(() => pipeline.RunAsync(folder, progress, token, _pause));
             Status = $"Terminé. {errors} erreur(s). Base : {DatabasePath}";
             await PrepareSemanticSearchCoreAsync($"Terminé. {errors} erreur(s). ", token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             Status = $"Arrêté. Les {done} photo(s) déjà traitée(s) sont enregistrées ; relancez pour continuer là où vous vous êtes arrêté.";
         }
@@ -313,11 +359,7 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
-            IsRunning = false;
-            _pause.Resume();
-            IsPaused = false;
-            _cts.Dispose();
-            _cts = null;
+            EndTask();
             // Pas de nouvelle recherche ici : la liste a été mise à jour au fil de l'eau,
             // et la relancer ferait perdre la photo sélectionnée.
         }
@@ -388,54 +430,37 @@ public partial class MainViewModel : ViewModelBase
     public async Task RedescribeAsync(IReadOnlyList<PhotoItemViewModel> items, bool overwriteUserEdited)
     {
         if (items.Count == 0 || IsRunning) return;
-        IsRunning = true;
-        _pause.Resume();
-        IsPaused = false;
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
+        var token = BeginTask("Nouvelle description", items.Count);
         int done = 0, skipped = 0, failed = 0;
         try
         {
             var settings = Settings.Vision;
             using var http = new HttpClient { Timeout = settings.Timeout };
             using var db = new PhotoDatabase(DatabasePath);
-            var redescriber = new PhotoRedescriber(db, VisionClientFactory.Create(http, settings), new MagickImagePreparer(settings.EffectiveImageMaxSide), settings);
+            var redescriber = new PhotoRedescriber(db, VisionClientFactory.CreateBackground(http, settings),
+                new MagickImagePreparer(settings.EffectiveImageMaxSide), settings);
             var selectedId = SelectedItem?.Photo.Id;
-            for (var i = 0; i < items.Count; i++)
-            {
-                token.ThrowIfCancellationRequested();
-                var item = items[i];
-                Status = $"Nouvelle description {i + 1}/{items.Count} : {item.FileName}…";
-                RedescribeOutcome outcome;
-                try
+            var names = items.ToDictionary(i => i.Photo.Id, i => i.FileName);
+            var result = await Task.Run(() => BatchRunner.RunAsync(names.Keys.ToList(),
+                async (id, ct) =>
                 {
-                    outcome = await Task.Run(() => redescriber.RedescribeAsync(item.Photo.Id, overwriteUserEdited, token), token);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    failed++;
-                    continue;
-                }
-                switch (outcome)
-                {
-                    case RedescribeOutcome.Described:
-                        done++;
-                        RefreshItem(db, item.Photo.Id, selectedId);
-                        break;
-                    case RedescribeOutcome.SkippedUserEdited:
-                        skipped++;
-                        break;
-                    default:
-                        failed++;
-                        break;
-                }
-            }
+                    var outcome = await redescriber.RedescribeAsync(id, overwriteUserEdited, ct);
+                    if (outcome == RedescribeOutcome.Described)
+                    {
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshItem(id, selectedId));
+                    }
+                    return outcome;
+                },
+                _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token));
+            done = result.Outcomes.Values.Count(o => o == RedescribeOutcome.Described);
+            skipped = result.Outcomes.Values.Count(o => o == RedescribeOutcome.SkippedUserEdited);
+            failed = items.Count - done - skipped;
             Status = RedescribeSummary(done, skipped, failed);
             await PrepareSemanticSearchCoreAsync(Status + " ", token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            Status = "Arrêté. " + RedescribeSummary(done, skipped, failed);
+            Status = "Arrêté. Les photos déjà traitées gardent leur nouvelle description.";
         }
         catch (Exception ex)
         {
@@ -443,10 +468,16 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
-            IsRunning = false;
-            _cts.Dispose();
-            _cts = null;
+            EndTask();
         }
+    }
+
+    /// <summary>Avancement d'une tâche de fond dans le bandeau ; une attente (serveur occupé) y est expliquée.</summary>
+    private void ShowBatchProgress(BatchProgress p, IReadOnlyDictionary<long, string> names)
+    {
+        TaskDone = p.Done;
+        var name = names.TryGetValue(p.CurrentId, out var n) ? n : string.Empty;
+        TaskDetail = p.Waiting is not null ? $"{name} : {p.Waiting}" : name;
     }
 
     private static string RedescribeSummary(int done, int skipped, int failed) =>
@@ -477,58 +508,38 @@ public partial class MainViewModel : ViewModelBase
     public async Task AnalyzeContentAsync(IReadOnlyList<long> ids, bool overwriteUserEdited)
     {
         if (ids.Count == 0 || IsRunning) return;
-        IsRunning = true;
-        _pause.Resume();
-        IsPaused = false;
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
-        int done = 0, skipped = 0, failed = 0;
+        var token = BeginTask("Analyse détaillée du contenu", ids.Count);
         try
         {
             var settings = Settings.Vision;
             using var http = new HttpClient { Timeout = settings.Timeout };
             using var db = new PhotoDatabase(DatabasePath);
-            var analyzer = new ContentAnalyzer(db, VisionClientFactory.Create(http, settings),
+            var analyzer = new ContentAnalyzer(db, VisionClientFactory.CreateBackground(http, settings),
                 new MagickImagePreparer(settings.EffectiveImageMaxSide), settings);
-            var selectedId = SelectedItem?.Photo.Id;
-            for (var i = 0; i < ids.Count; i++)
-            {
-                await _pause.WaitIfPausedAsync(token);
-                token.ThrowIfCancellationRequested();
-                var id = ids[i];
-                _lastProgress = $"Analyse du contenu {i + 1}/{ids.Count} : {Path.GetFileName(db.GetById(id)?.Path ?? string.Empty)}…";
-                Status = IsPaused ? "En pause après la photo en cours. " + _lastProgress : _lastProgress;
-                AnalysisOutcome outcome;
-                try
+            var names = db.GetFileNames(ids);
+            var result = await Task.Run(() => BatchRunner.RunAsync(ids,
+                async (id, ct) =>
                 {
-                    outcome = await Task.Run(() => analyzer.AnalyzeAsync(id, overwriteUserEdited, token), token);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    failed++;
-                    continue;
-                }
-                switch (outcome)
-                {
-                    case AnalysisOutcome.Analyzed:
-                        done++;
-                        if (id == selectedId) _ = Detail.LoadAsync(id);
-                        break;
-                    case AnalysisOutcome.SkippedUserEdited:
-                        skipped++;
-                        break;
-                    default:
-                        failed++;
-                        break;
-                }
-            }
-            Status = AnalysisSummary(done, skipped, failed);
+                    var outcome = await analyzer.AnalyzeAsync(id, overwriteUserEdited, ct);
+                    if (outcome == AnalysisOutcome.Analyzed)
+                    {
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                        {
+                            if (SelectedItem?.Photo.Id == id) _ = Detail.LoadAsync(id);
+                        });
+                    }
+                    return outcome;
+                },
+                _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token));
+            var done = result.Outcomes.Values.Count(o => o == AnalysisOutcome.Analyzed);
+            var skipped = result.Outcomes.Values.Count(o => o == AnalysisOutcome.SkippedUserEdited);
+            Status = AnalysisSummary(done, skipped, ids.Count - done - skipped);
             await PrepareSemanticSearchCoreAsync(Status + " ", token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            Status = "Arrêté. " + AnalysisSummary(done, skipped, failed)
-                + " « Analyser le contenu de toute la base » reprend là où vous vous êtes arrêté.";
+            Status = "Analyse arrêtée. Les photos déjà analysées sont enregistrées ; "
+                + "« Analyser le contenu de toute la base » reprend là où vous vous êtes arrêté.";
         }
         catch (Exception ex)
         {
@@ -536,11 +547,7 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
-            IsRunning = false;
-            _pause.Resume();
-            IsPaused = false;
-            _cts.Dispose();
-            _cts = null;
+            EndTask();
         }
     }
 
@@ -551,9 +558,11 @@ public partial class MainViewModel : ViewModelBase
         + ".";
 
     /// <summary>Met à jour une photo dans la liste après sa nouvelle description, et sa fiche si elle est affichée.</summary>
-    private void RefreshItem(PhotoDatabase db, long id, long? selectedId)
+    private void RefreshItem(long id, long? selectedId)
     {
-        var photo = db.GetById(id);
+        // Connexion propre : la tâche de fond utilise la sienne sur un autre fil.
+        PhotoRecord? photo;
+        using (var db = new PhotoDatabase(DatabasePath)) photo = db.GetById(id);
         var index = Results.ToList().FindIndex(i => i.Photo.Id == id);
         if (photo is null || index < 0) return;
         if (id == selectedId)
@@ -631,13 +640,11 @@ public partial class MainViewModel : ViewModelBase
         {
             _pause.Resume();
             IsPaused = false;
-            Status = string.IsNullOrEmpty(_lastProgress) ? "Reprise…" : _lastProgress;
         }
         else
         {
             _pause.Pause();
             IsPaused = true;
-            Status = "En pause après la photo en cours. Cliquez sur « Reprendre » pour continuer.";
         }
     }
 
@@ -911,7 +918,7 @@ public partial class MainViewModel : ViewModelBase
                 .ToList();
             var vision = Settings.Vision;
             using var http = new HttpClient { Timeout = vision.Timeout };
-            var client = VisionClientFactory.Create(http, vision);
+            var client = VisionClientFactory.CreateInteractive(http, vision);
             var confirmed = new HashSet<long>();
             var batches = candidates.Chunk(AiReranker.MaxCandidates).ToList();
             for (var i = 0; i < batches.Count; i++)
@@ -959,7 +966,7 @@ public partial class MainViewModel : ViewModelBase
         {
             using var http = new HttpClient { Timeout = vision.Timeout };
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-            var client = VisionClientFactory.Create(http, vision);
+            var client = VisionClientFactory.CreateInteractive(http, vision);
             var plan = await Task.Run(() => QueryInterpreter.InterpretAsync(client, query, cts.Token));
             if (plan is null)
             {
@@ -990,7 +997,7 @@ public partial class MainViewModel : ViewModelBase
         {
             var vision = Settings.Vision;
             using var http = new HttpClient { Timeout = vision.Timeout };
-            var client = VisionClientFactory.Create(http, vision);
+            var client = VisionClientFactory.CreateInteractive(http, vision);
             var candidates = top.Select(i => (i.Photo.Id, i.Photo.Description ?? i.Photo.FileName)).ToList();
             var relevant = await Task.Run(() => AiReranker.RerankAsync(client, query, candidates));
             var byId = items.ToDictionary(i => i.Photo.Id);
@@ -1018,7 +1025,7 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             using var http = new HttpClient { Timeout = vision.Timeout };
-            var client = VisionClientFactory.Create(http, vision);
+            var client = VisionClientFactory.CreateInteractive(http, vision);
             var progress = new Progress<int>(n => Status = $"Le modèle {vision.Model} regarde les photos ({n}/{top.Count})…");
             Status = $"Le modèle {vision.Model} regarde les photos (0/{top.Count})…";
             var verdicts = await Task.Run(() => VisualReranker.CheckAsync(client, new MagickImagePreparer(vision.EffectiveImageMaxSide), query, plan,

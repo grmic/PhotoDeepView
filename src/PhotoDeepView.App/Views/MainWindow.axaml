@@ -43,10 +43,27 @@
             <WrapPanel ItemSpacing="8" LineSpacing="8">
                 <CheckBox Content="{x:Static r:Strings.DescribeWithAi}" IsChecked="{Binding DescribeWithAi}" VerticalAlignment="Center" />
                 <Button Content="{x:Static r:Strings.StartIndexing}" Command="{Binding StartCommand}" Classes="accent" />
-                <Button Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" MinWidth="100" />
-                <Button Content="{x:Static r:Strings.Stop}" Command="{Binding CancelCommand}" />
                 <TextBlock Text="{Binding ModelSummary}" VerticalAlignment="Center" Opacity="0.7" />
             </WrapPanel>
+
+            <!-- Tâche de fond en cours : visible tant qu'elle tourne, quoi que fasse l'utilisateur -->
+            <Border IsVisible="{Binding IsRunning}" Background="#264A90E2" BorderBrush="#804A90E2" BorderThickness="1"
+                    CornerRadius="6" Padding="10,8">
+                <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                    <TextBlock Text="{Binding TaskHeader}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Grid.RowSpan="2" Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}"
+                            MinWidth="100" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Grid.RowSpan="2" Content="{x:Static r:Strings.Stop}" Command="{Binding CancelCommand}"
+                            VerticalAlignment="Center" />
+                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <ProgressBar Minimum="0" Maximum="{Binding TaskTotal}" Value="{Binding TaskDone}"
+                                     IsIndeterminate="{Binding TaskIndeterminate}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding TaskCounter}" FontSize="12" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding TaskDetail}" FontSize="12" Opacity="0.8"
+                               TextWrapping="Wrap" />
+                </Grid>
+            </Border>
 
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Opacity="0.8" />
         </StackPanel>

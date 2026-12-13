@@ -57,13 +57,16 @@ public sealed class IndexingPipeline(
                 var id = await ProcessAsync(path, cancellationToken).ConfigureAwait(false);
                 progress?.Report(new IndexingProgress(++processed, path, PhotoId: id));
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                throw;
+                throw; // Arrêt demandé par l'utilisateur
             }
             catch (Exception ex)
             {
-                progress?.Report(new IndexingProgress(++processed, path, ex.Message, database.GetByPath(path)?.Id));
+                // Un délai dépassé (le client HTTP lève alors une OperationCanceledException) ou un serveur occupé
+                // n'arrête pas l'indexation : la photo est comptée en erreur et reprise à la prochaine indexation.
+                var message = ex is OperationCanceledException ? "Le modèle n'a pas répondu à temps." : ex.Message;
+                progress?.Report(new IndexingProgress(++processed, path, message, database.GetByPath(path)?.Id));
             }
         }
     }

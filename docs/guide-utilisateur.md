@@ -48,10 +48,12 @@ La ligne d'état indique la progression, le nombre de photos traitées et d'erre
 
 ![Indexation en pause](images/indexation-pause.png)
 
-**Pause et arrêt.** Pendant l'indexation :
+**Le bandeau des tâches en cours.** Pendant une indexation, une analyse détaillée ou une nouvelle description, un bandeau bleu s'affiche en haut de la fenêtre. Il donne le nom de la tâche, une barre de progression, le nombre de photos traitées sur le total et la photo en cours. Il reste visible tant que la tâche tourne, avec ses boutons :
 
-- **Pause** suspend le travail après la photo en cours. Le bouton devient **Reprendre**.
-- **Arrêter** termine l'indexation après la photo en cours.
+- **Pause** suspend le travail après la photo en cours. Le bandeau indique « en pause » et le bouton devient **Reprendre**.
+- **Arrêter** termine la tâche après la photo en cours.
+
+**Une tâche ne s'arrête que si vous le demandez.** Vous pouvez chercher, ouvrir des fiches, les modifier ou utiliser le chat pendant qu'elle tourne : elle continue. Vos demandes (recherche, chat) passent en priorité auprès du modèle d'IA, et la tâche reprend dès qu'elles sont terminées. Si le modèle ne répond pas à temps ou si le serveur est injoignable, la tâche ne s'arrête pas : le bandeau l'indique, la photo est réessayée après une courte attente (10 secondes, puis jusqu'à 2 minutes), puis passée après trois essais, et la tâche continue avec la suivante.
 
 Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvelle indexation du même dossier reprend là où vous en étiez : les photos inchangées ne sont pas retraitées.
 
@@ -196,7 +198,7 @@ La description raconte la photo en quelques phrases. Elle ne cite pas toujours c
 - **Sur toute la base** : **Fichier › Analyser le contenu de toute la base…**. Seules les photos qui n'ont pas encore d'inventaire sont traitées : après un arrêt, la même commande reprend là où elle s'était arrêtée.
 - **Pendant l'indexation** : cochez l'option dans **Paramètres › Modèle d'IA** (section 10).
 
-L'analyse se fait en tâche de fond. Comptez à peu près le temps d'une description par photo. **Pause** (après la photo en cours) et **Arrêter** fonctionnent comme pour l'indexation, et les photos déjà analysées restent enregistrées. Vous pouvez continuer à parcourir et à rechercher pendant ce temps. À la fin, la recherche en langage naturel est mise à jour automatiquement.
+L'analyse se fait en tâche de fond, suivie dans le bandeau bleu en haut de la fenêtre (section 2). Comptez à peu près le temps d'une description par photo. Elle continue jusqu'au bout, même si vous cherchez ou ouvrez des fiches pendant ce temps : seuls **Pause** et **Arrêter** l'interrompent, et les photos déjà analysées restent enregistrées. À la fin, la recherche en langage naturel est mise à jour automatiquement.
 
 **Quelle image est envoyée au modèle ?** Jamais la vignette de la liste. PhotoDeepView part de la photo d'origine, la remet à l'endroit, et la réduit à **1536 pixels de côté long** par défaut (réglable dans **Paramètres › Modèle d'IA**, de 512 à 4096). Pour un RAW, c'est le plus grand aperçu JPEG enregistré par l'appareil, en pleine taille. C'est la même image que pour la description et le chat.
 
