@@ -34,7 +34,13 @@ public static class EmbeddingServerProbe
         IReadOnlyList<(string Id, string? Type)>? models = null;
         if (settings.Provider == VisionProvider.OpenAiCompatible)
         {
-            models = await TryLmStudioAsync(http, settings, cancellationToken).ConfigureAwait(false);
+            // LM Studio 0.4+ (types « llm », « embedding »), puis l'ancienne API v0 (types « llm », « vlm », « embeddings »).
+            models = await LmStudioLoader.ListAsync(http, settings.Endpoint, settings.ApiKey, cancellationToken).ConfigureAwait(false);
+            if (models is { Count: 0 } || models?.Any(m => m.Type is null) == true)
+            {
+                models = null;
+            }
+            models ??= await TryLmStudioAsync(http, settings, cancellationToken).ConfigureAwait(false);
         }
         var typed = models is not null;
         models ??= (await VisionServerProbe.ListModelsAsync(http,
@@ -43,7 +49,9 @@ public static class EmbeddingServerProbe
             .Select(m => (m, (string?)null)).ToList();
 
         var recognized = models
-            .Where(m => string.Equals(m.Type, "embeddings", StringComparison.OrdinalIgnoreCase) || LooksLikeEmbeddingModel(m.Id))
+            .Where(m => string.Equals(m.Type, "embeddings", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(m.Type, "embedding", StringComparison.OrdinalIgnoreCase)
+                        || LooksLikeEmbeddingModel(m.Id))
             .Select(m => m.Id)
             .ToHashSet(StringComparer.Ordinal);
         var ordered = models.Select(m => m.Id).Distinct(StringComparer.Ordinal)
@@ -64,12 +72,16 @@ public static class EmbeddingServerProbe
     public static bool LooksMultilingual(string model) =>
         MultilingualHints.Any(h => model.Contains(h, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Essaie le modèle sur un court texte ; renvoie la taille des vecteurs.</summary>
-    public static async Task<int> TestAsync(HttpClient http, EmbeddingSettings settings, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Essaie le modèle sur un court texte ; renvoie la taille des vecteurs et indique si l'application
+    /// a dû demander à LM Studio de charger le modèle.
+    /// </summary>
+    public static async Task<(int Size, bool LoadedOnDemand)> TestAsync(HttpClient http, EmbeddingSettings settings,
+        CancellationToken cancellationToken = default)
     {
-        var vectors = await new EmbeddingClient(http, settings)
-            .EmbedAsync(["Une femme aux cheveux roux, de dos."], cancellationToken).ConfigureAwait(false);
-        return vectors[0].Length;
+        var client = new EmbeddingClient(http, settings);
+        var vectors = await client.EmbedAsync(["Une femme aux cheveux roux, de dos."], cancellationToken).ConfigureAwait(false);
+        return (vectors[0].Length, client.LoadedOnDemand);
     }
 
     private static async Task<IReadOnlyList<(string Id, string? Type)>?> TryLmStudioAsync(HttpClient http, EmbeddingSettings settings,
@@ -99,7 +111,7 @@ public static class EmbeddingServerProbe
                 .Select(m => (m.Id!, m.Type))
                 .ToList();
         }
-        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException)
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or HttpRequestException)
         {
             return null;
         }

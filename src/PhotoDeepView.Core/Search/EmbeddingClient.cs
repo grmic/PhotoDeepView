@@ -38,24 +38,25 @@ public sealed class EmbeddingClient(HttpClient http, EmbeddingSettings settings)
         var ollama = settings.Provider == VisionProvider.Ollama;
         var path = ollama ? "api/embed" : "v1/embeddings";
         var json = JsonSerializer.Serialize(new EmbedRequest(settings.Model, texts));
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(settings.Endpoint, path))
-        {
-            // Corps en mémoire tampon : envoyé avec Content-Length.
-            Content = new StringContent(json, Encoding.UTF8, "application/json"),
-        };
-        if (!string.IsNullOrWhiteSpace(settings.ApiKey))
-        {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
-        }
 
-        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
+        var (response, error) = await SendAsync(path, json, cancellationToken).ConfigureAwait(false);
+        if (response is null && !ollama && LmStudioLoader.IsNotLoadedError(error))
         {
-            var detail = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            throw new HttpRequestException(
-                $"le serveur a répondu {(int)response.StatusCode} pour le modèle « {settings.Model} »"
-                + (string.IsNullOrWhiteSpace(detail) ? "" : $" : {Shorten(detail)}"), null, response.StatusCode);
+            // LM Studio sans chargement « juste à temps » : on lui demande de charger le modèle, puis on réessaie.
+            var loadError = await LmStudioLoader.LoadAsync(http, settings.Endpoint, settings.ApiKey, settings.Model, cancellationToken)
+                .ConfigureAwait(false);
+            if (loadError is not null)
+            {
+                throw new HttpRequestException($"le modèle « {settings.Model} » n'est pas chargé dans LM Studio, et {loadError}");
+            }
+            LoadedOnDemand = true;
+            (response, error) = await SendAsync(path, json, cancellationToken).ConfigureAwait(false);
         }
+        if (response is null)
+        {
+            throw new HttpRequestException(error);
+        }
+        using var _ = response;
 
         float[][]? vectors;
         if (ollama)
@@ -75,6 +76,34 @@ public sealed class EmbeddingClient(HttpClient http, EmbeddingSettings settings)
                 $"Le serveur n'a pas renvoyé d'embeddings. Vérifiez que « {settings.Model} » est bien un modèle d'embeddings chargé sur le serveur.");
         }
         return vectors;
+    }
+
+    /// <summary>Vrai si le modèle a dû être chargé dans LM Studio par l'application.</summary>
+    public bool LoadedOnDemand { get; private set; }
+
+    /// <summary>Envoie la requête ; renvoie la réponse si elle a réussi, sinon un message d'erreur lisible.</summary>
+    private async Task<(HttpResponseMessage? Response, string Error)> SendAsync(string path, string json, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(settings.Endpoint, path))
+        {
+            // Corps en mémoire tampon : envoyé avec Content-Length.
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
+        };
+        if (!string.IsNullOrWhiteSpace(settings.ApiKey))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
+        }
+
+        var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (response.IsSuccessStatusCode)
+        {
+            return (response, string.Empty);
+        }
+        var detail = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var status = (int)response.StatusCode;
+        response.Dispose();
+        return (null, $"le serveur a répondu {status} pour le modèle « {settings.Model} »"
+                      + (string.IsNullOrWhiteSpace(detail) ? "" : $" : {Shorten(detail)}"));
     }
 
     private static string Shorten(string text) => text.Length <= 200 ? text.Trim() : text[..200].Trim() + "…";

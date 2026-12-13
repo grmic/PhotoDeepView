@@ -139,8 +139,9 @@ public partial class SettingsViewModel : ViewModelBase
         EmbeddingStatus = $"Test de « {embedding.Model} »…";
         try
         {
-            var size = await EmbeddingServerProbe.TestAsync(SlowHttp, embedding);
-            EmbeddingStatus = $"Le modèle « {embedding.Model} » fonctionne (vecteurs de {size} nombres). La recherche en langage naturel peut l'utiliser.";
+            var (size, loaded) = await EmbeddingServerProbe.TestAsync(SlowHttp, embedding);
+            EmbeddingStatus = (loaded ? $"Le modèle « {embedding.Model} » n'était pas chargé : l'application a demandé à LM Studio de le charger. " : "")
+                + $"Le modèle « {embedding.Model} » fonctionne (vecteurs de {size} nombres). La recherche en langage naturel peut l'utiliser.";
             if (!EmbeddingServerProbe.LooksMultilingual(embedding.Model))
             {
                 EmbeddingStatus += " Attention : ce modèle semble entraîné surtout sur l'anglais et risque de mal comprendre les descriptions "

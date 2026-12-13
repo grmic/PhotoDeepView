@@ -209,12 +209,108 @@ public class SemanticSearchTests
     {
         var ok = new HttpClient(new RoutingHandler(new() { ["/api/embed"] = (HttpStatusCode.OK, """{"embeddings":[[0.1,0.2,0.3]]}""") }));
         var settings = new EmbeddingSettings { Model = "bge-m3" }.Resolve(new VisionSettings());
-        Assert.Equal(3, await EmbeddingServerProbe.TestAsync(ok, settings, TestContext.Current.CancellationToken));
+        Assert.Equal((3, false), await EmbeddingServerProbe.TestAsync(ok, settings, TestContext.Current.CancellationToken));
 
         var missing = new HttpClient(new RoutingHandler(new() { ["/api/embed"] = (HttpStatusCode.NotFound, """{"error":"model \"bge-m3\" not found"}""") }));
         var ex = await Assert.ThrowsAsync<HttpRequestException>(() => EmbeddingServerProbe.TestAsync(missing, settings, TestContext.Current.CancellationToken));
         Assert.Contains("404", ex.Message);
         Assert.Contains("not found", ex.Message);
+    }
+
+    /// <summary>Requêtes reçues, dans l'ordre ; la réponse d'une route peut changer après un appel donné.</summary>
+    private sealed class ScriptedHandler(Func<string, int, (HttpStatusCode Status, string Json)> respond) : HttpMessageHandler
+    {
+        public List<string> Calls { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (request.Content is not null)
+            {
+                path += " " + await request.Content.ReadAsStringAsync(ct);
+            }
+            Calls.Add(path);
+            var (status, json) = respond(request.RequestUri!.AbsolutePath, Calls.Count(c => c.StartsWith(request.RequestUri!.AbsolutePath, StringComparison.Ordinal)));
+            return new HttpResponseMessage(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        }
+    }
+
+    private const string NoModelsLoaded =
+        """{"error":"No models loaded. Please load a model in the developer page or use the 'lms load' command."}""";
+
+    [Fact]
+    public async Task Lm_studio_model_is_loaded_on_demand_then_the_request_is_retried()
+    {
+        var handler = new ScriptedHandler((path, n) => path switch
+        {
+            "/v1/embeddings" when n == 1 => (HttpStatusCode.BadRequest, NoModelsLoaded),
+            "/v1/embeddings" => (HttpStatusCode.OK, """{"data":[{"index":0,"embedding":[0.5,0.5]}]}"""),
+            "/api/v1/models/load" => (HttpStatusCode.OK, """{"type":"embedding","instance_id":"bge-m3","status":"loaded"}"""),
+            _ => (HttpStatusCode.NotFound, ""),
+        });
+        var settings = new EmbeddingSettings { SameServerAsVision = false, Endpoint = new Uri("http://mac:1234"), Model = "bge-m3" };
+
+        var (size, loaded) = await EmbeddingServerProbe.TestAsync(new HttpClient(handler), settings, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, size);
+        Assert.True(loaded);
+        Assert.Equal(3, handler.Calls.Count);
+        Assert.StartsWith("/api/v1/models/load", handler.Calls[1]);
+        Assert.Contains("\"model\":\"bge-m3\"", handler.Calls[1]);
+    }
+
+    [Fact]
+    public async Task Lm_studio_load_failure_gives_a_clear_message()
+    {
+        var oldVersion = new ScriptedHandler((path, _) => path == "/v1/embeddings"
+            ? (HttpStatusCode.BadRequest, NoModelsLoaded)
+            : (HttpStatusCode.NotFound, """{"error":"Unexpected endpoint or method."}"""));
+        var settings = new EmbeddingSettings { SameServerAsVision = false, Endpoint = new Uri("http://mac:1234"), Model = "bge-m3" };
+
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            EmbeddingServerProbe.TestAsync(new HttpClient(oldVersion), settings, TestContext.Current.CancellationToken));
+        Assert.Contains("n'est pas chargé", ex.Message);
+        Assert.Contains("0.4", ex.Message);
+
+        var unknown = new ScriptedHandler((path, _) => path == "/v1/embeddings"
+            ? (HttpStatusCode.BadRequest, NoModelsLoaded)
+            : (HttpStatusCode.NotFound, """{"error":"Model bge-m3 not found"}"""));
+        ex = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            EmbeddingServerProbe.TestAsync(new HttpClient(unknown), settings, TestContext.Current.CancellationToken));
+        Assert.Contains("exactement celui de la liste", ex.Message);
+    }
+
+    [Fact]
+    public async Task Ollama_errors_never_trigger_an_lm_studio_load()
+    {
+        var handler = new ScriptedHandler((path, _) => path == "/api/embed"
+            ? (HttpStatusCode.BadRequest, NoModelsLoaded)
+            : (HttpStatusCode.OK, "{}"));
+        var settings = new EmbeddingSettings { Model = "bge-m3" }.Resolve(new VisionSettings());
+
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            EmbeddingServerProbe.TestAsync(new HttpClient(handler), settings, TestContext.Current.CancellationToken));
+        Assert.Single(handler.Calls);
+    }
+
+    [Fact]
+    public async Task Lm_studio_v1_list_types_embedding_models()
+    {
+        var http = new HttpClient(new RoutingHandler(new()
+        {
+            ["/api/v1/models"] = (HttpStatusCode.OK, """
+                {"models":[{"type":"llm","key":"qwen/qwen3-vl-8b","loaded_instances":[]},
+                           {"type":"embedding","key":"text-embedding-multilingual-x","loaded_instances":[]}]}
+                """),
+            ["/api/v0/models"] = (HttpStatusCode.OK, """{"data":[{"id":"ignored","type":"llm"}]}"""),
+        }));
+        var settings = new EmbeddingSettings { SameServerAsVision = false, Endpoint = new Uri("http://mac:1234") };
+
+        var list = await EmbeddingServerProbe.ListModelsAsync(http, settings, TestContext.Current.CancellationToken);
+
+        Assert.True(list.TypedByServer);
+        Assert.Equal(["text-embedding-multilingual-x", "qwen/qwen3-vl-8b"], list.Models);
+        Assert.Contains("text-embedding-multilingual-x", list.Recognized);
     }
 
     /// <summary>

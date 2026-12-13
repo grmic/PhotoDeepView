@@ -88,10 +88,12 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 
 **La qualité dépend du modèle d'embeddings.** Les descriptions sont en français : choisissez un modèle **multilingue**, comme **bge-m3**. Un modèle surtout entraîné sur l'anglais, comme `nomic-embed-text` v1.5, comprend mal le français et classe moins bien. Le bouton **Tester** vous prévient dans ce cas.
 
-**Ce qu'il faut : un modèle d'embeddings.** Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. **PhotoDeepView ne télécharge ni ne charge aucun modèle lui-même** : comme pour le modèle vision, le modèle doit être téléchargé et servi par **Ollama**, **LM Studio** ou un autre serveur compatible OpenAI. Une adresse de page Hugging Face ne suffit donc pas : il faut d'abord récupérer le modèle dans le serveur.
+**Ce qu'il faut : un modèle d'embeddings.** Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. **PhotoDeepView ne télécharge aucun modèle lui-même** : comme pour le modèle vision, le modèle doit être téléchargé et servi par **Ollama**, **LM Studio** ou un autre serveur compatible OpenAI. Une adresse de page Hugging Face ne suffit donc pas : il faut d'abord récupérer le modèle dans le serveur.
 
 - **Ollama** : `ollama pull bge-m3` (multilingue, recommandé).
 - **LM Studio** : dans l'onglet de recherche de modèles, cherchez « bge-m3 » et téléchargez un modèle d'embeddings (il apparaît sous un nom comme `text-embedding-bge-m3`). Si **Tester** indique qu'un modèle ne calcule pas d'embeddings, c'est que LM Studio le charge comme un modèle de chat : prenez une autre version, par exemple la version GGUF.
+
+**Modèle non chargé dans LM Studio.** Si LM Studio répond « No models loaded », c'est que le modèle est téléchargé mais pas chargé en mémoire, et que le chargement automatique de LM Studio (« Just-In-Time model loading », dans les réglages du serveur) est désactivé. PhotoDeepView demande alors lui-même à LM Studio de charger le modèle, puis réessaie : le bouton **Tester** l'indique. Cela demande **LM Studio 0.4 ou plus récent**, et le nom du modèle doit être **exactement** celui que LM Studio connaît : choisissez-le avec **Actualiser la liste** plutôt que de le taper. Sinon, chargez le modèle dans LM Studio (onglet Developer, ou `lms load <modèle>`), ou activez le chargement « Just-In-Time ».
 
 Ensuite, choisissez le modèle dans **Paramètres › Recherche** :
 
@@ -247,7 +249,7 @@ Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dan
 ## 12. En cas de problème
 
 - **« Échec de la connexion » dans les paramètres** : vérifiez que le serveur d'IA est démarré, que l'adresse et le port sont justes, et qu'aucun pare-feu ne bloque l'accès depuis un autre ordinateur.
-- **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas téléchargé dans le serveur, ou le serveur ne répond pas. Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique le problème. La recherche par mots-clés fonctionne en attendant.
+- **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas téléchargé dans le serveur, ou le serveur ne répond pas. Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique le problème. La recherche par mots-clés fonctionne en attendant. Si le message parle d'un modèle non chargé, voyez « Modèle non chargé dans LM Studio » à la section sur la recherche.
 - **Aucun lien Lightroom** : vérifiez le dossier des catalogues, puis relancez une indexation. Pour un catalogue créé sur l'autre système, ajoutez une correspondance de disques.
 - **Erreur inattendue** : elle est notée dans le fichier `errors.log` du dossier des données :
   - macOS : `~/Library/Application Support/PhotoDeepView/`
