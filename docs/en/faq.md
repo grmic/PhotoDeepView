@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 1.4.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 1.5.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -95,7 +95,7 @@ Right-click the photo › **Show in folder**: the folder opens with the file sel
 Databases created with **File › New database…** are where you saved them.
 
 **How do I back up my database?**
-Quit PhotoDeepView, then copy the `.db` file. PhotoDeepView closes it cleanly when quitting, even during a task. Avoid leaving the database in a synced folder (kDrive, Dropbox, iCloud) while the application runs: syncing could copy a file being written.
+**File › Backup and transfer › Export a database archive…**, even while the application runs ([user guide](user-guide.md#backing-up-and-transferring-the-database)). You can also quit PhotoDeepView, then copy the `.db` file. PhotoDeepView closes it cleanly when quitting, even during a task. Avoid leaving the database in a synced folder (kDrive, Dropbox, iCloud) while the application runs: syncing could copy a file being written.
 
 **One database or several?**
 A single database is enough for a whole photo library, even with several folders. Separate databases are useful to keep things apart, for example one per external drive or per project.
@@ -106,8 +106,11 @@ Add the new folder and run indexing again. Photos already described are recognis
 **"This database comes from a newer version of PhotoDeepView".**
 The database was updated by a newer version (on another computer, for example). It was neither opened nor modified: update PhotoDeepView (**Help › Check for updates…**).
 
-**The same database on Mac and Windows?**
-Not recommended, because photo paths differ between the two systems. Use one database per computer. For Lightroom catalogs created on the other system, there are drive mappings (user guide, section 6).
+**Moving my database from Mac to PC (or the reverse)?**
+On the first computer, **Export a database archive…**; copy the archive and the photos to the second one, then **Import an archive…** and tell PhotoDeepView where the photos are: paths are adapted to the other system. Do not use the same `.db` file on two computers at once. For Lightroom catalogs created on the other system, there are drive mappings (user guide, section 6).
+
+**How do I prepare an exhibition or a book?**
+Create a series (**File › Series and projects…**, or right-click › **Add to a series…**), put the photos in the order you want, then export it. The **Suggested sessions** tab groups the photos of one outing to get started faster.
 
 ## Export
 

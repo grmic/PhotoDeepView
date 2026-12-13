@@ -270,4 +270,12 @@
   <data name="SimilarModeTip" xml:space="preserve"><value>What counts for the resemblance: everything, composition, light, colours and mood, or the subject described by the AI.</value></data>
   <data name="SimilarClose" xml:space="preserve"><value>Leave search by image and show the whole database again</value></data>
   <data name="SimilarComputeMissing" xml:space="preserve"><value>Compute now</value></data>
+  <data name="AddToSeriesMenu" xml:space="preserve"><value>Add to a series…</value></data>
+  <data name="RemoveFromSeriesMenu" xml:space="preserve"><value>Remove from the series</value></data>
+  <data name="MoveUpInSeries" xml:space="preserve"><value>Move earlier in the series</value></data>
+  <data name="MoveDownInSeries" xml:space="preserve"><value>Move later in the series</value></data>
+  <data name="MenuSeries" xml:space="preserve"><value>Series and projects…</value></data>
+  <data name="MenuBackup" xml:space="preserve"><value>Backup and transfer</value></data>
+  <data name="MenuExportArchive" xml:space="preserve"><value>Export a database archive…</value></data>
+  <data name="MenuImportArchive" xml:space="preserve"><value>Import an archive…</value></data>
 </root>

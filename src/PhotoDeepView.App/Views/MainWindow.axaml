@@ -192,6 +192,11 @@
                             <MenuItem Header="{x:Static r:Strings.StartSlideshow}" Click="StartSlideshow_Click" />
                             <MenuItem Header="{x:Static r:Strings.SimilarPhotosMenu}" Click="SimilarPhotos_Click" />
                             <Separator />
+                            <MenuItem Header="{x:Static r:Strings.AddToSeriesMenu}" Click="AddToSeries_Click" />
+                            <MenuItem Header="{x:Static r:Strings.RemoveFromSeriesMenu}" Click="RemoveFromSeries_Click" IsVisible="{Binding IsSeriesShown}" />
+                            <MenuItem Header="{x:Static r:Strings.MoveUpInSeries}" Click="MoveUpInSeries_Click" IsVisible="{Binding IsSeriesShown}" />
+                            <MenuItem Header="{x:Static r:Strings.MoveDownInSeries}" Click="MoveDownInSeries_Click" IsVisible="{Binding IsSeriesShown}" />
+                            <Separator />
                             <MenuItem Header="{x:Static r:Strings.RevealInFolder}" Click="RevealInFolder_Click" />
                             <MenuItem Header="{x:Static r:Strings.OpenFile}" Click="OpenFile_Click" />
                             <Separator />

@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 16;
+    public const int SchemaVersion = 17;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -218,6 +218,25 @@ public sealed partial class PhotoDatabase : IDisposable
         {
             // Signature visuelle (photos semblables, recherche par image), calculée avec l'empreinte.
             Execute("ALTER TABLE photos ADD COLUMN visual_signature BLOB;", tx);
+        }
+        if (current < 17)
+        {
+            // Séries et projets : des photos choisies par l'utilisateur, dans l'ordre qu'il veut.
+            Execute("""
+                CREATE TABLE series (
+                    id          INTEGER PRIMARY KEY,
+                    name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    note        TEXT NOT NULL DEFAULT '',
+                    created_utc TEXT NOT NULL
+                );
+                CREATE TABLE series_photos (
+                    series_id INTEGER NOT NULL REFERENCES series(id) ON DELETE CASCADE,
+                    photo_id  INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    position  INTEGER NOT NULL,
+                    PRIMARY KEY (series_id, photo_id)
+                );
+                CREATE INDEX ix_series_photos_photo ON series_photos(photo_id);
+                """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
