@@ -309,7 +309,7 @@ La fenêtre présente trois sortes de groupes :
 Dans chaque groupe, la photo **★ Suggérée** est en tête :
 
 - pour des fichiers identiques, celle dont la fiche est la plus complète (modifiée à la main, puis décrite) ;
-- sinon la plus nette, puis la plus lourde (la meilleure définition).
+- sinon la plus nette ; à netteté presque égale (à 15 % près), la plus lourde, c'est-à-dire la meilleure définition.
 
 Ce n'est qu'une suggestion. Pour chaque groupe :
 
@@ -318,13 +318,17 @@ Ce n'est qu'une suggestion. Pour chaque groupe :
 
 **Aucun fichier n'est jamais supprimé ni déplacé.** Pour supprimer vraiment un doublon du disque, faites-le vous-même dans le Finder, l'Explorateur ou Lightroom.
 
-**Photos indexées avant la version 0.4.** Elles n'ont pas encore d'empreinte et ne sont pas comparées : la fenêtre indique leur nombre et propose **Calculer les empreintes manquantes**. Le calcul tourne en tâche de fond, sans IA, avec le bandeau habituel (Pause, Arrêter). Réindexer le dossier les calcule aussi.
+![Doublons et photos similaires](images/doublons.png)
+
+**Photos indexées avant la version 0.6.1.** L'empreinte a été améliorée en 0.6.1 (elle distingue maintenant les ciels, les mers et les dégradés, que l'ancienne confondait) : les anciennes empreintes sont effacées à la mise à jour. Ces photos n'ont donc pas encore d'empreinte et ne sont pas comparées : la fenêtre indique leur nombre et propose **Calculer les empreintes manquantes**. Le calcul tourne en tâche de fond, sans IA, avec le bandeau habituel (Pause, Arrêter). Réindexer le dossier les calcule aussi.
 
 ## 8 ter. Personnes
 
 Menu **Fichier › Personnes…**. Comme la fenêtre des doublons, elle reste ouverte à côté de la fenêtre principale.
 
 **Tout se passe sur votre ordinateur.** Les visages sont trouvés et comparés par deux petits modèles livrés avec PhotoDeepView. Aucune image n'est envoyée à un serveur, pas même à votre modèle d'IA (LM Studio, Ollama). La recherche des visages se fait pendant l'indexation, en 0,1 à 0,3 seconde environ par visage. Les visages trop petits ou trop flous sont laissés de côté.
+
+![Personnes](images/personnes.png)
 
 La fenêtre a trois onglets :
 
@@ -354,6 +358,8 @@ Menu **Fichier › Exporter**, ou clic droit dans la liste des photos. Trois for
 - **Planche-contact PDF…** : les vignettes en grille sur des pages A4, avec le nom du fichier, la date, les personnes et, si vous le voulez, le début de la description. Vous choisissez le titre et le nombre de photos par ligne (2 à 6). Les vignettes sont recalculées depuis les fichiers, en tâche de fond (bandeau, bouton Arrêter). Une photo introuvable garde sa case avec « aperçu indisponible ».
 - **Tableau CSV…** : une ligne par photo avec le fichier, le chemin, la date, l'appareil, la position GPS, la couleur, la description, les éléments visibles, les personnes et les catalogues Lightroom. Le fichier s'ouvre directement dans Excel, Numbers ou LibreOffice (séparateur « ; », accents conservés).
 - **Copier les photos dans un dossier…** : copie les fichiers originaux dans le dossier choisi, par exemple pour les envoyer ou les retoucher. Les photos sont **copiées, jamais déplacées**. Un fichier qui existe déjà dans le dossier n'est **jamais remplacé** : la copie prend un autre nom, « (2) », « (3) »… La date de modification est conservée. En option, les fichiers annexes de même nom suivent la photo (`.xmp` de Lightroom, `.aae` d'Apple).
+
+![Options d'export](images/export.png)
 
 Avant chaque export, PhotoDeepView demande quelles photos exporter : **les photos sélectionnées** (Maj ou Cmd/Ctrl + clic) ou **toute la liste affichée** (le résultat de la recherche ou de la collection en cours). Puis vous choisissez le fichier ou le dossier de destination.
 

@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Duplicates;
 /// </summary>
 public readonly record struct VisualFingerprint(ulong Hash, double Sharpness)
 {
-    /// <summary>Nombre de bits différents entre deux empreintes : 0 = même image, ≤ 6 = très semblables.</summary>
+    /// <summary>Nombre de bits différents entre deux empreintes : 0 = même image, ≤ 7 = très semblables.</summary>
     public static int Distance(ulong a, ulong b) => BitOperations.PopCount(a ^ b);
 
     /// <summary>
@@ -21,30 +21,49 @@ public readonly record struct VisualFingerprint(ulong Hash, double Sharpness)
         return new VisualFingerprint(DHash(gray, width, height), LaplacianVariance(gray, width, height));
     }
 
-    /// <summary>dHash : image réduite à 9 × 8 (moyenne par zone), puis 1 bit par pixel plus clair que son voisin de droite.</summary>
+    /// <summary>
+    /// dHash dans les deux sens (version 2) : 32 bits « plus clair que la case de droite » sur une grille 5 × 8,
+    /// et 32 bits « plus clair que la case du dessous » sur une grille 8 × 5. Le sens vertical distingue les images
+    /// sans détail horizontal (ciel, mer, dégradés), que le seul sens horizontal confondait toutes.
+    /// </summary>
     internal static ulong DHash(ReadOnlySpan<byte> gray, int width, int height)
     {
-        Span<double> cells = stackalloc double[9 * 8];
+        ulong hash = 0;
+        var bit = 0;
+        Span<double> cells = stackalloc double[5 * 8];
+        Average(gray, width, height, 5, 8, cells);
         for (var cy = 0; cy < 8; cy++)
+            for (var cx = 0; cx < 4; cx++, bit++)
+                if (cells[cy * 5 + cx] > cells[cy * 5 + cx + 1]) hash |= 1UL << bit;
+        Average(gray, width, height, 8, 5, cells);
+        for (var cy = 0; cy < 4; cy++)
+            for (var cx = 0; cx < 8; cx++, bit++)
+                if (cells[cy * 8 + cx] > cells[(cy + 1) * 8 + cx]) hash |= 1UL << bit;
+        return hash;
+    }
+
+    /// <summary>Moyenne des pixels par case d'une grille <paramref name="columns"/> × <paramref name="rows"/>.</summary>
+    private static void Average(ReadOnlySpan<byte> gray, int width, int height, int columns, int rows, Span<double> cells)
+    {
+        for (var cy = 0; cy < rows; cy++)
         {
-            int y0 = cy * height / 8, y1 = Math.Max(y0 + 1, (cy + 1) * height / 8);
-            for (var cx = 0; cx < 9; cx++)
+            int y0 = cy * height / rows, y1 = Math.Max(y0 + 1, (cy + 1) * height / rows);
+            for (var cx = 0; cx < columns; cx++)
             {
-                int x0 = cx * width / 9, x1 = Math.Max(x0 + 1, (cx + 1) * width / 9);
+                int x0 = cx * width / columns, x1 = Math.Max(x0 + 1, (cx + 1) * width / columns);
                 double sum = 0;
                 for (var y = y0; y < y1; y++)
                     for (var x = x0; x < x1; x++)
                         sum += gray[y * width + x];
-                cells[cy * 9 + cx] = sum / ((y1 - y0) * (x1 - x0));
+                cells[cy * columns + cx] = sum / ((y1 - y0) * (x1 - x0));
             }
         }
-        ulong hash = 0;
-        var bit = 0;
-        for (var cy = 0; cy < 8; cy++)
-            for (var cx = 0; cx < 8; cx++, bit++)
-                if (cells[cy * 9 + cx] > cells[cy * 9 + cx + 1]) hash |= 1UL << bit;
-        return hash;
     }
+
+    /// <summary>
+    /// Empreinte presque vide (image unie, ou presque) : elle ne dit rien de l'image et ne sert pas à trouver des photos semblables.
+    /// </summary>
+    public static bool IsUninformative(ulong hash) => BitOperations.PopCount(hash) <= 3;
 
     /// <summary>Netteté : variance du laplacien (plus elle est grande, plus l'image est nette).</summary>
     internal static double LaplacianVariance(ReadOnlySpan<byte> gray, int width, int height)

@@ -1,0 +1,154 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Threading;
+using ImageMagick;
+using PhotoDeepView.App;
+using PhotoDeepView.App.ViewModels;
+using PhotoDeepView.App.Views;
+using PhotoDeepView.Core;
+using PhotoDeepView.Core.Duplicates;
+using PhotoDeepView.Core.Faces;
+using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Metadata;
+using PhotoDeepView.Core.Scanning;
+using PhotoDeepView.Core.Storage;
+using PhotoDeepView.Core.Vision;
+
+// Captures d'écran de la documentation, sans écran : base de démonstration dans un dossier temporaire,
+// fenêtres rendues par Avalonia.Headless + Skia, enregistrées dans docs/images.
+var output = Path.GetFullPath(args.Length > 0 ? args[0] : Path.Combine("docs", "images"));
+var work = Path.Combine(Path.GetTempPath(), "pdv-captures-" + Guid.NewGuid().ToString("N")[..8]);
+Directory.CreateDirectory(work);
+// Données de l'application isolées (réglages, base par défaut, vignettes) : rien n'est écrit chez l'utilisateur.
+Environment.SetEnvironmentVariable("XDG_DATA_HOME", work);
+Environment.SetEnvironmentVariable("HOME", work);
+
+var dataFolder = Path.Combine(work, "PhotoDeepView");
+var photos = Path.Combine(work, "Photos");
+await BuildDemoDatabaseAsync(photos, Path.Combine(dataFolder, "photodeepview.db"));
+new PhotoDeepView.Core.Settings.SettingsStore(Path.Combine(dataFolder, "settings.json")).Save(new PhotoDeepView.Core.Settings.AppSettings
+{
+    PhotoFolders = [new PhotoDeepView.Core.Settings.PhotoFolderSetting(photos)],
+    Vision = new VisionSettings { Provider = VisionProvider.OpenAiCompatible, Endpoint = new Uri("http://localhost:1234"), Model = "qwen/qwen3-vl-8b" },
+});
+
+AppBuilder.Configure<App>().UseSkia().WithInterFont()
+    .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+    .SetupWithoutStarting();
+
+var vm = new MainViewModel();
+var main = new MainWindow { DataContext = vm, Width = 1280, Height = 800 };
+main.Show();
+Pump(40);
+if (vm.Results.Count > 0) vm.SelectedItem = vm.Results.FirstOrDefault(r => r.FileName.StartsWith("astronaute.", StringComparison.Ordinal)) ?? vm.Results[0];
+Pump(60);
+Save(main, "fenetre-principale.png");
+
+var duplicates = new DuplicatesWindow(new DuplicatesViewModel(vm));
+duplicates.Show(main);
+Pump(60);
+Save(duplicates, "doublons.png");
+duplicates.Close();
+
+var people = new PeopleWindow(new PeopleViewModel(vm));
+people.Show(main);
+Pump(60);
+Save(people, "personnes.png");
+Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(people).OfType<TabControl>().First().SelectedIndex = 1;
+Pump(30);
+Save(people, "personnes-a-confirmer.png");
+people.Close();
+
+var export = new ExportWindow(ExportKind.ContactSheet, 2, vm.Results.Count, "Été 2026");
+export.Show(main);
+Pump(20);
+Save(export, "export.png");
+export.Close();
+
+Directory.Delete(work, recursive: true);
+Console.WriteLine($"Captures enregistrées dans {output}");
+return;
+
+void Pump(int rounds)
+{
+    for (var i = 0; i < rounds; i++)
+    {
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Thread.Sleep(25);
+    }
+}
+
+void Save(Window window, string name)
+{
+    Pump(5);
+    var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Aucune image rendue.");
+    using var stream = File.Create(Path.Combine(output, name));
+#pragma warning disable CS0618 // format PNG par défaut, suffisant ici
+    frame.Save(stream);
+#pragma warning restore CS0618
+    Console.WriteLine(name);
+}
+
+static async Task BuildDemoDatabaseAsync(string folder, string databasePath)
+{
+    Directory.CreateDirectory(folder);
+    Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
+    var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
+
+    // Images de démonstration texturées (plasma), pour que l'empreinte visuelle ait du détail à comparer.
+    void Scene(string name, string top, string bottom, int width = 1200, int height = 800)
+    {
+        using var image = new MagickImage($"plasma:{top}-{bottom}", (uint)width, (uint)height);
+        image.Blur(0, 2);
+        image.Format = MagickFormat.Jpeg;
+        image.Quality = 88;
+        image.Write(Path.Combine(folder, name));
+    }
+
+    Scene("plage-coucher-de-soleil.jpg", "#f6a25b", "#2b4f81");
+    using (var web = new MagickImage(Path.Combine(folder, "plage-coucher-de-soleil.jpg")))
+    {
+        web.Resize(600, 400);
+        web.Quality = 75;
+        web.Write(Path.Combine(folder, "plage-coucher-de-soleil-web.jpg"));
+    }
+    Scene("foret-brume.jpg", "#d9e2dc", "#24402e");
+    Scene("montagne-neige.jpg", "#ffffff", "#5a6f8c");
+    File.Copy(Path.Combine(assets, "astronaut.jpg"), Path.Combine(folder, "astronaute.jpg"));
+    using (var flopped = new MagickImage(Path.Combine(assets, "astronaut.jpg")))
+    {
+        flopped.Flop();
+        flopped.Write(Path.Combine(folder, "astronaute-portrait.jpg"));
+    }
+    File.Copy(Path.Combine(assets, "cameraman.jpg"), Path.Combine(folder, "photographe.jpg"));
+
+    using var db = new PhotoDatabase(databasePath);
+    await new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(), new MagickImagePreparer(), null, new VisionSettings(), null)
+    {
+        Fingerprinter = new VisualFingerprinter(),
+        FaceDetector = FaceAnalyzer.Shared,
+    }.RunAsync(folder);
+
+    var descriptions = new Dictionary<string, string>
+    {
+        ["plage-coucher-de-soleil.jpg"] = "Coucher de soleil sur une plage : ciel orangé qui se fond dans le bleu de la mer. Mots-clés : plage, coucher de soleil, mer, ciel.",
+        ["plage-coucher-de-soleil-web.jpg"] = "Coucher de soleil sur une plage, version réduite pour le web. Mots-clés : plage, coucher de soleil.",
+        ["foret-brume.jpg"] = "Forêt dans la brume du matin, tons verts et gris. Mots-clés : forêt, brume, matin.",
+        ["montagne-neige.jpg"] = "Sommets enneigés sous un ciel clair. Mots-clés : montagne, neige, ciel.",
+        ["astronaute.jpg"] = "Portrait d'une astronaute souriante en combinaison orange, drapeau américain en arrière-plan. Mots-clés : astronaute, portrait, combinaison.",
+        ["astronaute-portrait.jpg"] = "Astronaute en combinaison orange, portrait retourné. Mots-clés : astronaute, portrait.",
+        ["photographe.jpg"] = "Photographe en noir et blanc derrière un appareil sur trépied, dans un parc. Mots-clés : photographe, trépied, noir et blanc.",
+    };
+    foreach (var photo in db.Search(string.Empty))
+    {
+        if (descriptions.TryGetValue(Path.GetFileName(photo.Path), out var text))
+        {
+            db.UpsertPhoto(photo with { Description = text, DescriptionModel = "qwen/qwen3-vl-8b", DescribedUtc = DateTimeOffset.UtcNow });
+        }
+    }
+    // Une personne nommée ; l'autre visage de l'astronaute reste « à confirmer ».
+    var astronaut = db.GetByPath(Path.Combine(folder, "astronaute.jpg"))!;
+    db.AssignFaces(db.GetFacesOfPhoto(astronaut.Id).Select(f => f.Id), db.GetOrCreatePerson("Eileen Collins"));
+}

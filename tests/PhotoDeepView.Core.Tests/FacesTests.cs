@@ -61,6 +61,43 @@ public class FacesTests
     private static FaceRow Face(long id, float[] embedding, long? person = null, bool ignored = false, float confidence = 0.9f) =>
         new(id, id * 10, 0, 0, 0.1f, 0.1f, confidence, embedding, person, ignored);
 
+    /// <summary>File d'attente de la télémétrie d'ONNX Runtime (macOS ; ailleurs, elle n'existe pas).</summary>
+    private static string TelemetryQueue => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support",
+        "Microsoft", "DeveloperTools", ".onnxruntime", "onnxruntime.db");
+
+    private static long CountTelemetryEvents()
+    {
+        if (!File.Exists(TelemetryQueue)) return 0;
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={TelemetryQueue};Mode=ReadOnly;Pooling=False");
+        connection.Open();
+        var tables = new List<string>();
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table';";
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) tables.Add(r.GetString(0));
+        }
+        long count = 0;
+        foreach (var table in tables)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"SELECT count(*) FROM \"{table.Replace("\"", "\"\"", StringComparison.Ordinal)}\";";
+            count += Convert.ToInt64(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+        }
+        return count;
+    }
+
+    [Fact]
+    public async Task Onnx_runtime_telemetry_is_off_and_queues_nothing()
+    {
+        var before = CountTelemetryEvents();
+        _ = Analyzer;
+        Assert.Equal("1", OnnxTelemetry.NativeValue()); // vue par le code natif, pas seulement par .NET
+        await Analyzer.AnalyzeAsync(Asset("astronaut.jpg"), TestContext.Current.CancellationToken);
+        Assert.Equal(before, CountTelemetryEvents());
+    }
+
     [Fact]
     public void Clustering_groups_unnamed_faces_and_suggests_named_people_unless_rejected()
     {

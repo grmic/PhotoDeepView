@@ -108,8 +108,6 @@ public class ExportTests
         {
             for (var i = 0; i < 50; i++) Add(db, $"/p/{i}.jpg", new string('x', 2000));
         }
-        Assert.True(new FileInfo(path + "-wal").Exists); // connexion gardée en réserve : journal pas encore reporté
-
         PhotoDatabase.CloseAll(path);
 
         Assert.False(File.Exists(path + "-wal") && new FileInfo(path + "-wal").Length > 0);

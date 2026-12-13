@@ -77,7 +77,35 @@ public class DuplicatesTests
         var a = VisualFingerprint.FromGray(sharp, 160, 120);
         var b = VisualFingerprint.FromGray(blurred, 160, 120);
         Assert.True(a.Sharpness > b.Sharpness * 3);
-        Assert.True(VisualFingerprint.Distance(a.Hash, b.Hash) <= DuplicateFinder.SimilarDistance);
+        Assert.True(VisualFingerprint.Distance(a.Hash, b.Hash) <= DuplicateFinder.SimilarDistance,
+            $"distance {VisualFingerprint.Distance(a.Hash, b.Hash)}");
+    }
+
+    [Fact]
+    public void Smooth_gradients_are_told_apart_and_blank_images_are_never_similar()
+    {
+        static byte[] Gradient(int w, int h, bool vertical, bool reverse)
+        {
+            var g = new byte[w * h];
+            for (var y = 0; y < h; y++)
+                for (var x = 0; x < w; x++)
+                {
+                    var t = vertical ? (double)y / h : (double)x / w;
+                    g[y * w + x] = (byte)(reverse ? 255 - 200 * t : 30 + 200 * t);
+                }
+            return g;
+        }
+        var skyDown = VisualFingerprint.FromGray(Gradient(160, 120, vertical: true, reverse: true), 160, 120);
+        var skyUp = VisualFingerprint.FromGray(Gradient(160, 120, vertical: true, reverse: false), 160, 120);
+        var sideways = VisualFingerprint.FromGray(Gradient(160, 120, vertical: false, reverse: true), 160, 120);
+        // Ciel clair en haut et lumière venant de la gauche : deux images sans détail, mais bien distinctes.
+        Assert.True(VisualFingerprint.Distance(skyDown.Hash, sideways.Hash) > DuplicateFinder.BurstDistance);
+        // Dégradé qui s'éclaircit vers le bas : rien que des « plus sombre que le voisin », empreinte vide, jamais regroupée.
+        Assert.True(VisualFingerprint.IsUninformative(skyUp.Hash));
+
+        var blank = VisualFingerprint.FromGray(new byte[160 * 120], 160, 120);
+        Assert.True(VisualFingerprint.IsUninformative(blank.Hash));
+        Assert.Empty(DuplicateFinder.Find([Row(1, "a", blank.Hash), Row(2, "b", blank.Hash)]));
     }
 
     private static FingerprintRow Row(long id, string sha, ulong hash, double sharpness = 10, long size = 1000,
@@ -89,6 +117,7 @@ public class DuplicatesTests
     {
         var t = new DateTimeOffset(2026, 7, 14, 10, 0, 0, TimeSpan.Zero);
         const ulong h = 0xF0F0_1234_ABCD_5555UL;
+        const ulong B = 0xA5A5_A5A5_5A5A_5A5AUL; // base des rafales : une empreinte presque vide serait ignorée
         var rows = new List<FingerprintRow>
         {
             // Identiques : la fiche modifiée à la main est gardée.
@@ -99,13 +128,13 @@ public class DuplicatesTests
             Row(10, "a", h, sharpness: 50, size: 900),
             Row(11, "b", h ^ 0b111, sharpness: 200, size: 300),
             // Rafale : même appareil, 1 s d'écart, 12 bits d'écart.
-            Row(20, "r1", 0x0000_0000_0000_0FFFUL, sharpness: 30, taken: t, camera: "X-T5"),
-            Row(21, "r2", 0x0000_0000_0000_0000UL, sharpness: 90, taken: t.AddSeconds(1), camera: "X-T5"),
-            Row(22, "r3", 0x0000_0000_00FF_0000UL, sharpness: 60, taken: t.AddSeconds(2), camera: "X-T5"),
+            Row(20, "r1", B ^ 0x0000_0000_0000_0FFFUL, sharpness: 30, taken: t, camera: "X-T5"),
+            Row(21, "r2", B ^ 0x0000_0000_0000_0000UL, sharpness: 90, taken: t.AddSeconds(1), camera: "X-T5"),
+            Row(22, "r3", B ^ 0x0000_0000_00FF_0000UL, sharpness: 60, taken: t.AddSeconds(2), camera: "X-T5"),
             // Même seconde mais autre appareil et image très différente : seule.
-            Row(30, "z", 0xFFFF_FFFF_FFFF_0000UL, taken: t.AddSeconds(1), camera: "Autre"),
+            Row(30, "z", B ^ 0xFFFF_FFFF_FFFF_0000UL, taken: t.AddSeconds(1), camera: "Autre"),
             // Même appareil 10 minutes plus tard, image différente : seule.
-            Row(31, "y", 0x0F0F_0000_0000_0000UL, taken: t.AddMinutes(10), camera: "X-T5"),
+            Row(31, "y", B ^ 0x0F0F_0000_0000_0000UL, taken: t.AddMinutes(10), camera: "X-T5"),
         };
 
         var groups = DuplicateFinder.Find(rows);
@@ -117,6 +146,9 @@ public class DuplicatesTests
 
         var similar = groups[1];
         Assert.Equal(11, similar.Best.Id);
+        // Netteté presque égale (export réduit) : le fichier le plus lourd est suggéré.
+        var close = DuplicateFinder.Find([Row(40, "o", h, sharpness: 38, size: 5_000_000), Row(41, "w", h ^ 1, sharpness: 40, size: 200_000)]);
+        Assert.Equal(40, Assert.Single(close).Best.Id);
         Assert.Equal(2, similar.Members.Count);
 
         var burst = groups[2];

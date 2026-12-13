@@ -55,7 +55,9 @@ public sealed class FaceAnalyzer
     {
         try
         {
-            // Tout reste local : on coupe aussi les événements de télémétrie d'ONNX Runtime (Windows).
+            // Tout reste local : la télémétrie d'ONNX Runtime est coupée avant sa création (variable native),
+            // puis désactivée aussi par l'API (événements Windows).
+            OnnxTelemetry.Disable();
             Microsoft.ML.OnnxRuntime.OrtEnv.Instance().DisableTelemetryEvents();
             return new FaceAnalyzer(FaceAiSharpBundleFactory.CreateFaceDetectorWithLandmarks(),
                 FaceAiSharpBundleFactory.CreateFaceEmbeddingsGenerator());

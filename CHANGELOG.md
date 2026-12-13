@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 0.6.1
+
+- **Télémétrie d'ONNX Runtime coupée à la source** : la variable `ORT_DISABLE_TELEMETRY` est placée dans l'environnement natif dès le lancement (la 0.5 et la 0.6 mettaient encore des événements en file sur macOS et pouvaient les envoyer à Microsoft). Un test vérifie que la file ne grossit plus.
+- **Doublons** : empreinte visuelle dans les deux sens (schéma v15) ; les ciels, mers et dégradés ne sont plus pris pour la même image, une image unie n'est jamais regroupée. Les anciennes empreintes sont recalculées. À netteté presque égale, la photo la plus lourde est suggérée.
+- Captures d'écran du guide refaites (outil `tools/PhotoDeepView.Screenshots`, base de démonstration, sans écran).
+
 ## 0.6.0
 
 - **Exporter** (Fichier › Exporter, ou clic droit) : planche-contact PDF, tableau CSV pour Excel/Numbers, copie des photos dans un dossier (jamais d'écrasement ni de déplacement, fichiers .xmp/.aae en option). Photos sélectionnées ou toute la liste affichée.

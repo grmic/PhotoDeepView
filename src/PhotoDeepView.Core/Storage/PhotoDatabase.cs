@@ -8,7 +8,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 14;
+    private const int SchemaVersion = 15;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -199,6 +199,11 @@ public sealed class PhotoDatabase : IDisposable
                 );
                 ALTER TABLE photos ADD COLUMN faces_utc TEXT;
                 """, tx);
+        }
+        if (current < 15)
+        {
+            // Empreinte visuelle version 2 (dHash horizontal + vertical) : les anciennes empreintes sont recalculées.
+            Execute("UPDATE photos SET phash = NULL, sharpness = NULL;", tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();

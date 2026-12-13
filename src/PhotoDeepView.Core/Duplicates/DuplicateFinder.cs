@@ -29,7 +29,7 @@ public sealed record DuplicateGroup(DuplicateKind Kind, IReadOnlyList<Fingerprin
 public static class DuplicateFinder
 {
     /// <summary>Distance de hachage maximale pour « même image ».</summary>
-    public const int SimilarDistance = 6;
+    public const int SimilarDistance = 7;
 
     /// <summary>Distance maximale entre deux vues d'une même rafale (le sujet bouge un peu).</summary>
     public const int BurstDistance = 16;
@@ -54,11 +54,12 @@ public static class DuplicateFinder
             foreach (var i in same.Skip(1)) Union(first, i);
         }
 
-        // Images semblables : deux empreintes à 6 bits près ont forcément un octet identique sur les 8
+        // Images semblables : deux empreintes à 7 bits près ont forcément un octet identique sur les 8
         // (principe des tiroirs), on ne compare donc que les photos qui partagent un octet au même rang.
         var buckets = new Dictionary<(int, byte), List<int>>();
         for (var i = 0; i < rows.Count; i++)
         {
+            if (VisualFingerprint.IsUninformative(rows[i].Hash)) continue; // image unie : pas de ressemblance fiable
             for (var b = 0; b < 8; b++)
             {
                 var key = (b, (byte)(rows[i].Hash >> (8 * b)));
@@ -84,6 +85,7 @@ public static class DuplicateFinder
             {
                 int a = ordered[k - 1], b = ordered[k];
                 if (rows[b].TakenAt - rows[a].TakenAt <= BurstGap
+                    && !VisualFingerprint.IsUninformative(rows[a].Hash) && !VisualFingerprint.IsUninformative(rows[b].Hash)
                     && VisualFingerprint.Distance(rows[a].Hash, rows[b].Hash) <= BurstDistance)
                     Union(a, b);
             }
@@ -118,7 +120,11 @@ public static class DuplicateFinder
             reason = burst
                 ? $"Rafale : {members.Count} photos prises en {(times.Max() - times.Min()).TotalSeconds:0} s. La plus nette est suggérée."
                 : "Même image dans plusieurs fichiers (export, autre taille ou retouche légère). La plus nette, puis la plus grande, est suggérée.";
-            members = [.. members.OrderByDescending(m => Math.Round(m.Sharpness, 0)).ThenByDescending(m => m.SizeBytes).ThenBy(m => m.Path, StringComparer.Ordinal)];
+            // Netteté à 15 % près : égalité, c'est alors le fichier le plus lourd (meilleure définition) qui l'emporte.
+            var sharpest = members.Max(m => m.Sharpness);
+            members = [.. members.OrderByDescending(m => m.Sharpness >= sharpest * 0.85)
+                .ThenByDescending(m => m.Sharpness >= sharpest * 0.85 ? m.SizeBytes : 0)
+                .ThenByDescending(m => m.Sharpness).ThenBy(m => m.Path, StringComparer.Ordinal)];
         }
         return new DuplicateGroup(kind, members, reason);
     }
