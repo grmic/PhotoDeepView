@@ -137,7 +137,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Interface en français et en anglais, selon la langue du système ou au choix ; langue des descriptions réglée à part ; exports dans la langue de l'interface.
 - Clic droit sur une photo : afficher le fichier dans son dossier, ouvrir le fichier avec l'application par défaut.
 - Versions prêtes à l'emploi sur GitHub Releases : exe Windows 11 et application Mac à puce Apple, vérifiées par un auto-test.
-- Licence MIT avec exclusion de garantie ; contribution libre pour soutenir l'auteur (PayPal, Twint, IBAN).
+- Licence MIT avec exclusion de garantie ; contribution libre pour soutenir l'auteur (PayPal).
 
 ## 4. Exigences non fonctionnelles
 
