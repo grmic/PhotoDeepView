@@ -7,11 +7,11 @@
 
 **Premier lancement.** Ces versions ne sont pas encore signées par un certificat payant :
 - **Windows** affiche « Windows a protégé votre ordinateur » : cliquez **Informations complémentaires**, puis **Exécuter quand même**.
-- **Mac** refuse d'abord l'ouverture : ouvrez **Réglages Système › Confidentialité et sécurité**, puis cliquez **Ouvrir quand même** en bas de la page.
+- **Mac** refuse d'abord l'ouverture : ouvrez **Réglages Système › Confidentialité et sécurité**, puis cliquez **Ouvrir quand même** en bas de la page. Pas à pas et solution de secours : [Mise en route, Sur Mac](https://github.com/grmic/PhotoDeepView/blob/__TAG__/docs/mise-en-route.md#sur-mac-autoriser-lapplication-au-premier-lancement). Mac à puce Apple uniquement.
 
 Pour l'IA, il faut aussi LM Studio ou Ollama : voir le guide **[Mise en route](https://github.com/grmic/PhotoDeepView/blob/__TAG__/docs/mise-en-route.md)**.
 
-**First launch.** These builds are not signed with a paid certificate yet. On **Windows**, click **More info** then **Run anyway**. On **Mac**, open **System Settings › Privacy & Security** and click **Open Anyway**. For the AI part you also need LM Studio or Ollama: see the **[Getting started](https://github.com/grmic/PhotoDeepView/blob/__TAG__/docs/en/getting-started.md)** guide.
+**First launch.** These builds are not signed with a paid certificate yet. On **Windows**, click **More info** then **Run anyway**. On **Mac**, open **System Settings › Privacy & Security** and click **Open Anyway** (step by step and fallback: [Getting started, On Mac](https://github.com/grmic/PhotoDeepView/blob/__TAG__/docs/en/getting-started.md#on-mac-allowing-the-app-at-first-start); Apple silicon only). For the AI part you also need LM Studio or Ollama: see the **[Getting started](https://github.com/grmic/PhotoDeepView/blob/__TAG__/docs/en/getting-started.md)** guide.
 
 Les modifications de cette version sont dans le [CHANGELOG](https://github.com/grmic/PhotoDeepView/blob/__TAG__/CHANGELOG.md).
 

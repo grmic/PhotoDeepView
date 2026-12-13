@@ -38,16 +38,29 @@ And **two AI models** to download in LM Studio:
    - on **Windows**: the file `PhotoDeepView-…-Windows-x64.exe`;
    - on **Mac**: the file `PhotoDeepView-…-macOS-AppleSilicon.zip`.
 
-**On Windows**
+### On Windows (allowing the program at first start)
+
 1. Put the `.exe` file wherever you like, for example in **Documents**. There is nothing to install: it is the complete program.
 2. Double-click it. The first time, Windows shows "**Windows protected your PC**": PhotoDeepView is not signed with a paid certificate yet. Click **More info**, then **Run anyway**.
+   - If the **Run anyway** button does not appear: right-click the file › **Properties**, tick **Unblock** at the bottom of the General tab, then **OK**, and start it again.
 3. The first start takes about ten seconds while the program prepares itself. Later starts are faster.
 
-**On Mac**
+### On Mac (allowing the app at first start)
+
+PhotoDeepView only runs on Macs with **Apple silicon** (M1 to M5), with macOS 14 Sonoma or later. It does not open on an Intel Mac.
+
 1. Double-click the `.zip` file: it gives **PhotoDeepView**. Drag it into the **Applications** folder.
 2. Double-click PhotoDeepView. The first time, macOS refuses to open it, because the app does not come from the App Store and is not yet notarised by Apple. Click **Done** (or **OK**).
 3. Open **System Settings › Privacy & Security**. At the bottom, a message mentions PhotoDeepView: click **Open Anyway**, then confirm with your password.
 4. From then on, PhotoDeepView opens normally.
+
+Since macOS 15 Sequoia, right-click › **Open** is no longer enough: you have to go through **System Settings › Privacy & Security**, as in step 3. The **Open Anyway** button only stays there for about an hour after the attempt to open the app: if you do not see it, repeat step 2.
+
+**As a fallback**, if the button still does not appear: open the **Terminal** app (in Applications › Utilities), paste the following line, then press Return. It removes the "downloaded from the Internet" mark from PhotoDeepView only:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/PhotoDeepView.app
+```
 
 PhotoDeepView appears in French if your computer is in French, otherwise in English. You can change the language in **Settings › Interface**.
 

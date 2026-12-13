@@ -8,7 +8,7 @@
 Non, avec la version prête à l'emploi de la page [Releases](https://github.com/grmic/PhotoDeepView/releases) : téléchargez, ouvrez, c'est tout. Voir la [mise en route](mise-en-route.md). .NET et Git ne servent que pour l'installation depuis le code source.
 
 **macOS ou Windows affiche un avertissement au premier lancement.**
-Les versions publiées ne sont pas signées par un certificat payant. Sur Mac, ouvrez **Réglages Système › Confidentialité et sécurité** et cliquez sur **Ouvrir quand même** en bas de la page. Sur Windows, cliquez sur **Informations complémentaires** puis **Exécuter quand même**. Détails dans la [mise en route](mise-en-route.md).
+Les versions publiées ne sont pas signées par un certificat payant. Sur Mac, ouvrez **Réglages Système › Confidentialité et sécurité** et cliquez sur **Ouvrir quand même** en bas de la page. Sur Windows, cliquez sur **Informations complémentaires** puis **Exécuter quand même**. Détails dans la [mise en route](mise-en-route.md#sur-mac-autoriser-lapplication-au-premier-lancement).
 
 **Comment passer l'interface en anglais (ou en français) ?**
 **Paramètres › Interface › Langue de l'interface**, puis redémarrez PhotoDeepView. Par défaut, elle suit la langue de l'ordinateur. La langue des descriptions se règle à part, dans **Paramètres › Modèle d'IA**.

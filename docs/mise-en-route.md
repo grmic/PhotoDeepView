@@ -38,16 +38,29 @@ Et **deux modèles d'IA** à télécharger dans LM Studio :
    - sur **Windows** : le fichier `PhotoDeepView-…-Windows-x64.exe` ;
    - sur **Mac** : le fichier `PhotoDeepView-…-macOS-AppleSilicon.zip`.
 
-**Sur Windows**
+### Sur Windows (autoriser le logiciel au premier lancement)
+
 1. Rangez le fichier `.exe` où vous voulez, par exemple dans **Documents**. Il n'y a rien à installer : c'est le logiciel complet.
 2. Double-cliquez dessus. La première fois, Windows affiche « **Windows a protégé votre ordinateur** » : PhotoDeepView n'est pas encore signé par un certificat payant. Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+   - Si le bouton **Exécuter quand même** n'apparaît pas : faites un clic droit sur le fichier › **Propriétés**, cochez **Débloquer** en bas de l'onglet Général, puis **OK**, et relancez-le.
 3. Le premier démarrage prend une dizaine de secondes, le temps de préparer le logiciel. Les suivants sont plus rapides.
 
-**Sur Mac**
+### Sur Mac (autoriser l'application au premier lancement)
+
+PhotoDeepView fonctionne uniquement sur les Mac à **puce Apple** (M1 à M5), avec macOS 14 Sonoma ou plus récent. Il ne s'ouvre pas sur un Mac à processeur Intel.
+
 1. Double-cliquez sur le fichier `.zip` : il donne **PhotoDeepView**. Glissez-le dans le dossier **Applications**.
 2. Double-cliquez sur PhotoDeepView. La première fois, macOS refuse de l'ouvrir, car l'application ne vient pas de l'App Store et n'est pas encore validée par Apple. Cliquez sur **Terminé** (ou **OK**).
 3. Ouvrez **Réglages Système › Confidentialité et sécurité**. Tout en bas, un message parle de PhotoDeepView : cliquez sur **Ouvrir quand même**, puis confirmez avec votre mot de passe.
 4. Les fois suivantes, PhotoDeepView s'ouvre normalement.
+
+Depuis macOS 15 Sequoia, le clic droit › **Ouvrir** ne suffit plus : il faut passer par **Réglages Système › Confidentialité et sécurité**, comme à l'étape 3. Le bouton **Ouvrir quand même** n'y reste affiché qu'environ une heure après la tentative d'ouverture : si vous ne le voyez pas, refaites l'étape 2.
+
+**En secours**, si le bouton n'apparaît toujours pas : ouvrez l'application **Terminal** (dans Applications › Utilitaires), collez la ligne suivante, puis appuyez sur Entrée. Elle retire la marque « téléchargé d'Internet » de PhotoDeepView seulement :
+
+```bash
+xattr -dr com.apple.quarantine /Applications/PhotoDeepView.app
+```
 
 PhotoDeepView s'affiche en français si votre ordinateur est en français, sinon en anglais. Vous pouvez changer de langue dans **Paramètres › Interface**.
 

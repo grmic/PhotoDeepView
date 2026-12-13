@@ -8,7 +8,7 @@
 No, with the ready-to-use version from the [Releases](https://github.com/grmic/PhotoDeepView/releases) page: download, open, that's it. See [Getting started](getting-started.md). .NET and Git are only needed to install from the source code.
 
 **macOS or Windows shows a warning at first start.**
-The published versions are not signed with a paid certificate. On a Mac, open **System Settings › Privacy & Security** and click **Open Anyway** at the bottom of the page. On Windows, click **More info** then **Run anyway**. Details in [Getting started](getting-started.md).
+The published versions are not signed with a paid certificate. On a Mac, open **System Settings › Privacy & Security** and click **Open Anyway** at the bottom of the page. On Windows, click **More info** then **Run anyway**. Details in [Getting started](getting-started.md#on-mac-allowing-the-app-at-first-start).
 
 **How do I switch the interface to French (or English)?**
 **Settings › Interface › Interface language**, then restart PhotoDeepView. By default, it follows the computer's language. The description language is set separately, in **Settings › AI model**.
