@@ -28,7 +28,9 @@ Nothing leaves your network: no photo is sent to the Internet.
    - [Duplicates and similar photos](#8a-duplicates-and-similar-photos)
    - [People](#8b-people)
    - [Exporting](#8c-exporting)
+   - [Series and projects](#8d-series-and-projects)
 9. [Index databases](#9-index-databases)
+   - [Backing up and transferring the database](#backing-up-and-transferring-the-database)
    - [Statistics](#database-statistics)
 10. [Settings](#10-settings)
 11. [Supported formats](#11-supported-formats)
@@ -470,6 +472,28 @@ Before each export, PhotoDeepView asks which photos to export: **the selected ph
 
 **Export works during indexing or analysis.** It does not use the AI model: it appears in its own green banner, under the indexing one, with its progress bar and its **Stop** button, and it neither slows down nor interrupts indexing. One export at a time. Likewise, duplicates, people, collections, search and the record stay usable during indexing. Only the other background tasks (new description, detailed analysis, computing missing fingerprints or faces) wait for the current one to finish: a message says so in the status line.
 
+## 8d. Series and projects
+
+A **series** (or project) gathers photos you choose, in the order you want: an exhibition, a book, a story, a selection for a competition. Menu **File › Series and projects…**. The window stays open next to the main window.
+
+**My series.** The list of your series, with their number of photos and their note. **Show in the list** (or a double-click) shows the series in the main window, in its order. **Rename…**, a free **note** (exhibition venue, print size, deadline) and **Delete the series…**: only the series is deleted, its photos stay in the database and on the disk.
+
+![Series and projects](../images/en/series.png)
+
+**Adding photos.** Select them in the list (Cmd/Ctrl or Shift + click to take several), then right-click › **Add to a series…**: choose an existing series or name a new one. A photo can be in several series.
+
+**When a series is shown**, the right-click menu also offers **Remove from the series** (the photo stays in the database), **Move earlier in the series** and **Move later in the series** to change the order. Exports (contact sheet, CSV, mini-site, copy) follow the order of the list: the simplest way to prepare the files of an exhibition.
+
+**Suggested sessions.** The second tab groups the photos taken during the same outing: photos from the same day with no long gap between them (2 hours by default), at the same place if they have a GPS position (less than 3 km apart). The suggested name uses the date, the folder name if it means something, or the recognised people. Each suggestion shows the number of photos, the duration, the times, the place, the cameras and the people.
+
+- **Create the series…** turns it into a series, after letting you change the name;
+- **Show in the list** shows its photos so you can look at them first;
+- **Ignore** removes it from the suggestions until the window is closed.
+
+The gap between two sessions and the minimum number of photos are set at the top of the tab, then **Recompute**. The computation happens on the computer, without AI or connection. **Nothing is created without you**, and photos already in a series are no longer suggested.
+
+![Suggested sessions](../images/en/seances.png)
+
 ## 9. Index databases
 
 All your photo libraries can fit in a single database. You can also create several, for example one per drive or per project. The **File** menu offers:
@@ -481,6 +505,23 @@ All your photo libraries can fit in a single database. You can also create sever
 The open database is shown in the status line and in the settings. PhotoDeepView refuses to open an SQLite file that is not one of its databases, so as never to damage it.
 
 **Automatic backup copy.** When a new version of the software has to change the structure of a database, it first makes a copy next to it, for example `photodeepview.db.v5.bak`. An existing copy is never overwritten. If something went wrong, just open this copy (after renaming it to `.db`).
+
+### Backing up and transferring the database
+
+The **File › Backup and transfer** menu lets you keep a copy of the database, move it from a Mac to a PC (or the reverse) or give it to someone.
+
+**Export a database archive…** saves a `.pdvarchive` file: a complete, consistent copy of the database (descriptions, edited records, analyses, chat, people, series, collections), plus a description of the folders where the photos are. The **photos themselves are not in the archive**: copy them separately (external drive, NAS…). An existing archive is never overwritten. Export works during indexing.
+
+**Import an archive…** opens a window showing what the archive contains (number of photos, date, original system) and its **root folders**, for example `/Users/michel/Pictures`. For each one, tell PhotoDeepView where these photos are on this computer (**Choose…** button), for example `D:\Photos` on Windows. All paths are adapted, separators included (`/` on Mac, `\` on Windows); an empty field keeps the paths as they are. Then choose:
+
+- **Replace the open database**: it is first **backed up** next to itself (`….avant-import-YYYYMMDD-HHMMSS.bak`), then replaced;
+- **Create a new database**: you choose the file, which must not exist yet.
+
+The imported database then opens. The status line shows how many paths were adapted and how many files are not found at their new location: if so, check the folders you entered. Photos are never copied, moved or modified. An archive created by a newer version of PhotoDeepView is refused, without changing anything.
+
+![Import an archive](../images/en/import-archive.png)
+
+To go back after an import, open the `.bak` copy (File › Open database…, after renaming it to `.db`).
 
 ### Database statistics
 

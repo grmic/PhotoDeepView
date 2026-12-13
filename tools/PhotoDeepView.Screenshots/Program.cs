@@ -108,6 +108,47 @@ Pump(30);
 Save(people, "personnes-a-confirmer.png");
 people.Close();
 
+// Séries et projets : une séance (les quatre paysages pris le même matin) et une série d'exposition.
+using (var db = new PhotoDatabase(vm.DatabasePath))
+{
+    var morning = new DateTimeOffset(2025, 7, 14, 7, 30, 0, TimeSpan.FromHours(2));
+    string[] landscapes = [N("plage-coucher-de-soleil.jpg"), N("plage-coucher-de-soleil-web.jpg"), N("foret-brume.jpg"), N("montagne-neige.jpg")];
+    for (var i = 0; i < landscapes.Length; i++)
+    {
+        var photo = db.GetByPath(Path.Combine(photos, landscapes[i]))!;
+        db.UpsertPhoto(photo with { TakenAt = morning.AddMinutes(12 * i), Latitude = 46.49 + i * 0.001, Longitude = 6.74 });
+    }
+    db.CreateSeries(english ? "Exhibition “Portraits”" : "Exposition « Portraits »",
+        [db.GetByPath(Path.Combine(photos, N("astronaute.jpg")))!.Id, db.GetByPath(Path.Combine(photos, N("photographe.jpg")))!.Id],
+        english ? "Town hall, 30 × 40 cm prints" : "Mairie, tirages 30 × 40 cm");
+}
+var seriesWindow = new SeriesWindow(vm);
+seriesWindow.Show(main);
+for (var i = 0; i < 100 && seriesWindow.Tabs.SelectedIndex == 0 && i < 20; i++)
+{
+    Thread.Sleep(30);
+    Pump(5);
+}
+Pump(40);
+Save(seriesWindow, "series.png");
+seriesWindow.Tabs.SelectedIndex = 1;
+Pump(40);
+var proposalsList = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(seriesWindow).OfType<ListBox>().LastOrDefault();
+if (proposalsList is not null && proposalsList.ItemCount > 0) proposalsList.SelectedIndex = 0;
+Pump(20);
+Save(seriesWindow, "seances.png");
+seriesWindow.Close();
+var importWindow = new ImportArchiveWindow(new PhotoDeepView.Core.Backup.ArchiveManifest
+{
+    AppVersion = "1.5.0", Schema = PhotoDatabase.SchemaVersion, CreatedUtc = new DateTimeOffset(2026, 12, 13, 18, 0, 0, TimeSpan.Zero),
+    Platform = "macOS", DatabaseName = "PhotoDeepView-Photos.db", Photos = 12480,
+    Roots = [new("/Users/michel/Pictures", 11200), new("/Volumes/Archives/Scans", 1280)],
+}, vm.DatabasePath);
+importWindow.Show(main);
+Pump(30);
+Save(importWindow, "import-archive.png");
+importWindow.Close();
+
 var export = new ExportWindow(ExportKind.ContactSheet, 2, vm.Results.Count, summer,
     ["name", "date", "people", "description", "lr-location"], 2);
 export.Show(main);

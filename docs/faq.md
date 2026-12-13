@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 1.4.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 1.5.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -95,7 +95,7 @@ Clic droit sur la photo › **Afficher dans le dossier** : le dossier s'ouvre av
 Les bases créées avec **Fichier › Nouvelle base…** sont là où vous les avez enregistrées.
 
 **Comment sauvegarder ma base ?**
-Quittez PhotoDeepView, puis copiez le fichier `.db`. PhotoDeepView le referme proprement en quittant, même pendant une tâche. Évitez de laisser la base dans un dossier synchronisé (kDrive, Dropbox, iCloud) pendant que l'application tourne : la synchronisation pourrait copier un fichier en cours d'écriture.
+**Fichier › Sauvegarde et transfert › Exporter une archive de la base…**, même pendant que l'application tourne ([guide](guide-utilisateur.md#sauvegarder-et-transférer-la-base)). Vous pouvez aussi quitter PhotoDeepView, puis copier le fichier `.db`. PhotoDeepView le referme proprement en quittant, même pendant une tâche. Évitez de laisser la base dans un dossier synchronisé (kDrive, Dropbox, iCloud) pendant que l'application tourne : la synchronisation pourrait copier un fichier en cours d'écriture.
 
 **Une ou plusieurs bases ?**
 Une seule base suffit pour toute une photothèque, même avec plusieurs dossiers. Des bases séparées servent à cloisonner, par exemple une par disque externe ou par projet.
@@ -106,8 +106,11 @@ Ajoutez le nouveau dossier et relancez l'indexation. Les photos déjà décrites
 **« Cette base vient d'une version plus récente de PhotoDeepView ».**
 La base a été mise à jour par une version plus récente (par exemple sur un autre ordinateur). Elle n'a pas été ouverte ni modifiée : mettez PhotoDeepView à jour (**Aide › Rechercher une mise à jour…**).
 
-**Une même base sur Mac et sur Windows ?**
-Ce n'est pas conseillé, car les chemins des photos diffèrent entre les deux systèmes. Utilisez une base par ordinateur. Pour les catalogues Lightroom créés sur l'autre système, il existe des correspondances de disques (guide, section 6).
+**Passer ma base du Mac au PC (ou l'inverse) ?**
+Sur le premier ordinateur, **Exporter une archive de la base…** ; copiez l'archive et les photos sur le second, puis **Importer une archive…** en indiquant où sont les photos : les chemins sont adaptés à l'autre système. N'utilisez pas le même fichier `.db` en même temps sur deux ordinateurs. Pour les catalogues Lightroom créés sur l'autre système, il existe des correspondances de disques (guide, section 6).
+
+**Comment préparer une exposition ou un livre ?**
+Créez une série (**Fichier › Séries et projets…**, ou clic droit › **Ajouter à une série…**), rangez les photos dans l'ordre voulu, puis exportez-la. L'onglet **Séances proposées** regroupe les photos d'une même sortie pour démarrer plus vite.
 
 ## Export
 

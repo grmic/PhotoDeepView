@@ -61,6 +61,120 @@ public partial class MainWindow : Window
         }
     }
 
+    private SeriesWindow? _seriesWindow;
+
+    /// <summary>Fichier › Séries et projets… (fenêtre non modale, une seule à la fois).</summary>
+    private void ShowSeriesWindow()
+    {
+        if (_seriesWindow is { } open)
+        {
+            open.Activate();
+            open.RefreshSeries();
+            return;
+        }
+        _seriesWindow = new SeriesWindow(Vm);
+        _seriesWindow.Closed += (_, _) => _seriesWindow = null;
+        _seriesWindow.Show(this);
+    }
+
+    private List<PhotoItemViewModel> SelectedPhotos() => ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
+
+    private void AddToSeries_Click(object? sender, RoutedEventArgs e) => RunSafely(async () =>
+    {
+        var items = SelectedPhotos();
+        if (items.Count == 0) return;
+        var name = await new AddToSeriesWindow(Vm.GetSeries(), items.Count).ShowDialog<string?>(this);
+        if (name is null) return;
+        try
+        {
+            Vm.AddToSeries(name, items.Select(i => i.Photo.Id).ToList());
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            Vm.Status = ex.Message;
+        }
+        _seriesWindow?.RefreshSeries();
+    });
+
+    private void RemoveFromSeries_Click(object? sender, RoutedEventArgs e)
+    {
+        Vm.RemoveFromShownSeries(SelectedPhotos());
+        _seriesWindow?.RefreshSeries(Vm.ShownSeries?.Id);
+    }
+
+    private void MoveUpInSeries_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedPhotos().FirstOrDefault() is { } item) Vm.MoveInShownSeries(item, -1);
+    }
+
+    private void MoveDownInSeries_Click(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedPhotos().FirstOrDefault() is { } item) Vm.MoveInShownSeries(item, 1);
+    }
+
+    private static readonly FilePickerFileType ArchiveFileType = new(L.T("Archive PhotoDeepView"))
+    {
+        Patterns = ["*" + Core.Backup.DatabaseArchive.Extension],
+    };
+
+    /// <summary>Fichier › Sauvegarde et transfert › Exporter une archive… (base et description, sans les photos).</summary>
+    private async Task ExportArchiveAsync()
+    {
+        var name = Path.GetFileNameWithoutExtension(Vm.DatabasePath) + "-" + DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Strings.MenuExportArchive,
+            SuggestedFileName = name + Core.Backup.DatabaseArchive.Extension,
+            DefaultExtension = Core.Backup.DatabaseArchive.Extension.TrimStart('.'),
+            FileTypeChoices = [ArchiveFileType],
+            ShowOverwritePrompt = false,
+        });
+        if (file?.TryGetLocalPath() is { } path) await Vm.ExportArchiveAsync(path, AboutWindow.AppVersion);
+    }
+
+    /// <summary>Fichier › Sauvegarde et transfert › Importer une archive… : dossiers à adapter, puis base à remplacer ou à créer.</summary>
+    private async Task ImportArchiveAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.MenuImportArchive,
+            FileTypeFilter = [ArchiveFileType, FilePickerFileTypes.All],
+        });
+        if (files.Count == 0 || files[0].TryGetLocalPath() is not { } archive) return;
+        Core.Backup.ArchiveManifest manifest;
+        try
+        {
+            manifest = Core.Backup.DatabaseArchive.ReadManifest(archive);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            Vm.Status = ex.Message;
+            return;
+        }
+        var choice = await new ImportArchiveWindow(manifest, Vm.DatabasePath).ShowDialog<ImportChoice?>(this);
+        if (choice is null) return;
+        var destination = Vm.DatabasePath;
+        if (!choice.ReplaceCurrent)
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = Strings.MenuNewDatabase,
+                SuggestedFileName = Path.GetFileNameWithoutExtension(manifest.DatabaseName) + "-importee.db",
+                DefaultExtension = "db",
+                FileTypeChoices = [DatabaseFileType],
+            });
+            if (file?.TryGetLocalPath() is not { } path) return;
+            if (File.Exists(path))
+            {
+                Vm.Status = L.T("Ce fichier existe déjà. Choisissez un nouveau nom, ou « Remplacer la base ouverte ».");
+                return;
+            }
+            destination = path;
+        }
+        await Vm.ImportArchiveAsync(archive, destination, choice.Mappings);
+        _seriesWindow?.RefreshSeries();
+    }
+
     /// <summary>Menu contextuel « Photos semblables » : la première photo sélectionnée sert de référence.</summary>
     private void SimilarPhotos_Click(object? sender, RoutedEventArgs e)
     {
@@ -139,6 +253,13 @@ public partial class MainWindow : Window
         people.Click += (_, _) => ShowPeople();
         var searchByImage = new NativeMenuItem(Strings.MenuSearchByImage);
         searchByImage.Click += (_, _) => RunSafely(SearchByImageAsync);
+        var series = new NativeMenuItem(Strings.MenuSeries);
+        series.Click += (_, _) => ShowSeriesWindow();
+        var exportArchive = new NativeMenuItem(Strings.MenuExportArchive);
+        exportArchive.Click += (_, _) => RunSafely(ExportArchiveAsync);
+        var importArchive = new NativeMenuItem(Strings.MenuImportArchive);
+        importArchive.Click += (_, _) => RunSafely(ImportArchiveAsync);
+        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive } };
         var slideshow = new NativeMenuItem(Strings.MenuSlideshow);
         slideshow.Click += (_, _) => ShowViewer(play: true);
         var statistics = new NativeMenuItem(Strings.MenuStatistics);
@@ -167,9 +288,11 @@ public partial class MainWindow : Window
             searchByImage,
             duplicates,
             people,
+            series,
             slideshow,
             statistics,
             export,
+            backup,
             settings,
             new NativeMenuItemSeparator(),
             quit,

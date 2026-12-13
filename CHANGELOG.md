@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.5.0
+
+- **Séries et projets** (Fichier › Séries et projets…) : des photos choisies, dans l'ordre voulu, avec un nom et une note, pour une exposition, un livre ou un reportage. Clic droit › Ajouter à une série… ; quand une série est affichée : Retirer de la série, Avancer / Reculer dans la série. Les exports suivent l'ordre de la série. Supprimer une série ne touche jamais aux photos. Base en version 17 (tables `series` et `series_photos`).
+- **Séances proposées** : regroupement local, sans IA, des photos d'une même sortie (même jour sans long écart, même lieu GPS), nommées d'après la date, le dossier ou les personnes reconnues. Rien n'est créé sans validation ; les photos déjà en série ne sont plus proposées.
+- **Sauvegarde et transfert** (Fichier › Sauvegarde et transfert) : archive `.pdvarchive` (copie cohérente de la base et description de ses dossiers racine, sans les photos), jamais d'écrasement. Import avec remplacement des dossiers racine (Mac ↔ Windows, séparateurs compris) pour les photos, exclusions et catalogues Lightroom ; la base remplacée est d'abord sauvegardée (`.avant-import-….bak`), ou l'import crée une nouvelle base. Une archive d'une version plus récente est refusée.
+
 ## 1.4.0
 
 - **Recherche par image** : clic droit sur une photo › **Photos semblables**, **Fichier › Chercher par image…** (photo de la base ou fichier extérieur) ou glisser-déposer d'une image sur la liste. Les 200 photos les plus semblables, avec leur ressemblance en %, selon un mode au choix : Ensemble, Composition, Lumière, Couleurs et ambiance, Sujet (descriptions de l'IA). Retour à toute la base par ✕ ou une nouvelle recherche.

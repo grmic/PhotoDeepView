@@ -26,7 +26,9 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
    - [Doublons et photos similaires](#8-bis-doublons-et-photos-similaires)
    - [Personnes](#8-ter-personnes)
    - [Exporter](#8-quater-exporter)
+   - [Séries et projets](#8-quinquies-séries-et-projets)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
+   - [Sauvegarder et transférer la base](#sauvegarder-et-transférer-la-base)
    - [Statistiques](#statistiques-de-la-base)
 10. [Paramètres](#10-paramètres)
 11. [Formats pris en charge](#11-formats-pris-en-charge)
@@ -461,6 +463,28 @@ Avant chaque export, PhotoDeepView demande quelles photos exporter : **les photo
 
 **L'export fonctionne pendant une indexation ou une analyse.** Il n'utilise pas le modèle d'IA : il s'affiche dans son propre bandeau vert, sous celui de l'indexation, avec sa barre de progression et son bouton **Arrêter**, et ne ralentit ni n'interrompt l'indexation. Un seul export à la fois. De même, les doublons, les personnes, les collections, la recherche et la fiche restent utilisables pendant l'indexation. Seules les autres tâches de fond (nouvelle description, analyse détaillée, calcul des empreintes ou des visages manquants) attendent la fin de celle en cours : un message l'indique dans la ligne d'état.
 
+## 8 quinquies. Séries et projets
+
+Une **série** (ou un projet) rassemble des photos choisies par vous, dans l'ordre que vous voulez : une exposition, un livre, un reportage, une sélection pour un concours. Menu **Fichier › Séries et projets…**. La fenêtre reste ouverte à côté de la fenêtre principale.
+
+**Mes séries.** La liste de vos séries, avec leur nombre de photos et leur note. **Afficher dans la liste** (ou un double-clic) montre la série dans la fenêtre principale, dans son ordre. **Renommer…**, une **note** libre (lieu d'exposition, format des tirages, date de remise) et **Supprimer la série…** : seule la série est supprimée, ses photos restent dans la base et sur le disque.
+
+![Séries et projets](images/series.png)
+
+**Ajouter des photos.** Sélectionnez-les dans la liste (Cmd/Ctrl ou Maj + clic pour en prendre plusieurs), puis clic droit › **Ajouter à une série…** : choisissez une série existante ou nommez-en une nouvelle. Une photo peut être dans plusieurs séries.
+
+**Quand une série est affichée**, le clic droit propose aussi **Retirer de la série** (la photo reste dans la base), **Avancer dans la série** et **Reculer dans la série** pour changer l'ordre. Les exports (planche-contact, CSV, mini-site, copie) suivent l'ordre de la liste : c'est le moyen le plus simple de préparer les fichiers d'une exposition.
+
+**Séances proposées.** Le second onglet regroupe les photos prises lors d'une même sortie : photos du même jour sans long écart entre elles (2 heures par défaut), au même endroit si elles ont une position GPS (à moins de 3 km). Le nom proposé reprend la date, le nom du dossier s'il dit quelque chose, ou les personnes reconnues. Chaque proposition indique le nombre de photos, la durée, les heures, le lieu, les appareils et les personnes.
+
+- **Créer la série…** en fait une série, après vous avoir laissé changer le nom ;
+- **Afficher dans la liste** montre ses photos pour les regarder d'abord ;
+- **Ignorer** la retire des propositions jusqu'à la fermeture de la fenêtre.
+
+L'écart entre deux séances et le nombre minimal de photos se règlent en haut de l'onglet, puis **Recalculer**. Le calcul se fait sur l'ordinateur, sans IA et sans connexion. **Rien n'est créé sans vous**, et les photos déjà rangées dans une série ne sont plus proposées.
+
+![Séances proposées](images/seances.png)
+
 ## 9. Les bases d'indexation
 
 Toutes vos photothèques peuvent tenir dans une seule base. Vous pouvez aussi en créer plusieurs, par exemple une par disque ou par projet. Le menu **Fichier** propose :
@@ -472,6 +496,23 @@ Toutes vos photothèques peuvent tenir dans une seule base. Vous pouvez aussi en
 La base ouverte est rappelée dans la ligne d'état et dans les paramètres. PhotoDeepView refuse d'ouvrir un fichier SQLite qui n'est pas une de ses bases, pour ne jamais l'abîmer.
 
 **Copie de sécurité automatique.** Quand une nouvelle version du logiciel doit faire évoluer la structure d'une base, elle en fait d'abord une copie à côté d'elle, par exemple `photodeepview.db.v5.bak`. Une copie existante n'est jamais écrasée. Si quelque chose se passait mal, il suffit d'ouvrir cette copie (après l'avoir renommée en `.db`).
+
+### Sauvegarder et transférer la base
+
+Le menu **Fichier › Sauvegarde et transfert** permet de garder une copie de la base, de la passer d'un Mac à un PC (ou l'inverse) ou de la confier à quelqu'un.
+
+**Exporter une archive de la base…** enregistre un fichier `.pdvarchive` : une copie complète et cohérente de la base (descriptions, fiches modifiées, analyses, chat, personnes, séries, collections), et une description des dossiers où se trouvent les photos. Les **photos elles-mêmes ne sont pas dans l'archive** : copiez-les à part (disque externe, NAS…). Une archive existante n'est jamais écrasée. L'export fonctionne pendant une indexation.
+
+**Importer une archive…** ouvre une fenêtre qui montre ce que contient l'archive (nombre de photos, date, système d'origine) et ses **dossiers racine**, par exemple `/Users/michel/Pictures`. Pour chacun, indiquez où se trouvent ces photos sur cet ordinateur (bouton **Choisir…**), par exemple `D:\Photos` sur Windows. Tous les chemins sont adaptés, séparateurs compris (`/` sur Mac, `\` sur Windows) ; un champ laissé vide garde les chemins tels quels. Choisissez ensuite :
+
+- **Remplacer la base ouverte** : elle est d'abord **sauvegardée** à côté d'elle (`….avant-import-AAAAMMJJ-HHMMSS.bak`), puis remplacée ;
+- **Créer une nouvelle base** : vous choisissez le fichier, qui ne doit pas déjà exister.
+
+La base importée s'ouvre ensuite. La ligne d'état indique combien de chemins ont été adaptés et combien de fichiers ne sont pas trouvés à leur nouvel emplacement : dans ce cas, vérifiez les dossiers indiqués. Les photos ne sont jamais copiées, déplacées ni modifiées. Une archive créée par une version plus récente de PhotoDeepView est refusée, sans rien changer.
+
+![Importer une archive](images/import-archive.png)
+
+Pour revenir en arrière après un import, ouvrez la copie `.bak` (Fichier › Ouvrir une base…, après l'avoir renommée en `.db`).
 
 ### Statistiques de la base
 
