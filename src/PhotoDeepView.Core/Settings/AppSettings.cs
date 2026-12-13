@@ -1,0 +1,130 @@
+using PhotoDeepView.Core.Search;
+using PhotoDeepView.Core.Vision;
+
+namespace PhotoDeepView.Core.Settings;
+
+/// <summary>Réglages de l'application, enregistrés dans settings.json.</summary>
+public sealed record AppSettings
+{
+    /// <summary>Serveur et modèle d'IA, langue des descriptions.</summary>
+    public VisionSettings Vision { get; init; } = new();
+
+    /// <summary>Langue de l'interface : « fr », « en », ou vide pour suivre la langue du système.</summary>
+    public string UiLanguage { get; init; } = string.Empty;
+
+    /// <summary>Affiche une vignette à côté du nom de fichier dans la liste.</summary>
+    public bool ShowThumbnails { get; init; } = true;
+
+    /// <summary>Taille des vignettes dans la liste, en pixels.</summary>
+    public int ThumbnailSize { get; init; } = 64;
+
+    /// <summary>Modèle d'embeddings pour la recherche en langage naturel, et son serveur.</summary>
+    public EmbeddingSettings Embedding { get; init; } = new();
+
+    /// <summary>Faire reclasser les meilleurs résultats de la recherche en langage naturel par le modèle d'IA (plus lent).</summary>
+    public bool RerankWithAi { get; init; }
+
+    /// <summary>Le modèle d'IA analyse d'abord la demande (sujet, critères, exclusions, cadrage). Repli sur les règles s'il échoue.</summary>
+    public bool InterpretQueryWithAi { get; init; } = true;
+
+    /// <summary>Le modèle vision regarde les meilleures photos pour valider les résultats (plus lent).</summary>
+    public bool RerankVisually { get; init; }
+
+    /// <summary>Pendant l'indexation, analyse détaillée du contenu (inventaire des éléments visibles) après la description.</summary>
+    public bool AnalyzeContentDuringIndexing { get; init; }
+
+    /// <summary>Pendant l'indexation, recherche des visages (Personnes), en local, sans le modèle d'IA.</summary>
+    public bool DetectFacesDuringIndexing { get; init; } = true;
+
+    /// <summary>Liste des photos affichée en grille de vignettes plutôt qu'en liste.</summary>
+    public bool ResultsAsGrid { get; init; }
+
+    /// <summary>Taille des vignettes en grille (curseur de zoom), en pixels.</summary>
+    public int GridThumbnailSize { get; init; } = 160;
+
+    /// <summary>Attributs des exports (planche-contact, CSV, HTML), dans l'ordre choisi. Vide : le choix par défaut.</summary>
+    public List<string> ExportFields { get; init; } = [];
+
+    /// <summary>Textes longs de la planche-contact : 1 = le début, 2 = en entier (valeurs de ContactSheetDescription).</summary>
+    public int ContactSheetLongText { get; init; } = 2;
+
+    /// <summary>Précision de la recherche en langage naturel (curseur sous le champ de recherche).</summary>
+    public SearchPrecision SearchPrecision { get; init; } = SearchPrecision.Balanced;
+
+    /// <summary>Réglages d'embeddings effectifs (serveur du modèle vision si demandé).</summary>
+    public EmbeddingSettings EffectiveEmbedding => Embedding.Resolve(Vision);
+
+    /// <summary>La recherche interprète la saisie comme une description en langage naturel.</summary>
+    public bool NaturalLanguageSearch { get; init; } = true;
+
+    /// <summary>Faire décrire les photos par l'IA pendant l'indexation.</summary>
+    public bool DescribeWithAi { get; init; } = true;
+
+    /// <summary>Base d'indexation ouverte. Vide = base par défaut dans le dossier des données.</summary>
+    public string DatabasePath { get; init; } = string.Empty;
+
+    /// <summary>Bases ouvertes récemment, la plus récente en premier.</summary>
+    public List<string> RecentDatabases { get; init; } = [];
+
+    /// <summary>Renvoie des réglages où <paramref name="path"/> est la base ouverte et en tête des récentes.</summary>
+    public AppSettings WithDatabase(string path, int maxRecent = 8) => this with
+    {
+        DatabasePath = path,
+        RecentDatabases = [path, .. RecentDatabases.Where(p => !string.Equals(p, path, StringComparison.Ordinal)).Take(maxRecent - 1)],
+    };
+
+    /// <summary>Ancien réglage (un seul dossier), repris dans <see cref="EffectivePhotoFolders"/>.</summary>
+    public string PhotoFolder { get; init; } = string.Empty;
+
+    /// <summary>Ancien réglage : indexer aussi les sous-dossiers du dossier unique.</summary>
+    public bool IncludeSubfolders { get; init; } = true;
+
+    /// <summary>Surveiller les dossiers de photos et indexer automatiquement les photos ajoutées ou modifiées.</summary>
+    public bool WatchFolders { get; init; }
+
+    /// <summary>Dossiers de photos à indexer, chacun avec son option « sous-dossiers ».</summary>
+    public List<PhotoFolderSetting> PhotoFolders { get; init; } = [];
+
+    /// <summary>Dossiers à indexer : la liste, ou à défaut l'ancien dossier unique.</summary>
+    public IReadOnlyList<PhotoFolderSetting> EffectivePhotoFolders =>
+        PhotoFolders.Count > 0 ? PhotoFolders
+        : string.IsNullOrWhiteSpace(PhotoFolder) ? [] : [new PhotoFolderSetting(PhotoFolder, IncludeSubfolders)];
+
+    /// <summary>
+    /// Serveurs d'IA supplémentaires sur le réseau local : les tâches de fond (indexation, analyse détaillée,
+    /// nouvelle description) se répartissent entre le serveur principal et ceux-ci, une photo à la fois par serveur.
+    /// </summary>
+    public List<VisionServer> ExtraVisionServers { get; init; } = [];
+
+    /// <summary>
+    /// Réglages de chaque serveur utilisé par les tâches de fond : le principal, puis les supplémentaires activés.
+    /// Langue, prompts et taille d'image sont ceux du serveur principal.
+    /// </summary>
+    public IReadOnlyList<VisionSettings> BackgroundVisionServers =>
+        [Vision, .. ExtraVisionServers.Where(s => s.Enabled && !string.IsNullOrWhiteSpace(s.Model)).Select(s => s.Apply(Vision))];
+    public string LightroomFolder { get; init; } = string.Empty;
+
+    /// <summary>Correspondances de disques entre systèmes, ex. « D:\Photos » → « /Volumes/Photos ».</summary>
+    public Dictionary<string, string> LightroomPathMappings { get; init; } = [];
+
+    /// <summary>Langues d'interface disponibles (code, nom affiché).</summary>
+    public static IReadOnlyList<(string Code, string Name)> AvailableUiLanguages { get; } =
+        [("", "Langue du système / System language"), ("fr", "Français"), ("en", "English")];
+}
+
+/// <summary>Un dossier de photos à indexer.</summary>
+public sealed record PhotoFolderSetting(string Path, bool IncludeSubfolders = true);
+
+/// <summary>Un serveur d'IA supplémentaire (Ollama ou compatible OpenAI) et son modèle.</summary>
+public sealed record VisionServer
+{
+    public VisionProvider Provider { get; init; } = VisionProvider.OpenAiCompatible;
+    public Uri Endpoint { get; init; } = new("http://192.168.1.2:1234");
+    public string Model { get; init; } = string.Empty;
+    public string? ApiKey { get; init; }
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Réglages du serveur principal, avec l'adresse, le type et le modèle de ce serveur.</summary>
+    public VisionSettings Apply(VisionSettings main) =>
+        main with { Provider = Provider, Endpoint = Endpoint, Model = Model, ApiKey = ApiKey };
+}

@@ -1,0 +1,9 @@
+<Project>
+  <!-- Ici et non dans Directory.Build.props : NETCoreSdkRuntimeIdentifier n'est connu qu'après les props du SDK. -->
+  <PropertyGroup>
+    <!-- Bibliothèques natives (ONNX Runtime, Magick, Skia…) de la seule plateforme de la machine qui compile,
+         au lieu de toutes (plus d'un Go dans bin). Pour une autre plateforme : dotnet publish -r win-x64, osx-arm64… -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+  </PropertyGroup>
+</Project>

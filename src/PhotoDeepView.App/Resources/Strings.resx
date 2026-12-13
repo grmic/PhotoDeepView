@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppTitle" xml:space="preserve"><value>PhotoDeepView</value></data>
+  <data name="MenuFile" xml:space="preserve"><value>Fichier</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Paramètres…</value></data>
+  <data name="MenuQuit" xml:space="preserve"><value>Quitter</value></data>
+  <data name="PhotoFolder" xml:space="preserve"><value>Dossier de photos</value></data>
+  <data name="PhotoFolderPlaceholder" xml:space="preserve"><value>/Users/moi/Pictures</value></data>
+  <data name="Browse" xml:space="preserve"><value>Parcourir…</value></data>
+  <data name="DescribeWithAi" xml:space="preserve"><value>Décrire avec l'IA</value></data>
+  <data name="StartIndexing" xml:space="preserve"><value>Lancer l'indexation</value></data>
+  <data name="Stop" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher : nom de fichier, mots de la description… (ex. : DSF35, plage coucher)</value></data>
+  <data name="Search" xml:space="preserve"><value>Rechercher</value></data>
+  <data name="TabRecord" xml:space="preserve"><value>Fiche</value></data>
+  <data name="TabMetadata" xml:space="preserve"><value>Métadonnées</value></data>
+  <data name="TabChat" xml:space="preserve"><value>Chat</value></data>
+  <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="TakenAt" xml:space="preserve"><value>Prise de vue</value></data>
+  <data name="TakenAtPlaceholder" xml:space="preserve"><value>2024-07-14 18:30</value></data>
+  <data name="Camera" xml:space="preserve"><value>Appareil</value></data>
+  <data name="Latitude" xml:space="preserve"><value>Latitude</value></data>
+  <data name="Longitude" xml:space="preserve"><value>Longitude</value></data>
+  <data name="SaveRecord" xml:space="preserve"><value>Enregistrer la fiche</value></data>
+  <data name="LightroomCatalogs" xml:space="preserve"><value>Catalogues Lightroom</value></data>
+  <data name="SavedAnswers" xml:space="preserve"><value>Réponses enregistrées depuis le chat</value></data>
+  <data name="PromptFormat" xml:space="preserve"><value>Consigne : {0}</value></data>
+  <data name="Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="SaveAnswerQuestion" xml:space="preserve"><value>Enregistrer cette réponse dans la fiche ? Vous pouvez la corriger avant.</value></data>
+  <data name="AnswerTitlePlaceholder" xml:space="preserve"><value>Intitulé (ex. Critique artistique)</value></data>
+  <data name="SaveToDatabase" xml:space="preserve"><value>Enregistrer dans la base</value></data>
+  <data name="Ignore" xml:space="preserve"><value>Ignorer</value></data>
+  <data name="ChatPlaceholder" xml:space="preserve"><value>Ex. : Donne-moi une critique artistique de l'image IMG3456.jpg</value></data>
+  <data name="Send" xml:space="preserve"><value>Envoyer</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="SettingsAiSection" xml:space="preserve"><value>Modèle d'IA</value></data>
+  <data name="SettingsProvider" xml:space="preserve"><value>Type de serveur</value></data>
+  <data name="SettingsEndpoint" xml:space="preserve"><value>Adresse du serveur</value></data>
+  <data name="SettingsEndpointHelp" xml:space="preserve"><value>Ollama : port 11434. LM Studio : port 1234. Pour un autre ordinateur du réseau, indiquez son adresse, ex. http://192.168.1.20:11434.</value></data>
+  <data name="SettingsModel" xml:space="preserve"><value>Modèle</value></data>
+  <data name="SettingsApiKey" xml:space="preserve"><value>Clé d'API (facultative)</value></data>
+  <data name="SettingsDescriptionLanguage" xml:space="preserve"><value>Langue des descriptions</value></data>
+  <data name="SettingsTestConnection" xml:space="preserve"><value>Tester la connexion</value></data>
+  <data name="SettingsInterfaceSection" xml:space="preserve"><value>Interface</value></data>
+  <data name="SettingsUiLanguage" xml:space="preserve"><value>Langue de l'interface</value></data>
+  <data name="SettingsUiLanguageHelp" xml:space="preserve"><value>« Langue du système » suit votre ordinateur (français s'il est en français, sinon anglais). Le changement s'applique au prochain démarrage de PhotoDeepView.</value></data>
+  <data name="SettingsShowThumbnails" xml:space="preserve"><value>Afficher une vignette à côté du nom de fichier</value></data>
+  <data name="SettingsThumbnailSize" xml:space="preserve"><value>Taille des vignettes (pixels)</value></data>
+  <data name="SettingsLightroomSection" xml:space="preserve"><value>Lightroom</value></data>
+  <data name="SettingsLightroomFolder" xml:space="preserve"><value>Dossier des catalogues (.lrcat)</value></data>
+  <data name="SettingsLightroomFolderPlaceholder" xml:space="preserve"><value>Facultatif</value></data>
+  <data name="SettingsMappings" xml:space="preserve"><value>Correspondances de disques entre Windows et Mac, une par ligne</value></data>
+  <data name="SettingsMappingsPlaceholder" xml:space="preserve"><value>D:\Photos =&gt; /Volumes/Photos</value></data>
+  <data name="SettingsDataFolder" xml:space="preserve"><value>Dossier des données (base, réglages, vignettes)</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="DeleteFromIndex" xml:space="preserve"><value>Supprimer de l'index…</value></data>
+  <data name="DeleteAndExcludeMenu" xml:space="preserve"><value>Supprimer et ne plus indexer…</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Supprimer de l'index</value></data>
+  <data name="DeleteAndExclude" xml:space="preserve"><value>Supprimer et ne plus indexer</value></data>
+  <data name="DeleteAndExcludeDetail" xml:space="preserve"><value>« Supprimer et ne plus indexer » ajoute aussi les fichiers à la liste des exclusions (Paramètres › Exclusions) : ils seront ignorés lors des prochaines indexations.</value></data>
+  <data name="MenuHelp" xml:space="preserve"><value>Aide</value></data>
+  <data name="MenuAbout" xml:space="preserve"><value>À propos de PhotoDeepView…</value></data>
+  <data name="AboutTitle" xml:space="preserve"><value>À propos de PhotoDeepView</value></data>
+  <data name="AboutTagline" xml:space="preserve"><value>Référencement de photothèques personnelles avec un modèle d'IA hors ligne.</value></data>
+  <data name="AboutAuthor" xml:space="preserve"><value>Auteur : Micg (</value></data>
+  <data name="SettingsExclusionsSection" xml:space="preserve"><value>Exclusions</value></data>
+  <data name="SettingsExclusionsHelp" xml:space="preserve"><value>Fichiers à ne plus indexer dans la base ouverte. Retirez-en un de la liste pour qu'il soit de nouveau indexé à la prochaine indexation.</value></data>
+  <data name="SettingsExclusionsRemove" xml:space="preserve"><value>Retirer de la liste</value></data>
+  <data name="SettingsExclusionsAdd" xml:space="preserve"><value>Ajouter des fichiers…</value></data>
+  <data name="DeleteFromIndexDetail" xml:space="preserve"><value>Les fichiers photo ne sont jamais supprimés. Les fiches de ces photos (description, réponses du chat, liens Lightroom) sont effacées de la base. Avec « Supprimer », elles reviendront si vous réindexez leur dossier.</value></data>
+  <data name="Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Resume" xml:space="preserve"><value>Reprendre</value></data>
+  <data name="IncludeSubfolders" xml:space="preserve"><value>Inclure les sous-dossiers</value></data>
+  <data name="ColorMode" xml:space="preserve"><value>Rendu</value></data>
+  <data name="SettingsRefreshModels" xml:space="preserve"><value>Actualiser la liste</value></data>
+  <data name="SettingsModelHelp" xml:space="preserve"><value>Liste des modèles installés sur le serveur. Cliquez sur « Actualiser la liste » après avoir changé de serveur.</value></data>
+  <data name="MenuNewDatabase" xml:space="preserve"><value>Nouvelle base…</value></data>
+  <data name="MenuOpenDatabase" xml:space="preserve"><value>Ouvrir une base…</value></data>
+  <data name="MenuRecentDatabases" xml:space="preserve"><value>Bases récentes</value></data>
+  <data name="SettingsCurrentDatabase" xml:space="preserve"><value>Base d'indexation ouverte</value></data>
+  <data name="MetadataFilterPlaceholder" xml:space="preserve"><value>Filtrer (groupe, balise ou valeur)</value></data>
+  <data name="MetadataAllGroups" xml:space="preserve"><value>Tous les groupes</value></data>
+  <data name="MetadataColGroup" xml:space="preserve"><value>Groupe</value></data>
+  <data name="MetadataColTag" xml:space="preserve"><value>Balise</value></data>
+  <data name="MetadataColValue" xml:space="preserve"><value>Valeur</value></data>
+  <data name="MetadataCount" xml:space="preserve"><value>{0} / {1} balises</value></data>
+  <data name="MetadataClearFilter" xml:space="preserve"><value>Effacer le filtre</value></data>
+  <data name="AiModelLabel" xml:space="preserve"><value>Modèle :</value></data>
+  <data name="AiPromptLabel" xml:space="preserve"><value>Prompt :</value></data>
+  <data name="UnknownModel" xml:space="preserve"><value>modèle inconnu</value></data>
+  <data name="ModelAndDate" xml:space="preserve"><value>{0}, le {1}</value></data>
+  <data name="DescriptionEditedByUser" xml:space="preserve"><value>Fiche modifiée à la main depuis.</value></data>
+  <data name="PromptNotRecorded" xml:space="preserve"><value>non enregistré (description rédigée avant cette version)</value></data>
+  <data name="SettingsEmbeddingModel" xml:space="preserve"><value>Modèle pour la recherche en langage naturel (embeddings)</value></data>
+  <data name="EmbeddingDisabled" xml:space="preserve"><value>Désactivée</value></data>
+  <data name="NaturalLanguageSearch" xml:space="preserve"><value>Langage naturel</value></data>
+  <data name="NaturalLanguageSearchTip" xml:space="preserve"><value>Décrivez la photo avec vos mots, ex. « une femme aux cheveux roux, de dos ». Les résultats sont classés du plus au moins ressemblant.</value></data>
+  <data name="SearchPlaceholderNatural" xml:space="preserve"><value>Décrivez la photo (ex. : une femme aux cheveux roux, de dos)</value></data>
+  <data name="MenuPrepareSemanticSearch" xml:space="preserve"><value>Préparer la recherche en langage naturel</value></data>
+  <data name="SettingsSearchSection" xml:space="preserve"><value>Recherche</value></data>
+  <data name="SettingsEmbeddingHelp" xml:space="preserve"><value>La recherche en langage naturel utilise un modèle d'embeddings. Ce modèle n'est pas chargé par PhotoDeepView : il doit être téléchargé et servi par Ollama, LM Studio ou un autre serveur compatible OpenAI. Choisissez-le dans la liste des modèles de ce serveur, puis cliquez sur « Tester ». Exemples : bge-m3 (Ollama : ollama pull bge-m3), text-embedding-bge-m3 ou text-embedding-nomic-embed-text (LM Studio).</value></data>
+  <data name="SettingsEmbeddingSameServer" xml:space="preserve"><value>Utiliser le même serveur que le modèle d'IA (onglet « Modèle d'IA »)</value></data>
+  <data name="SettingsTest" xml:space="preserve"><value>Tester</value></data>
+  <data name="SettingsRerank" xml:space="preserve"><value>Affiner le classement avec le modèle d'IA (plus précis, quelques secondes de plus par recherche)</value></data>
+  <data name="SettingsRerankHelp" xml:space="preserve"><value>Le modèle d'IA de l'onglet « Modèle d'IA » relit les 25 meilleurs résultats et garde en tête ceux qui correspondent vraiment à votre description.</value></data>
+  <data name="SettingsPromptsSection" xml:space="preserve"><value>Prompts</value></data>
+  <data name="SettingsDescriptionPrompt" xml:space="preserve"><value>Prompt de description automatique</value></data>
+  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Si votre texte ne demande pas le cadrage ou la ligne « Mots-clés : », PhotoDeepView les ajoute, car la recherche en a besoin. Le prompt réellement utilisé est enregistré dans la fiche. Le nouveau prompt s'applique aux photos décrites ensuite. Pour des photos déjà décrites : clic droit dans la liste › « Redécrire avec le prompt actuel ».</value></data>
+  <data name="SettingsChatPrompt" xml:space="preserve"><value>Prompt du chat</value></data>
+  <data name="SettingsChatPromptHelp" xml:space="preserve"><value>Consigne donnée au modèle au début de chaque conversation du chat : son rôle et les sujets qu'il accepte. La règle qui signale les questions hors sujet est toujours ajoutée, même si vous modifiez ce texte.</value></data>
+  <data name="SettingsResetPrompt" xml:space="preserve"><value>Rétablir le prompt par défaut</value></data>
+  <data name="RedescribeMenu" xml:space="preserve"><value>Redécrire avec le prompt actuel…</value></data>
+  <data name="RedescribeTitle" xml:space="preserve"><value>Redécrire avec le prompt actuel</value></data>
+  <data name="RedescribeDetail" xml:space="preserve"><value>Le modèle d'IA refait la description avec le prompt de Paramètres › Prompts. L'ancienne description est remplacée ; le nouveau prompt, le modèle et la date sont enregistrés dans la fiche. Les réponses du chat et les autres champs ne changent pas. « Arrêter » interrompt l'opération.</value></data>
+  <data name="RedescribeEditedWarning" xml:space="preserve"><value>Fiches modifiées à la main : {0} sur {1}. Par défaut, elles sont laissées telles quelles. « Tout redécrire » remplace aussi leur description.</value></data>
+  <data name="RedescribeKeepEdited" xml:space="preserve"><value>Redécrire sauf les fiches modifiées</value></data>
+  <data name="RedescribeAll" xml:space="preserve"><value>Tout redécrire</value></data>
+  <data name="Redescribe" xml:space="preserve"><value>Redécrire</value></data>
+  <data name="SettingsInterpretQuery" xml:space="preserve"><value>Comprendre la demande avec le modèle d'IA</value></data>
+  <data name="SettingsInterpretQueryHelp" xml:space="preserve"><value>Avant de chercher, le modèle d'IA de l'onglet « Modèle d'IA » analyse votre phrase : sujet principal, critères exigés, exclusions (« sans personne ») et cadrage. Une photo dont le sujet correspond passe devant une photo où il n'est que dans le décor. Ajoute une à quelques secondes par recherche. Si le modèle ne répond pas, la recherche utilise les règles habituelles.</value></data>
+  <data name="SettingsRerankVisually" xml:space="preserve"><value>Vérifier les meilleurs résultats en regardant les images</value></data>
+  <data name="SettingsRerankVisuallyHelp" xml:space="preserve"><value>Le modèle vision regarde les 12 meilleures photos et dit si chacune correspond vraiment à la recherche. Celles qu'il valide passent en tête (✓ image), celles qu'il écarte passent en fin de liste (✗ image). C'est le plus fiable, mais compte quelques secondes par photo.</value></data>
+  <data name="SearchPrecisionLarge" xml:space="preserve"><value>Large</value></data>
+  <data name="SearchPrecisionAiVerified" xml:space="preserve"><value>Validé IA</value></data>
+  <data name="SearchPrecisionTip" xml:space="preserve"><value>Large : toutes les photos proches par le sens. Équilibrée : réglage par défaut. Précise : tous les critères figurent dans le sujet ou les mots-clés de la fiche. Très précise : le sujet principal correspond. Validée par l'IA : le modèle d'IA relit toutes les photos de « Précise » et ne garde que celles qu'il valide (quelques secondes par lot de 25). Changer de cran ne relance pas la recherche.</value></data>
+  <data name="AnalyzeContentMenu" xml:space="preserve"><value>Analyser le contenu en détail…</value></data>
+  <data name="MenuDuplicates" xml:space="preserve"><value>Doublons et photos similaires…</value></data>
+  <data name="DuplicatesTitle" xml:space="preserve"><value>Doublons et photos similaires</value></data>
+  <data name="DuplicatesIntro" xml:space="preserve"><value>Les groupes sont calculés à partir de l'empreinte visuelle de chaque photo. La photo suggérée (★) est la plus nette, puis la plus lourde ; pour des fichiers identiques, celle dont la fiche est la plus complète. Aucun fichier n'est jamais supprimé : « Retirer de l'index » ne touche que la base.</value></data>
+  <data name="DuplicatesCompute" xml:space="preserve"><value>Calculer les empreintes manquantes</value></data>
+  <data name="DuplicatesRefresh" xml:space="preserve"><value>Rafraîchir</value></data>
+  <data name="DuplicatesShow" xml:space="preserve"><value>Afficher dans la liste</value></data>
+  <data name="DuplicatesRemoveOthers" xml:space="preserve"><value>Retirer les autres de l'index…</value></data>
+  <data name="DuplicatesRemoveTitle" xml:space="preserve"><value>Retirer de l'index</value></data>
+  <data name="DuplicatesRemoveMessage" xml:space="preserve"><value>Retirer de l'index {0} photo(s) et garder « {1} » ?</value></data>
+  <data name="DuplicatesRemoveDetail" xml:space="preserve"><value>Les fichiers restent sur le disque, intacts. Les photos retirées sont exclues des prochaines indexations (Paramètres › Exclusions pour les réintégrer).</value></data>
+  <data name="DuplicatesRemoveOk" xml:space="preserve"><value>Retirer de l'index</value></data>
+  <data name="SettingsDetectFaces" xml:space="preserve"><value>Chercher les visages pendant l'indexation (Personnes)</value></data>
+  <data name="SettingsDetectFacesHelp" xml:space="preserve"><value>Les visages sont détectés et comparés sur cet ordinateur, sans le modèle d'IA ni aucun serveur. Environ 0,1 à 0,3 seconde par visage.</value></data>
+  <data name="DetailPeople" xml:space="preserve"><value>Personnes :</value></data>
+  <data name="DetailFacesUnnamed" xml:space="preserve"><value>{0} visage(s) sans nom (Fichier › Personnes…)</value></data>
+  <data name="DetailFacesMore" xml:space="preserve"><value>et {0} visage(s) sans nom</value></data>
+  <data name="MenuPeople" xml:space="preserve"><value>Personnes…</value></data>
+  <data name="PeopleTitle" xml:space="preserve"><value>Personnes</value></data>
+  <data name="PeopleIntro" xml:space="preserve"><value>Les visages sont trouvés et comparés sur cet ordinateur. Donnez un nom à un groupe de visages : vous pourrez ensuite chercher ses photos par son nom. Rien n'est jamais nommé sans vous.</value></data>
+  <data name="PeopleNamed" xml:space="preserve"><value>Personnes nommées</value></data>
+  <data name="PeopleSuggestions" xml:space="preserve"><value>À confirmer</value></data>
+  <data name="PeopleUnnamed" xml:space="preserve"><value>Visages sans nom qui se ressemblent</value></data>
+  <data name="PeopleDetect" xml:space="preserve"><value>Chercher les visages manquants</value></data>
+  <data name="PeopleShowPhotos" xml:space="preserve"><value>Afficher les photos</value></data>
+  <data name="PeopleRename" xml:space="preserve"><value>Renommer…</value></data>
+  <data name="PeopleForget" xml:space="preserve"><value>Oublier le nom…</value></data>
+  <data name="PeopleNameGroup" xml:space="preserve"><value>Nommer…</value></data>
+  <data name="PeopleIgnoreGroup" xml:space="preserve"><value>Ignorer</value></data>
+  <data name="PeopleConfirm" xml:space="preserve"><value>Oui</value></data>
+  <data name="PeopleReject" xml:space="preserve"><value>Non</value></data>
+  <data name="PeopleRemoveFace" xml:space="preserve"><value>Ce n'est pas cette personne</value></data>
+  <data name="PeopleIgnoreFace" xml:space="preserve"><value>Ignorer ce visage</value></data>
+  <data name="PeopleNameFace" xml:space="preserve"><value>Nommer ce visage…</value></data>
+  <data name="PeopleNamePrompt" xml:space="preserve"><value>Nom de la personne (un nom déjà utilisé ajoute ces visages à cette personne) :</value></data>
+  <data name="PeopleNameOk" xml:space="preserve"><value>Nommer</value></data>
+  <data name="PeopleForgetMessage" xml:space="preserve"><value>Oublier le nom « {0} » ? Ses visages redeviennent anonymes. Les photos et leurs fiches ne sont pas touchées.</value></data>
+  <data name="MenuExport" xml:space="preserve"><value>Exporter</value></data>
+  <data name="MenuExportPdf" xml:space="preserve"><value>Planche-contact PDF…</value></data>
+  <data name="MenuExportCsv" xml:space="preserve"><value>Tableau CSV…</value></data>
+  <data name="MenuExportCopy" xml:space="preserve"><value>Copier les photos dans un dossier…</value></data>
+  <data name="ExportWhich" xml:space="preserve"><value>Quelles photos exporter ?</value></data>
+  <data name="ExportSelection" xml:space="preserve"><value>Les photos sélectionnées ({0})</value></data>
+  <data name="ExportList" xml:space="preserve"><value>Toute la liste affichée ({0})</value></data>
+  <data name="ExportPdfTitle" xml:space="preserve"><value>Titre de la planche-contact</value></data>
+  <data name="ExportPdfColumns" xml:space="preserve"><value>Photos par ligne</value></data>
+  <data name="ExportPdfDescriptions" xml:space="preserve"><value>Textes longs (description, éléments, chat)</value></data>
+  <data name="ExportPdfDescriptionShort" xml:space="preserve"><value>Le début (4 lignes, cases de même hauteur)</value></data>
+  <data name="ExportPdfDescriptionFull" xml:space="preserve"><value>Complète (la planche continue sur plusieurs pages)</value></data>
+  <data name="MenuExportHtml" xml:space="preserve"><value>Mini-site HTML…</value></data>
+  <data name="ExportHtmlTitle" xml:space="preserve"><value>Titre du mini-site</value></data>
+  <data name="ExportHtmlHelp" xml:space="preserve"><value>Crée un nouveau dossier autonome : ouvrez index.html dans n'importe quel navigateur, même hors ligne. Les originaux ne sont pas copiés : seulement des images réduites.</value></data>
+  <data name="ExportHtmlFolder" xml:space="preserve"><value>Dossier où créer le mini-site</value></data>
+  <data name="ExportFields" xml:space="preserve"><value>Attributs à inclure</value></data>
+  <data name="ExportFieldUp" xml:space="preserve"><value>Monter</value></data>
+  <data name="ExportFieldDown" xml:space="preserve"><value>Descendre</value></data>
+  <data name="ExportFieldsHelp" xml:space="preserve"><value>Cochez les attributs et réglez leur ordre. Un attribut vide pour une photo n'est pas affiché. Votre choix est mémorisé et sert aussi aux autres formats.</value></data>
+  <data name="ExportCopySidecars" xml:space="preserve"><value>Copier aussi les fichiers annexes (.xmp de Lightroom, .aae)</value></data>
+  <data name="ExportCopyHelp" xml:space="preserve"><value>Les photos sont copiées, jamais déplacées. Un fichier déjà présent dans le dossier n'est jamais remplacé : la copie prend un autre nom, « (2) », « (3) »…</value></data>
+  <data name="ExportContinue" xml:space="preserve"><value>Continuer…</value></data>
+  <data name="ExportNothing" xml:space="preserve"><value>Aucune photo à exporter : faites d'abord une recherche ou sélectionnez des photos.</value></data>
+  <data name="ViewList" xml:space="preserve"><value>☰ Liste</value></data>
+  <data name="ViewGrid" xml:space="preserve"><value>▦ Grille</value></data>
+  <data name="ViewListTip" xml:space="preserve"><value>Liste détaillée : vignette, nom et description</value></data>
+  <data name="ViewGridTip" xml:space="preserve"><value>Grille de vignettes ; la description apparaît au survol</value></data>
+  <data name="ViewZoomTip" xml:space="preserve"><value>Taille des vignettes</value></data>
+  <data name="MenuAnalyzeAllContent" xml:space="preserve"><value>Analyser le contenu de toute la base…</value></data>
+  <data name="AnalyzeContentTitle" xml:space="preserve"><value>Analyse détaillée du contenu</value></data>
+  <data name="AnalyzeContentOne" xml:space="preserve"><value>Analyser en détail le contenu de « {0} » ?</value></data>
+  <data name="AnalyzeContentMany" xml:space="preserve"><value>Analyser en détail le contenu de {0} photos ?</value></data>
+  <data name="AnalyzeContentAll" xml:space="preserve"><value>Analyser en détail le contenu des {0} photo(s) qui n'ont pas encore d'inventaire ?</value></data>
+  <data name="AnalyzeContentNothingLeft" xml:space="preserve"><value>Toutes les photos de la base ont déjà un inventaire des éléments visibles.</value></data>
+  <data name="AnalyzeContentDetail" xml:space="preserve"><value>Le modèle d'IA regarde chaque photo (en grande taille, jamais la vignette) et fait l'inventaire des éléments visibles par catégorie : personnes, corps, vêtements, animaux, objets, nature et ciel, lieu, véhicules, autres. L'inventaire s'affiche dans la fiche, où vous pouvez le corriger, et la recherche en tient compte. La description ne change pas. Comptez le temps d'une description par photo ; « Pause » et « Arrêter » restent disponibles.</value></data>
+  <data name="AnalyzeContentEditedWarning" xml:space="preserve"><value>Inventaires corrigés à la main : {0} sur {1}. Par défaut, ils sont laissés tels quels. « Tout analyser » les remplace aussi.</value></data>
+  <data name="AnalyzeContentAction" xml:space="preserve"><value>Analyser</value></data>
+  <data name="AnalyzeContentKeepEdited" xml:space="preserve"><value>Analyser sauf les inventaires corrigés</value></data>
+  <data name="AnalyzeContentOverwrite" xml:space="preserve"><value>Tout analyser</value></data>
+  <data name="DetailElements" xml:space="preserve"><value>Éléments visibles (analyse détaillée)</value></data>
+  <data name="DetailElementsPlaceholder" xml:space="preserve"><value>Pas encore analysé. Clic droit sur la photo › Analyser le contenu en détail… ou une ligne par catégorie, par exemple « Corps : visage, mains ».</value></data>
+  <data name="SettingsAnalyzeContent" xml:space="preserve"><value>Analyser le contenu en détail pendant l'indexation</value></data>
+  <data name="SettingsAnalyzeContentHelp" xml:space="preserve"><value>Après la description, le modèle fait l'inventaire des éléments visibles (personnes, corps, vêtements, objets, nature…) des photos qui n'en ont pas encore. Recherche plus précise, mais l'indexation prend environ deux fois plus de temps.</value></data>
+  <data name="SettingsImageMaxSide" xml:space="preserve"><value>Taille de l'image envoyée au modèle (côté long, en pixels)</value></data>
+  <data name="SettingsImageMaxSideHelp" xml:space="preserve"><value>Pour la description, le chat et l'analyse détaillée. La photo d'origine (ou le plus grand aperçu d'un RAW) est réduite à cette taille ; la vignette n'est jamais utilisée. 1536 par défaut ; plus grand = plus de détails, mais plus lent. Entre 512 et 4096.</value></data>
+  <data name="ElementsEditedByUser" xml:space="preserve"><value>corrigé à la main</value></data>
+  <data name="ClearSearch" xml:space="preserve"><value>Effacer la recherche et afficher toute la base</value></data>
+  <data name="ElementsAnalysisFailed" xml:space="preserve"><value>échec de la dernière analyse : {0} Clic droit › Analyser le contenu en détail… pour réessayer.</value></data>
+  <data name="PhotoFolders" xml:space="preserve"><value>Dossiers de photos</value></data>
+  <data name="PhotoFoldersEmpty" xml:space="preserve"><value>Aucun dossier. Cliquez sur « Ajouter un dossier… ».</value></data>
+  <data name="AddPhotoFolder" xml:space="preserve"><value>Ajouter un dossier…</value></data>
+  <data name="RemovePhotoFolderTip" xml:space="preserve"><value>Retirer ce dossier de la liste (ses photos restent dans la base)</value></data>
+  <data name="PhotoFolderMissing" xml:space="preserve"><value>introuvable</value></data>
+  <data name="SettingsExtraServers" xml:space="preserve"><value>Serveurs d'IA supplémentaires (traitement en parallèle)</value></data>
+  <data name="SettingsExtraServersHelp" xml:space="preserve"><value>Un autre ordinateur du réseau local avec Ollama ou LM Studio peut traiter des photos en même temps que le serveur principal : l'indexation, l'analyse détaillée et les nouvelles descriptions se répartissent entre les serveurs, une photo à la fois chacun. Choisissez le même modèle, ou un modèle vision équivalent, et cliquez sur Tester. La recherche et le chat utilisent toujours le serveur principal.</value></data>
+  <data name="SettingsServerEnabled" xml:space="preserve"><value>Activé</value></data>
+  <data name="SettingsRemoveServer" xml:space="preserve"><value>Retirer ce serveur</value></data>
+  <data name="SettingsTestServer" xml:space="preserve"><value>Tester</value></data>
+  <data name="SettingsAddServer" xml:space="preserve"><value>Ajouter un serveur…</value></data>
+  <data name="WatchFolders" xml:space="preserve"><value>Surveiller ces dossiers et indexer automatiquement les nouvelles photos</value></data>
+  <data name="WatchFoldersTip" xml:space="preserve"><value>Désactivé par défaut. Les photos ajoutées ou modifiées dans ces dossiers sont indexées quelques secondes après la fin de la copie, pendant que le logiciel est ouvert. Une photo supprimée n'est jamais retirée de la base.</value></data>
+  <data name="Collections" xml:space="preserve"><value>Collections</value></data>
+  <data name="CollectionsPlaceholder" xml:space="preserve"><value>Choisir une collection (recherche enregistrée)…</value></data>
+  <data name="SaveCollection" xml:space="preserve"><value>Enregistrer…</value></data>
+  <data name="SaveCollectionTip" xml:space="preserve"><value>Enregistrer la recherche affichée comme collection intelligente</value></data>
+  <data name="DeleteCollectionTip" xml:space="preserve"><value>Supprimer la collection choisie (les photos ne sont pas touchées)</value></data>
+  <data name="SaveCollectionTitle" xml:space="preserve"><value>Enregistrer une collection</value></data>
+  <data name="SaveCollectionMessage" xml:space="preserve"><value>Nom de la collection. Elle garde la recherche (texte, langage naturel ou non, précision) et se met à jour à chaque ouverture, avec les photos indexées depuis. Un nom déjà pris remplace cette collection.</value></data>
+  <data name="SaveCollectionOk" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="DeleteCollectionTitle" xml:space="preserve"><value>Supprimer une collection</value></data>
+  <data name="DeleteCollectionMessage" xml:space="preserve"><value>Supprimer la collection « {0} » ?</value></data>
+  <data name="DeleteCollectionDetail" xml:space="preserve"><value>Seule la recherche enregistrée est supprimée. Les photos et leurs fiches ne sont pas touchées.</value></data>
+  <data name="DeleteCollectionOk" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="RevealInFolder" xml:space="preserve"><value>Afficher dans le dossier</value></data>
+  <data name="OpenFile" xml:space="preserve"><value>Ouvrir le fichier</value></data>
+  <data name="AboutLicense" xml:space="preserve"><value>Logiciel libre sous licence MIT, fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité. Icône : photo © Micg, tous droits réservés.</value></data>
+  <data name="AboutSupport" xml:space="preserve"><value>Soutenir mon travail (contribution libre)…</value></data>
+</root>

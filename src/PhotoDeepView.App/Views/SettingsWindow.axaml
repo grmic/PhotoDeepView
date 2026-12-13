@@ -1,0 +1,181 @@
+<Window Icon="/Assets/app-icon.ico" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PhotoDeepView.App.ViewModels"
+        xmlns:r="using:PhotoDeepView.App.Resources"
+        x:Class="PhotoDeepView.App.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="{x:Static r:Strings.SettingsTitle}"
+        Width="680" Height="640" MinWidth="520" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+            <TextBlock Text="{Binding Error}" Foreground="#D13438" TextWrapping="Wrap" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Content="{x:Static r:Strings.Cancel}" Click="Cancel_Click" IsCancel="True" />
+                <Button Content="{x:Static r:Strings.Save}" Click="Save_Click" Classes="accent" IsDefault="True" />
+            </StackPanel>
+        </StackPanel>
+
+        <TabControl>
+            <TabItem Header="{x:Static r:Strings.SettingsAiSection}">
+                <ScrollViewer>
+                    <StackPanel Spacing="10" Margin="0,12">
+                        <TextBlock Text="{x:Static r:Strings.SettingsProvider}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" Width="240" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsEndpoint}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding Endpoint}" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsEndpointHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsApiKey}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding ApiKey}" PasswordChar="•" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsModel}" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <ComboBox ItemsSource="{Binding AvailableModels}" SelectedItem="{Binding Model}" HorizontalAlignment="Stretch" />
+                            <Button Grid.Column="1" Content="{x:Static r:Strings.SettingsRefreshModels}" Command="{Binding RefreshModelsCommand}" />
+                        </Grid>
+                        <TextBlock Text="{Binding ConnectionStatus}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsModelHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsDescriptionLanguage}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding DescriptionLanguages}" SelectedItem="{Binding DescriptionLanguage}" Width="240" />
+
+                        <!-- Serveurs supplémentaires : traitement en parallèle -->
+                        <TextBlock Text="{x:Static r:Strings.SettingsExtraServers}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsExtraServersHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                        <ItemsControl ItemsSource="{Binding ExtraServers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:VisionServerItem">
+                                    <Border BorderBrush="#40808080" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,4">
+                                        <StackPanel Spacing="6">
+                                            <Grid ColumnDefinitions="Auto,170,*,Auto" ColumnSpacing="8">
+                                                <CheckBox IsChecked="{Binding Enabled}" Content="{x:Static r:Strings.SettingsServerEnabled}" />
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" HorizontalAlignment="Stretch" />
+                                                <TextBox Grid.Column="2" Text="{Binding Endpoint}" />
+                                                <Button Grid.Column="3" Content="✕" ToolTip.Tip="{x:Static r:Strings.SettingsRemoveServer}"
+                                                        Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveExtraServerCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <ComboBox ItemsSource="{Binding AvailableModels}" SelectedItem="{Binding Model}" HorizontalAlignment="Stretch" />
+                                                <Button Grid.Column="1" Content="{x:Static r:Strings.SettingsTestServer}" Command="{Binding TestCommand}" />
+                                            </Grid>
+                                            <TextBox Text="{Binding ApiKey}" PasswordChar="•" PlaceholderText="{x:Static r:Strings.SettingsApiKey}" />
+                                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="{x:Static r:Strings.SettingsAddServer}" Command="{Binding AddExtraServerCommand}" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsImageMaxSide}" FontWeight="SemiBold" />
+                        <NumericUpDown Value="{Binding ImageMaxSide}" Minimum="{Binding MinImageMaxSide}" Maximum="{Binding MaxImageMaxSide}"
+                                       Increment="256" FormatString="0" Width="180" HorizontalAlignment="Left" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsImageMaxSideHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <CheckBox IsChecked="{Binding AnalyzeContentDuringIndexing}" Content="{x:Static r:Strings.SettingsAnalyzeContent}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsAnalyzeContentHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <CheckBox IsChecked="{Binding DetectFacesDuringIndexing}" Content="{x:Static r:Strings.SettingsDetectFaces}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsDetectFacesHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="{x:Static r:Strings.SettingsPromptsSection}">
+                <ScrollViewer>
+                    <StackPanel Spacing="10" Margin="0,12">
+                        <TextBlock Text="{x:Static r:Strings.SettingsDescriptionPrompt}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding DescriptionPrompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" />
+                        <Button Content="{x:Static r:Strings.SettingsResetPrompt}" Command="{Binding ResetDescriptionPromptCommand}" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsDescriptionPromptHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsChatPrompt}" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBox Text="{Binding ChatPrompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" />
+                        <Button Content="{x:Static r:Strings.SettingsResetPrompt}" Command="{Binding ResetChatPromptCommand}" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsChatPromptHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="{x:Static r:Strings.SettingsSearchSection}">
+                <ScrollViewer>
+                    <StackPanel Spacing="10" Margin="0,12">
+                        <TextBlock Text="{x:Static r:Strings.SettingsEmbeddingHelp}" TextWrapping="Wrap" Opacity="0.8" />
+                        <CheckBox IsChecked="{Binding EmbeddingSameServer}" Content="{x:Static r:Strings.SettingsEmbeddingSameServer}" />
+
+                        <StackPanel Spacing="10" IsVisible="{Binding !EmbeddingSameServer}">
+                            <TextBlock Text="{x:Static r:Strings.SettingsProvider}" FontWeight="SemiBold" />
+                            <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding EmbeddingProvider}" Width="240" />
+                            <TextBlock Text="{x:Static r:Strings.SettingsEndpoint}" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding EmbeddingEndpoint}" />
+                            <TextBlock Text="{x:Static r:Strings.SettingsApiKey}" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding EmbeddingApiKey}" PasswordChar="•" />
+                        </StackPanel>
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsEmbeddingModel}" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <ComboBox ItemsSource="{Binding AvailableEmbeddingModels}" IsEditable="True" Text="{Binding EmbeddingModel}" HorizontalAlignment="Stretch" />
+                            <Button Grid.Column="1" Content="{x:Static r:Strings.SettingsRefreshModels}" Command="{Binding RefreshEmbeddingModelsCommand}" />
+                            <Button Grid.Column="2" Content="{x:Static r:Strings.SettingsTest}" Command="{Binding TestEmbeddingCommand}" />
+                        </Grid>
+                        <TextBlock Text="{Binding EmbeddingStatus}" TextWrapping="Wrap" />
+
+                        <CheckBox IsChecked="{Binding InterpretQueryWithAi}" Content="{x:Static r:Strings.SettingsInterpretQuery}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsInterpretQueryHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                        <CheckBox IsChecked="{Binding RerankWithAi}" Content="{x:Static r:Strings.SettingsRerank}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsRerankHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                        <CheckBox IsChecked="{Binding RerankVisually}" Content="{x:Static r:Strings.SettingsRerankVisually}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsRerankVisuallyHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="{x:Static r:Strings.SettingsInterfaceSection}">
+                <StackPanel Spacing="10" Margin="0,12">
+                    <TextBlock Text="{x:Static r:Strings.SettingsUiLanguage}" FontWeight="SemiBold" />
+                    <ComboBox ItemsSource="{Binding UiLanguages}" SelectedItem="{Binding UiLanguage}" Width="240" />
+                    <TextBlock Text="{x:Static r:Strings.SettingsUiLanguageHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                    <CheckBox Content="{x:Static r:Strings.SettingsShowThumbnails}" IsChecked="{Binding ShowThumbnails}" Margin="0,8,0,0" />
+                    <TextBlock Text="{x:Static r:Strings.SettingsThumbnailSize}" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Slider Minimum="32" Maximum="160" TickFrequency="16" IsSnapToTickEnabled="True" Value="{Binding ThumbnailSize}" Width="260" />
+                        <TextBlock Text="{Binding ThumbnailSize}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock Text="{x:Static r:Strings.SettingsCurrentDatabase}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                    <SelectableTextBlock Text="{Binding DatabasePath}" TextWrapping="Wrap" Opacity="0.8" />
+                    <TextBlock Text="{x:Static r:Strings.SettingsDataFolder}" FontWeight="SemiBold" />
+                    <SelectableTextBlock Text="{Binding DataFolder}" TextWrapping="Wrap" Opacity="0.8" />
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="{x:Static r:Strings.SettingsLightroomSection}">
+                <StackPanel Spacing="10" Margin="0,12">
+                    <TextBlock Text="{x:Static r:Strings.SettingsLightroomFolder}" FontWeight="SemiBold" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Text="{Binding LightroomFolder}" PlaceholderText="{x:Static r:Strings.SettingsLightroomFolderPlaceholder}" />
+                        <Button Grid.Column="1" Content="{x:Static r:Strings.Browse}" Click="BrowseLightroom_Click" />
+                    </Grid>
+                    <TextBlock Text="{x:Static r:Strings.SettingsMappings}" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding Mappings}" AcceptsReturn="True" MinHeight="90" PlaceholderText="{x:Static r:Strings.SettingsMappingsPlaceholder}" />
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="{x:Static r:Strings.SettingsExclusionsSection}">
+                <DockPanel Margin="0,12">
+                    <TextBlock DockPanel.Dock="Top" Text="{x:Static r:Strings.SettingsExclusionsHelp}" TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,8" />
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <Button Content="{x:Static r:Strings.SettingsExclusionsRemove}" Click="RemoveExclusions_Click" />
+                        <Button Content="{x:Static r:Strings.SettingsExclusionsAdd}" Click="AddExclusions_Click" />
+                    </StackPanel>
+                    <ListBox x:Name="ExclusionsList" ItemsSource="{Binding Exclusions}" SelectionMode="Multiple" />
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Outil de documentation : refait les captures d'écran de docs/images avec une base de démonstration.
+       Lancement depuis la racine du dépôt : dotnet run, projet tools/PhotoDeepView.Screenshots -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PhotoDeepView.App\PhotoDeepView.App.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\tests\PhotoDeepView.Core.Tests\Assets\*.jpg" Link="Assets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

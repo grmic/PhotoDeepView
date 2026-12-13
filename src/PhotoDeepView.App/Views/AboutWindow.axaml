@@ -1,0 +1,22 @@
+<Window Icon="/Assets/app-icon.ico" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="using:PhotoDeepView.App.Resources"
+        x:Class="PhotoDeepView.App.Views.AboutWindow"
+        Title="{x:Static r:Strings.AboutTitle}"
+        Width="440" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="10" HorizontalAlignment="Center">
+        <Image Source="/Assets/app-icon.png" Width="64" Height="64" />
+        <TextBlock Text="PhotoDeepView" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock x:Name="VersionText" HorizontalAlignment="Center" Opacity="0.8" />
+        <TextBlock Text="{x:Static r:Strings.AboutTagline}" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.8" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="0">
+            <TextBlock Text="{x:Static r:Strings.AboutAuthor}" VerticalAlignment="Center" />
+            <HyperlinkButton Content="www.raga.photos" NavigateUri="https://www.raga.photos" Padding="0" />
+            <TextBlock Text=")" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Text="{x:Static r:Strings.AboutLicense}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12" Opacity="0.7" />
+        <HyperlinkButton x:Name="SupportLink" Content="{x:Static r:Strings.AboutSupport}" HorizontalAlignment="Center" />
+        <Button Content="OK" Click="Ok_Click" IsDefault="True" IsCancel="True" HorizontalAlignment="Center" MinWidth="80" Margin="0,8,0,0" />
+    </StackPanel>
+</Window>

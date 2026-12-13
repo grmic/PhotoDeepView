@@ -1,0 +1,9 @@
+namespace PhotoDeepView.Core.Models;
+
+/// <summary>
+/// Collection intelligente : une recherche enregistrée sous un nom. Ses photos ne sont pas figées : elle est refaite
+/// à chaque ouverture, donc elle inclut les photos indexées ou modifiées depuis.
+/// </summary>
+/// <param name="NaturalLanguage">Recherche en langage naturel (sinon : recherche classique, en temps réel).</param>
+/// <param name="Precision">Cran du curseur de précision (0 à 4) pour une recherche en langage naturel.</param>
+public sealed record SmartCollection(long Id, string Name, string Query, bool NaturalLanguage, int Precision, DateTimeOffset CreatedUtc);

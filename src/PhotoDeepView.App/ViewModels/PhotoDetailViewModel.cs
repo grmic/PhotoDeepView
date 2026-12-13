@@ -1,0 +1,362 @@
+using PhotoDeepView.Core.Localization;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using PhotoDeepView.App.Resources;
+using PhotoDeepView.Core.Content;
+using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Metadata;
+using PhotoDeepView.Core.Models;
+using PhotoDeepView.Core.Storage;
+
+namespace PhotoDeepView.App.ViewModels;
+
+/// <summary>Fiche d'une photo : champs modifiables, métadonnées, catalogues Lightroom, réponses enregistrées.</summary>
+public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModelBase
+{
+    private static readonly MagickImagePreparer ThumbnailPreparer = new(maxLongSide: 640);
+    private long _photoId;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPhoto))]
+    public partial PhotoRecord? Photo { get; private set; }
+
+    public bool HasPhoto => Photo is not null;
+
+    [ObservableProperty] public partial Bitmap? Thumbnail { get; private set; }
+    [ObservableProperty] public partial string Description { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TakenAt { get; set; } = string.Empty;
+    [ObservableProperty] public partial string CameraModel { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Latitude { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Longitude { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Message { get; set; } = string.Empty;
+    [ObservableProperty] public partial ColorModeOption ColorMode { get; set; } = ColorModeOption.All[0];
+
+    public IReadOnlyList<ColorModeOption> ColorModes => ColorModeOption.All;
+
+    /// <summary>Modèle et date de la description rédigée par l'IA (vide si aucune).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDescriptionOrigin))]
+    public partial string DescriptionOrigin { get; private set; } = string.Empty;
+
+    /// <summary>Consigne envoyée au modèle pour la description.</summary>
+    [ObservableProperty] public partial string DescriptionPromptText { get; private set; } = string.Empty;
+
+    [ObservableProperty] public partial bool DescriptionEditedByUser { get; private set; }
+
+    public bool HasDescriptionOrigin => DescriptionOrigin.Length > 0;
+
+    /// <summary>Inventaire des éléments visibles (analyse détaillée), une ligne par catégorie : « Corps : visage, mains ».</summary>
+    [ObservableProperty] public partial string Elements { get; set; } = string.Empty;
+
+    /// <summary>Modèle et date de l'analyse détaillée, et mention « corrigé à la main » (vide si jamais analysé).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasElementsOrigin))]
+    public partial string ElementsOrigin { get; private set; } = string.Empty;
+
+    public bool HasElementsOrigin => ElementsOrigin.Length > 0;
+
+    /// <summary>Personnes reconnues sur la photo (noms donnés dans la fenêtre Personnes).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPeople))]
+    public partial string People { get; private set; } = string.Empty;
+
+    public bool HasPeople => People.Length > 0;
+
+    private string _loadedElements = string.Empty;
+
+    private List<MetadataEntry> _allMetadata = [];
+
+    /// <summary>Métadonnées affichées, après filtre et tri.</summary>
+    public ObservableCollection<MetadataEntry> Metadata { get; } = [];
+
+    /// <summary>Choix du filtre par groupe ; le premier élément signifie « tous les groupes ».</summary>
+    public ObservableCollection<string> MetadataGroups { get; } = [Strings.MetadataAllGroups];
+
+    [ObservableProperty] public partial string MetadataFilter { get; set; } = string.Empty;
+    [ObservableProperty] public partial string? SelectedMetadataGroup { get; set; } = Strings.MetadataAllGroups;
+    [ObservableProperty] public partial MetadataSortColumn MetadataSort { get; private set; } = MetadataSortColumn.Directory;
+    [ObservableProperty] public partial bool MetadataSortDescending { get; private set; }
+    [ObservableProperty] public partial string MetadataCount { get; private set; } = string.Empty;
+
+    public string GroupHeader => SortHeader(Strings.MetadataColGroup, MetadataSortColumn.Directory);
+    public string TagHeader => SortHeader(Strings.MetadataColTag, MetadataSortColumn.Tag);
+    public string ValueHeader => SortHeader(Strings.MetadataColValue, MetadataSortColumn.Value);
+
+    partial void OnMetadataFilterChanged(string value) => ApplyMetadataView();
+    partial void OnSelectedMetadataGroupChanged(string? value) => ApplyMetadataView();
+
+    /// <summary>Clic sur un en-tête : trie sur cette colonne, ou inverse le sens si elle est déjà active.</summary>
+    [RelayCommand]
+    private void SortMetadata(string column)
+    {
+        var col = Enum.Parse<MetadataSortColumn>(column);
+        if (col == MetadataSort)
+        {
+            MetadataSortDescending = !MetadataSortDescending;
+        }
+        else
+        {
+            MetadataSort = col;
+            MetadataSortDescending = false;
+        }
+        OnPropertyChanged(nameof(GroupHeader));
+        OnPropertyChanged(nameof(TagHeader));
+        OnPropertyChanged(nameof(ValueHeader));
+        ApplyMetadataView();
+    }
+
+    [RelayCommand]
+    private void ClearMetadataFilter()
+    {
+        MetadataFilter = string.Empty;
+        SelectedMetadataGroup = MetadataGroups[0];
+    }
+
+    private string SortHeader(string label, MetadataSortColumn column) =>
+        column != MetadataSort ? label : label + (MetadataSortDescending ? " ▼" : " ▲");
+
+    private void SetMetadata(IEnumerable<MetadataEntry> entries)
+    {
+        _allMetadata = entries.ToList();
+        var previous = SelectedMetadataGroup;
+        MetadataGroups.Clear();
+        MetadataGroups.Add(Strings.MetadataAllGroups);
+        foreach (var g in MetadataQuery.Groups(_allMetadata)) MetadataGroups.Add(g);
+        // Garde le groupe choisi d'une photo à l'autre s'il existe encore.
+        SelectedMetadataGroup = previous is not null && MetadataGroups.Contains(previous) ? previous : MetadataGroups[0];
+        ApplyMetadataView();
+    }
+
+    private void ApplyMetadataView()
+    {
+        var group = SelectedMetadataGroup == Strings.MetadataAllGroups ? null : SelectedMetadataGroup;
+        var view = MetadataQuery.Apply(_allMetadata, MetadataFilter, group, MetadataSort, MetadataSortDescending);
+        Metadata.Clear();
+        foreach (var m in view) Metadata.Add(m);
+        MetadataCount = string.Format(CultureInfo.CurrentCulture, Strings.MetadataCount, view.Count, _allMetadata.Count);
+    }
+    public ObservableCollection<LightroomReference> LightroomRefs { get; } = [];
+    public ObservableCollection<AnnotationViewModel> Annotations { get; } = [];
+
+    public async Task LoadAsync(long? photoId)
+    {
+        SetMetadata([]);
+        LightroomRefs.Clear();
+        Annotations.Clear();
+        Thumbnail = null;
+        Message = string.Empty;
+        Photo = null;
+        DescriptionOrigin = string.Empty;
+        DescriptionPromptText = string.Empty;
+        DescriptionEditedByUser = false;
+        Elements = _loadedElements = string.Empty;
+        ElementsOrigin = string.Empty;
+        People = string.Empty;
+        if (photoId is null)
+        {
+            return;
+        }
+
+        _photoId = photoId.Value;
+        using (var db = new PhotoDatabase(databasePath()))
+        {
+            Photo = db.GetById(_photoId);
+            if (Photo is null)
+            {
+                return;
+            }
+            Description = Photo.Description ?? string.Empty;
+            TakenAt = Photo.TakenAt?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? string.Empty;
+            CameraModel = Photo.CameraModel ?? string.Empty;
+            Latitude = Photo.Latitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            Longitude = Photo.Longitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            ColorMode = ColorModeOption.For(Photo.ColorMode);
+            if (Photo.DescriptionModel is not null)
+            {
+                DescriptionOrigin = AiOrigin.Format(Photo.DescriptionModel, Photo.DescribedUtc);
+                DescriptionPromptText = Photo.DescriptionPrompt ?? Strings.PromptNotRecorded;
+                DescriptionEditedByUser = Photo.UserEdited;
+            }
+            LoadElements(db);
+            LoadPeople(db);
+            SetMetadata(db.GetMetadata(_photoId));
+            foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
+            ReloadAnnotations(db);
+        }
+
+        var path = Photo.Path;
+        try
+        {
+            var image = await ThumbnailPreparer.PrepareAsync(path);
+            if (Photo?.Path == path)
+            {
+                Thumbnail = new Bitmap(new MemoryStream(image.Bytes));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or ImageMagick.MagickException or NotSupportedException)
+        {
+            Message = L.F("Aperçu indisponible : {0}", ex.Message);
+        }
+    }
+
+    private void LoadPeople(PhotoDatabase db)
+    {
+        var names = db.GetPersonNamesOfPhoto(_photoId);
+        var faces = db.GetFacesOfPhoto(_photoId).Count(f => !f.Ignored);
+        var unnamed = faces - db.GetFacesOfPhoto(_photoId).Count(f => f.PersonId is not null);
+        People = names.Count == 0
+            ? (faces == 0 ? string.Empty : string.Format(CultureInfo.CurrentCulture, Strings.DetailFacesUnnamed, faces))
+            : string.Join(", ", names) + (unnamed > 0 ? " " + string.Format(CultureInfo.CurrentCulture, Strings.DetailFacesMore, unnamed) : string.Empty);
+    }
+
+    /// <summary>Recharge la ligne « Personnes » (après un changement dans la fenêtre Personnes).</summary>
+    public void ReloadPeople()
+    {
+        if (Photo is null) return;
+        using var db = new PhotoDatabase(databasePath());
+        LoadPeople(db);
+    }
+
+    private void LoadElements(PhotoDatabase db)
+    {
+        var elements = db.GetElements(_photoId);
+        Elements = _loadedElements = PhotoElements.FormatForDisplay(elements.Groups);
+        var origin = elements.AnalyzedUtc is null && elements.Model is null ? string.Empty : AiOrigin.Format(elements.Model, elements.AnalyzedUtc);
+        ElementsOrigin = elements.UserEdited
+            ? (origin.Length == 0 ? Strings.ElementsEditedByUser : origin + " — " + Strings.ElementsEditedByUser)
+            : origin;
+        if (elements.Error is not null)
+        {
+            ElementsOrigin = (ElementsOrigin.Length == 0 ? string.Empty : ElementsOrigin + " — ")
+                + string.Format(Strings.ElementsAnalysisFailed, elements.Error);
+        }
+    }
+
+    /// <summary>Recharge les réponses enregistrées (appelé aussi après un enregistrement depuis le chat).</summary>
+    public void ReloadAnnotations()
+    {
+        if (Photo is null) return;
+        using var db = new PhotoDatabase(databasePath());
+        ReloadAnnotations(db);
+    }
+
+    private void ReloadAnnotations(PhotoDatabase db)
+    {
+        Annotations.Clear();
+        foreach (var a in db.GetAnnotations(_photoId))
+        {
+            Annotations.Add(new AnnotationViewModel(a, SaveAnnotation, DeleteAnnotation));
+        }
+    }
+
+    [RelayCommand]
+    private void Save()
+    {
+        if (Photo is null) return;
+
+        DateTimeOffset? taken = null;
+        if (!string.IsNullOrWhiteSpace(TakenAt))
+        {
+            if (!DateTimeOffset.TryParse(TakenAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t)
+                && !DateTimeOffset.TryParse(TakenAt, CultureInfo.CurrentCulture, DateTimeStyles.AssumeUniversal, out t))
+            {
+                Message = L.T("Date non reconnue. Format attendu : 2024-07-14 18:30.");
+                return;
+            }
+            taken = t;
+        }
+
+        if (!TryParseCoordinate(Latitude, -90, 90, out var lat) || !TryParseCoordinate(Longitude, -180, 180, out var lon))
+        {
+            Message = L.T("Coordonnées non valides (ex. 48.8566 et 2.3522).");
+            return;
+        }
+
+        using var db = new PhotoDatabase(databasePath());
+        db.UpdateByUser(_photoId, NullIfEmpty(Description), taken, NullIfEmpty(CameraModel), lat, lon, ColorMode.Mode);
+        // Inventaire : enregistré seulement s'il a changé, pour qu'une fiche juste consultée reste « analysée par l'IA ».
+        if (PhotoElements.FormatForDisplay(PhotoElements.Parse(Elements)) != _loadedElements)
+        {
+            db.SetElementsByUser(_photoId, PhotoElements.Parse(Elements));
+        }
+        LoadElements(db);
+        Photo = db.GetById(_photoId);
+        Message = L.T("Fiche enregistrée. Une réindexation ne remplacera pas vos modifications.");
+    }
+
+    private void SaveAnnotation(AnnotationViewModel a)
+    {
+        using var db = new PhotoDatabase(databasePath());
+        db.UpdateAnnotation(a.Id, a.Title, a.Content);
+        Message = L.F("« {0} » enregistré.", a.Title);
+    }
+
+    private void DeleteAnnotation(AnnotationViewModel a)
+    {
+        using var db = new PhotoDatabase(databasePath());
+        db.DeleteAnnotation(a.Id);
+        Annotations.Remove(a);
+        Message = L.F("« {0} » supprimé.", a.Title);
+    }
+
+    internal static bool TryParseCoordinate(string text, double min, double max, out double? value)
+    {
+        value = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        if (double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
+            && v >= min && v <= max)
+        {
+            value = v;
+            return true;
+        }
+        return false;
+    }
+
+    private static string? NullIfEmpty(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+}
+
+/// <summary>Une réponse enregistrée, modifiable dans la fiche.</summary>
+public partial class AnnotationViewModel(
+    Annotation annotation,
+    Action<AnnotationViewModel> save,
+    Action<AnnotationViewModel> delete) : ViewModelBase
+{
+    public long Id { get; } = annotation.Id;
+    public string Prompt { get; } = annotation.Prompt;
+    public string Origin { get; } = AiOrigin.Format(annotation.Model, annotation.CreatedUtc);
+
+    [ObservableProperty] public partial string Title { get; set; } = annotation.Title;
+    [ObservableProperty] public partial string Content { get; set; } = annotation.Content;
+
+    [RelayCommand] private void Save() => save(this);
+    [RelayCommand] private void Delete() => delete(this);
+}
+
+/// <summary>Texte « modèle, le date » affiché pour ce qu'a rédigé l'IA.</summary>
+public static class AiOrigin
+{
+    public static string Format(string? model, DateTimeOffset? whenUtc)
+    {
+        var name = string.IsNullOrWhiteSpace(model) ? Strings.UnknownModel : model;
+        return whenUtc is null
+            ? name
+            : string.Format(CultureInfo.CurrentCulture, Strings.ModelAndDate, name,
+                whenUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.CurrentCulture));
+    }
+}
+
+/// <summary>Choix « Couleur / Noir et blanc / Monochrome viré » proposé dans la fiche.</summary>
+public sealed record ColorModeOption(ColorMode Mode)
+{
+    public static IReadOnlyList<ColorModeOption> All { get; } =
+        [new(Core.Models.ColorMode.Unknown), new(Core.Models.ColorMode.Color), new(Core.Models.ColorMode.BlackAndWhite), new(Core.Models.ColorMode.Toned)];
+
+    public static ColorModeOption For(ColorMode mode) => All.First(o => o.Mode == mode);
+
+    public string Label => Mode.ToFrench();
+
+    public override string ToString() => Label;
+}

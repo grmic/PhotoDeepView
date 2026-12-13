@@ -1,0 +1,507 @@
+# Guide utilisateur de PhotoDeepView
+
+*Version 1.2.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+
+PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
+
+Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
+
+**Vos fichiers ne sont jamais modifiés ni supprimés.** PhotoDeepView lit les photos et les catalogues Lightroom sans jamais y écrire. Il n'écrit que dans sa propre base.
+
+![Fenêtre principale](images/fenetre-principale.png)
+
+## Sommaire
+
+1. [Avant de commencer](#1-avant-de-commencer)
+2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
+3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
+4. [La fiche d'une photo](#4-la-fiche-dune-photo)
+   - [L'analyse détaillée du contenu](#4-bis-lanalyse-détaillée-du-contenu)
+5. [Les métadonnées](#5-les-métadonnées)
+6. [Le lien avec Lightroom](#6-le-lien-avec-lightroom)
+7. [Discuter avec le modèle (Chat)](#7-discuter-avec-le-modèle-chat)
+8. [Supprimer des photos de l'index](#8-supprimer-des-photos-de-lindex)
+   - [Doublons et photos similaires](#8-bis-doublons-et-photos-similaires)
+   - [Personnes](#8-ter-personnes)
+   - [Exporter](#8-quater-exporter)
+9. [Les bases d'indexation](#9-les-bases-dindexation)
+10. [Paramètres](#10-paramètres)
+11. [Formats pris en charge](#11-formats-pris-en-charge)
+12. [En cas de problème](#12-en-cas-de-problème)
+
+## 1. Avant de commencer
+
+Le plus simple est de suivre la [Mise en route](mise-en-route.md) : téléchargement de la version prête à l'emploi pour Windows ou Mac, installation de LM Studio, choix des modèles d'IA et premiers réglages. L'installation depuis le code source est décrite dans [Installer PhotoDeepView](installation.md).
+
+Pour les descriptions, il faut un serveur de modèle d'IA vision. Deux solutions simples :
+
+- **Ollama** : installez-le, puis téléchargez un modèle vision, par exemple `ollama pull qwen2.5vl:7b`. Il écoute sur le port 11434.
+- **LM Studio** : chargez un modèle vision et démarrez le serveur local. Il écoute sur le port 1234.
+
+Le serveur peut tourner sur un autre ordinateur du réseau local. Indiquez alors son adresse dans les paramètres (par exemple `http://192.168.1.20:11434`).
+
+Sans serveur d'IA, PhotoDeepView fonctionne quand même : décochez « Décrire avec l'IA ». Les métadonnées, les vignettes, la détection couleur / noir et blanc et le lien avec Lightroom sont alors enregistrés sans description.
+
+## 2. Indexer un dossier de photos
+
+1. Cliquez sur **Ajouter un dossier…** et choisissez un ou plusieurs dossiers. Vous pouvez en ajouter autant que vous voulez, par exemple un dossier par disque ou par année. La liste est mémorisée.
+2. Pour chaque dossier, laissez **Inclure les sous-dossiers** coché pour indexer aussi ses sous-dossiers (réglage par défaut), ou décochez-le pour ne traiter que ce dossier. Le bouton **✕** retire un dossier de la liste : ses photos déjà indexées restent dans la base. Un dossier introuvable (disque débranché) est signalé et ignoré par l'indexation. Une photo présente dans deux dossiers de la liste n'est traitée qu'une fois.
+3. Cochez **Décrire avec l'IA** si vous voulez une description de chaque photo. Le modèle utilisé est rappelé à droite des boutons.
+4. Cliquez sur **Lancer l'indexation**.
+
+La ligne d'état indique la progression, le nombre de photos traitées et d'erreurs.
+
+![Indexation en pause](images/indexation-pause.png)
+
+**Le bandeau des tâches en cours.** Pendant une indexation, une analyse détaillée ou une nouvelle description, un bandeau bleu s'affiche en haut de la fenêtre. Il donne le nom de la tâche, une barre de progression, le nombre de photos traitées sur le total et la photo en cours. Il reste visible tant que la tâche tourne, avec ses boutons :
+
+- **Pause** suspend le travail après la photo en cours. Le bandeau indique « en pause » et le bouton devient **Reprendre**.
+- **Arrêter** termine la tâche après la photo en cours.
+
+**Une tâche ne s'arrête que si vous le demandez.** Vous pouvez chercher, ouvrir des fiches, les modifier ou utiliser le chat pendant qu'elle tourne : elle continue.
+
+**Pause automatique pendant une recherche ou le chat.** Dès que vous lancez une recherche en langage naturel ou posez une question au chat, la tâche en cours se met en attente après la photo en cours. Le bandeau indique « en attente : votre recherche ou le chat passe d'abord ». Le modèle d'IA répond ainsi d'abord à votre demande, et la tâche reprend toute seule dès qu'elle est terminée. Vous n'avez rien à faire. Si le modèle ne répond pas à temps ou si le serveur est injoignable, la tâche ne s'arrête pas : le bandeau l'indique, la photo est réessayée après une courte attente (10 secondes, puis jusqu'à 2 minutes), puis passée après trois essais, et la tâche continue avec la suivante.
+
+Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvelle indexation du même dossier reprend là où vous en étiez : les photos inchangées ne sont pas retraitées.
+
+**Consulter pendant l'indexation.** Les photos apparaissent dans la liste au fur et à mesure. Vous pouvez les ouvrir, les rechercher et les modifier sans attendre la fin.
+
+**Analyse détaillée pendant l'indexation (option).** Si **Paramètres › Modèle d'IA › Analyser le contenu en détail pendant l'indexation** est cochée, le modèle fait aussi l'inventaire des éléments visibles de chaque photo (voir la section 4 bis). L'indexation prend alors environ deux fois plus de temps.
+
+**Surveiller les dossiers (option, désactivée par défaut).** Cochez **Surveiller ces dossiers et indexer automatiquement les nouvelles photos** sous la liste des dossiers. Tant que PhotoDeepView est ouvert, les photos ajoutées ou modifiées dans ces dossiers sont indexées toutes seules, une dizaine de secondes après la fin de la copie (par exemple après avoir vidé une carte mémoire). Le bandeau affiche « Surveillance : n photo(s) nouvelle(s) ou modifiée(s) ». Si une autre tâche tourne déjà, les nouvelles photos attendent qu'elle soit finie. Une photo supprimée ou renommée en dehors du logiciel n'est jamais retirée de la base. Pour les photos ajoutées pendant que le logiciel était fermé, lancez une indexation : seules les photos nouvelles ou modifiées sont traitées.
+
+**Réindexer.** Une photo modifiée sur le disque est retraitée. Les corrections que vous avez faites à la main dans une fiche sont conservées.
+
+## 3. Parcourir et rechercher
+
+La liste de gauche montre chaque photo avec sa vignette, son nom et sa description complète. Une étiquette signale les photos en noir et blanc (**N&B**) ou virées (**Viré**, par exemple sépia).
+
+**Liste ou grille.** Les boutons **☰ Liste** et **▦ Grille**, au-dessus des photos, changent l'affichage. En grille, seules les vignettes apparaissent, avec le nom du fichier et les étiquettes (N&B, pertinence de la recherche). Pour lire la description, laissez la souris sur une vignette ou ouvrez la fiche. Le curseur à côté des boutons règle la taille des vignettes, de 80 à 480 pixels. Au-delà de la taille ordinaire, PhotoDeepView calcule des vignettes plus fines, une seule fois par photo. La sélection multiple (Maj ou Cmd/Ctrl + clic), le clic droit et les flèches du clavier marchent comme dans la liste. Même avec des milliers de photos, seules les vignettes visibles sont chargées à l'écran. Le mode et la taille choisis sont gardés pour la prochaine ouverture.
+
+![Liste en grille](images/grille.png)
+
+**Clic droit sur une photo.** En liste comme en grille, un clic droit sur une photo propose en premier :
+
+- **Afficher dans le dossier** : ouvre le Finder (Mac) ou l'Explorateur (Windows) avec la photo sélectionnée dans son dossier. Si le fichier a disparu mais que son dossier existe, le dossier s'ouvre.
+- **Ouvrir le fichier** : ouvre la photo avec l'application par défaut de votre ordinateur (Aperçu, Photos, Lightroom…). Avec plusieurs photos sélectionnées, les dix premières s'ouvrent.
+
+Viennent ensuite la nouvelle description, l'analyse détaillée, l'export et la suppression de l'index, décrits plus bas.
+
+Tapez votre recherche dans le champ en haut de la liste, puis appuyez sur Entrée ou cliquez sur **Rechercher**. La recherche porte sur les descriptions et les réponses enregistrées depuis le chat. Elle ignore les accents : « foret » trouve « forêt ».
+
+### Recherche en langage naturel
+
+Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplement la photo avec vos mots, par exemple : « C'est une femme avec des cheveux roux, elle est de dos ». PhotoDeepView propose alors les photos qui ressemblent le plus à votre description, de la plus proche à la moins proche. Une étiquette bleue indique la **pertinence** de chaque photo par rapport à la meilleure : 100 % pour la première, puis des valeurs décroissantes, dans l'ordre de la liste.
+
+![Recherche en langage naturel](images/recherche-langage-naturel.png)
+
+- L'interrupteur **Langage naturel**, sous le champ de recherche, active ce mode. Il apparaît dès qu'un modèle d'embeddings est choisi (voir ci-dessous).
+- La recherche compare le **sens** de votre phrase à celui de chaque fiche : la description entière, et à part sa ligne « Mots-clés », plus parlante pour une question courte.
+- Elle tient aussi compte des **mots exacts**, sous toutes leurs formes : « nu » trouve « nue » et « nus », mais pas « nuit ».
+- Les **expressions** comptent davantage : si les mots se suivent dans la fiche (« femme nue » pour la recherche « une femme nu »), la photo remonte en tête.
+- Les mots de liaison (le, une, est, avec…) sont ignorés, ainsi que la formule de demande : « je cherche une photo de… », « montre-moi… ».
+- Les **expressions** courantes restent entières : « gros plan » n'est pas confondu avec « premier plan », et « plan » seul ne compte pas.
+- Chaque élément de votre phrase est un **critère** (sujet, cadrage, lieu…). Une photo qui les remplit tous passe devant une photo qui n'en remplit qu'une partie : pour « visage en gros plan », un portrait serré passe devant une danseuse en plan large dont la description mentionne seulement son visage.
+- Quelques **synonymes** sont ajoutés : « visage » trouve aussi « portrait », « gros plan » trouve « plan serré », « mer » trouve « océan »…
+- Les photos trop éloignées de la meilleure ne sont pas proposées.
+- Une étiquette **mots-clés** signale une photo trouvée uniquement grâce aux mots, sans comparaison de sens.
+- Si la recherche par le sens ne fonctionne pas (modèle d'embeddings arrêté ou introuvable), un avertissement orange s'affiche sous le champ de recherche. Les résultats viennent alors des mots-clés seuls.
+
+**Curseur de précision.** À côté de l'interrupteur **Langage naturel**, un curseur à cinq crans règle la précision, de **Large** à **Validé IA** :
+
+![Curseur de précision](images/curseur-precision.png)
+
+| Cran | Photos proposées |
+|---|---|
+| **Large** | Toutes les photos proches par le sens, même celles qui ne remplissent qu'une partie des critères ou où le sujet n'est qu'un décor. |
+| **Équilibrée** (par défaut) | Le réglage habituel décrit ci-dessous : critères vérifiés, sujet en décor écarté ou pénalisé. |
+| **Précise** | Tous les critères figurent dans l'essentiel de la fiche : son sujet ou ses mots-clés. Un critère cité seulement au détour d'une phrase ne suffit pas : pour « photographies du ciel », une femme « sous un ciel lumineux » ou un randonneur « suggérant un ciel couvert » ne sont pas retenus. |
+| **Très précise** | En plus, le sujet principal correspond : ligne « Sujet principal », début de la description ou premiers mots-clés. Un ciel cité en 5e mot-clé après « montagne, randonnée, glacier, cairn » ne compte pas. |
+| **Validé IA** | Le modèle d'IA relit **toutes** les photos du cran « Précise », par lots de 25, et ne garde que celles qu'il valide (**✓ IA**). Cela prend quelques secondes par lot, la première fois seulement. Les photos écartées en regardant l'image (**✗ image**) sont retirées. |
+
+Changer de cran ne relance pas la recherche (sauf la relecture par l'IA, une seule fois) : le résultat change aussitôt, et le nombre de photos s'affiche sous le curseur. Le cran choisi est mémorisé.
+
+**Le cadrage dans les descriptions.** Depuis cette version, le modèle d'IA précise le cadrage dans chaque nouvelle description : gros plan, plan rapproché, plan moyen, plan large ou plan d'ensemble. Les recherches comme « visage en gros plan » sont donc plus fiables pour les photos décrites à partir de maintenant. Les descriptions existantes ne changent pas.
+
+**Le sujet principal compte plus que le décor.** Pour « photographies du ciel », une photo dont le ciel est le sujet passe devant un randonneur photographié devant un ciel nuageux. Chaque nouvelle description se termine par une ligne « Sujet principal : … » (par exemple « Sujet principal : randonneur en montagne »), juste avant les mots-clés. Cette ligne pèse lourd dans la recherche, par le sens comme par les mots. Pour les descriptions faites avant cette version, c'est le début de leur première phrase qui tient lieu de sujet, sans les compléments de décor : dans « Une femme est assise…, la tête levée vers le ciel » ou « une scène de festival…, sous un ciel bleu », le ciel n'est pas le sujet. Quand des photos ont le sujet demandé, les autres sont écartées si le modèle d'IA a compris la demande (option ci-dessous), ou nettement pénalisées sinon. Pour leur ajouter la vraie ligne, utilisez **Redécrire avec le prompt actuel** (section 4). Après la mise à jour, la première recherche prépare à nouveau toutes les fiches : cela peut prendre quelques minutes.
+
+**Comprendre la demande (option, activée par défaut).** Avant de chercher, le modèle d'IA de l'onglet « Modèle d'IA » analyse votre phrase et en tire le sujet principal, les critères, les exclusions (« sans personne ») et le cadrage. La ligne d'état affiche ce qu'il a compris, par exemple : « Compris : sujet « ciel », critères « ciel » ». Il corrige aussi les fautes de frappe (« photgraphies du ciel »). Cela ajoute une à quelques secondes par recherche ; une même recherche n'est analysée qu'une fois par session. Si le modèle ne répond pas, la recherche utilise les règles habituelles et la ligne d'état le signale. Réglage : **Paramètres › Recherche › Comprendre la demande avec le modèle d'IA**.
+
+**Les éléments vus sur l'image comptent beaucoup.** Si vous avez lancé l'analyse détaillée du contenu (section 4 bis), la recherche cherche aussi dans l'inventaire des éléments visibles, avec un poids fort : un élément de l'inventaire a été vu sur l'image, alors qu'une description peut ne pas le citer. Exemple : « seins » trouve un nu artistique dont la description parle seulement d'« une femme allongée ». Quelques synonymes simples sont reconnus : seins, poitrine et buste ; yeux, regard et œil ; passant, piéton et promeneur ; nu, nudité et dénudé. Le sujet principal reste prioritaire : pour « photographies du ciel », un ciel cité seulement dans l'inventaire d'une photo de randonneur ne la fait pas passer devant les photos du ciel.
+
+**Tous les critères comptent.** Les photos qui remplissent tous les critères de la question passent en premier. Dès qu'il y en a, les autres ne sont proposées que si leur sens est presque aussi proche. Une fiche qui dit le contraire d'un critère est écartée : pour « femme nue », une femme « vêtue d'une jupe » ou « habillée » n'apparaît pas. Les tournures trompeuses sont ignorées : « pieds nus », « tête nue » ou « à l'œil nu » ne comptent pas comme « nu ».
+
+**Affiner avec le modèle d'IA (option).** Dans **Paramètres › Recherche**, cochez **Affiner le classement avec le modèle d'IA**. Le modèle de l'onglet « Modèle d'IA » relit alors les 25 meilleurs résultats et place en tête ceux qui correspondent vraiment à votre description, marqués **✓ IA**. Les autres suivent, par pertinence. C'est plus précis, mais chaque recherche prend quelques secondes de plus.
+
+**Vérifier en regardant les images (option).** Dans **Paramètres › Recherche**, cochez **Vérifier les meilleurs résultats en regardant les images**. Le modèle vision regarde alors chacune des 12 meilleures photos, et pas seulement leur description, et dit si elle correspond vraiment à la recherche. Celles qu'il valide passent en tête, marquées **✓ image**. Celles qu'il écarte passent en fin de liste, marquées **✗ image**. C'est le plus fiable, mais compte quelques secondes par photo.
+
+**La qualité dépend du modèle d'embeddings.** Les descriptions sont en français : choisissez un modèle **multilingue**, comme **bge-m3**. Un modèle surtout entraîné sur l'anglais, comme `nomic-embed-text` v1.5, comprend mal le français et classe moins bien. Le bouton **Tester** vous prévient dans ce cas.
+
+**Ce qu'il faut : un modèle d'embeddings.** Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. **PhotoDeepView ne télécharge aucun modèle lui-même** : comme pour le modèle vision, le modèle doit être téléchargé et servi par **Ollama**, **LM Studio** ou un autre serveur compatible OpenAI. Une adresse de page Hugging Face ne suffit donc pas : il faut d'abord récupérer le modèle dans le serveur.
+
+- **Ollama** : `ollama pull bge-m3` (multilingue, recommandé).
+- **LM Studio** : dans l'onglet de recherche de modèles, cherchez « bge-m3 » et téléchargez un modèle d'embeddings (il apparaît sous un nom comme `text-embedding-bge-m3`). Si **Tester** indique qu'un modèle ne calcule pas d'embeddings, c'est que LM Studio le charge comme un modèle de chat : prenez une autre version, par exemple la version GGUF.
+
+**Modèle non chargé dans LM Studio.** Si LM Studio répond « No models loaded », c'est que le modèle est téléchargé mais pas chargé en mémoire, et que le chargement automatique de LM Studio (« Just-In-Time model loading », dans les réglages du serveur) est désactivé. PhotoDeepView demande alors lui-même à LM Studio de charger le modèle, puis réessaie : le bouton **Tester** l'indique. Cela demande **LM Studio 0.4 ou plus récent**, et le nom du modèle doit être **exactement** celui que LM Studio connaît : choisissez-le avec **Actualiser la liste** plutôt que de le taper. Sinon, chargez le modèle dans LM Studio (onglet Developer, ou `lms load <modèle>`), ou activez le chargement « Just-In-Time ».
+
+**« Failed to load LLM ».** LM Studio essaie de charger le modèle comme un modèle de chat, pas comme un modèle d'embeddings. C'est le cas de certaines versions MLX de bge-m3. Téléchargez dans LM Studio une version **GGUF** d'un modèle d'embeddings, ou utilisez Ollama (`ollama pull bge-m3`), puis choisissez dans la liste un modèle placé en tête. Le bouton **Tester** donne ce conseil.
+
+Ensuite, choisissez le modèle dans **Paramètres › Recherche** :
+
+![Paramètres de la recherche](images/parametres-recherche.png)
+
+1. Laissez cochée **Utiliser le même serveur que le modèle d'IA**, ou décochez-la pour indiquer un autre serveur. Par exemple, le modèle vision peut tourner sur Ollama et le modèle d'embeddings sur LM Studio.
+2. Cliquez sur **Actualiser la liste**. Tous les modèles du serveur sont proposés. Ceux qui sont reconnus comme modèles d'embeddings sont placés en tête : avec LM Studio, ce sont ceux que LM Studio marque comme tels ; avec les autres serveurs, ceux dont le nom l'évoque (« bge », « embed », « e5 »…). Les autres modèles restent dans la liste. Attention : un modèle que LM Studio ne marque pas comme modèle d'embeddings, par exemple une version MLX de bge-m3 comme `bge-m3-8bit`, est chargé comme un modèle de chat et échoue en général (« Failed to load LLM »).
+3. Choisissez le modèle, ou tapez son nom exact dans la case, puis cliquez sur **Tester**. Un message confirme qu'il fonctionne, ou explique pourquoi il ne fonctionne pas (modèle introuvable, modèle de chat au lieu d'un modèle d'embeddings…).
+4. Cliquez sur **Enregistrer**.
+
+Choisissez « Désactivée » pour ne garder que la recherche par mots-clés. Si le modèle ne répond pas au moment d'une recherche, la recherche se fait par mots-clés et la ligne d'état l'indique. Si vous changez de modèle, toutes les fiches sont préparées à nouveau.
+
+**Préparation.** Chaque fiche doit être « préparée » une fois pour la recherche en langage naturel. C'est automatique : après chaque indexation, et avant chaque recherche pour les fiches nouvelles ou modifiées. La ligne d'état indique la progression. Pour une grande photothèque déjà indexée, la première préparation peut prendre quelques minutes. Vous pouvez la lancer à l'avance avec **Fichier › Préparer la recherche en langage naturel**.
+
+### Collections intelligentes
+
+Une collection est une **recherche enregistrée sous un nom**, par exemple « Nus en noir et blanc » ou « Fuji 2025 ».
+- **Créer** : faites une recherche, en langage naturel ou classique, puis cliquez sur **Enregistrer…** à côté de « Collections » et donnez-lui un nom. La collection garde le texte, le type de recherche et la précision choisie.
+- **Ouvrir** : choisissez-la dans la liste **Collections**. La recherche est refaite à chaque fois, donc la collection **se met à jour toute seule** avec les photos indexées, décrites ou analysées depuis.
+- **Modifier** : ouvrez-la, changez la recherche, puis enregistrez-la sous le même nom. La recherche est remplacée.
+- **Supprimer** : choisissez-la, puis cliquez sur **✕**. Seule la recherche enregistrée est supprimée, jamais les photos.
+
+Les collections sont enregistrées dans la base ouverte : chaque base a les siennes.
+
+### Recherche par mots-clés
+
+Désactivez l'interrupteur **Langage naturel** pour retrouver la recherche classique. Elle filtre la liste **pendant que vous tapez** : inutile d'appuyer sur Entrée.
+
+- **Nom de fichier et chemin** : tapez n'importe quelle partie du nom ou du dossier. `3548` trouve `_DSF3548.RAF`, `DSF35` aussi, et `Été 2024` trouve les photos de ce dossier. L'appareil photo est aussi cherché.
+- **Description, mots-clés, éléments visibles et réponses du chat** : tapez le début d'un mot. `eglis` trouve « église », `sein` trouve un inventaire qui contient « seins ».
+- **Plusieurs mots** : chaque mot doit se retrouver dans la photo. Exemple : `plage coucher`, ou `2024 chien`.
+- Les accents et les majuscules ne comptent pas.
+- Le nombre de photos trouvées s'affiche sous le champ. La liste montre au plus 2 000 photos, les plus récemment indexées d'abord. S'il y en a plus, le message vous invite à préciser la recherche.
+- Le bouton **✕** dans le champ efface la recherche et réaffiche toute la base. Un champ vide affiche aussi toute la base.
+
+En langage naturel, la recherche ne part qu'avec **Entrée** ou le bouton **Rechercher**, car elle fait travailler les modèles d'IA. Vider le champ réaffiche toute la base.
+
+## 4. La fiche d'une photo
+
+Cliquez sur une photo pour ouvrir sa fiche (onglet **Fiche**). Elle montre :
+
+- un aperçu de l'image et son chemin ;
+- le **rendu** : Couleur, Noir et blanc ou Viré (monochrome teinté) ;
+- la **description**, avec le **modèle** qui l'a rédigée, la date et le **prompt** utilisé ;
+- la date de prise de vue, l'appareil, la latitude et la longitude ;
+- les **catalogues Lightroom** qui contiennent la photo (voir la section 6) ;
+- les **réponses enregistrées depuis le chat**, chacune avec son modèle, sa date et son prompt.
+
+![Fiche d'une photo](images/fiche.png)
+
+Tous ces champs sont modifiables : corrigez-les, puis cliquez sur **Enregistrer la fiche**. Vos modifications sont conservées lors des indexations suivantes. Les réponses du chat peuvent aussi être corrigées ou supprimées.
+
+**Modèle et prompt.** Sous la description, la fiche indique quel modèle l'a rédigée, quand, et le prompt (la consigne) qui lui a été envoyé. Si vous avez modifié la fiche à la main ensuite, une mention le signale. Pour les descriptions rédigées avant la version qui enregistre le prompt, le prompt est indiqué « non enregistré ».
+
+**Redécrire avec le prompt actuel.** Après avoir changé le prompt de description (Paramètres › Prompts, section 10), sélectionnez une ou plusieurs photos dans la liste (Cmd/Ctrl ou Maj + clic), faites un clic droit, puis choisissez **Redécrire avec le prompt actuel…**.
+- Le modèle refait la description. Le nouveau prompt, le modèle et la date sont enregistrés dans la fiche. Les réponses du chat et les autres champs ne changent pas.
+- **Les fiches modifiées à la main sont protégées.** Si la sélection en contient, la fenêtre de confirmation les compte. **Redécrire sauf les fiches modifiées** (le choix par défaut) les laisse telles quelles. **Tout redécrire** remplace aussi leur description ; leurs autres corrections (date, appareil, position, rendu) sont gardées.
+- La ligne d'état suit la progression. **Arrêter** interrompt l'opération : les photos déjà traitées gardent leur nouvelle description.
+- Si vous modifiez et enregistrez une fiche pendant que le modèle la décrit (pendant une indexation ou une nouvelle description), votre modification l'emporte : la réponse du modèle est ignorée pour cette photo.
+
+**Le rendu (couleur ou noir et blanc)** est détecté automatiquement en analysant les couleurs de l'image. Si la détection se trompe, choisissez la bonne valeur dans la liste « Rendu » et enregistrez.
+
+## 4 bis. L'analyse détaillée du contenu
+
+La description raconte la photo en quelques phrases. Elle ne cite pas toujours chaque détail : une description de nu artistique peut parler d'« une femme allongée » sans nommer les parties du corps visibles. L'**analyse détaillée du contenu** demande au modèle vision de faire l'**inventaire de tout ce qui est visible**, rangé par catégorie :
+
+| Catégorie | Exemples |
+|---|---|
+| Personnes | femme, homme, enfant, couple, foule, passants |
+| Corps | visage, yeux, bouche, cheveux, mains, dos, jambes, pieds, seins |
+| Vêtements et accessoires | chapeau, robe, lunettes, bijoux, ou « nu » |
+| Animaux | chat, chien, oiseau |
+| Objets | téléphone, livre, vélo, table |
+| Nature et ciel | ciel, nuages, soleil, lune, montagne, arbres, mer |
+| Lieu et architecture | rue, plage, studio, église, intérieur |
+| Véhicules | voiture, bateau, vélo |
+| Autres | texte, enseigne, reflet, ombre |
+
+**Lancer l'analyse.**
+- **Sur quelques photos** : sélectionnez-les dans la liste, faites un clic droit, puis **Analyser le contenu en détail…**.
+- **Sur toute la base** : **Fichier › Analyser le contenu de toute la base…**. Seules les photos qui n'ont pas encore d'inventaire sont traitées : après un arrêt, la même commande reprend là où elle s'était arrêtée.
+- **Pendant l'indexation** : cochez l'option dans **Paramètres › Modèle d'IA** (section 10).
+
+L'analyse se fait en tâche de fond, suivie dans le bandeau bleu en haut de la fenêtre (section 2). Comptez à peu près le temps d'une description par photo. Elle continue jusqu'au bout, même si vous cherchez ou ouvrez des fiches pendant ce temps : seuls **Pause** et **Arrêter** l'interrompent, et les photos déjà analysées restent enregistrées. À la fin, la recherche en langage naturel est mise à jour automatiquement.
+
+**Quelle image est envoyée au modèle ?** Jamais la vignette de la liste. PhotoDeepView part de la photo d'origine, la remet à l'endroit, et la réduit à **1536 pixels de côté long** par défaut (réglable dans **Paramètres › Modèle d'IA**, de 512 à 4096). Pour un RAW, c'est le plus grand aperçu JPEG enregistré par l'appareil, en pleine taille. C'est la même image que pour la description et le chat.
+
+**Si une photo échoue.** Le modèle doit répondre par une liste courte : au plus 12 éléments par catégorie, sans répétition. PhotoDeepView limite aussi la longueur de sa réponse, pour qu'un modèle qui se met à répéter la même liste s'arrête vite. Une réponse coupée est lue quand même, en gardant les éléments déjà écrits. Une photo n'est jamais analysée en boucle :
+- si le modèle ne répond pas à temps, elle est réessayée au plus trois fois ;
+- si sa réponse est illisible ou si les trois essais échouent, elle est marquée « échec d'analyse » et la tâche passe à la suivante.
+
+Le bandeau indique la photo en cours (« Photo 12 sur 227 »), le numéro d'essai et le nombre d'échecs. La fiche donne la raison de l'échec. **Analyser le contenu de toute la base** ne reprend pas les photos en échec. Pour réessayer, sélectionnez-les, faites un clic droit, puis **Analyser le contenu en détail…**.
+
+**Dans la fiche.** L'inventaire s'affiche sous la description, dans le champ **Éléments visibles**, une ligne par catégorie : « Corps : visage, mains, seins ». Le modèle et la date de l'analyse sont indiqués dessous. Vous pouvez le corriger : ajoutez, retirez ou renommez des éléments en gardant une ligne par catégorie et des virgules entre les éléments (une ligne sans « : » va dans « Autres »), puis cliquez sur **Enregistrer la fiche**. La mention « corrigé à la main » apparaît alors.
+
+**Vos corrections sont protégées.** Une nouvelle analyse ne remplace pas un inventaire corrigé à la main : la fenêtre de confirmation compte ces photos et propose par défaut **Analyser sauf les inventaires corrigés**. **Tout analyser** les remplace aussi. Si vous corrigez un inventaire pendant que le modèle l'analyse, votre correction l'emporte toujours. L'analyse ne change jamais la description.
+
+## 5. Les métadonnées
+
+L'onglet **Métadonnées** liste toutes les informations lues dans le fichier (EXIF, IPTC, XMP, GPS…), en trois colonnes : groupe, balise et valeur. Elles sont en lecture seule, car elles reflètent le contenu du fichier.
+
+![Métadonnées triées et filtrées](images/metadonnees.png)
+
+- **Trier** : cliquez sur l'en-tête **Groupe**, **Balise** ou **Valeur**. Un second clic inverse l'ordre (▲ croissant, ▼ décroissant). Les nombres sont triés dans l'ordre naturel (3, 20, 100).
+- **Filtrer** : tapez un ou plusieurs mots dans le champ au-dessus du tableau. Seules les lignes qui contiennent tous ces mots (dans n'importe quelle colonne) restent affichées. La casse et les accents sont ignorés.
+- **Un seul groupe** : choisissez-le dans la liste à droite du filtre (par exemple « GPS »).
+- **Effacer le filtre** remet tout à zéro. Le compteur indique combien de balises sont affichées sur le total.
+
+Le tri et le groupe choisis restent actifs quand vous passez d'une photo à l'autre.
+
+## 6. Le lien avec Lightroom
+
+Si vous utilisez Lightroom Classic, indiquez dans **Paramètres › Lightroom** le dossier qui contient vos catalogues `.lrcat`. À l'indexation suivante, chaque fiche indique les catalogues qui contiennent la photo.
+
+Les catalogues sont lus **en lecture seule**. Si Lightroom est ouvert, PhotoDeepView lit une copie temporaire.
+
+**Correspondance par le nom de fichier.** Un catalogue contient souvent les RAW, alors que le fichier indexé est un JPEG exporté. PhotoDeepView cherche donc :
+
+1. le même fichier (même chemin) ;
+2. sinon, le même nom de fichier sans l'extension. La casse et les suffixes d'export courants sont ignorés (`-Modifier`, `-Edit`, `-HDR`, `-2`, ` (1)`…). Ainsi, `_DSF1057.jpg` est relié à `_DSF1057.RAF`.
+
+Comme un même nom peut revenir d'une année à l'autre, la date de prise de vue (à 2 secondes près) et l'appareil confirment le lien. La fiche affiche le degré de certitude :
+
+| Niveau | Signification |
+|---|---|
+| **même fichier** | le chemin est identique |
+| **certain** | même nom et même date de prise de vue |
+| **probable** | même nom, mais une des deux dates est inconnue |
+
+Si la date ou l'appareil diffère, aucun lien n'est créé.
+
+**Catalogue créé sur l'autre système.** Si un catalogue a été fait sous Windows et que vous indexez sur Mac (ou l'inverse), déclarez la correspondance des disques dans **Paramètres › Lightroom**, une par ligne, par exemple `D:\Photos => /Volumes/Photos`.
+
+## 7. Discuter avec le modèle (Chat)
+
+L'onglet **Chat** permet de poser au modèle toutes sortes de questions sur une photo, par exemple : « Donne-moi une critique artistique de l'image IMG3456.jpg » ou « Dans quel pays a été prise cette photo ? ».
+
+![Chat](images/chat.png)
+
+- La photo concernée est celle sélectionnée dans la liste, ou celle dont vous citez le nom de fichier dans le message. Si plusieurs photos portent ce nom, choisissez la bonne dans la liste.
+- La conversation peut continuer sur plusieurs messages : le modèle garde le fil.
+- **Arrêter** interrompt une réponse en cours.
+
+**Rien n'est enregistré sans votre accord.** Après chaque réponse, vous pouvez la corriger, lui donner un intitulé (par exemple « Critique artistique »), puis cliquer sur **Enregistrer dans la base**, ou sur **Ignorer**. Les réponses enregistrées apparaissent dans la fiche, avec le modèle utilisé, la date et votre message (le prompt). Elles sont trouvées par la recherche.
+
+**Questions hors sujet.** Le modèle sait qu'il est l'assistant photo de PhotoDeepView. Il répond à tout ce qui touche la photo ou la photographie : contenu, lieu, pays, personnes, composition, lumière, technique, critique, titre, légende, mots-clés, retouche, histoire ou culture liées à l'image. Une question sans aucun rapport, comme « Quelle est la capitale de la Suisse ? » au sujet d'une photo de plage, reçoit une courte réponse marquée **hors sujet**. Cette réponse ne peut pas être enregistrée et ne reste pas dans la conversation. En cas de doute, le modèle répond normalement. Ce tri dépend du modèle : un petit modèle peut se tromper dans un sens ou dans l'autre.
+
+## 8. Supprimer des photos de l'index
+
+Sélectionnez une ou plusieurs photos dans la liste (Maj ou Cmd/Ctrl + clic), puis appuyez sur la touche **Suppr** ou faites un clic droit.
+
+![Suppression](images/suppression.png)
+
+Deux choix :
+
+- **Supprimer** : les fiches sont effacées de la base. Elles reviendront si vous réindexez leur dossier.
+- **Supprimer et ne plus indexer** : les fiches sont effacées et les fichiers sont ajoutés à la liste des exclusions. Ils seront ignorés lors des prochaines indexations.
+
+**Les fichiers photo ne sont jamais supprimés du disque.** Seules les fiches de la base sont effacées : description, réponses du chat et liens Lightroom.
+
+La liste des exclusions se consulte et se modifie dans **Paramètres › Exclusions** (section 10).
+
+## 8 bis. Doublons et photos similaires
+
+Menu **Fichier › Doublons et photos similaires…**. La fenêtre reste ouverte à côté de la fenêtre principale.
+
+PhotoDeepView calcule pour chaque photo une **empreinte visuelle**, en local et sans IA : un résumé de l'image qui ne change presque pas quand la photo est redimensionnée, recompressée ou légèrement retouchée, et une mesure de **netteté**. L'empreinte est calculée pendant l'indexation, en quelques millisecondes par photo.
+
+La fenêtre présente trois sortes de groupes :
+
+- **Fichiers identiques** : le même fichier, octet pour octet, à plusieurs endroits.
+- **Photos semblables** : la même image dans des fichiers différents (un export JPEG d'un RAW, une version réduite pour le web, une retouche légère).
+- **Rafales** : des photos prises par le même appareil à moins de 3 secondes d'intervalle, presque identiques.
+
+Dans chaque groupe, la photo **★ Suggérée** est en tête :
+
+- pour des fichiers identiques, celle dont la fiche est la plus complète (modifiée à la main, puis décrite) ;
+- sinon la plus nette ; à netteté presque égale (à 15 % près), la plus lourde, c'est-à-dire la meilleure définition.
+
+Ce n'est qu'une suggestion. Pour chaque groupe :
+
+- **Afficher dans la liste** montre les photos du groupe dans la fenêtre principale, pour les comparer et ouvrir leur fiche.
+- **Retirer les autres de l'index…** garde la photo suggérée et retire les autres de la base, après confirmation. Elles sont ajoutées aux exclusions (section 8), pour ne pas revenir à la prochaine indexation.
+
+**Aucun fichier n'est jamais supprimé ni déplacé.** Pour supprimer vraiment un doublon du disque, faites-le vous-même dans le Finder, l'Explorateur ou Lightroom.
+
+![Doublons et photos similaires](images/doublons.png)
+
+**Photos indexées avant la version 0.6.1.** L'empreinte a été améliorée en 0.6.1 (elle distingue maintenant les ciels, les mers et les dégradés, que l'ancienne confondait) : les anciennes empreintes sont effacées à la mise à jour. Ces photos n'ont donc pas encore d'empreinte et ne sont pas comparées : la fenêtre indique leur nombre et propose **Calculer les empreintes manquantes**. Le calcul tourne en tâche de fond, sans IA, avec le bandeau habituel (Pause, Arrêter). Réindexer le dossier les calcule aussi.
+
+## 8 ter. Personnes
+
+Menu **Fichier › Personnes…**. Comme la fenêtre des doublons, elle reste ouverte à côté de la fenêtre principale.
+
+**Tout se passe sur votre ordinateur.** Les visages sont trouvés et comparés par deux petits modèles livrés avec PhotoDeepView. Aucune image n'est envoyée à un serveur, pas même à votre modèle d'IA (LM Studio, Ollama). La recherche des visages se fait pendant l'indexation, en 0,1 à 0,3 seconde environ par visage. Les visages trop petits ou trop flous sont laissés de côté.
+
+![Personnes](images/personnes.png)
+
+La fenêtre a trois onglets :
+
+- **Sans nom** : les visages qui se ressemblent sont regroupés. Cliquez sur **Nommer…** et tapez le nom de la personne. Si ce nom existe déjà, les visages s'ajoutent à cette personne. **Ignorer** écarte un groupe sans intérêt (passants, affiches). Un clic droit sur un visage permet de le nommer seul ou de l'ignorer, par exemple quand un visage s'est glissé dans le mauvais groupe.
+- **À confirmer** : des visages sans nom qui ressemblent à une personne déjà nommée. Répondez **Oui** ou **Non**. Après un « Non », ce visage n'est plus proposé pour cette personne.
+- **Personnes nommées** : chaque personne avec ses visages. **Afficher les photos** les montre dans la liste principale. **Renommer…** change le nom ; un nom déjà utilisé fusionne les deux personnes. **Oublier le nom…** rend ses visages anonymes. Un clic droit sur un visage puis **Ce n'est pas cette personne** corrige une erreur.
+
+**Rien n'est jamais nommé sans vous.** PhotoDeepView propose, vous décidez. Les noms ne touchent ni les fichiers ni les catalogues Lightroom. Ils restent dans la base, même si une photo est réindexée.
+
+**Chercher une personne.**
+
+- Recherche classique : tapez son nom, ou une partie (« élo » trouve Élodie). Les accents et les majuscules ne comptent pas. Vous pouvez ajouter d'autres mots : « Élodie plage ».
+- Recherche en langage naturel : « Élodie à la plage » cherche « à la plage » parmi les photos d'Élodie seulement. « Photos d'Élodie et Paul » montre les photos où ils apparaissent tous les deux.
+
+La fiche d'une photo indique aussi les personnes reconnues (ligne **Personnes**).
+
+**Photos indexées avant la version 0.5.** Leurs visages n'ont pas encore été cherchés. La fenêtre indique leur nombre et propose **Chercher les visages manquants**, qui tourne en tâche de fond avec le bandeau habituel (Pause, Arrêter).
+
+L'option **Chercher les visages pendant l'indexation** se trouve dans **Paramètres › Modèle d'IA** (section 10). Elle est cochée par défaut.
+
+> Les modèles de visages (SCRFD et ArcFace, du projet InsightFace) sont publiés pour un usage non commercial. Cela convient à une photothèque personnelle.
+
+## 8 quater. Exporter
+
+Menu **Fichier › Exporter**, ou clic droit dans la liste des photos. Quatre formats :
+
+- **Planche-contact PDF…** : les vignettes en grille sur des pages A4, avec les attributs choisis sous chaque photo. Le **titre** est le premier champ de la fenêtre d'export. Il est prérempli avec le nom de la collection ou la recherche en cours : tapez simplement le vôtre. Vous choisissez aussi le nombre de photos par ligne (2 à 6) et l'affichage des **textes longs** (description, éléments visibles, réponses du chat) : **le début** (4 lignes, cases de même hauteur) ou **en entier** (par défaut ; les cases s'allongent et la planche continue sur les pages suivantes). Les vignettes sont recalculées depuis les fichiers, en tâche de fond (bandeau, bouton Arrêter). Une photo introuvable garde sa case avec « aperçu indisponible ».
+- **Tableau CSV…** : une ligne par photo et une colonne par attribut choisi, dans l'ordre choisi. Le fichier s'ouvre directement dans Excel, Numbers ou LibreOffice : le séparateur suit les réglages régionaux de l'ordinateur (« ; » en français, « , » en anglais) et les accents sont conservés. Les intitulés des colonnes suivent la langue de l'interface.
+- **Mini-site HTML…** : un dossier autonome à ouvrir dans n'importe quel navigateur, même sans Internet. Voir plus bas.
+- **Copier les photos dans un dossier…** : copie les fichiers originaux dans le dossier choisi, par exemple pour les envoyer ou les retoucher. Les photos sont **copiées, jamais déplacées**. Un fichier qui existe déjà dans le dossier n'est **jamais remplacé** : la copie prend un autre nom, « (2) », « (3) »… La date de modification est conservée. En option, les fichiers annexes de même nom suivent la photo (`.xmp` de Lightroom, `.aae` d'Apple).
+
+### Choisir les attributs
+
+Pour la planche-contact, le CSV et le mini-site, la fenêtre d'export affiche la liste des **attributs à inclure**. Cochez ceux que vous voulez, puis réglez leur ordre avec **Monter** et **Descendre**. Votre choix est mémorisé et sert aux trois formats.
+
+| Groupe | Attributs |
+|---|---|
+| Fichier | nom, dossier, chemin complet, date de prise de vue, taille |
+| Prise de vue | appareil, objectif, ouverture, vitesse, ISO, focale, position GPS |
+| Lightroom | catalogue, emplacement de la photo dans Lightroom, niveau de correspondance (même fichier, certain, probable) |
+| IA | description, sujet principal, mots-clés, éléments visibles, personnes, modèle d'IA |
+| Chat IA | réponses du chat que vous avez enregistrées, avec le modèle et la date |
+| Divers | rendu (couleur, noir et blanc…), note en étoiles, collection, fiche modifiée à la main |
+
+Le menu **Préréglage** coche d'un coup une sélection courante : **Standard** (nom, date, personnes, description, mots-clés : le choix par défaut), **Minimal** (nom et date), **Complet** (tout sauf le chemin complet) et **Lightroom** (nom, date, catalogue, emplacement, correspondance). Dès que vous modifiez la liste, le préréglage devient « Personnalisé ».
+
+Un attribut vide pour une photo n'est **pas affiché** : une photo qui n'est dans aucun catalogue n'a pas de ligne Lightroom vide. Dans le CSV, la colonne reste, avec une case vide. La description n'imprime plus les lignes « Sujet principal » et « Mots-clés » : ce sont des attributs à part. Les mots-clés viennent de la description de l'IA ; à défaut, des mots-clés IPTC du fichier.
+
+### Le mini-site HTML
+
+Choisissez un dossier : PhotoDeepView y crée un **nouveau dossier** au nom du titre (« Été 2026 », sinon « Été 2026 (2) »… : rien n'est jamais écrasé). Ouvrez le fichier `index.html` qu'il contient :
+
+- la page d'accueil montre les photos en grille, avec une **zone de recherche** : tapez quelques mots, les photos qui les contiennent tous restent affichées (accents et majuscules ignorés) ;
+- un clic ouvre la **page de la photo** : l'image en grand (1600 px) et tous les attributs choisis, avec Précédente et Suivante ;
+- le site fonctionne **hors ligne** et ne charge rien depuis Internet. Il suit le mode clair ou sombre du système.
+
+Les originaux ne sont pas copiés : seulement des vignettes et des images réduites, dans les sous-dossiers `vignettes` et `images`. Vous pouvez envoyer le dossier entier (en ZIP par exemple) ou le copier sur une clé USB.
+
+![Mini-site HTML](images/mini-site.png)
+
+![Options d'export](images/export.png)
+
+Avant chaque export, PhotoDeepView demande quelles photos exporter : **les photos sélectionnées** (Maj ou Cmd/Ctrl + clic) ou **toute la liste affichée** (le résultat de la recherche ou de la collection en cours). Puis vous choisissez le fichier ou le dossier de destination.
+
+**L'export fonctionne pendant une indexation ou une analyse.** Il n'utilise pas le modèle d'IA : il s'affiche dans son propre bandeau vert, sous celui de l'indexation, avec sa barre de progression et son bouton **Arrêter**, et ne ralentit ni n'interrompt l'indexation. Un seul export à la fois. De même, les doublons, les personnes, les collections, la recherche et la fiche restent utilisables pendant l'indexation. Seules les autres tâches de fond (nouvelle description, analyse détaillée, calcul des empreintes ou des visages manquants) attendent la fin de celle en cours : un message l'indique dans la ligne d'état.
+
+## 9. Les bases d'indexation
+
+Toutes vos photothèques peuvent tenir dans une seule base. Vous pouvez aussi en créer plusieurs, par exemple une par disque ou par projet. Le menu **Fichier** propose :
+
+- **Nouvelle base…** (Cmd/Ctrl + N) : crée une base vide à l'endroit choisi ;
+- **Ouvrir une base…** (Cmd/Ctrl + O) : ouvre une base existante ;
+- **Bases récentes** : rouvre rapidement une base utilisée récemment.
+
+La base ouverte est rappelée dans la ligne d'état et dans les paramètres. PhotoDeepView refuse d'ouvrir un fichier SQLite qui n'est pas une de ses bases, pour ne jamais l'abîmer.
+
+**Copie de sécurité automatique.** Quand une nouvelle version du logiciel doit faire évoluer la structure d'une base, elle en fait d'abord une copie à côté d'elle, par exemple `photodeepview.db.v5.bak`. Une copie existante n'est jamais écrasée. Si quelque chose se passait mal, il suffit d'ouvrir cette copie (après l'avoir renommée en `.db`).
+
+## 10. Paramètres
+
+Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répartis en six onglets. Cliquez sur **Enregistrer** pour les appliquer.
+
+![Paramètres](images/parametres.png)
+
+**Modèle d'IA**
+- **Type de serveur** : Ollama, ou compatible OpenAI (LM Studio, llama.cpp, vLLM…).
+- **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
+- **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur. Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
+- **Langue des descriptions** : la langue dans laquelle le modèle écrit les descriptions. Au premier lancement, c'est la langue de l'interface. Les descriptions déjà écrites ne sont pas traduites : pour les refaire dans la nouvelle langue, utilisez **Redécrire avec le prompt actuel** (section 4). La recherche en langage naturel avec bge-m3 comprend les deux langues : une question en anglais trouve aussi des photos décrites en français.
+- **Serveurs d'IA supplémentaires (traitement en parallèle)** : si un autre ordinateur du réseau local fait tourner Ollama ou LM Studio, ajoutez-le avec **Ajouter un serveur…**.
+  - Indiquez son type, son adresse (par exemple `http://192.168.1.30:1234` pour LM Studio, `:11434` pour Ollama) et sa clé d'API s'il en demande une.
+  - Cliquez sur **Tester** : la liste de ses modèles se remplit. Choisissez le même modèle que le serveur principal, ou un modèle vision équivalent.
+  - Pendant l'indexation, l'analyse détaillée et les nouvelles descriptions, les photos se répartissent entre tous les serveurs activés, une à la fois chacun. Avec deux serveurs de même puissance, le traitement va environ deux fois plus vite. Le bandeau indique le nombre de serveurs.
+  - Un serveur en panne ne bloque pas les autres : les photos qu'il n'arrive pas à traiter sont comptées en échec, et les autres serveurs continuent.
+  - La recherche et le chat utilisent toujours le serveur principal. La langue, les prompts et la taille d'image sont les mêmes pour tous.
+  - Décochez **Activé** pour mettre un serveur de côté sans le supprimer.
+- **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire.
+- **Analyser le contenu en détail pendant l'indexation** : après la description, le modèle fait l'inventaire des éléments visibles des photos qui n'en ont pas encore (section 4 bis). Désactivée par défaut, car l'indexation prend alors environ deux fois plus de temps.
+- **Chercher les visages pendant l'indexation (Personnes)** : cochée par défaut. Les visages sont cherchés sur votre ordinateur, sans le modèle d'IA (section 8 ter).
+
+**Prompts**
+
+![Paramètres › Prompts](images/parametres-prompts.png)
+
+- **Prompt de description automatique** : la consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Modifiez-la librement : style, longueur, points à décrire…
+  - La recherche a besoin du cadrage et de la ligne « Mots-clés : ». Si votre texte ne les demande pas, PhotoDeepView les ajoute à la fin.
+  - Le prompt réellement envoyé est enregistré dans la fiche de chaque photo.
+  - Le nouveau prompt s'applique aux photos décrites ensuite. Pour l'appliquer à des photos déjà décrites, utilisez **Redécrire avec le prompt actuel** (section 4).
+  - Tant que vous ne l'avez pas modifié, le prompt par défaut suit la **langue des descriptions**.
+- **Prompt du chat** : le rôle du modèle dans le chat et les sujets qu'il accepte. La règle qui signale les questions hors sujet (section 7) est toujours ajoutée, même si vous modifiez ce texte.
+- **Rétablir le prompt par défaut** : un clic remet le texte d'origine. Cliquez ensuite sur **Enregistrer**.
+
+**Recherche**
+- Le serveur et le **modèle d'embeddings** de la recherche en langage naturel, avec les boutons **Actualiser la liste** et **Tester** (voir la section 3).
+- **Comprendre la demande avec le modèle d'IA** : activé par défaut (voir la section 3).
+- **Affiner le classement avec le modèle d'IA** : option plus précise et plus lente (voir la section 3).
+- **Vérifier les meilleurs résultats en regardant les images** : option la plus fiable et la plus lente (voir la section 3).
+
+**Interface**
+- **Langue de l'interface** : **Langue du système** (par défaut : français si votre ordinateur est en français, sinon anglais), **Français** ou **English**. Le changement s'applique au prochain démarrage de PhotoDeepView. Les intitulés des exports (planche-contact, CSV, mini-site) suivent aussi cette langue.
+- **Afficher une vignette à côté du nom de fichier**, et **taille des vignettes**.
+- **Dossier des données** et **base d'indexation ouverte**, pour information.
+
+**Lightroom**
+- **Dossier des catalogues (.lrcat)**, facultatif.
+- **Correspondances de disques** entre Windows et Mac (voir la section 6).
+
+**Exclusions**
+- La liste des fichiers à ne plus indexer dans la base ouverte.
+- **Retirer de la liste** : le fichier sera de nouveau indexé à la prochaine indexation.
+- **Ajouter des fichiers…** : exclut des fichiers sans passer par la liste principale.
+
+## 11. Formats pris en charge
+
+| Type | Extensions |
+|---|---|
+| Images courantes | JPEG, PNG, WebP |
+| HEIC et TIFF | `.heic`, `.heif`, `.tif`, `.tiff` |
+| RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.srw` |
+
+Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dans le fichier : c'est rapide et fidèle au rendu de l'appareil. S'il n'y en a pas, le RAW est développé. Avant l'envoi au modèle, les images sont remises à l'endroit selon leur orientation EXIF et réduites à la taille choisie dans les paramètres (1536 pixels de côté long par défaut). La vignette affichée dans la liste n'est jamais envoyée au modèle.
+
+## 12. En cas de problème
+
+Voir aussi la [FAQ](faq.md).
+
+**Quitter pendant une tâche.** Vous pouvez fermer PhotoDeepView à tout moment, même pendant une indexation ou un export. La tâche en cours est arrêtée (la photo en cours sera refaite la prochaine fois), puis la base est refermée proprement. La fermeture peut prendre quelques secondes.
+
+
+- **« Échec de la connexion » dans les paramètres** : vérifiez que le serveur d'IA est démarré, que l'adresse et le port sont justes, et qu'aucun pare-feu ne bloque l'accès depuis un autre ordinateur.
+- **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas téléchargé dans le serveur, ou le serveur ne répond pas. Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique le problème. La recherche par mots-clés fonctionne en attendant. Si le message parle d'un modèle non chargé, voyez « Modèle non chargé dans LM Studio » à la section sur la recherche.
+- **Aucun lien Lightroom** : vérifiez le dossier des catalogues, puis relancez une indexation. Pour un catalogue créé sur l'autre système, ajoutez une correspondance de disques.
+- **Erreur inattendue** : elle est notée dans le fichier `errors.log` du dossier des données :
+  - macOS : `~/Library/Application Support/PhotoDeepView/`
+  - Windows : `%LOCALAPPDATA%\PhotoDeepView\`
+
+**À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version, son auteur et sa licence, avec un lien pour [soutenir mon travail](soutenir.md). L'icône du logiciel, un papillon blanc sur des fougères, est une de mes photos : elle n'est pas sous licence libre (© Micg, [tous droits réservés](../packaging/icon/LICENSE-ICON.md)).
+
+![À propos](images/a-propos.png)
+
+---
+
+PhotoDeepView, par Micg ([www.raga.photos](https://www.raga.photos)). Logiciel libre sous [licence MIT](../LICENSE.fr.md) (sauf l'icône, © Micg, tous droits réservés), fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité. Pour soutenir mon travail : [contribution libre](soutenir.md).

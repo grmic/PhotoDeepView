@@ -1,0 +1,72 @@
+# Historique des versions
+
+## 1.2.0
+
+- **Interface en anglais** : tous les textes de l'interface et des messages existent en français et en anglais. **Paramètres › Interface › Langue de l'interface** : Langue du système (par défaut), Français ou English ; le changement s'applique au redémarrage. La langue des descriptions reste un réglage à part (au premier lancement, celle de l'interface) ; les descriptions existantes ne sont pas retraduites, la recherche bge-m3 comprend les deux langues. Les catégories des éléments visibles s'affichent dans la langue de l'interface. Un test vérifie que chaque texte a sa traduction.
+- **Exports dans la langue de l'interface** : intitulés de la planche-contact, du CSV et du mini-site HTML, format des dates et des tailles. Le séparateur du CSV suit les réglages régionaux de l'ordinateur (« ; » en français, « , » en anglais).
+- **Clic droit sur une photo** : **Afficher dans le dossier** (Finder ou Explorateur, fichier sélectionné) et **Ouvrir le fichier** (application par défaut, jusqu'à 10 photos à la fois), sur Mac et Windows.
+- **Versions prêtes à l'emploi** sur la page [Releases](https://github.com/grmic/PhotoDeepView/releases) : un seul fichier `.exe` pour Windows 11 (x64) et une application `.app` pour Mac à puce Apple, fabriqués par GitHub Actions (`.github/workflows/release.yml`) après un auto-test (`PhotoDeepView --self-test` : Magick.NET, SQLite, PDF, visages). Non signées par un certificat payant : avertissement au premier lancement, expliqué dans la mise en route.
+- **Documentation** : guide [Mise en route](docs/mise-en-route.md) pour les non-informaticiens (prérequis, installation, LM Studio, modèles, réglages, premier usage) ; documentation anglaise complète dans `docs/en` (getting started, user guide, installation, FAQ) avec captures en anglais.
+- **Nouvelle icône** : un papillon blanc sur des fougères, photo de l'auteur, sur Mac (`.icns`, coins arrondis), Windows (`.ico` de l'exe et des fenêtres) et dans la fenêtre À propos. Aux petites tailles, la photo est recadrée sur le papillon. Générée par `packaging/icon/make-icons.py`. La photo et les icônes ne sont pas sous licence MIT : © Micg, tous droits réservés ([LICENSE-ICON](packaging/icon/LICENSE-ICON.md)).
+- **Licence MIT** ([LICENSE](LICENSE), [traduction française indicative](LICENSE.fr.md)) avec exclusion de garantie et de responsabilité ; [composants tiers](THIRD-PARTY-NOTICES.md). Section **Soutenir mon travail** (contribution libre) dans le README, les guides et la fenêtre À propos.
+
+## 1.1.0
+
+- **Attributs d'export au choix** : planche-contact, CSV et mini-site HTML partagent une liste d'attributs à cocher et à ordonner (Fichier, Prise de vue, Lightroom, IA, Chat IA, Divers), avec préréglages Standard, Minimal, Complet et Lightroom. Le choix est mémorisé. Un attribut vide n'est pas affiché. Nouveaux attributs : emplacement dans Lightroom et niveau de correspondance, objectif, ouverture, vitesse, ISO, focale, sujet principal, mots-clés, réponses du chat enregistrées, note, collection.
+- **Mini-site HTML** : dossier autonome lisible hors ligne (index.html en grille avec recherche, une page par photo, images réduites), sans aucune ressource externe ; jamais d'écrasement.
+- Planche-contact : les lignes « Sujet principal » et « Mots-clés » ne sont plus mêlées à la description.
+
+## 1.0.1
+
+- **Export pendant l'indexation** : planche-contact, CSV et copie des photos fonctionnent pendant une indexation ou une analyse, avec leur propre bandeau (progression, Arrêter). Auparavant l'export ne démarrait pas tant qu'une tâche de fond tournait. Un test vérifie qu'un export complet se termine pendant que l'indexation attend le modèle.
+- Une tâche de fond lancée pendant une autre affiche désormais un message au lieu de ne rien faire.
+
+## 1.0.0
+
+- **Documentation complète en français** : [installation](docs/installation.md) sur Mac et Windows (SDK .NET, LM Studio ou Ollama, mise à jour, application autonome, désinstallation), [guide utilisateur](docs/guide-utilisateur.md) couvrant chaque fonction avec captures d'écran, et [FAQ](docs/faq.md).
+- Captures d'écran refaites avec une base de démonstration (outil `tools/PhotoDeepView.Screenshots`).
+
+## 0.7.0
+
+- **Liste ou grille** : boutons ☰ Liste / ▦ Grille et curseur de zoom (80 à 480 px) au-dessus des photos. En grille, vignettes, nom et étiquettes, description au survol. Sélection multiple, clic droit et clavier inchangés, défilement virtualisé, vignettes plus fines au-delà de 192 px. Mode et zoom mémorisés.
+- **Planche-contact** : titre en premier champ de la fenêtre, prérempli et sélectionné ; description au choix (aucune, début, complète), complète par défaut, sur plusieurs pages si besoin ; la ligne « Sujet principal : » n'est plus imprimée.
+
+## 0.6.1
+
+- **Télémétrie d'ONNX Runtime coupée à la source** : la variable `ORT_DISABLE_TELEMETRY` est placée dans l'environnement natif dès le lancement (la 0.5 et la 0.6 mettaient encore des événements en file sur macOS et pouvaient les envoyer à Microsoft). Un test vérifie que la file ne grossit plus.
+- **Doublons** : empreinte visuelle dans les deux sens (schéma v15) ; les ciels, mers et dégradés ne sont plus pris pour la même image, une image unie n'est jamais regroupée. Les anciennes empreintes sont recalculées. À netteté presque égale, la photo la plus lourde est suggérée.
+- Captures d'écran du guide refaites (outil `tools/PhotoDeepView.Screenshots`, base de démonstration, sans écran).
+
+## 0.6.0
+
+- **Exporter** (Fichier › Exporter, ou clic droit) : planche-contact PDF, tableau CSV pour Excel/Numbers, copie des photos dans un dossier (jamais d'écrasement ni de déplacement, fichiers .xmp/.aae en option). Photos sélectionnées ou toute la liste affichée.
+- Fermeture propre : quitter pendant une tâche l'arrête, puis la base est refermée et son journal (-wal) vidé.
+- Aucune connexion sortante : télémétrie d'ONNX Runtime coupée, télémétrie des tests désactivée ; variables pour couper celle de la compilation dans le README.
+- Dossier `bin` allégé (190 Mo au lieu de 1,3 Go) : seules les bibliothèques natives de la machine sont copiées.
+
+## 0.5.0
+
+- **Personnes** (Fichier › Personnes…) : les visages sont trouvés et comparés sur l'ordinateur, sans aucun envoi d'image. Les visages qui se ressemblent sont regroupés ; vous les nommez, confirmez ou refusez les suggestions, ignorez les inconnus. Rien n'est nommé sans vous.
+- Recherche par nom, en recherche classique (« élodie plage ») et en langage naturel (« Élodie à la plage »). Les noms apparaissent dans la fiche.
+- Option « Chercher les visages pendant l'indexation » (cochée par défaut) et bouton pour les photos indexées avant cette version. Schéma de base v14.
+
+## 0.4.0
+
+- **Doublons et photos similaires** (Fichier › Doublons et photos similaires…) : fichiers identiques, même image dans plusieurs fichiers (export, autre taille, retouche légère) et rafales. La photo la plus nette (ou la fiche la plus complète) est suggérée. Retirer les autres de l'index après confirmation ; aucun fichier n'est jamais supprimé.
+- Empreinte visuelle calculée en local pendant l'indexation (schéma v13) ; bouton pour la calculer sur les photos indexées avant cette version.
+
+## 0.3.0
+
+- **Collections intelligentes** : la recherche affichée s'enregistre sous un nom (texte, langage naturel ou non, précision) et se refait à chaque ouverture, avec les photos indexées depuis. Chaque base a ses collections (schéma v12).
+- **Surveillance des dossiers** (désactivée par défaut) : les photos ajoutées ou modifiées dans les dossiers de la liste sont indexées automatiquement, quelques secondes après la fin de la copie ; jamais de suppression dans la base.
+
+## 0.2.0
+
+- **Plusieurs dossiers de photos** : liste de dossiers à indexer, chacun avec son option « sous-dossiers » ; dossier introuvable signalé et ignoré ; une photo présente dans deux dossiers n'est traitée qu'une fois.
+- **Serveurs d'IA supplémentaires** sur le réseau local (Paramètres › Modèle d'IA) : l'indexation, l'analyse détaillée et les nouvelles descriptions se répartissent entre les serveurs, en parallèle. Bouton « Tester » pour chaque serveur.
+- **Pause automatique** des tâches de fond pendant une recherche en langage naturel ou une question au chat, avec reprise automatique ; le bandeau l'indique.
+- Depuis la 0.1 : recherche classique en temps réel sur une partie du nom de fichier ; analyse détaillée du contenu (inventaire des éléments visibles) ; tâches de fond qui ne s'arrêtent que sur Pause ou Arrêter ; réponse courte et structurée du modèle pour l'analyse.
+
+## 0.1.0
+
+Première version : indexation (métadonnées, description par un modèle d'IA local, couleur ou noir et blanc, catalogues Lightroom), fiche modifiable, chat, recherche par mots-clés et en langage naturel.

@@ -1,0 +1,125 @@
+# Questions fréquentes
+
+*Version 1.2.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+
+## Installation et langue
+
+**Faut-il installer .NET ou Git ?**
+Non, avec la version prête à l'emploi de la page [Releases](https://github.com/grmic/PhotoDeepView/releases) : téléchargez, ouvrez, c'est tout. Voir la [mise en route](mise-en-route.md). .NET et Git ne servent que pour l'installation depuis le code source.
+
+**macOS ou Windows affiche un avertissement au premier lancement.**
+Les versions publiées ne sont pas signées par un certificat payant. Sur Mac, ouvrez **Réglages Système › Confidentialité et sécurité** et cliquez sur **Ouvrir quand même** en bas de la page. Sur Windows, cliquez sur **Informations complémentaires** puis **Exécuter quand même**. Détails dans la [mise en route](mise-en-route.md).
+
+**Comment passer l'interface en anglais (ou en français) ?**
+**Paramètres › Interface › Langue de l'interface**, puis redémarrez PhotoDeepView. Par défaut, elle suit la langue de l'ordinateur. La langue des descriptions se règle à part, dans **Paramètres › Modèle d'IA**.
+
+**Les descriptions déjà écrites sont-elles traduites quand je change de langue ?**
+Non. Pour les refaire dans l'autre langue, sélectionnez les photos, clic droit › **Redécrire avec le prompt actuel…**. La recherche en langage naturel avec bge-m3 comprend les deux langues, donc ce n'est pas nécessaire pour chercher.
+
+## Confidentialité et sécurité
+
+**Mes photos partent-elles sur Internet ?**
+Non. Les images ne sont envoyées qu'au serveur d'IA que vous avez choisi (LM Studio ou Ollama, sur votre ordinateur ou votre réseau local). Les visages, les doublons et les couleurs sont analysés sur l'ordinateur même, sans modèle d'IA.
+
+**PhotoDeepView peut-il abîmer mes photos ou mes catalogues Lightroom ?**
+Non. Il lit les photos et les catalogues sans jamais y écrire. Il ne déplace, ne renomme et ne supprime aucun fichier. « Supprimer » et « Retirer de l'index » n'effacent que des fiches de sa propre base. L'export copie les photos sans jamais remplacer un fichier existant.
+
+**Et si j'ouvre par erreur un catalogue Lightroom comme base ?**
+PhotoDeepView reconnaît ses propres bases et refuse d'ouvrir tout autre fichier SQLite, avant d'y écrire quoi que ce soit.
+
+**Les noms que je donne aux visages sont-ils partagés ?**
+Non. Ils restent dans votre base. Ils ne sont écrits ni dans les photos ni dans Lightroom.
+
+## Modèles d'IA
+
+**Quel modèle choisir ?**
+Un modèle vision de 7 à 8 milliards de paramètres donne de bonnes descriptions en français : Qwen3-VL 8B (LM Studio) ou Qwen2.5-VL 7B (Ollama). Pour la recherche en langage naturel, prenez bge-m3, en version GGUF dans LM Studio.
+
+**L'indexation est lente. Comment l'accélérer ?**
+- Ajoutez un deuxième ordinateur du réseau comme serveur supplémentaire (Paramètres › Modèle d'IA). Les photos sont alors réparties entre les serveurs.
+- Réduisez la taille de l'image envoyée au modèle (Paramètres › Modèle d'IA, 1 536 px par défaut).
+- Laissez l'analyse détaillée du contenu désactivée pendant l'indexation, car elle double le temps. Vous pourrez la lancer plus tard.
+
+**L'indexation s'arrête-t-elle quand je fais une recherche ?**
+Elle se met en pause le temps de la recherche ou de la réponse du chat, puis reprend seule. Seuls les boutons **Pause** et **Arrêter** l'arrêtent vraiment.
+
+**Le modèle a mal décrit une photo.**
+Corrigez la description dans la fiche et cliquez sur **Enregistrer la fiche**. Une fiche modifiée à la main n'est jamais remplacée par l'IA sans votre accord, même si vous relancez une description.
+
+## Recherche
+
+**Quelle différence entre la recherche classique et le langage naturel ?**
+La recherche classique trouve les mots tapés, ou une partie d'entre eux, dans le nom du fichier, le chemin, l'appareil, la description, les éléments visibles et les noms des personnes. Le langage naturel cherche par le sens : « une femme qui danse dans une salle lumineuse » trouve aussi « danseuse en mouvement ».
+
+**Trop de résultats, ou pas assez ?**
+En langage naturel, réglez le curseur de précision sous le champ de recherche. Les crans vont de **Large** à **Validée par l'IA**.
+
+**Comment retrouver une personne ?**
+Nommez-la d'abord dans **Fichier › Personnes…**. Tapez ensuite son nom, seul ou avec d'autres mots : « Élodie plage » ou « Élodie à la plage ».
+
+## Doublons et personnes
+
+**PhotoDeepView supprime-t-il les doublons ?**
+Non. Il les montre et suggère la meilleure photo de chaque groupe. « Retirer les autres de l'index » ne fait que les sortir de la base. Pour supprimer un fichier, faites-le vous-même dans le Finder, l'Explorateur ou Lightroom.
+
+**Des photos ne sont pas comparées dans la fenêtre des doublons.**
+Elles ont été indexées avant que l'empreinte visuelle n'existe ou ne soit améliorée (version 0.6.1). Cliquez sur **Calculer les empreintes manquantes**.
+
+**Un visage est rangé dans le mauvais groupe.**
+Faites un clic droit sur le visage, puis choisissez **Ignorer ce visage** ou **Nommer ce visage…**. Si le visage est déjà nommé, choisissez **Ce n'est pas cette personne**.
+
+**Puis-je utiliser la reconnaissance des visages dans un cadre professionnel ?**
+Les modèles de visages (InsightFace) sont publiés pour un usage non commercial. Ils conviennent à une photothèque personnelle. Pour un usage commercial, désactivez l'option dans Paramètres › Modèle d'IA.
+
+## Bases et fichiers
+
+**Comment retrouver une photo dans le Finder ou l'Explorateur ?**
+Clic droit sur la photo › **Afficher dans le dossier** : le dossier s'ouvre avec le fichier sélectionné. **Ouvrir le fichier** l'ouvre dans votre application photo habituelle.
+
+**Où sont mes données ?**
+- Sur Mac : `~/Library/Application Support/PhotoDeepView/`.
+- Sur Windows : `%LOCALAPPDATA%\PhotoDeepView\`.
+
+Les bases créées avec **Fichier › Nouvelle base…** sont là où vous les avez enregistrées.
+
+**Comment sauvegarder ma base ?**
+Quittez PhotoDeepView, puis copiez le fichier `.db`. PhotoDeepView le referme proprement en quittant, même pendant une tâche. Évitez de laisser la base dans un dossier synchronisé (kDrive, Dropbox, iCloud) pendant que l'application tourne : la synchronisation pourrait copier un fichier en cours d'écriture.
+
+**Une ou plusieurs bases ?**
+Une seule base suffit pour toute une photothèque, même avec plusieurs dossiers. Des bases séparées servent à cloisonner, par exemple une par disque externe ou par projet.
+
+**J'ai déplacé mes photos.**
+Ajoutez le nouveau dossier et relancez l'indexation. Les photos déjà décrites sont reconnues à leur contenu et ne sont pas redécrites. Les fiches de l'ancien emplacement peuvent ensuite être retirées de l'index.
+
+**Une même base sur Mac et sur Windows ?**
+Ce n'est pas conseillé, car les chemins des photos diffèrent entre les deux systèmes. Utilisez une base par ordinateur. Pour les catalogues Lightroom créés sur l'autre système, il existe des correspondances de disques (guide, section 6).
+
+## Export
+
+**La planche-contact n'a pas le bon titre.**
+Le titre est le premier champ de la fenêtre d'export. Il est prérempli avec la collection ou la recherche en cours : tapez simplement le vôtre.
+
+**Le tableau CSV s'ouvre mal dans Excel.**
+Le séparateur suit les réglages régionaux de l'ordinateur (le point-virgule en français, la virgule en anglais) et le fichier est en UTF-8. Si le CSV est ouvert sur un ordinateur réglé autrement, passez par **Données › À partir d'un fichier texte/CSV** dans Excel et choisissez le bon séparateur.
+
+**Comment ajouter l'emplacement Lightroom ou les réponses du chat à l'export ?**
+Cochez-les dans la liste **Attributs à inclure** de la fenêtre d'export (ou choisissez le préréglage **Lightroom**). Le choix est mémorisé pour les exports suivants.
+
+**Le mini-site HTML envoie-t-il quelque chose sur Internet ?**
+Non. Les pages n'utilisent que les fichiers du dossier créé ; une règle de sécurité intégrée interdit au navigateur de charger quoi que ce soit d'Internet.
+
+## En cas de problème
+
+**L'application affiche une erreur inattendue.**
+Le détail est noté dans `errors.log`, dans le dossier des données. Joignez ce fichier à votre signalement.
+
+**La recherche en langage naturel est indisponible.**
+Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique ce qui manque, par exemple un serveur arrêté ou un modèle non téléchargé. La recherche classique marche en attendant.
+
+## Licence et soutien
+
+**PhotoDeepView est-il gratuit ?**
+Oui. C'est un logiciel libre sous [licence MIT](../LICENSE.fr.md) : vous pouvez l'utiliser, le copier et le modifier librement. Il est fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité.
+
+**Comment soutenir l'auteur ?**
+Par une contribution libre, du montant de votre choix : voir [Soutenir mon travail](soutenir.md).

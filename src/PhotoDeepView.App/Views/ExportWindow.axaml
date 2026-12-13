@@ -1,0 +1,75 @@
+<Window Icon="/Assets/app-icon.ico" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="using:PhotoDeepView.App.Resources"
+        xmlns:vm="using:PhotoDeepView.App.ViewModels"
+        x:Class="PhotoDeepView.App.Views.ExportWindow"
+        Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20" Spacing="10">
+        <!-- Titre en premier, bien visible : c'est ce qu'on règle le plus souvent. -->
+        <StackPanel x:Name="TitleOptions" Spacing="4" IsVisible="False">
+            <TextBlock x:Name="TitleLabel" Text="{x:Static r:Strings.ExportPdfTitle}" FontWeight="SemiBold" />
+            <TextBox x:Name="TitleBox" MinWidth="400" />
+        </StackPanel>
+        <TextBlock x:Name="Intro" TextWrapping="Wrap" FontWeight="SemiBold" />
+        <RadioButton x:Name="SelectionChoice" GroupName="scope" />
+        <RadioButton x:Name="ListChoice" GroupName="scope" />
+
+        <StackPanel x:Name="PdfOptions" Spacing="8" IsVisible="False">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{x:Static r:Strings.ExportPdfColumns}" VerticalAlignment="Center" />
+                <NumericUpDown x:Name="ColumnsBox" Minimum="2" Maximum="6" Increment="1" Value="4" FormatString="0" Width="120" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock Text="{x:Static r:Strings.ExportPdfDescriptions}" />
+                <ComboBox x:Name="DescriptionBox" SelectedIndex="1" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="{x:Static r:Strings.ExportPdfDescriptionShort}" />
+                    <ComboBoxItem Content="{x:Static r:Strings.ExportPdfDescriptionFull}" />
+                </ComboBox>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Attributs : communs à la planche-contact, au CSV et au HTML ; le choix est mémorisé. -->
+        <StackPanel x:Name="FieldOptions" Spacing="6" IsVisible="False" x:DataType="vm:ExportFieldsViewModel">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{x:Static r:Strings.ExportFields}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <ComboBox ItemsSource="{Binding PresetNames}" SelectedItem="{Binding Preset}" MinWidth="160" />
+            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto">
+                <ListBox ItemsSource="{Binding Fields}" SelectedItem="{Binding Selected}" Height="260">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="8,0" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExportFieldChoice">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Label}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Group}" Opacity="0.6" FontSize="12" VerticalAlignment="Center" Margin="8,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Column="1" Spacing="6" Margin="8,0,0,0">
+                    <Button Content="{x:Static r:Strings.ExportFieldUp}" Command="{Binding MoveUpCommand}" HorizontalAlignment="Stretch" />
+                    <Button Content="{x:Static r:Strings.ExportFieldDown}" Command="{Binding MoveDownCommand}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Text="{x:Static r:Strings.ExportFieldsHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+        </StackPanel>
+
+        <TextBlock x:Name="HtmlHelp" Text="{x:Static r:Strings.ExportHtmlHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" IsVisible="False" />
+
+        <StackPanel x:Name="CopyOptions" Spacing="6" IsVisible="False">
+            <CheckBox x:Name="SidecarsBox" IsChecked="True" Content="{x:Static r:Strings.ExportCopySidecars}" />
+            <TextBlock Text="{x:Static r:Strings.ExportCopyHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+            <Button Content="{x:Static r:Strings.Cancel}" Click="Cancel_Click" IsCancel="True" />
+            <Button x:Name="OkButton" Click="Ok_Click" Classes="accent" IsDefault="True" Content="{x:Static r:Strings.ExportContinue}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

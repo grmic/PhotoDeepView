@@ -1,0 +1,482 @@
+using PhotoDeepView.Core.Localization;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using PhotoDeepView.App.Resources;
+using PhotoDeepView.App.ViewModels;
+using PhotoDeepView.Core.Export;
+using PhotoDeepView.Core.Settings;
+
+namespace PhotoDeepView.App.Views;
+
+public partial class MainWindow : Window
+{
+    private static readonly FilePickerFileType DatabaseFileType = new(L.T("Base PhotoDeepView")) { Patterns = ["*.db"] };
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                vm.Chat.Lines.CollectionChanged += (_, _) => ChatScroll.ScrollToEnd();
+                vm.PropertyChanged += (_, e) =>
+                {
+                    // Le menu n'est construit qu'une fois : on met seulement à jour la liste des bases récentes,
+                    // après la fin de l'événement en cours (remplacer le menu pendant un clic fait planter macOS).
+                    if (e.PropertyName == nameof(MainViewModel.Settings))
+                    {
+                        Avalonia.Threading.Dispatcher.UIThread.Post(UpdateRecentMenu);
+                    }
+                };
+                BuildMenu();
+            }
+        };
+    }
+
+    private MainViewModel Vm => (MainViewModel)DataContext!;
+
+    private bool _closing;
+
+    /// <summary>
+    /// Fermeture : la fenêtre attend que la tâche de fond s'arrête et que la base soit refermée proprement
+    /// (Cmd+Q sur macOS passe aussi par ici), puis se ferme pour de bon.
+    /// </summary>
+    protected override async void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_closing || e.Cancel || DataContext is not MainViewModel vm) return;
+        e.Cancel = true;
+        _closing = true;
+        IsEnabled = false;
+        vm.Status = L.T("Fermeture : arrêt de la tâche en cours et fermeture de la base…");
+        try
+        {
+            await vm.ShutdownAsync(TimeSpan.FromSeconds(20));
+        }
+        finally
+        {
+            Close();
+        }
+    }
+
+    private readonly NativeMenu _recentMenu = new();
+    private NativeMenuItem? _recentItem;
+    private List<string> _shownRecent = [];
+    private bool _menuBuilt;
+
+    /// <summary>
+    /// Menu « Fichier », construit une seule fois. Sur macOS il apparaît dans la barre de menus du système,
+    /// sous Windows en haut de la fenêtre.
+    /// </summary>
+    private void BuildMenu()
+    {
+        if (_menuBuilt) return;
+        _menuBuilt = true;
+
+        var newDb = new NativeMenuItem(Strings.MenuNewDatabase) { Gesture = new KeyGesture(Key.N, PlatformCommand) };
+        newDb.Click += (_, _) => RunSafely(NewDatabaseAsync);
+        var openDb = new NativeMenuItem(Strings.MenuOpenDatabase) { Gesture = new KeyGesture(Key.O, PlatformCommand) };
+        openDb.Click += (_, _) => RunSafely(OpenDatabaseAsync);
+        var settings = new NativeMenuItem(Strings.MenuSettings) { Gesture = new KeyGesture(Key.OemComma, PlatformCommand) };
+        settings.Click += (_, _) => RunSafely(ShowSettingsAsync);
+        var prepare = new NativeMenuItem(Strings.MenuPrepareSemanticSearch);
+        prepare.Click += (_, _) => RunSafely(() => Vm.PrepareSemanticSearchCommand.ExecuteAsync(null));
+        var analyzeAll = new NativeMenuItem(Strings.MenuAnalyzeAllContent);
+        analyzeAll.Click += (_, _) => RunSafely(ConfirmAnalyzeAllAsync);
+        var duplicates = new NativeMenuItem(Strings.MenuDuplicates);
+        duplicates.Click += (_, _) => ShowDuplicates();
+        var people = new NativeMenuItem(Strings.MenuPeople);
+        people.Click += (_, _) => ShowPeople();
+        var exportPdf = new NativeMenuItem(Strings.MenuExportPdf);
+        exportPdf.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.ContactSheet));
+        var exportCsv = new NativeMenuItem(Strings.MenuExportCsv);
+        exportCsv.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Csv));
+        var exportHtml = new NativeMenuItem(Strings.MenuExportHtml);
+        exportHtml.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Html));
+        var exportCopy = new NativeMenuItem(Strings.MenuExportCopy);
+        exportCopy.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Copy));
+        var export = new NativeMenuItem(Strings.MenuExport) { Menu = new NativeMenu { exportPdf, exportCsv, exportHtml, exportCopy } };
+        var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
+        quit.Click += (_, _) => Close();
+        _recentItem = new NativeMenuItem(Strings.MenuRecentDatabases) { Menu = _recentMenu };
+
+        var file = new NativeMenu
+        {
+            newDb,
+            openDb,
+            _recentItem,
+            new NativeMenuItemSeparator(),
+            prepare,
+            analyzeAll,
+            duplicates,
+            people,
+            export,
+            settings,
+            new NativeMenuItemSeparator(),
+            quit,
+        };
+        UpdateRecentMenu();
+        var bar = new NativeMenu { new NativeMenuItem(Strings.MenuFile) { Menu = file } };
+        // Menu Aide sur toutes les plateformes. Sur macOS, « À propos » est aussi dans le menu
+        // de l'application (App.axaml.cs), mais ce menu n'est pas toujours visible quand
+        // l'exécutable est lancé hors d'un paquet .app.
+        var about = new NativeMenuItem(Strings.MenuAbout);
+        about.Click += (_, _) => RunSafely(ShowAboutAsync);
+        bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { about } });
+        NativeMenu.SetMenu(this, bar);
+    }
+
+    /// <summary>Met à jour, sans remplacer le menu, la liste des bases récentes.</summary>
+    private void UpdateRecentMenu()
+    {
+        if (DataContext is not MainViewModel vm || _recentItem is null) return;
+        var recent = vm.Settings.RecentDatabases;
+        if (recent.SequenceEqual(_shownRecent)) return;
+        _shownRecent = [.. recent];
+
+        _recentMenu.Items.Clear();
+        foreach (var path in recent)
+        {
+            var item = new NativeMenuItem(path);
+            item.Click += (_, _) => ShowError(Vm.OpenDatabase(path, create: false));
+            _recentMenu.Items.Add(item);
+        }
+        _recentItem.IsEnabled = recent.Count > 0;
+    }
+
+    /// <summary>Une erreur dans une action du menu s'affiche dans la barre d'état au lieu de fermer l'application.</summary>
+    private async void RunSafely(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            Vm.Status = L.F("Erreur : {0}", ex.Message);
+        }
+    }
+
+    private static KeyModifiers PlatformCommand => OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+
+    private async Task ShowSettingsAsync()
+    {
+        var window = new SettingsWindow
+        {
+            DataContext = new SettingsViewModel(Vm.Settings, MainViewModel.DataFolder, Vm.DatabasePath, Vm.GetExclusions()),
+        };
+        if (await window.ShowDialog<AppSettings?>(this) is { } result)
+        {
+            var svm = (SettingsViewModel)window.DataContext!;
+            Vm.UpdateExclusions(svm.AddedExclusions, svm.RemovedExclusions);
+            Vm.ApplySettings(result);
+        }
+    }
+
+    private async Task NewDatabaseAsync()
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Strings.MenuNewDatabase,
+            SuggestedFileName = "PhotoDeepView.db",
+            DefaultExtension = "db",
+            FileTypeChoices = [DatabaseFileType],
+            ShowOverwritePrompt = false,
+        });
+        if (file?.TryGetLocalPath() is { } path)
+        {
+            ShowError(Vm.OpenDatabase(path, create: true));
+        }
+    }
+
+    private async Task OpenDatabaseAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.MenuOpenDatabase,
+            FileTypeFilter = [DatabaseFileType, FilePickerFileTypes.All],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+        {
+            ShowError(Vm.OpenDatabase(path, create: false));
+        }
+    }
+
+    private void ShowError(string? error)
+    {
+        if (error is not null) Vm.Status = error;
+    }
+
+    /// <summary>Touche Suppr (ou Retour arrière sur Mac) : supprimer la sélection de l'index, en proposant les deux choix.</summary>
+    private void ResultsList_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Delete or Key.Back)
+        {
+            e.Handled = true;
+            RunSafely(() => ConfirmDeleteSelectionAsync(null));
+        }
+    }
+
+    private void DeleteFromIndex_Click(object? sender, RoutedEventArgs e) =>
+        RunSafely(() => ConfirmDeleteSelectionAsync(DeleteChoice.Delete));
+
+    private void DeleteAndExclude_Click(object? sender, RoutedEventArgs e) =>
+        RunSafely(() => ConfirmDeleteSelectionAsync(DeleteChoice.DeleteAndExclude));
+
+    /// <summary>Demande confirmation, puis supprime de l'index les photos sélectionnées (Cmd/Ctrl ou Maj + clic pour en choisir plusieurs).</summary>
+    private async Task ConfirmDeleteSelectionAsync(DeleteChoice? only)
+    {
+        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
+        if (items.Count == 0) return;
+
+        var message = items.Count == 1
+            ? L.F("Supprimer « {0} » de l'index ?", items[0].FileName)
+            : L.F("Supprimer {0} photos de l'index ?", items.Count);
+        var choice = await new DeleteWindow(message, only).ShowDialog<DeleteChoice>(this);
+        if (choice != DeleteChoice.Cancel)
+        {
+            Vm.DeleteFromIndex(items, exclude: choice == DeleteChoice.DeleteAndExclude);
+        }
+    }
+
+    /// <summary>Montre la photo (la première sélectionnée) dans le Finder ou l'Explorateur.</summary>
+    private void RevealInFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().FirstOrDefault() is not { } item) return;
+        if (Core.Platform.FileLauncher.Reveal(item.Photo.Path) is { } error) Vm.Status = error;
+    }
+
+    /// <summary>Ouvre les photos sélectionnées avec l'application par défaut du système (dix au plus).</summary>
+    private void OpenFile_Click(object? sender, RoutedEventArgs e)
+    {
+        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
+        string? error = null;
+        foreach (var item in items.Take(Core.Platform.FileLauncher.MaxOpenAtOnce))
+        {
+            error ??= Core.Platform.FileLauncher.Open(item.Photo.Path);
+        }
+        if (error is not null) Vm.Status = error;
+        else if (items.Count > Core.Platform.FileLauncher.MaxOpenAtOnce)
+        {
+            Vm.Status = L.F("Seules les {0} premières photos sélectionnées ont été ouvertes.", Core.Platform.FileLauncher.MaxOpenAtOnce);
+        }
+    }
+
+    private void Redescribe_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRedescribeSelectionAsync);
+
+    /// <summary>Demande confirmation, puis refait la description des photos sélectionnées avec le prompt actuel.</summary>
+    private async Task ConfirmRedescribeSelectionAsync()
+    {
+        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
+        if (items.Count == 0) return;
+        if (Vm.IsRunning)
+        {
+            Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
+            return;
+        }
+
+        var edited = Vm.CountUserEdited(items);
+        var message = items.Count == 1
+            ? L.F("Refaire la description de « {0} » avec le prompt actuel ?", items[0].FileName)
+            : L.F("Refaire la description de {0} photos avec le prompt actuel ?", items.Count);
+        var choice = await new RedescribeWindow(message, edited, items.Count).ShowDialog<RedescribeChoice>(this);
+        if (choice != RedescribeChoice.Cancel)
+        {
+            await Vm.RedescribeAsync(items, overwriteUserEdited: choice == RedescribeChoice.All);
+        }
+    }
+
+    private void AnalyzeContent_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmAnalyzeSelectionAsync);
+
+    /// <summary>Demande confirmation, puis lance l'analyse détaillée du contenu des photos sélectionnées.</summary>
+    private async Task ConfirmAnalyzeSelectionAsync()
+    {
+        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
+        if (items.Count == 0) return;
+        if (Vm.IsRunning)
+        {
+            Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
+            return;
+        }
+        var ids = items.Select(i => i.Photo.Id).ToList();
+        var message = items.Count == 1
+            ? string.Format(Strings.AnalyzeContentOne, items[0].FileName)
+            : string.Format(Strings.AnalyzeContentMany, items.Count);
+        await ConfirmAndAnalyzeAsync(ids, message);
+    }
+
+    /// <summary>Analyse détaillée de toutes les photos qui n'ont pas encore d'inventaire (reprend après un arrêt).</summary>
+    private async Task ConfirmAnalyzeAllAsync()
+    {
+        if (Vm.IsRunning)
+        {
+            Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
+            return;
+        }
+        var ids = Vm.IdsWithoutElements();
+        if (ids.Count == 0)
+        {
+            Vm.Status = Strings.AnalyzeContentNothingLeft;
+            return;
+        }
+        await ConfirmAndAnalyzeAsync(ids, string.Format(Strings.AnalyzeContentAll, ids.Count));
+    }
+
+    private async Task ConfirmAndAnalyzeAsync(IReadOnlyList<long> ids, string message)
+    {
+        var edited = Vm.CountUserEditedElements(ids);
+        var window = new RedescribeWindow(Strings.AnalyzeContentTitle, message, Strings.AnalyzeContentDetail,
+            string.Format(Strings.AnalyzeContentEditedWarning, edited, ids.Count), edited,
+            Strings.AnalyzeContentAction, Strings.AnalyzeContentKeepEdited, Strings.AnalyzeContentOverwrite);
+        var choice = await window.ShowDialog<RedescribeChoice>(this);
+        if (choice != RedescribeChoice.Cancel)
+        {
+            await Vm.AnalyzeContentAsync(ids, overwriteUserEdited: choice == RedescribeChoice.All);
+        }
+    }
+
+    /// <summary>Fenêtre « À propos » (menu Aide, et menu de l'application sur macOS).</summary>
+    private DuplicatesWindow? _duplicatesWindow;
+
+    /// <summary>Ouvre (ou ramène au premier plan) la fenêtre des doublons.</summary>
+    private void ShowDuplicates()
+    {
+        if (_duplicatesWindow is { } open)
+        {
+            open.Activate();
+            ((DuplicatesViewModel)open.DataContext!).Refresh();
+            return;
+        }
+        _duplicatesWindow = new DuplicatesWindow(new DuplicatesViewModel(Vm));
+        _duplicatesWindow.Closed += (_, _) => _duplicatesWindow = null;
+        _duplicatesWindow.Show(this);
+    }
+
+    /// <summary>
+    /// Export (planche-contact PDF, CSV, copie) des photos sélectionnées ou de toute la liste affichée.
+    /// Seul le fichier ou le dossier choisi par l'utilisateur est écrit ; les photos ne sont jamais modifiées.
+    /// </summary>
+    private async Task ExportAsync(ExportKind kind)
+    {
+        var selected = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? [];
+        var listed = Vm.Results.Select(i => i.Photo.Id).ToList();
+        if (selected.Count == 0 && listed.Count == 0)
+        {
+            Vm.Status = Strings.ExportNothing;
+            return;
+        }
+        var title = Vm.SelectedCollection?.Name ?? (string.IsNullOrWhiteSpace(Vm.SearchText) ? "Planche-contact" : Vm.SearchText.Trim());
+        if (await new ExportWindow(kind, selected.Count, listed.Count, title, Vm.Settings.ExportFields, Vm.Settings.ContactSheetLongText)
+                .ShowDialog<ExportRequest?>(this) is not { } request) return;
+        if (kind != ExportKind.Copy) Vm.RememberExportChoice(request.Fields, (int)request.Sheet.Description);
+        var collection = Vm.SelectedCollection?.Name;
+        var ids = request.UseSelection ? selected : listed;
+        // Même ordre que la liste affichée.
+        if (request.UseSelection) ids = [.. listed.Where(ids.Contains).Concat(ids.Where(id => !listed.Contains(id)))];
+
+        if (kind == ExportKind.Copy)
+        {
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Strings.MenuExportCopy });
+            if (folders.Count == 0 || folders[0].TryGetLocalPath() is not { } folder) return;
+            await Vm.CopyPhotosAsync(ids, folder, request.IncludeSidecars);
+            return;
+        }
+
+        if (kind == ExportKind.Html)
+        {
+            var parents = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Strings.ExportHtmlFolder });
+            if (parents.Count == 0 || parents[0].TryGetLocalPath() is not { } parent) return;
+            await Vm.ExportHtmlAsync(ids, parent, new HtmlExportOptions { Title = request.Title, Fields = request.Fields }, collection);
+            return;
+        }
+
+        var pdf = kind == ExportKind.ContactSheet;
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = pdf ? Strings.MenuExportPdf : Strings.MenuExportCsv,
+            SuggestedFileName = SafeFileName(pdf ? request.Sheet.Title : title) + (pdf ? ".pdf" : ".csv"),
+            DefaultExtension = pdf ? "pdf" : "csv",
+            FileTypeChoices = [pdf ? new FilePickerFileType("PDF") { Patterns = ["*.pdf"] } : new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
+        });
+        if (file?.TryGetLocalPath() is not { } path) return;
+        if (pdf) await Vm.ExportContactSheetAsync(ids, path, request.Sheet, collection);
+        else await Vm.ExportCsvAsync(ids, path, request.Fields, collection);
+    }
+
+    private void ViewList_Click(object? sender, RoutedEventArgs e) => Vm.IsGridView = false;
+    private void ViewGrid_Click(object? sender, RoutedEventArgs e) => Vm.IsGridView = true;
+
+    private void ExportPdf_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.ContactSheet));
+    private void ExportCsv_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Csv));
+    private void ExportHtml_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Html));
+    private void ExportCopy_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Copy));
+
+    private static string SafeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars().Concat(['/', '\\', ':', '*', '?', '"', '<', '>', '|']).ToHashSet();
+        var clean = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
+        return clean.Length == 0 ? "export" : clean[..Math.Min(clean.Length, 80)];
+    }
+
+    private PeopleWindow? _peopleWindow;
+
+    /// <summary>Ouvre (ou ramène au premier plan) la fenêtre Personnes.</summary>
+    private void ShowPeople()
+    {
+        if (_peopleWindow is { } open)
+        {
+            open.Activate();
+            _ = ((PeopleViewModel)open.DataContext!).RefreshAsync();
+            return;
+        }
+        _peopleWindow = new PeopleWindow(new PeopleViewModel(Vm));
+        _peopleWindow.Closed += (_, _) => _peopleWindow = null;
+        _peopleWindow.Show(this);
+    }
+
+    public async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(this);
+
+    /// <summary>Entrée envoie le message du chat.</summary>
+    private void ChatInput_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Vm.Chat.SendCommand.CanExecute(null))
+        {
+            Vm.Chat.SendCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>« Enregistrer… » : la recherche affichée devient une collection intelligente.</summary>
+    private async void SaveCollection_Click(object? sender, RoutedEventArgs e)
+    {
+        var name = await new TextPromptWindow(Strings.SaveCollectionTitle, Strings.SaveCollectionMessage,
+            Vm.SelectedCollection?.Name ?? Vm.SearchText, Strings.SaveCollectionOk).ShowDialog<string?>(this);
+        if (name is not null) Vm.SaveCurrentSearchAsCollection(name);
+    }
+
+    private async void DeleteCollection_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm.SelectedCollection is not { } collection) return;
+        var choice = await new RedescribeWindow(Strings.DeleteCollectionTitle,
+            string.Format(Strings.DeleteCollectionMessage, collection.Name), Strings.DeleteCollectionDetail, string.Empty, 0,
+            Strings.DeleteCollectionOk, Strings.DeleteCollectionOk, Strings.DeleteCollectionOk).ShowDialog<RedescribeChoice>(this);
+        if (choice != RedescribeChoice.Cancel) Vm.DeleteCollection(collection);
+    }
+
+    /// <summary>« Ajouter un dossier… » : un ou plusieurs dossiers à indexer.</summary>
+    private async void BrowsePhotos_Click(object? sender, RoutedEventArgs e)
+    {
+        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = Strings.AddPhotoFolder,
+            AllowMultiple = true,
+        });
+        foreach (var folder in folders)
+        {
+            if (folder.TryGetLocalPath() is { } path) Vm.AddPhotoFolder(path);
+        }
+    }
+}

@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
+TestResults/
+*.db
+*.db-shm
+*.db-wal

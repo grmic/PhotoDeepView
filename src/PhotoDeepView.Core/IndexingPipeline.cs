@@ -1,0 +1,308 @@
+using PhotoDeepView.Core.Localization;
+using PhotoDeepView.Core.Hashing;
+using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Lightroom;
+using PhotoDeepView.Core.Metadata;
+using PhotoDeepView.Core.Models;
+using PhotoDeepView.Core.Scanning;
+using PhotoDeepView.Core.Storage;
+using PhotoDeepView.Core.Vision;
+
+namespace PhotoDeepView.Core;
+
+/// <summary>Avancement transmis à l'interface.</summary>
+/// <param name="PhotoId">Identifiant de la photo enregistrée, pour l'afficher tout de suite (null en cas d'erreur avant l'enregistrement).</param>
+public sealed record IndexingProgress(int Processed, string CurrentPath, string? Error = null, long? PhotoId = null);
+
+/// <summary>
+/// Enchaîne les étapes pour chaque photo : empreinte → métadonnées → description IA → lien Lightroom.
+/// Une photo déjà décrite et inchangée est sautée, ce qui permet de reprendre un traitement interrompu.
+/// </summary>
+public sealed class IndexingPipeline(
+    PhotoDatabase database,
+    PhotoScanner scanner,
+    PhotoMetadataReader metadataReader,
+    IImagePreparer imagePreparer,
+    IVisionClient? visionClient,
+    VisionSettings visionSettings,
+    LightroomIndex? lightroomIndex,
+    IColorAnalyzer? colorAnalyzer = null)
+{
+    /// <summary>
+    /// Analyse détaillée du contenu pendant l'indexation (Paramètres) : après la description, le modèle fait l'inventaire
+    /// des éléments visibles des photos qui n'en ont pas encore, avec la même image.
+    /// </summary>
+    public bool AnalyzeContent { get; init; }
+
+    private PhotoDatabase Database => database;
+
+    /// <summary>Empreinte visuelle (doublons et photos semblables), calculée en local pendant l'indexation.</summary>
+    public Duplicates.VisualFingerprinter? Fingerprinter { get; init; }
+
+    /// <summary>Recherche des visages (Personnes), en local, pendant l'indexation.</summary>
+    public Faces.FaceAnalyzer? FaceDetector { get; init; }
+
+    /// <summary>Calcule l'empreinte visuelle ; un format illisible ne bloque pas l'indexation.</summary>
+    private async Task FingerprintAsync(long id, string path, bool onlyIfMissing, CancellationToken cancellationToken)
+    {
+        if (Fingerprinter is null || !Fingerprinter.CanCompute(path) || (onlyIfMissing && database.HasFingerprint(id))) return;
+        try
+        {
+            database.SetFingerprint(id, await Fingerprinter.ComputeAsync(path, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is ImageMagick.MagickException or NotSupportedException or IOException or ArgumentException)
+        {
+            // Empreinte manquante : la photo n'apparaîtra simplement pas dans les doublons.
+        }
+    }
+
+    /// <summary>Cherche les visages ; un format illisible ne bloque pas l'indexation.</summary>
+    private async Task DetectFacesAsync(long id, string path, bool onlyIfMissing, CancellationToken cancellationToken)
+    {
+        if (FaceDetector is null || !FaceDetector.CanAnalyze(path) || (onlyIfMissing && database.HasFaceAnalysis(id))) return;
+        try
+        {
+            database.ReplaceFaces(id, await FaceDetector.AnalyzeAsync(path, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is ImageMagick.MagickException or NotSupportedException or IOException or ArgumentException
+            or SixLabors.ImageSharp.ImageFormatException or Microsoft.ML.OnnxRuntime.OnnxRuntimeException)
+        {
+            // Visages non cherchés : la photo n'apparaîtra simplement pas dans Personnes.
+        }
+    }
+
+    /// <summary>
+    /// Traite toutes les photos du dossier. Chaque photo est enregistrée dès qu'elle est terminée :
+    /// un arrêt (annulation) ne fait perdre que la photo en cours, reprise au prochain lancement.
+    /// </summary>
+    public async Task RunAsync(string rootFolder, IProgress<IndexingProgress>? progress = null,
+        CancellationToken cancellationToken = default, PauseController? pause = null)
+    {
+        var processed = 0;
+        var excluded = new HashSet<string>(database.GetExclusions(), StringComparer.OrdinalIgnoreCase);
+        foreach (var path in scanner.Scan(rootFolder, cancellationToken))
+        {
+            if (excluded.Contains(path))
+            {
+                continue; // l'utilisateur a demandé à ne plus indexer ce fichier
+            }
+            if (pause is not null)
+            {
+                await pause.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
+            }
+            try
+            {
+                var id = await ProcessAsync(path, cancellationToken).ConfigureAwait(false);
+                progress?.Report(new IndexingProgress(++processed, path, PhotoId: id));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw; // Arrêt demandé par l'utilisateur
+            }
+            catch (Exception ex)
+            {
+                // Un délai dépassé (le client HTTP lève alors une OperationCanceledException) ou un serveur occupé
+                // n'arrête pas l'indexation : la photo est comptée en erreur et reprise à la prochaine indexation.
+                var message = ex is OperationCanceledException ? L.T("Le modèle n'a pas répondu à temps.") : ex.Message;
+                progress?.Report(new IndexingProgress(++processed, path, message, database.GetByPath(path)?.Id));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Indexe des photos avec plusieurs pipelines en parallèle, une photo à la fois chacun : en général un par serveur
+    /// d'IA (chacun avec sa propre connexion à la base et son propre client). Les chemins sont distribués au fil de l'eau ;
+    /// une erreur sur une photo n'arrête rien, seul le jeton d'arrêt interrompt l'indexation.
+    /// </summary>
+    public static async Task RunParallelAsync(IReadOnlyList<IndexingPipeline> workers, IEnumerable<string> paths,
+        IProgress<IndexingProgress>? progress = null, CancellationToken cancellationToken = default, PauseController? pause = null)
+    {
+        if (workers.Count == 0) throw new ArgumentException("Au moins un pipeline.", nameof(workers));
+        var excluded = new HashSet<string>(workers[0].Database.GetExclusions(), StringComparer.OrdinalIgnoreCase);
+        using var source = paths.GetEnumerator();
+        var sourceLock = new object();
+        var processed = 0;
+
+        bool TryNext(out string path)
+        {
+            lock (sourceLock)
+            {
+                while (source.MoveNext())
+                {
+                    if (!excluded.Contains(source.Current))
+                    {
+                        path = source.Current;
+                        return true;
+                    }
+                }
+            }
+            path = string.Empty;
+            return false;
+        }
+
+        async Task Work(IndexingPipeline worker)
+        {
+            while (true)
+            {
+                if (pause is not null) await pause.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!TryNext(out var path)) return;
+                try
+                {
+                    var id = await worker.ProcessAsync(path, cancellationToken).ConfigureAwait(false);
+                    progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, PhotoId: id));
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    var message = ex is OperationCanceledException ? L.T("Le modèle n'a pas répondu à temps.") : ex.Message;
+                    progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, message,
+                        worker.Database.GetByPath(path)?.Id));
+                }
+            }
+        }
+
+        // Chaque pipeline sur son propre fil : la lecture des métadonnées et la préparation des images avancent aussi en parallèle.
+        await Task.WhenAll(workers.Select(w => Task.Run(() => Work(w), cancellationToken))).ConfigureAwait(false);
+    }
+
+    internal async Task<long> ProcessAsync(string path, CancellationToken cancellationToken)
+    {
+        var info = new FileInfo(path);
+        var existing = database.GetByPath(path);
+        var modified = new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero);
+
+        if (existing is { Status: PhotoStatus.Described } && existing.SizeBytes == info.Length && existing.ModifiedUtc == modified)
+        {
+            // Photo indexée avant l'arrivée de l'analyse couleur : on la complète.
+            if (existing.ColorMode == ColorMode.Unknown && colorAnalyzer is not null)
+            {
+                database.SetColorMode(existing.Id, await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false));
+            }
+            await FingerprintAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
+            await DetectFacesAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
+            LinkLightroom(existing.Id, path, existing.TakenAt, existing.CameraModel);
+            return existing.Id;
+        }
+
+        var sha = await FileHasher.Sha256Async(path, cancellationToken).ConfigureAwait(false);
+        var metadata = metadataReader.Read(path);
+
+        var record = new PhotoRecord
+        {
+            Path = path,
+            Sha256 = sha,
+            SizeBytes = info.Length,
+            ModifiedUtc = modified,
+            TakenAt = metadata.TakenAt,
+            CameraModel = metadata.CameraModel,
+            Latitude = metadata.Latitude,
+            Longitude = metadata.Longitude,
+            Status = PhotoStatus.MetadataExtracted,
+            ColorMode = colorAnalyzer is null ? ColorMode.Unknown : await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false),
+        };
+
+        // Fiche modifiée à la main : on garde les changements de l'utilisateur.
+        if (existing is { UserEdited: true })
+        {
+            record = record with
+            {
+                TakenAt = existing.TakenAt,
+                CameraModel = existing.CameraModel,
+                Latitude = existing.Latitude,
+                Longitude = existing.Longitude,
+                Description = existing.Description,
+                DescriptionLanguage = existing.DescriptionLanguage,
+                DescriptionModel = existing.DescriptionModel,
+                DescriptionPrompt = existing.DescriptionPrompt,
+                DescribedUtc = existing.DescribedUtc,
+                Status = string.IsNullOrEmpty(existing.Description) ? record.Status : PhotoStatus.Described,
+                ColorMode = existing.ColorMode == ColorMode.Unknown ? record.ColorMode : existing.ColorMode,
+                UserEdited = true,
+            };
+        }
+
+        // Même contenu déjà décrit ailleurs (copie ou déplacement) : on réutilise la description.
+        var twin = record.Status == PhotoStatus.Described ? null : database.FindDescribedBySha256(sha);
+        if (twin is not null)
+        {
+            record = record with
+            {
+                Description = twin.Description,
+                DescriptionLanguage = twin.DescriptionLanguage,
+                DescriptionModel = twin.DescriptionModel,
+                DescriptionPrompt = twin.DescriptionPrompt,
+                DescribedUtc = twin.DescribedUtc,
+                Status = PhotoStatus.Described,
+            };
+        }
+
+        var id = database.UpsertPhoto(record);
+        database.ReplaceMetadata(id, metadata.Entries);
+
+        if (record.Status != PhotoStatus.Described && visionClient is not null && imagePreparer.CanPrepare(path))
+        {
+            var stamp = database.GetUpdatedStamp(id);
+            var image = await imagePreparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
+            var prompt = PromptBuilder.Build(visionSettings.Language, visionSettings.DescriptionPrompt);
+            var description = await visionClient.DescribeAsync(image, prompt, cancellationToken).ConfigureAwait(false);
+            // La fiche est consultable pendant l'indexation : si l'utilisateur la modifie pendant la réponse du modèle,
+            // sa modification l'emporte. Seuls les champs de description sont écrits.
+            database.SetAiDescription(id, description, visionSettings.Language, visionSettings.Model, prompt, stamp);
+            await AnalyzeContentAsync(id, image, cancellationToken).ConfigureAwait(false);
+        }
+        else if (AnalyzeContent && visionClient is not null && imagePreparer.CanPrepare(path) && NeedsElements(id))
+        {
+            var image = await imagePreparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
+            await AnalyzeContentAsync(id, image, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Photo nouvelle ou modifiée : empreinte (re)calculée.
+        await FingerprintAsync(id, path, onlyIfMissing: false, cancellationToken).ConfigureAwait(false);
+        await DetectFacesAsync(id, path, onlyIfMissing: false, cancellationToken).ConfigureAwait(false);
+        LinkLightroom(id, path, record.TakenAt, record.CameraModel);
+        return id;
+    }
+
+    private bool NeedsElements(long id)
+    {
+        var elements = database.GetElements(id);
+        return elements.AnalyzedUtc is null && !elements.UserEdited;
+    }
+
+    private async Task AnalyzeContentAsync(long id, Imaging.PreparedImage image, CancellationToken cancellationToken)
+    {
+        if (!AnalyzeContent || visionClient is null || !NeedsElements(id))
+        {
+            return;
+        }
+        var stamp = database.GetElements(id).Stamp;
+        await new Content.ContentAnalyzer(database, visionClient, imagePreparer, visionSettings)
+            .AnalyzeImageAsync(id, image, stamp, overwriteUserEdited: false, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Un format illisible ne doit pas bloquer l'indexation : la couleur reste « non analysée ».</summary>
+    private async Task<ColorMode> AnalyzeColorAsync(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await colorAnalyzer!.AnalyzeAsync(path, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is ImageMagick.MagickException or NotSupportedException or IOException)
+        {
+            return ColorMode.Unknown;
+        }
+    }
+
+    private void LinkLightroom(long photoId, string path, DateTimeOffset? takenAt, string? cameraModel)
+    {
+        if (lightroomIndex is not null)
+        {
+            // TakenAt contient l'heure locale de l'appareil (EXIF), comme captureTime dans Lightroom.
+            database.ReplaceLightroomRefs(photoId, lightroomIndex.Find(path, takenAt?.DateTime, cameraModel));
+        }
+    }
+}
