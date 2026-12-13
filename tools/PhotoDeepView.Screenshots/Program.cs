@@ -17,7 +17,20 @@ using PhotoDeepView.Core.Vision;
 
 // Captures d'écran de la documentation, sans écran : base de démonstration dans un dossier temporaire,
 // fenêtres rendues par Avalonia.Headless + Skia, enregistrées dans docs/images.
-var output = Path.GetFullPath(args.Length > 0 ? args[0] : Path.Combine("docs", "images"));
+// PDV_LANG=en : captures de l'interface anglaise (docs/images/en), base de démonstration en anglais.
+var english = Environment.GetEnvironmentVariable("PDV_LANG") == "en";
+if (english)
+{
+    PhotoDeepView.Core.Localization.L.SetLanguage("en");
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("en");
+    System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+    System.Globalization.CultureInfo.CurrentUICulture = culture;
+    PhotoDeepView.App.Resources.Strings.Culture = culture;
+}
+var output = Path.GetFullPath(args.Length > 0 ? args[0] : english ? Path.Combine("docs", "images", "en") : Path.Combine("docs", "images"));
+Directory.CreateDirectory(output);
+string N(string french) => english ? EnglishName(french) : french;
+var summer = english ? "Summer 2026" : "Été 2026";
 var work = Path.Combine(Path.GetTempPath(), "pdv-captures-" + Guid.NewGuid().ToString("N")[..8]);
 Directory.CreateDirectory(work);
 // Données de l'application isolées (réglages, base par défaut, vignettes) : rien n'est écrit chez l'utilisateur.
@@ -26,11 +39,12 @@ Environment.SetEnvironmentVariable("HOME", work);
 
 var dataFolder = Path.Combine(work, "PhotoDeepView");
 var photos = Path.Combine(work, "Photos");
-await BuildDemoDatabaseAsync(photos, Path.Combine(dataFolder, "photodeepview.db"));
+await BuildDemoDatabaseAsync(photos, Path.Combine(dataFolder, "photodeepview.db"), english);
 new PhotoDeepView.Core.Settings.SettingsStore(Path.Combine(dataFolder, "settings.json")).Save(new PhotoDeepView.Core.Settings.AppSettings
 {
     PhotoFolders = [new PhotoDeepView.Core.Settings.PhotoFolderSetting(photos)],
-    Vision = new VisionSettings { Provider = VisionProvider.OpenAiCompatible, Endpoint = new Uri("http://localhost:1234"), Model = "qwen/qwen3-vl-8b" },
+    Vision = new VisionSettings { Provider = VisionProvider.OpenAiCompatible, Endpoint = new Uri("http://localhost:1234"), Model = "qwen/qwen3-vl-8b", Language = english ? "en" : "fr" },
+    UiLanguage = english ? "en" : "fr",
 });
 
 AppBuilder.Configure<App>().UseSkia().WithInterFont()
@@ -41,7 +55,7 @@ var vm = new MainViewModel();
 var main = new MainWindow { DataContext = vm, Width = 1280, Height = 800 };
 main.Show();
 Pump(40);
-if (vm.Results.Count > 0) vm.SelectedItem = vm.Results.FirstOrDefault(r => r.FileName.StartsWith("astronaute.", StringComparison.Ordinal)) ?? vm.Results[0];
+if (vm.Results.Count > 0) vm.SelectedItem = vm.Results.FirstOrDefault(r => r.FileName == N("astronaute.jpg")) ?? vm.Results[0];
 Pump(60);
 Save(main, "fenetre-principale.png");
 
@@ -50,7 +64,7 @@ vm.IsGridView = true;
 vm.GridSize = 200;
 Pump(80);
 var list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<ListBox>().First(l => l.Name == "ResultsList");
-list.SelectedItems!.Add(vm.Results.First(r => r.FileName.StartsWith("photographe", StringComparison.Ordinal)));
+list.SelectedItems!.Add(vm.Results.First(r => r.FileName == N("photographe.jpg")));
 Pump(20);
 Save(main, "grille.png");
 var realized = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(list).OfType<ListBoxItem>().Count();
@@ -79,12 +93,27 @@ Pump(30);
 Save(people, "personnes-a-confirmer.png");
 people.Close();
 
-var export = new ExportWindow(ExportKind.ContactSheet, 2, vm.Results.Count, "Été 2026",
+var export = new ExportWindow(ExportKind.ContactSheet, 2, vm.Results.Count, summer,
     ["name", "date", "people", "description", "lr-location"], 2);
 export.Show(main);
 Pump(20);
 Save(export, "export.png");
 export.Close();
+
+// Paramètres (sans serveur d'IA ici : on affiche l'état d'une connexion réussie une fois la tentative terminée) et À propos.
+var settingsVm = new SettingsViewModel(vm.Settings, MainViewModel.DataFolder, vm.DatabasePath, vm.GetExclusions());
+var settingsWindow = new SettingsWindow { DataContext = settingsVm };
+settingsWindow.Show(main);
+Pump(120);
+settingsVm.ConnectionStatus = PhotoDeepView.Core.Localization.L.F("Connecté. {0} modèle(s) disponible(s).", 3);
+Pump(10);
+Save(settingsWindow, "parametres.png");
+settingsWindow.Close();
+var about = new AboutWindow();
+about.Show(main);
+Pump(20);
+Save(about, "a-propos.png");
+about.Close();
 
 // Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).
 if (Environment.GetEnvironmentVariable("PDV_HTML_DEMO") is { Length: > 0 } htmlFolder)
@@ -94,7 +123,7 @@ if (Environment.GetEnvironmentVariable("PDV_HTML_DEMO") is { Length: > 0 } htmlF
     var items = PhotoDeepView.Core.Export.ExportItem.Collect(demoDb, vm.Results.Select(r => r.Photo.Id));
     // Hors du fil d'Avalonia : en mode sans écran, personne ne fait tourner sa file pour reprendre après un await.
     var site = Task.Run(() => PhotoDeepView.Core.Export.HtmlExporter.CreateAsync(htmlFolder, items,
-        new PhotoDeepView.Core.Export.HtmlExportOptions { Title = "Été 2026", Fields = ["name", "date", "people", "description", "keywords"] }))
+        new PhotoDeepView.Core.Export.HtmlExportOptions { Title = summer, Fields = ["name", "date", "people", "description", "keywords"] }))
         .GetAwaiter().GetResult();
     Console.WriteLine($"Mini-site : {site}");
 }
@@ -124,8 +153,21 @@ void Save(Window window, string name)
     Console.WriteLine(name);
 }
 
-static async Task BuildDemoDatabaseAsync(string folder, string databasePath)
+static string EnglishName(string french) => french switch
 {
+    "plage-coucher-de-soleil.jpg" => "beach-sunset.jpg",
+    "plage-coucher-de-soleil-web.jpg" => "beach-sunset-web.jpg",
+    "foret-brume.jpg" => "forest-mist.jpg",
+    "montagne-neige.jpg" => "snowy-mountain.jpg",
+    "astronaute.jpg" => "astronaut.jpg",
+    "astronaute-portrait.jpg" => "astronaut-portrait.jpg",
+    "photographe.jpg" => "photographer.jpg",
+    _ => french,
+};
+
+static async Task BuildDemoDatabaseAsync(string folder, string databasePath, bool english)
+{
+    string N(string french) => english ? EnglishName(french) : french;
     Directory.CreateDirectory(folder);
     Directory.CreateDirectory(Path.GetDirectoryName(databasePath)!);
     var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
@@ -140,22 +182,22 @@ static async Task BuildDemoDatabaseAsync(string folder, string databasePath)
         image.Write(Path.Combine(folder, name));
     }
 
-    Scene("plage-coucher-de-soleil.jpg", "#f6a25b", "#2b4f81");
-    using (var web = new MagickImage(Path.Combine(folder, "plage-coucher-de-soleil.jpg")))
+    Scene(N("plage-coucher-de-soleil.jpg"), "#f6a25b", "#2b4f81");
+    using (var web = new MagickImage(Path.Combine(folder, N("plage-coucher-de-soleil.jpg"))))
     {
         web.Resize(600, 400);
         web.Quality = 75;
-        web.Write(Path.Combine(folder, "plage-coucher-de-soleil-web.jpg"));
+        web.Write(Path.Combine(folder, N("plage-coucher-de-soleil-web.jpg")));
     }
-    Scene("foret-brume.jpg", "#d9e2dc", "#24402e");
-    Scene("montagne-neige.jpg", "#ffffff", "#5a6f8c");
-    File.Copy(Path.Combine(assets, "astronaut.jpg"), Path.Combine(folder, "astronaute.jpg"));
+    Scene(N("foret-brume.jpg"), "#d9e2dc", "#24402e");
+    Scene(N("montagne-neige.jpg"), "#ffffff", "#5a6f8c");
+    File.Copy(Path.Combine(assets, "astronaut.jpg"), Path.Combine(folder, N("astronaute.jpg")));
     using (var flopped = new MagickImage(Path.Combine(assets, "astronaut.jpg")))
     {
         flopped.Flop();
-        flopped.Write(Path.Combine(folder, "astronaute-portrait.jpg"));
+        flopped.Write(Path.Combine(folder, N("astronaute-portrait.jpg")));
     }
-    File.Copy(Path.Combine(assets, "cameraman.jpg"), Path.Combine(folder, "photographe.jpg"));
+    File.Copy(Path.Combine(assets, "cameraman.jpg"), Path.Combine(folder, N("photographe.jpg")));
 
     using var db = new PhotoDatabase(databasePath);
     await new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(), new MagickImagePreparer(), null, new VisionSettings(), null)
@@ -164,7 +206,16 @@ static async Task BuildDemoDatabaseAsync(string folder, string databasePath)
         FaceDetector = FaceAnalyzer.Shared,
     }.RunAsync(folder);
 
-    var descriptions = new Dictionary<string, string>
+    var descriptions = english ? new Dictionary<string, string>
+    {
+        ["beach-sunset.jpg"] = "Sunset over a beach: an orange sky melting into the blue of the sea. Keywords: beach, sunset, sea, sky.",
+        ["beach-sunset-web.jpg"] = "Sunset over a beach, reduced version for the web. Keywords: beach, sunset.",
+        ["forest-mist.jpg"] = "Forest in the morning mist, green and grey tones. Keywords: forest, mist, morning.",
+        ["snowy-mountain.jpg"] = "Snowy peaks under a clear sky. Keywords: mountain, snow, sky.",
+        ["astronaut.jpg"] = "Portrait of a smiling astronaut in an orange suit, American flag in the background. Keywords: astronaut, portrait, suit.",
+        ["astronaut-portrait.jpg"] = "Astronaut in an orange suit, mirrored portrait. Keywords: astronaut, portrait.",
+        ["photographer.jpg"] = "Black and white photographer behind a camera on a tripod, in a park. Keywords: photographer, tripod, black and white.",
+    } : new Dictionary<string, string>
     {
         ["plage-coucher-de-soleil.jpg"] = "Coucher de soleil sur une plage : ciel orangé qui se fond dans le bleu de la mer. Mots-clés : plage, coucher de soleil, mer, ciel.",
         ["plage-coucher-de-soleil-web.jpg"] = "Coucher de soleil sur une plage, version réduite pour le web. Mots-clés : plage, coucher de soleil.",
@@ -182,6 +233,6 @@ static async Task BuildDemoDatabaseAsync(string folder, string databasePath)
         }
     }
     // Une personne nommée ; l'autre visage de l'astronaute reste « à confirmer ».
-    var astronaut = db.GetByPath(Path.Combine(folder, "astronaute.jpg"))!;
+    var astronaut = db.GetByPath(Path.Combine(folder, N("astronaute.jpg")))!;
     db.AssignFaces(db.GetFacesOfPhoto(astronaut.Id).Select(f => f.Id), db.GetOrCreatePerson("Eileen Collins"));
 }

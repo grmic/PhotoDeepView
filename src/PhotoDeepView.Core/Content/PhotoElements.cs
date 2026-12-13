@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using PhotoDeepView.Core.Localization;
 
 namespace PhotoDeepView.Core.Content;
 
@@ -40,13 +41,18 @@ public sealed record PhotoElements(IReadOnlyList<ElementGroup> Groups, string? M
     public IEnumerable<string> AllItems => Groups.SelectMany(g => g.Items);
 
     /// <summary>Texte lisible et modifiable : « Catégorie : a, b, c », une ligne par catégorie non vide.</summary>
-    public static string Format(IEnumerable<ElementGroup> groups)
+    public static string Format(IEnumerable<ElementGroup> groups) => Format(groups, translate: false);
+
+    /// <summary>Comme <see cref="Format(IEnumerable{ElementGroup})"/>, catégories dans la langue de l'interface (fiche, exports).</summary>
+    public static string FormatForDisplay(IEnumerable<ElementGroup> groups) => Format(groups, translate: true);
+
+    private static string Format(IEnumerable<ElementGroup> groups, bool translate)
     {
         var sb = new StringBuilder();
         foreach (var g in groups.Where(g => g.Items.Count > 0))
         {
             if (sb.Length > 0) sb.Append('\n');
-            sb.Append(g.Category).Append(" : ").Append(string.Join(", ", g.Items));
+            sb.Append(translate ? L.T(g.Category) : g.Category).Append(translate ? L.T(" : ") : " : ").Append(string.Join(", ", g.Items));
         }
         return sb.ToString();
     }
@@ -60,7 +66,7 @@ public sealed record PhotoElements(IReadOnlyList<ElementGroup> Groups, string? M
         foreach (var raw in (text ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var colon = raw.IndexOf(':', StringComparison.Ordinal);
-            var category = colon > 0 ? raw[..colon].Trim() : "Autres";
+            var category = Canonical(colon > 0 ? raw[..colon].Trim() : "Autres");
             var items = (colon > 0 ? raw[(colon + 1)..] : raw)
                 .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Where(i => i.Length > 0);
@@ -76,6 +82,15 @@ public sealed record PhotoElements(IReadOnlyList<ElementGroup> Groups, string? M
             }
         }
         return groups.Where(g => g.Items.Count > 0).Select(g => new ElementGroup(g.Category, g.Items)).ToList();
+    }
+
+    /// <summary>Ramène une catégorie connue, en français ou dans la langue de l'interface, à son libellé enregistré.</summary>
+    private static string Canonical(string category)
+    {
+        var known = Categories.FirstOrDefault(c => string.Equals(c.Label, category, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(L.T(c.Label), category, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(English.Texts.GetValueOrDefault(c.Label), category, StringComparison.OrdinalIgnoreCase));
+        return known.Label ?? category;
     }
 
     /// <summary>Libellé affiché d'une clé de catégorie (« corps » → « Corps »), ou la clé avec une majuscule.</summary>

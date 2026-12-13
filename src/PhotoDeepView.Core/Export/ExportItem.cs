@@ -42,7 +42,7 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
             if (database.GetById(id) is not { } photo) continue;
             var refs = database.GetLightroomRefs(id);
             items.Add(new ExportItem(photo,
-                PhotoElements.Format(database.GetElements(id).Groups),
+                PhotoElements.FormatForDisplay(database.GetElements(id).Groups),
                 database.GetPersonNamesOfPhoto(id),
                 refs.Select(r => r.CatalogPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
             {

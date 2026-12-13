@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PhotoDeepView.Core.Export;
+using PhotoDeepView.Core.Localization;
 
 namespace PhotoDeepView.App.ViewModels;
 
@@ -19,7 +20,7 @@ public sealed partial class ExportFieldChoice(ExportField field, bool isChecked)
 /// <summary>Attributs de l'export : cases à cocher, ordre (Monter, Descendre) et préréglages.</summary>
 public sealed partial class ExportFieldsViewModel : ObservableObject
 {
-    public const string CustomPreset = "Personnalisé";
+    public static string CustomPreset => L.T("Personnalisé");
     private bool _applyingPreset;
 
     public ExportFieldsViewModel(IReadOnlyList<string>? chosen)
@@ -31,7 +32,7 @@ public sealed partial class ExportFieldsViewModel : ObservableObject
             choice.PropertyChanged += (_, _) => UpdatePreset();
             Fields.Add(choice);
         }
-        PresetNames = [.. ExportFields.Presets.Select(p => p.Name), CustomPreset];
+        PresetNames = [.. ExportFields.Presets.Select(p => L.T(p.Name)), CustomPreset];
         UpdatePreset();
     }
 
@@ -51,7 +52,7 @@ public sealed partial class ExportFieldsViewModel : ObservableObject
 
     partial void OnPresetChanged(string value)
     {
-        if (_applyingPreset || ExportFields.Presets.FirstOrDefault(p => p.Name == value) is not { Keys: { } keys } || keys.Count == 0) return;
+        if (_applyingPreset || ExportFields.Presets.FirstOrDefault(p => L.T(p.Name) == value) is not { Keys: { } keys } || keys.Count == 0) return;
         _applyingPreset = true;
         // Les attributs du préréglage passent en tête, dans son ordre ; les autres restent dessous, décochés.
         var ordered = keys.Select(k => Fields.First(f => f.Field.Key == k)).Concat(Fields.Where(f => !keys.Contains(f.Field.Key))).ToList();
@@ -68,7 +69,7 @@ public sealed partial class ExportFieldsViewModel : ObservableObject
     {
         if (_applyingPreset) return;
         var chosen = ChosenKeys;
-        var match = ExportFields.Presets.FirstOrDefault(p => p.Keys.SequenceEqual(chosen)).Name;
+        var match = ExportFields.Presets.FirstOrDefault(p => p.Keys.SequenceEqual(chosen)).Name is { } name ? L.T(name) : null;
         _applyingPreset = true;
         Preset = match ?? CustomPreset;
         _applyingPreset = false;

@@ -178,7 +178,8 @@ Limite connue : une photo couleur presque d'une seule teinte (coucher de soleil 
 - `SettingsStore` écrit `settings.json` dans le dossier des données (écriture dans un fichier temporaire puis renommage). Un fichier absent ou abîmé redonne les réglages par défaut.
 - `VisionServerProbe` liste les modèles du serveur pour la liste déroulante : `GET /api/tags` (Ollama) ou `GET /v1/models` (compatible OpenAI).
 - `ThumbnailCache` garde des vignettes JPEG de 192 pixels dans `thumbnails/`, nommées par l'empreinte SHA-256. Elles sont chargées en arrière-plan, deux à la fois au plus.
-- Traduction : les textes de l'interface sont dans `Resources/Strings.resx` (français, langue neutre). Traduire = ajouter `Strings.en.resx`, `Strings.de.resx`… et la langue dans `AppSettings.AvailableUiLanguages`. Les messages d'état produits par le code sont encore écrits en dur et passeront dans ce fichier lors de la traduction.
+- Traduction (v1.2) : les textes de l'interface sont dans `Resources/Strings.resx` (français, langue neutre) et `Strings.en.resx` (assembly satellite `en/`). Les messages produits par le code (App et Core, exports compris) passent par `Core/Localization/L` : `L.T("texte français")` et `L.F("… {0}", …)`, le français servant de clé ; les traductions sont dans `English.cs`. `UiLanguage.Apply()` fixe la langue au démarrage (`AppSettings.UiLanguage` vide = langue du système : fr* → français, sinon anglais) ; `L.Use("en")` change la langue le temps d'un test. Les prompts, le lexique de recherche et les catégories d'éléments restent enregistrés en français (les catégories sont traduites à l'affichage par `PhotoElements.FormatForDisplay`). Ajouter une langue = un `Strings.xx.resx`, un dictionnaire comme `English.cs` et une entrée dans `AvailableUiLanguages`. `LocalizationTests` vérifie que chaque texte a sa traduction avec les mêmes trous `{n}`.
+- `Core/Platform/FileLauncher` ouvre un fichier (application par défaut) ou l'affiche dans son dossier : `open` / `open -R` sur macOS, `explorer.exe /select,` sur Windows, `xdg-open` ailleurs ; arguments passés sans shell.
 
 ## 8. Chat
 
@@ -212,10 +213,11 @@ Chemin complet = `absolutePath` + `pathFromRoot` + `idx_filename`. Quand elles e
 
 - `dotnet test` lance les tests du noyau (41 tests) : scan, extraction de l'aperçu RAW, conversion et orientation, analyse couleur / noir et blanc / viré, vignettes, réglages, liste des modèles, création et ouverture de bases (refus des fichiers étrangers), base de données, réponses enregistrées et recherche, modifications de l'utilisateur protégées, lecture d'un mini-catalogue Lightroom, normalisation des chemins Mac/Windows, format des requêtes Ollama et OpenAI (serveur simulé), conversation en plusieurs messages, pipeline complet.
 - GitHub Actions compile et teste sur **macOS (Apple Silicon)** et **Windows** à chaque push.
+- Publication (v1.2) : `.github/workflows/release.yml` se déclenche sur une étiquette `v*`. Windows : `dotnet publish -r win-x64` en un seul fichier autonome ; macOS : `osx-arm64` empaqueté en `PhotoDeepView.app` (`packaging/macos/Info.plist`, icône `.icns`, signature ad hoc), zippé avec `ditto`. Chaque binaire passe `PhotoDeepView --self-test` (`App/SelfTest.cs` : Magick.NET, SQLite, QuestPDF, modèles ONNX des visages) avant la création de la Release avec `packaging/release-notes.md`. Une étiquette contenant « - » donne une préversion.
 
 ## 11. Prochaines étapes (après la 1.0)
 
-1. Paquets d'installation : `.app` signée et notarisée pour macOS, installeur Windows.
+1. Signature payante : `.app` notarisée (compte Apple Developer) et certificat de signature Windows pour éviter les avertissements au premier lancement.
 2. Filtres de recherche : couleur / noir et blanc, date, appareil, lieu, catalogue, personne.
 3. Réponses du chat en continu (affichage mot à mot) et modèles de consignes réutilisables.
 4. Essais à grande échelle sur la photothèque réelle (RAW Fujifilm, HEIC), temps par photo et réglages par défaut.

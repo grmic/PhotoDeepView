@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 1.2.0
+
+- **Interface en anglais** : tous les textes de l'interface et des messages existent en français et en anglais. **Paramètres › Interface › Langue de l'interface** : Langue du système (par défaut), Français ou English ; le changement s'applique au redémarrage. La langue des descriptions reste un réglage à part (au premier lancement, celle de l'interface) ; les descriptions existantes ne sont pas retraduites, la recherche bge-m3 comprend les deux langues. Les catégories des éléments visibles s'affichent dans la langue de l'interface. Un test vérifie que chaque texte a sa traduction.
+- **Exports dans la langue de l'interface** : intitulés de la planche-contact, du CSV et du mini-site HTML, format des dates et des tailles. Le séparateur du CSV suit les réglages régionaux de l'ordinateur (« ; » en français, « , » en anglais).
+- **Clic droit sur une photo** : **Afficher dans le dossier** (Finder ou Explorateur, fichier sélectionné) et **Ouvrir le fichier** (application par défaut, jusqu'à 10 photos à la fois), sur Mac et Windows.
+- **Versions prêtes à l'emploi** sur la page [Releases](https://github.com/grmic/PhotoDeepView/releases) : un seul fichier `.exe` pour Windows 11 (x64) et une application `.app` pour Mac à puce Apple, fabriqués par GitHub Actions (`.github/workflows/release.yml`) après un auto-test (`PhotoDeepView --self-test` : Magick.NET, SQLite, PDF, visages). Non signées par un certificat payant : avertissement au premier lancement, expliqué dans la mise en route.
+- **Documentation** : guide [Mise en route](docs/mise-en-route.md) pour les non-informaticiens (prérequis, installation, LM Studio, modèles, réglages, premier usage) ; documentation anglaise complète dans `docs/en` (getting started, user guide, installation, FAQ) avec captures en anglais.
+- **Licence MIT** ([LICENSE](LICENSE), [traduction française indicative](LICENSE.fr.md)) avec exclusion de garantie et de responsabilité ; [composants tiers](THIRD-PARTY-NOTICES.md). Section **Soutenir mon travail** (contribution libre) dans le README, les guides et la fenêtre À propos.
+
 ## 1.1.0
 
 - **Attributs d'export au choix** : planche-contact, CSV et mini-site HTML partagent une liste d'attributs à cocher et à ordonner (Fichier, Prise de vue, Lightroom, IA, Chat IA, Divers), avec préréglages Standard, Minimal, Complet et Lightroom. Le choix est mémorisé. Un attribut vide n'est pas affiché. Nouveaux attributs : emplacement dans Lightroom et niveau de correspondance, objectif, ouverture, vitesse, ISO, focale, sujet principal, mots-clés, réponses du chat enregistrées, note, collection.

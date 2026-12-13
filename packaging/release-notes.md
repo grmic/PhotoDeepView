@@ -3,7 +3,7 @@
 | Système | Fichier |
 |---|---|
 | **Windows 11** (64 bits) | `PhotoDeepView-…-Windows-x64.exe` : double-cliquez, rien à installer. |
-| **macOS 13 ou plus récent, Mac Apple Silicon** (M1 à M5) | `PhotoDeepView-…-macOS-AppleSilicon.zip` : décompressez, glissez **PhotoDeepView** dans **Applications**. |
+| **macOS 14 (Sonoma) ou plus récent, Mac Apple Silicon** (M1 à M5) | `PhotoDeepView-…-macOS-AppleSilicon.zip` : décompressez, glissez **PhotoDeepView** dans **Applications**. |
 
 **Premier lancement.** Ces versions ne sont pas encore signées par un certificat payant :
 - **Windows** affiche « Windows a protégé votre ordinateur » : cliquez **Informations complémentaires**, puis **Exécuter quand même**.

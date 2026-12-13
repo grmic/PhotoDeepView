@@ -1,0 +1,125 @@
+# Frequently asked questions
+
+*Version 1.2.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+
+## Installation and language
+
+**Do I need to install .NET or Git?**
+No, with the ready-to-use version from the [Releases](https://github.com/grmic/PhotoDeepView/releases) page: download, open, that's it. See [Getting started](getting-started.md). .NET and Git are only needed to install from the source code.
+
+**macOS or Windows shows a warning at first start.**
+The published versions are not signed with a paid certificate. On a Mac, open **System Settings › Privacy & Security** and click **Open Anyway** at the bottom of the page. On Windows, click **More info** then **Run anyway**. Details in [Getting started](getting-started.md).
+
+**How do I switch the interface to French (or English)?**
+**Settings › Interface › Interface language**, then restart PhotoDeepView. By default, it follows the computer's language. The description language is set separately, in **Settings › AI model**.
+
+**Are descriptions already written translated when I change language?**
+No. To redo them in the other language, select the photos, right-click › **Describe again with the current prompt…**. Natural-language search with bge-m3 understands both languages, so it is not needed for searching.
+
+## Privacy and safety
+
+**Do my photos go to the Internet?**
+No. Pictures are only sent to the AI server you chose (LM Studio or Ollama, on your computer or your local network). Faces, duplicates and colours are analysed on the computer itself, without an AI model.
+
+**Can PhotoDeepView damage my photos or my Lightroom catalogs?**
+No. It reads photos and catalogs without ever writing to them. It does not move, rename or delete any file. "Delete" and "Remove from index" only erase records from its own database. Export copies photos without ever replacing an existing file.
+
+**What if I open a Lightroom catalog as a database by mistake?**
+PhotoDeepView recognises its own databases and refuses to open any other SQLite file, before writing anything to it.
+
+**Are the names I give to faces shared?**
+No. They stay in your database. They are written neither to the photos nor to Lightroom.
+
+## AI models
+
+**Which model should I choose?**
+A vision model with 7 to 8 billion parameters gives good descriptions: Qwen3-VL 8B (LM Studio) or Qwen2.5-VL 7B (Ollama). For natural-language search, take bge-m3, in its GGUF version in LM Studio.
+
+**Indexing is slow. How can I speed it up?**
+- Add a second computer on the network as an additional server (Settings › AI model). Photos are then shared between the servers.
+- Reduce the size of the image sent to the model (Settings › AI model, 1,536 px by default).
+- Leave detailed content analysis off during indexing, because it doubles the time. You can run it later.
+
+**Does indexing stop when I search?**
+It pauses during the search or the chat answer, then resumes on its own. Only the **Pause** and **Stop** buttons really stop it.
+
+**The model described a photo badly.**
+Correct the description in the record and click **Save record**. A record edited by hand is never replaced by the AI without your agreement, even if you run a description again.
+
+## Search
+
+**What is the difference between keyword search and natural language?**
+Keyword search finds the words typed, or part of them, in the file name, the path, the camera, the description, the visible elements and people's names. Natural language searches by meaning: "a woman dancing in a bright room" also finds "dancer in motion".
+
+**Too many results, or not enough?**
+In natural language, adjust the precision slider under the search field. The notches go from **Broad** to **AI-verified**.
+
+**How do I find a person?**
+First name them in **File › People…**. Then type their name, alone or with other words: "Élodie beach" or "Élodie on the beach".
+
+## Duplicates and people
+
+**Does PhotoDeepView delete duplicates?**
+No. It shows them and suggests the best photo of each group. "Remove the others from the index" only takes them out of the database. To delete a file, do it yourself in the Finder, Explorer or Lightroom.
+
+**Some photos are not compared in the duplicates window.**
+They were indexed before the visual fingerprint existed or was improved (version 0.6.1). Click **Compute missing fingerprints**.
+
+**A face is in the wrong group.**
+Right-click the face, then choose **Ignore this face** or **Name this face…**. If the face is already named, choose **This is not this person**.
+
+**Can I use face recognition professionally?**
+The face models (InsightFace) are published for non-commercial use. They suit a personal photo library. For commercial use, turn the option off in Settings › AI model.
+
+## Databases and files
+
+**How do I find a photo in the Finder or Explorer?**
+Right-click the photo › **Show in folder**: the folder opens with the file selected. **Open file** opens it in your usual photo app.
+
+**Where is my data?**
+- On a Mac: `~/Library/Application Support/PhotoDeepView/`.
+- On Windows: `%LOCALAPPDATA%\PhotoDeepView\`.
+
+Databases created with **File › New database…** are where you saved them.
+
+**How do I back up my database?**
+Quit PhotoDeepView, then copy the `.db` file. PhotoDeepView closes it cleanly when quitting, even during a task. Avoid leaving the database in a synced folder (kDrive, Dropbox, iCloud) while the application runs: syncing could copy a file being written.
+
+**One database or several?**
+A single database is enough for a whole photo library, even with several folders. Separate databases are useful to keep things apart, for example one per external drive or per project.
+
+**I moved my photos.**
+Add the new folder and run indexing again. Photos already described are recognised by their content and are not described again. The records of the old location can then be removed from the index.
+
+**The same database on Mac and Windows?**
+Not recommended, because photo paths differ between the two systems. Use one database per computer. For Lightroom catalogs created on the other system, there are drive mappings (user guide, section 6).
+
+## Export
+
+**The contact sheet has the wrong title.**
+The title is the first field of the export window. It is filled in with the current collection or search: simply type your own.
+
+**The CSV table opens badly in Excel.**
+The separator follows the computer's regional settings (comma in English, semicolon in French) and the file is UTF-8. If the CSV is opened on a computer set up differently, use **Data › From Text/CSV** in Excel and choose the right separator.
+
+**How do I add the Lightroom location or chat answers to the export?**
+Tick them in the **Attributes to include** list of the export window (or choose the **Lightroom** preset). The choice is remembered for later exports.
+
+**Does the HTML mini-site send anything to the Internet?**
+No. The pages only use the files of the folder created; a built-in security rule forbids the browser from loading anything from the Internet.
+
+## Troubleshooting
+
+**The application shows an unexpected error.**
+The details are written to `errors.log`, in the data folder. Attach this file to your report.
+
+**Natural-language search is unavailable.**
+Open **Settings › Search** and click **Test**: the message says what is missing, for example a stopped server or a model that is not downloaded. Keyword search works in the meantime.
+
+## Licence and support
+
+**Is PhotoDeepView free?**
+Yes. It is free software under the [MIT licence](../../LICENSE): you may use, copy and modify it freely. It is provided "as is", without any warranty: you use it at your own risk.
+
+**How can I support the author?**
+With a free contribution, of the amount you choose: see [Support my work](support.md).

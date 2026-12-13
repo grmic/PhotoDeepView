@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.1.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour installer PhotoDeepView sur Mac ou Windows, voir [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md).*
+*Version 1.2.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -31,7 +31,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 
 ## 1. Avant de commencer
 
-L'installation pas à pas (SDK .NET, récupération du logiciel, LM Studio ou Ollama, mise à jour) est décrite dans [Installer PhotoDeepView](installation.md).
+Le plus simple est de suivre la [Mise en route](mise-en-route.md) : téléchargement de la version prête à l'emploi pour Windows ou Mac, installation de LM Studio, choix des modèles d'IA et premiers réglages. L'installation depuis le code source est décrite dans [Installer PhotoDeepView](installation.md).
 
 Pour les descriptions, il faut un serveur de modèle d'IA vision. Deux solutions simples :
 
@@ -79,6 +79,13 @@ La liste de gauche montre chaque photo avec sa vignette, son nom et sa descripti
 **Liste ou grille.** Les boutons **☰ Liste** et **▦ Grille**, au-dessus des photos, changent l'affichage. En grille, seules les vignettes apparaissent, avec le nom du fichier et les étiquettes (N&B, pertinence de la recherche). Pour lire la description, laissez la souris sur une vignette ou ouvrez la fiche. Le curseur à côté des boutons règle la taille des vignettes, de 80 à 480 pixels. Au-delà de la taille ordinaire, PhotoDeepView calcule des vignettes plus fines, une seule fois par photo. La sélection multiple (Maj ou Cmd/Ctrl + clic), le clic droit et les flèches du clavier marchent comme dans la liste. Même avec des milliers de photos, seules les vignettes visibles sont chargées à l'écran. Le mode et la taille choisis sont gardés pour la prochaine ouverture.
 
 ![Liste en grille](images/grille.png)
+
+**Clic droit sur une photo.** En liste comme en grille, un clic droit sur une photo propose en premier :
+
+- **Afficher dans le dossier** : ouvre le Finder (Mac) ou l'Explorateur (Windows) avec la photo sélectionnée dans son dossier. Si le fichier a disparu mais que son dossier existe, le dossier s'ouvre.
+- **Ouvrir le fichier** : ouvre la photo avec l'application par défaut de votre ordinateur (Aperçu, Photos, Lightroom…). Avec plusieurs photos sélectionnées, les dix premières s'ouvrent.
+
+Viennent ensuite la nouvelle description, l'analyse détaillée, l'export et la suppression de l'index, décrits plus bas.
 
 Tapez votre recherche dans le champ en haut de la liste, puis appuyez sur Entrée ou cliquez sur **Rechercher**. La recherche porte sur les descriptions et les réponses enregistrées depuis le chat. Elle ignore les accents : « foret » trouve « forêt ».
 
@@ -362,7 +369,7 @@ L'option **Chercher les visages pendant l'indexation** se trouve dans **Paramèt
 Menu **Fichier › Exporter**, ou clic droit dans la liste des photos. Quatre formats :
 
 - **Planche-contact PDF…** : les vignettes en grille sur des pages A4, avec les attributs choisis sous chaque photo. Le **titre** est le premier champ de la fenêtre d'export. Il est prérempli avec le nom de la collection ou la recherche en cours : tapez simplement le vôtre. Vous choisissez aussi le nombre de photos par ligne (2 à 6) et l'affichage des **textes longs** (description, éléments visibles, réponses du chat) : **le début** (4 lignes, cases de même hauteur) ou **en entier** (par défaut ; les cases s'allongent et la planche continue sur les pages suivantes). Les vignettes sont recalculées depuis les fichiers, en tâche de fond (bandeau, bouton Arrêter). Une photo introuvable garde sa case avec « aperçu indisponible ».
-- **Tableau CSV…** : une ligne par photo et une colonne par attribut choisi, dans l'ordre choisi. Le fichier s'ouvre directement dans Excel, Numbers ou LibreOffice (séparateur « ; », accents conservés).
+- **Tableau CSV…** : une ligne par photo et une colonne par attribut choisi, dans l'ordre choisi. Le fichier s'ouvre directement dans Excel, Numbers ou LibreOffice : le séparateur suit les réglages régionaux de l'ordinateur (« ; » en français, « , » en anglais) et les accents sont conservés. Les intitulés des colonnes suivent la langue de l'interface.
 - **Mini-site HTML…** : un dossier autonome à ouvrir dans n'importe quel navigateur, même sans Internet. Voir plus bas.
 - **Copier les photos dans un dossier…** : copie les fichiers originaux dans le dossier choisi, par exemple pour les envoyer ou les retoucher. Les photos sont **copiées, jamais déplacées**. Un fichier qui existe déjà dans le dossier n'est **jamais remplacé** : la copie prend un autre nom, « (2) », « (3) »… La date de modification est conservée. En option, les fichiers annexes de même nom suivent la photo (`.xmp` de Lightroom, `.aae` d'Apple).
 
@@ -423,7 +430,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - **Type de serveur** : Ollama, ou compatible OpenAI (LM Studio, llama.cpp, vLLM…).
 - **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
 - **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur. Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
-- **Langue des descriptions** : français par défaut.
+- **Langue des descriptions** : la langue dans laquelle le modèle écrit les descriptions. Au premier lancement, c'est la langue de l'interface. Les descriptions déjà écrites ne sont pas traduites : pour les refaire dans la nouvelle langue, utilisez **Redécrire avec le prompt actuel** (section 4). La recherche en langage naturel avec bge-m3 comprend les deux langues : une question en anglais trouve aussi des photos décrites en français.
 - **Serveurs d'IA supplémentaires (traitement en parallèle)** : si un autre ordinateur du réseau local fait tourner Ollama ou LM Studio, ajoutez-le avec **Ajouter un serveur…**.
   - Indiquez son type, son adresse (par exemple `http://192.168.1.30:1234` pour LM Studio, `:11434` pour Ollama) et sa clé d'API s'il en demande une.
   - Cliquez sur **Tester** : la liste de ses modèles se remplit. Choisissez le même modèle que le serveur principal, ou un modèle vision équivalent.
@@ -454,7 +461,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - **Vérifier les meilleurs résultats en regardant les images** : option la plus fiable et la plus lente (voir la section 3).
 
 **Interface**
-- **Langue de l'interface** : français pour le moment. D'autres langues viendront.
+- **Langue de l'interface** : **Langue du système** (par défaut : français si votre ordinateur est en français, sinon anglais), **Français** ou **English**. Le changement s'applique au prochain démarrage de PhotoDeepView. Les intitulés des exports (planche-contact, CSV, mini-site) suivent aussi cette langue.
 - **Afficher une vignette à côté du nom de fichier**, et **taille des vignettes**.
 - **Dossier des données** et **base d'indexation ouverte**, pour information.
 
@@ -491,10 +498,10 @@ Voir aussi la [FAQ](faq.md).
   - macOS : `~/Library/Application Support/PhotoDeepView/`
   - Windows : `%LOCALAPPDATA%\PhotoDeepView\`
 
-**À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version et son auteur.
+**À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version, son auteur et sa licence, avec un lien pour [soutenir mon travail](soutenir.md).
 
 ![À propos](images/a-propos.png)
 
 ---
 
-PhotoDeepView, par Micg ([www.raga.photos](https://www.raga.photos)).
+PhotoDeepView, par Micg ([www.raga.photos](https://www.raga.photos)). Logiciel libre sous [licence MIT](../LICENSE.fr.md), fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité. Pour soutenir mon travail : [contribution libre](soutenir.md).

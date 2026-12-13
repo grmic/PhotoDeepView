@@ -3,7 +3,7 @@
         xmlns:r="using:PhotoDeepView.App.Resources"
         x:Class="PhotoDeepView.App.Views.AboutWindow"
         Title="{x:Static r:Strings.AboutTitle}"
-        Width="380" SizeToContent="Height" CanResize="False"
+        Width="440" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner">
     <StackPanel Margin="24" Spacing="10" HorizontalAlignment="Center">
         <Image Source="/Assets/avalonia-logo.ico" Width="64" Height="64" />
@@ -15,6 +15,8 @@
             <HyperlinkButton Content="www.raga.photos" NavigateUri="https://www.raga.photos" Padding="0" />
             <TextBlock Text=")" VerticalAlignment="Center" />
         </StackPanel>
+        <TextBlock Text="{x:Static r:Strings.AboutLicense}" TextWrapping="Wrap" TextAlignment="Center" FontSize="12" Opacity="0.7" />
+        <HyperlinkButton x:Name="SupportLink" Content="{x:Static r:Strings.AboutSupport}" HorizontalAlignment="Center" />
         <Button Content="OK" Click="Ok_Click" IsDefault="True" IsCancel="True" HorizontalAlignment="Center" MinWidth="80" Margin="0,8,0,0" />
     </StackPanel>
 </Window>

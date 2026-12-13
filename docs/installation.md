@@ -1,8 +1,12 @@
 # Installer PhotoDeepView
 
-*Version 1.0.0.*
+*Version 1.2.0. English version: [Installing PhotoDeepView](en/installation.md).*
 
-PhotoDeepView fonctionne sur **macOS** (Mac à puce Apple, M1 à M5) et sur **Windows 10 ou 11** (64 bits). Pour l'instant, on l'installe depuis son code source : il faut le SDK .NET et Git. Cela prend une dizaine de minutes la première fois.
+PhotoDeepView fonctionne sur **macOS 14 Sonoma ou plus récent** (Mac à puce Apple, M1 à M5) et sur **Windows 10 ou 11** (64 bits).
+
+**Le plus simple : la version prête à l'emploi.** Téléchargez le fichier `.exe` (Windows) ou `.zip` (Mac) sur la page [Releases](https://github.com/grmic/PhotoDeepView/releases) et suivez le guide [Mise en route](mise-en-route.md), écrit pour les non-informaticiens. Rien d'autre à installer que le serveur d'IA.
+
+Cette page décrit l'autre façon : installer PhotoDeepView **depuis son code source**, avec le SDK .NET et Git. Cela prend une dizaine de minutes la première fois et permet de suivre les toutes dernières modifications.
 
 Il faut aussi un **serveur de modèle d'IA** pour les descriptions et la recherche en langage naturel. Il peut tourner sur le même ordinateur ou sur un autre ordinateur du réseau local. Voir la section 3.
 
@@ -110,20 +114,24 @@ Quand une nouvelle version fait évoluer la base, PhotoDeepView en fait d'abord 
 
 ## 6. Préparer une application autonome
 
-Pour lancer PhotoDeepView sans passer par le Terminal, ou sur un ordinateur sans SDK .NET, préparez une version autonome :
+Les versions prêtes à l'emploi de la page [Releases](https://github.com/grmic/PhotoDeepView/releases) sont fabriquées automatiquement par GitHub à chaque nouvelle version (fichier `.github/workflows/release.yml`) : un seul fichier `PhotoDeepView.exe` pour Windows et une application `PhotoDeepView.app` pour Mac. Avant publication, chacune lance un auto-test qui vérifie les bibliothèques d'images, la base SQLite, la création de PDF et les modèles de visages.
+
+Pour fabriquer vous-même une version autonome :
 
 ```bash
 # Mac à puce Apple
 dotnet publish src/PhotoDeepView.App -c Release -r osx-arm64 --self-contained -o publication/mac
-# Windows 64 bits
-dotnet publish src/PhotoDeepView.App -c Release -r win-x64 --self-contained -o publication/windows
+# Windows 64 bits, en un seul fichier .exe
+dotnet publish src/PhotoDeepView.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -o publication/windows
 ```
 
-Lancez ensuite `publication/mac/PhotoDeepView` (Mac) ou `publication\windows\PhotoDeepView.exe` (Windows). Le dossier se copie tel quel sur un autre ordinateur du même système. Un paquet `.app` signé pour macOS et un installateur Windows ne sont pas encore fournis.
+Lancez ensuite `publication/mac/PhotoDeepView` (Mac) ou `publication\windows\PhotoDeepView.exe` (Windows). L'auto-test se lance avec `PhotoDeepView --self-test`.
+
+Ces versions ne sont pas signées par un certificat payant : au premier lancement, macOS et Windows (SmartScreen) affichent un avertissement. La [Mise en route](mise-en-route.md) explique comment l'accepter.
 
 ## 7. Désinstaller
 
-1. Supprimez le dossier `PhotoDeepView` récupéré avec Git (et le dossier `publication`, s'il existe).
+1. Supprimez l'application (`PhotoDeepView.app` ou `PhotoDeepView.exe`), ou le dossier `PhotoDeepView` récupéré avec Git (et le dossier `publication`, s'il existe).
 2. Si vous ne gardez pas vos bases, supprimez aussi le dossier des données (sections 1 et 2), ainsi que les bases créées ailleurs avec **Fichier › Nouvelle base…**.
 
 Vos photos et vos catalogues Lightroom ne sont jamais touchés par PhotoDeepView, ni à l'installation ni à la désinstallation.
@@ -136,3 +144,7 @@ Vos photos et vos catalogues Lightroom ne sont jamais touchés par PhotoDeepView
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export AVALONIA_TELEMETRY_OPTOUT=1
 ```
+
+---
+
+PhotoDeepView est un logiciel libre sous [licence MIT](../LICENSE.fr.md), fourni « en l'état », sans aucune garantie. Pour soutenir mon travail : [contribution libre](soutenir.md).

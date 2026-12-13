@@ -12,6 +12,10 @@ public partial class AboutWindow : Window
     {
         InitializeComponent();
         VersionText.Text = L.F("Version {0}", AppVersion);
+        // Page du dépôt : moyens de paiement d'une contribution libre (ouverte seulement si l'utilisateur clique).
+        SupportLink.NavigateUri = new Uri(L.IsEnglish
+            ? "https://github.com/grmic/PhotoDeepView/blob/main/docs/en/support.md"
+            : "https://github.com/grmic/PhotoDeepView/blob/main/docs/soutenir.md");
     }
 
     /// <summary>Version du logiciel (propriété Version de Directory.Build.props), sans le suffixe de compilation.</summary>

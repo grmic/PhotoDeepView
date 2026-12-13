@@ -132,6 +132,13 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - (1.1) Attributs à inclure, communs au PDF, au CSV et au HTML : cochables, ordonnables, préréglages (Standard, Minimal, Complet, Lightroom), choix mémorisé ; un attribut vide n'est pas affiché. Groupes Fichier, Prise de vue, Lightroom (catalogue, emplacement, correspondance), IA, Chat IA (réponses enregistrées), Divers.
 - (1.1) Mini-site HTML autonome hors ligne : grille avec recherche, une page par photo, images réduites, aucune ressource externe, jamais d'écrasement.
 
+### F14. Langues, distribution et licence (v1.2)
+
+- Interface en français et en anglais, selon la langue du système ou au choix ; langue des descriptions réglée à part ; exports dans la langue de l'interface.
+- Clic droit sur une photo : afficher le fichier dans son dossier, ouvrir le fichier avec l'application par défaut.
+- Versions prêtes à l'emploi sur GitHub Releases : exe Windows 11 et application Mac à puce Apple, vérifiées par un auto-test.
+- Licence MIT avec exclusion de garantie ; contribution libre pour soutenir l'auteur (PayPal, Twint, IBAN).
+
 ## 4. Exigences non fonctionnelles
 
 - **Confidentialité** : aucune donnée envoyée sur Internet. Pas de télémétrie.
@@ -154,6 +161,6 @@ Décisions prises le 12 décembre 2026 : application de bureau (Avalonia), une s
 1. **Correspondances de disques** Mac ↔ Windows : quels volumes et quels catalogues sont concernés ?
 2. **Écriture XMP** : faut-il, plus tard, écrire les descriptions et mots-clés dans des fichiers XMP lisibles par Lightroom ?
 3. **Modèle par défaut** : à choisir après essais sur le M5 Pro (candidats : Qwen2.5-VL, Qwen3-VL, Gemma 3).
-4. **Distribution** : signature et notarisation Apple, installeur Windows ?
-5. **Traduction** : quelles langues d'interface, le moment venu ?
+4. **Distribution** : versions non signées publiées en 1.2 ; signature et notarisation Apple, certificat Windows : à décider (payants).
+5. **Traduction** : français et anglais depuis la 1.2 ; d'autres langues, le moment venu ?
 6. **Champs modifiables** : faut-il d'autres champs dans la fiche (titre, note, mots-clés séparés, personnes) ?

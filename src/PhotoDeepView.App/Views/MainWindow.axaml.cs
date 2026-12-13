@@ -242,6 +242,29 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Montre la photo (la première sélectionnée) dans le Finder ou l'Explorateur.</summary>
+    private void RevealInFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().FirstOrDefault() is not { } item) return;
+        if (Core.Platform.FileLauncher.Reveal(item.Photo.Path) is { } error) Vm.Status = error;
+    }
+
+    /// <summary>Ouvre les photos sélectionnées avec l'application par défaut du système (dix au plus).</summary>
+    private void OpenFile_Click(object? sender, RoutedEventArgs e)
+    {
+        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
+        string? error = null;
+        foreach (var item in items.Take(Core.Platform.FileLauncher.MaxOpenAtOnce))
+        {
+            error ??= Core.Platform.FileLauncher.Open(item.Photo.Path);
+        }
+        if (error is not null) Vm.Status = error;
+        else if (items.Count > Core.Platform.FileLauncher.MaxOpenAtOnce)
+        {
+            Vm.Status = L.F("Seules les {0} premières photos sélectionnées ont été ouvertes.", Core.Platform.FileLauncher.MaxOpenAtOnce);
+        }
+    }
+
     private void Redescribe_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRedescribeSelectionAsync);
 
     /// <summary>Demande confirmation, puis refait la description des photos sélectionnées avec le prompt actuel.</summary>

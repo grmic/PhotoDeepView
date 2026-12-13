@@ -168,6 +168,9 @@
                          SelectionMode="Multiple" KeyDown="ResultsList_KeyDown" Classes.grid="{Binding IsGridView}">
                     <ListBox.ContextMenu>
                         <ContextMenu>
+                            <MenuItem Header="{x:Static r:Strings.RevealInFolder}" Click="RevealInFolder_Click" />
+                            <MenuItem Header="{x:Static r:Strings.OpenFile}" Click="OpenFile_Click" />
+                            <Separator />
                             <MenuItem Header="{x:Static r:Strings.RedescribeMenu}" Click="Redescribe_Click" />
                             <MenuItem Header="{x:Static r:Strings.AnalyzeContentMenu}" Click="AnalyzeContent_Click" />
                             <Separator />

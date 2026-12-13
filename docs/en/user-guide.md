@@ -1,0 +1,515 @@
+# PhotoDeepView user guide
+
+*Version 1.2.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+
+*Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
+
+PhotoDeepView catalogs a personal photo library. It goes through a folder of photos, reads all their metadata, has each picture described by an AI vision model running on your computer or on your network, finds the Lightroom Classic catalogs that contain each photo, and stores everything in a database you can query in plain language.
+
+Nothing leaves your network: no photo is sent to the Internet.
+
+**Your files are never modified or deleted.** PhotoDeepView reads photos and Lightroom catalogs without ever writing to them. It only writes to its own database.
+
+![Main window](../images/en/fenetre-principale.png)
+
+## Contents
+
+1. [Before you start](#1-before-you-start)
+2. [Indexing a photo folder](#2-indexing-a-photo-folder)
+3. [Browsing and searching](#3-browsing-and-searching)
+4. [A photo's record](#4-a-photos-record)
+   - [Detailed content analysis](#4a-detailed-content-analysis)
+5. [Metadata](#5-metadata)
+6. [The Lightroom link](#6-the-lightroom-link)
+7. [Talking to the model (Chat)](#7-talking-to-the-model-chat)
+8. [Deleting photos from the index](#8-deleting-photos-from-the-index)
+   - [Duplicates and similar photos](#8a-duplicates-and-similar-photos)
+   - [People](#8b-people)
+   - [Exporting](#8c-exporting)
+9. [Index databases](#9-index-databases)
+10. [Settings](#10-settings)
+11. [Supported formats](#11-supported-formats)
+12. [Troubleshooting](#12-troubleshooting)
+
+## 1. Before you start
+
+The easiest way is to follow [Getting started](getting-started.md): downloading the ready-to-use version for Windows or Mac, installing LM Studio, choosing the AI models and the first settings. Installing from the source code is described in [Installing PhotoDeepView](installation.md).
+
+For descriptions, you need an AI vision model server. Two simple options:
+
+- **LM Studio**: load a vision model and start the local server. It listens on port 1234.
+- **Ollama**: install it, then download a vision model, for example `ollama pull qwen2.5vl:7b`. It listens on port 11434.
+
+The server can run on another computer on the local network. Enter its address in the settings (for example `http://192.168.1.20:11434`).
+
+PhotoDeepView also works without an AI server: untick "Describe with AI". Metadata, thumbnails, colour / black-and-white detection and the Lightroom link are then saved without a description.
+
+## 2. Indexing a photo folder
+
+1. Click **Add a folder…** and choose one or more folders. You can add as many as you like, for example one folder per drive or per year. The list is remembered.
+2. For each folder, leave **Include subfolders** ticked to index its subfolders too (the default), or untick it to process only that folder. The **✕** button removes a folder from the list: its photos already indexed stay in the database. A folder that cannot be found (drive unplugged) is flagged and skipped by indexing. A photo that is in two folders of the list is processed only once.
+3. Tick **Describe with AI** if you want a description of each photo. The model in use is shown to the right of the buttons.
+4. Click **Start indexing**.
+
+The status line shows the progress, the number of photos processed and the errors.
+
+![Indexing paused (French interface)](../images/indexation-pause.png)
+
+**The task banner.** During an indexing, a detailed analysis or a new description, a blue banner appears at the top of the window. It shows the task name, a progress bar, the number of photos processed out of the total and the current photo. It stays visible as long as the task runs, with its buttons:
+
+- **Pause** suspends the work after the current photo. The banner says "paused" and the button becomes **Resume**.
+- **Stop** ends the task after the current photo.
+
+**A task only stops when you ask.** You can search, open records, edit them or use the chat while it runs: it continues.
+
+**Automatic pause during a search or the chat.** As soon as you start a natural-language search or ask the chat a question, the running task waits after the current photo. The banner says "waiting: your search or the chat goes first". The AI model thus answers your request first, and the task resumes on its own as soon as it is done. You have nothing to do. If the model does not answer in time or the server cannot be reached, the task does not stop: the banner says so, the photo is retried after a short wait (10 seconds, then up to 2 minutes), skipped after three attempts, and the task continues with the next one.
+
+In both cases, everything already processed stays saved. A new indexing of the same folder resumes where you left off: unchanged photos are not processed again.
+
+**Browsing during indexing.** Photos appear in the list as they are processed. You can open, search and edit them without waiting for the end.
+
+**Detailed analysis during indexing (option).** If **Settings › AI model › Analyse content in detail during indexing** is ticked, the model also lists the visible elements of each photo (see section 4a). Indexing then takes about twice as long.
+
+**Watching folders (option, off by default).** Tick **Watch these folders and index new photos automatically** under the folder list. While PhotoDeepView is open, photos added or changed in these folders are indexed on their own, about ten seconds after the copy ends (for example after emptying a memory card). The banner shows "Watching: n new or changed photo(s)". If another task is already running, the new photos wait until it is finished. A photo deleted or renamed outside the software is never removed from the database. For photos added while the software was closed, start an indexing: only new or changed photos are processed.
+
+**Indexing again.** A photo changed on disk is processed again. The corrections you made by hand in a record are kept.
+
+## 3. Browsing and searching
+
+The list on the left shows each photo with its thumbnail, its name and its full description. A label marks black-and-white (**B&W**) or toned (**Toned**, for example sepia) photos.
+
+**List or grid.** The **☰ List** and **▦ Grid** buttons above the photos change the view. In the grid, only thumbnails appear, with the file name and the labels (B&W, search relevance). To read the description, hover over a thumbnail or open the record. The slider next to the buttons sets the thumbnail size, from 80 to 480 pixels. Above the usual size, PhotoDeepView computes sharper thumbnails, once per photo. Multiple selection (Shift or Cmd/Ctrl + click), right-click and the arrow keys work as in the list. Even with thousands of photos, only the visible thumbnails are loaded on screen. The mode and size you choose are kept for next time.
+
+![Grid view](../images/en/grille.png)
+
+**Right-clicking a photo.** In the list or the grid, right-clicking a photo first offers:
+
+- **Show in folder**: opens the Finder (Mac) or File Explorer (Windows) with the photo selected in its folder. If the file has disappeared but its folder exists, the folder opens.
+- **Open file**: opens the photo with your computer's default application (Preview, Photos, Lightroom…). With several photos selected, the first ten open.
+
+Then come describing again, detailed analysis, export and deletion from the index, described below.
+
+Type your search in the field at the top of the list, then press Enter or click **Search**. The search covers descriptions and the answers saved from the chat. It ignores accents: "foret" finds "forêt".
+
+### Natural-language search
+
+Can't remember the file name or the date? Just describe the photo in your own words, for example: "It's a woman with red hair, seen from behind". PhotoDeepView then offers the photos closest to your description, from the closest to the furthest. A blue label shows each photo's **relevance** compared with the best one: 100% for the first, then decreasing values, in list order.
+
+![Natural-language search (French interface)](../images/recherche-langage-naturel.png)
+
+- The **Natural language** switch next to the search field turns this mode on. It appears as soon as an embedding model is chosen (see below).
+- The search compares the **meaning** of your sentence with that of each record: the whole description, and separately its "Keywords" line, which is more telling for a short question.
+- It also takes **exact words** into account, in all their forms.
+- **Phrases** count more: if the words follow each other in the record, the photo moves up.
+- Linking words (the, a, is, with…) are ignored, as well as request phrases: "I'm looking for a photo of…", "show me…".
+- Each element of your sentence is a **criterion** (subject, framing, place…). A photo that meets them all comes before a photo that meets only some: for "close-up of a face", a tight portrait comes before a dancer in a wide shot whose description only mentions her face.
+- A few **synonyms** are added (face/portrait, close-up/tight shot, sea/ocean…).
+- Photos too far from the best one are not offered.
+- A **keywords** label marks a photo found only through words, without meaning comparison.
+- If meaning-based search does not work (embedding model stopped or not found), an orange warning appears under the search field. Results then come from keywords only.
+
+*The rules for word forms, phrases and synonyms are tuned for French. In English, the search by meaning (bge-m3 is multilingual) does most of the work.*
+
+**Precision slider.** Next to the **Natural language** switch, a five-notch slider sets the precision, from **Broad** to **AI-verified**:
+
+![Precision slider (French interface)](../images/curseur-precision.png)
+
+| Notch | Photos offered |
+|---|---|
+| **Broad** | All photos close in meaning, even those that meet only some criteria or where the subject is only in the background. |
+| **Balanced** (default) | The usual setting described below: criteria checked, subject-in-background photos removed or penalised. |
+| **Precise** | All criteria appear in the essence of the record: its subject or keywords. A criterion mentioned only in passing is not enough: for "photographs of the sky", a woman "under a bright sky" is not kept. |
+| **Very precise** | In addition, the main subject matches: "Main subject" line, start of the description or first keywords. |
+| **AI-verified** | The AI model rereads **all** photos of the "Precise" notch, in batches of 25, and keeps only those it confirms (**✓ AI**). This takes a few seconds per batch, the first time only. Photos rejected by looking at the picture (**✗ image**) are removed. |
+
+Changing notch does not run the search again (except the AI review, once): the result changes immediately, and the number of photos is shown under the slider. The chosen notch is remembered.
+
+**Framing in descriptions.** The AI model states the framing in each new description: close-up, medium close-up, medium shot, wide shot or establishing shot. Searches like "close-up of a face" are therefore more reliable.
+
+**The main subject counts more than the background.** For "photographs of the sky", a photo whose subject is the sky comes before a hiker photographed against a cloudy sky. Each new description ends with a "Main subject: …" line (for example "Main subject: hiker in the mountains"), just before the keywords. This line weighs heavily in the search. For older descriptions, the start of their first sentence serves as the subject. To add the real line, use **Describe again with the current prompt** (section 4).
+
+**Understanding the request (option, on by default).** Before searching, the AI model from the "AI model" tab analyses your sentence and extracts the main subject, the criteria, the exclusions ("without people") and the framing. The status line shows what it understood, for example: Understood: subject "sky", criteria "sky". It also fixes typos. This adds one to a few seconds per search; the same search is analysed only once per session. If the model does not answer, the search uses the usual rules and the status line says so. Setting: **Settings › Search › Understand the request with the AI model**.
+
+**Elements seen in the picture count a lot.** If you ran the detailed content analysis (section 4a), the search also looks in the inventory of visible elements, with a strong weight: an inventory element was seen in the picture, whereas a description may not mention it. The main subject still comes first.
+
+**All criteria count.** Photos that meet all the criteria come first. As soon as there are some, the others are offered only if their meaning is almost as close. A record that says the opposite of a criterion is removed.
+
+**Refining with the AI model (option).** In **Settings › Search**, tick **Refine the ranking with the AI model**. The model from the "AI model" tab then rereads the 25 best results and puts first those that really match your description, marked **✓ AI**. The others follow, by relevance. It is more precise, but each search takes a few more seconds.
+
+**Checking by looking at the pictures (option).** In **Settings › Search**, tick **Check the best results by looking at the pictures**. The vision model then looks at each of the 12 best photos, not only their description, and says whether it really matches. Those it confirms move to the top, marked **✓ image**. Those it rejects move to the end, marked **✗ image**. This is the most reliable, but takes a few seconds per photo.
+
+**Quality depends on the embedding model.** Choose a **multilingual** model such as **bge-m3**: it understands English and French, so a question in English also finds photos described in French. The **Test** button warns you if a model seems to be English-only.
+
+**What you need: an embedding model.** This small model turns a text into a series of numbers that represents its meaning. **PhotoDeepView never downloads a model itself**: like the vision model, the model must be downloaded and served by **Ollama**, **LM Studio** or another OpenAI-compatible server.
+
+- **Ollama**: `ollama pull bge-m3` (multilingual, recommended).
+- **LM Studio**: in the model search, look for "bge-m3" and download an embedding model (it appears under a name like `text-embedding-bge-m3`). If **Test** says a model does not compute embeddings, LM Studio is loading it as a chat model: take another version, for example the GGUF one.
+
+**Model not loaded in LM Studio.** If LM Studio answers "No models loaded", the model is downloaded but not loaded in memory, and LM Studio's automatic loading ("Just-In-Time model loading", in the server settings) is off. PhotoDeepView then asks LM Studio to load the model itself, and tries again: the **Test** button says so. This requires **LM Studio 0.4 or later**, and the model name must be **exactly** the one LM Studio knows: pick it with **Refresh list** rather than typing it.
+
+**"Failed to load LLM".** LM Studio tries to load the model as a chat model, not as an embedding model. This happens with some MLX versions of bge-m3. Download a **GGUF** version of an embedding model in LM Studio, or use Ollama (`ollama pull bge-m3`), then pick a model listed first.
+
+Then choose the model in **Settings › Search**:
+
+![Search settings (French interface)](../images/parametres-recherche.png)
+
+1. Leave **Use the same server as the AI model** ticked, or untick it to enter another server. For example, the vision model can run on Ollama and the embedding model on LM Studio.
+2. Click **Refresh list**. All the server's models are offered. Those recognised as embedding models are listed first.
+3. Choose the model, or type its exact name, then click **Test**. A message confirms that it works, or explains why not.
+4. Click **Save**.
+
+Choose "Off" to keep keyword search only. If the model does not answer at search time, the search uses keywords and the status line says so. If you change models, all records are prepared again.
+
+**Preparation.** Each record must be "prepared" once for natural-language search. This is automatic: after each indexing, and before each search for new or changed records. The status line shows the progress. For a large library already indexed, the first preparation can take a few minutes. You can start it in advance with **File › Prepare natural-language search**.
+
+### Smart collections
+
+A collection is a **search saved under a name**, for example "Black and white nudes" or "Fuji 2025".
+- **Create**: run a search, natural-language or classic, then click **Save…** next to "Collections" and give it a name. The collection keeps the text, the search type and the chosen precision.
+- **Open**: choose it in the **Collections** list. The search is run again each time, so the collection **updates itself** with the photos indexed, described or analysed since.
+- **Change**: open it, change the search, then save it under the same name. The search is replaced.
+- **Delete**: choose it, then click **✕**. Only the saved search is deleted, never the photos.
+
+Collections are saved in the open database: each database has its own.
+
+### Keyword search
+
+Turn off the **Natural language** switch to get the classic search. It filters the list **as you type**: no need to press Enter.
+
+- **File name and path**: type any part of the name or folder. `3548` finds `_DSF3548.RAF`, so does `DSF35`, and `Summer 2024` finds the photos in that folder. The camera is searched too.
+- **Description, keywords, visible elements and chat answers**: type the start of a word. `churc` finds "church".
+- **Several words**: each word must be found in the photo. Example: `beach sunset`, or `2024 dog`.
+- Accents and capitals do not matter.
+- The number of photos found appears under the field. The list shows at most 2,000 photos, most recently indexed first. If there are more, the message invites you to refine the search.
+- The **✕** button in the field clears the search and shows the whole database again. An empty field also shows the whole database.
+
+In natural language, the search only starts with **Enter** or the **Search** button, because it puts the AI models to work. Emptying the field shows the whole database again.
+
+## 4. A photo's record
+
+Click a photo to open its record (**Record** tab). It shows:
+
+- a preview of the picture and its path;
+- the **rendering**: Colour, Black and white or Toned (tinted monochrome);
+- the **description**, with the **model** that wrote it, the date and the **prompt** used;
+- the capture date, the camera, the latitude and the longitude;
+- the **Lightroom catalogs** that contain the photo (see section 6);
+- the **answers saved from the chat**, each with its model, date and prompt.
+
+![A photo's record (French interface)](../images/fiche.png)
+
+All these fields can be edited: correct them, then click **Save record**. Your changes are kept by later indexing. Chat answers can also be corrected or deleted.
+
+**Model and prompt.** Under the description, the record says which model wrote it, when, and the prompt (the instruction) it was sent. If you edited the record by hand afterwards, a note says so. For descriptions written before the version that saves the prompt, the prompt is shown as "not recorded".
+
+**Describe again with the current prompt.** After changing the description prompt (Settings › Prompts, section 10), select one or more photos in the list (Cmd/Ctrl or Shift + click), right-click, then choose **Describe again with the current prompt…**.
+- The model writes the description again. The new prompt, the model and the date are saved in the record. Chat answers and other fields do not change.
+- **Records edited by hand are protected.** If the selection contains some, the confirmation window counts them. **Describe again except edited records** (the default) leaves them as they are. **Describe all again** also replaces their description; their other corrections (date, camera, position, rendering) are kept.
+- The status line follows progress. **Stop** interrupts the operation: photos already processed keep their new description.
+- If you edit and save a record while the model is describing it (during indexing or a new description), your change wins: the model's answer is ignored for that photo.
+
+**The rendering (colour or black and white)** is detected automatically by analysing the colours of the picture. If the detection is wrong, choose the right value in the "Rendering" list and save.
+
+**Right-click on a photo** also offers **Show in folder** (opens the Finder or Explorer with the file selected) and **Open file** (opens it in your usual photo app). See section 3.
+
+## 4a. Detailed content analysis
+
+The description tells the story of the photo in a few sentences. It does not always mention every detail: a description of an artistic nude may speak of "a woman lying down" without naming the visible parts of the body. **Detailed content analysis** asks the vision model to make an **inventory of everything visible**, sorted by category:
+
+| Category | Examples |
+|---|---|
+| People | woman, man, child, couple, crowd, passers-by |
+| Body | face, eyes, mouth, hair, hands, back, legs, feet, breasts |
+| Clothing and accessories | hat, dress, glasses, jewellery, or "nude" |
+| Animals | cat, dog, bird |
+| Objects | phone, book, bicycle, table |
+| Nature and sky | sky, clouds, sun, moon, mountain, trees, sea |
+| Place and architecture | street, beach, studio, church, indoors |
+| Vehicles | car, boat, bicycle |
+| Other | text, sign, reflection, shadow |
+
+**Running the analysis.**
+- **On a few photos**: select them in the list, right-click, then **Analyse content in detail…**.
+- **On the whole database**: **File › Analyse the content of the whole database…**. Only photos that have no inventory yet are processed: after a stop, the same command picks up where it left off.
+- **During indexing**: tick the option in **Settings › AI model** (section 10).
+
+The analysis runs in the background and is followed in the blue banner at the top of the window (section 2). Count roughly the time of one description per photo. It carries on to the end, even if you search or open records meanwhile: only **Pause** and **Stop** interrupt it, and photos already analysed stay saved. At the end, natural-language search is updated automatically.
+
+**Which image is sent to the model?** Never the list thumbnail. PhotoDeepView starts from the original photo, turns it the right way up, and reduces it to **1536 pixels on the long side** by default (adjustable in **Settings › AI model**, from 512 to 4096). For a RAW file, it is the largest JPEG preview saved by the camera, at full size. It is the same image as for the description and the chat.
+
+**If a photo fails.** The model must answer with a short list: at most 12 elements per category, without repetition. PhotoDeepView also limits the length of its answer, so that a model that starts repeating the same list stops quickly. A cut-off answer is still read, keeping the elements already written. A photo is never analysed in a loop:
+- if the model does not answer in time, it is retried at most three times;
+- if its answer cannot be read or the three tries fail, it is marked "analysis failed" and the task moves on to the next one.
+
+The banner shows the current photo ("Photo 12 of 227"), the try number and the number of failures. The record gives the reason for the failure. **Analyse the content of the whole database** does not retry failed photos. To try again, select them, right-click, then **Analyse content in detail…**.
+
+**In the record.** The inventory appears under the description, in the **Visible elements** field, one line per category: "Body: face, hands, breasts". The model and date of the analysis are shown underneath. You can correct it: add, remove or rename elements, keeping one line per category and commas between elements (a line without ":" goes into "Other"), then click **Save record**. The note "corrected by hand" then appears.
+
+**Your corrections are protected.** A new analysis does not replace an inventory corrected by hand: the confirmation window counts these photos and offers **Analyse except corrected inventories** by default. **Analyse all** replaces them too. If you correct an inventory while the model is analysing it, your correction always wins. The analysis never changes the description.
+
+> The elements themselves are written by the model in the description language (section 10). Category names follow the interface language.
+
+## 5. Metadata
+
+The **Metadata** tab lists all the information read from the file (EXIF, IPTC, XMP, GPS…), in three columns: group, tag and value. It is read-only, because it reflects the content of the file.
+
+![Sorted and filtered metadata (French interface)](../images/metadonnees.png)
+
+- **Sort**: click the **Group**, **Tag** or **Value** header. A second click reverses the order (▲ ascending, ▼ descending). Numbers are sorted in natural order (3, 20, 100).
+- **Filter**: type one or more words in the field above the table. Only rows that contain all these words (in any column) stay shown. Case and accents are ignored.
+- **A single group**: choose it in the list to the right of the filter (for example "GPS").
+- **Clear filter** resets everything. The counter shows how many tags are shown out of the total.
+
+The chosen sort and group stay active when you move from one photo to another.
+
+## 6. The Lightroom link
+
+If you use Lightroom Classic, enter in **Settings › Lightroom** the folder that contains your `.lrcat` catalogs. At the next indexing, each record shows the catalogs that contain the photo.
+
+Catalogs are read **read-only**. If Lightroom is open, PhotoDeepView reads a temporary copy.
+
+**Matching by file name.** A catalog often contains the RAW files, while the indexed file is an exported JPEG. PhotoDeepView therefore looks for:
+
+1. the same file (same path);
+2. otherwise, the same file name without the extension. Case and common export suffixes are ignored (`-Edit`, `-Modifier`, `-HDR`, `-2`, ` (1)`…). So `_DSF1057.jpg` is linked to `_DSF1057.RAF`.
+
+Since the same name can come back from one year to the next, the capture date (within 2 seconds) and the camera confirm the link. The record shows the level of certainty:
+
+| Level | Meaning |
+|---|---|
+| **same file** | the path is identical |
+| **certain** | same name and same capture date |
+| **probable** | same name, but one of the two dates is unknown |
+
+If the date or the camera differs, no link is created.
+
+**Catalog created on the other system.** If a catalog was made on Windows and you index on a Mac (or the other way round), declare the drive mappings in **Settings › Lightroom**, one per line, for example `D:\Photos => /Volumes/Photos`.
+
+## 7. Talking to the model (Chat)
+
+The **Chat** tab lets you ask the model all kinds of questions about a photo, for example: "Give me an artistic critique of IMG3456.jpg" or "In which country was this photo taken?".
+
+![Chat (French interface)](../images/chat.png)
+
+- The photo concerned is the one selected in the list, or the one whose file name you quote in the message. If several photos have that name, choose the right one in the list.
+- The conversation can go on over several messages: the model keeps the thread.
+- **Stop** interrupts an answer in progress.
+
+**Nothing is saved without your agreement.** After each answer, you can correct it, give it a title (for example "Artistic critique"), then click **Save to database**, or **Ignore**. Saved answers appear in the record, with the model used, the date and your message (the prompt). Search finds them.
+
+**Off-topic questions.** The model knows it is PhotoDeepView's photo assistant. It answers anything about the photo or photography: content, place, country, people, composition, light, technique, critique, title, caption, keywords, editing, history or culture linked to the picture. A question with no connection at all, such as "What is the capital of Switzerland?" about a beach photo, gets a short answer marked **off topic**. That answer cannot be saved and does not stay in the conversation. When in doubt, the model answers normally. This sorting depends on the model: a small model can be wrong either way.
+
+## 8. Deleting photos from the index
+
+Select one or more photos in the list (Shift or Cmd/Ctrl + click), then press the **Delete** key or right-click.
+
+![Deletion (French interface)](../images/suppression.png)
+
+Two choices:
+
+- **Delete from index**: the records are erased from the database. They come back if you index their folder again.
+- **Delete and stop indexing**: the records are erased and the files are added to the exclusion list. They will be skipped by future indexing.
+
+**Photo files are never deleted from the disk.** Only the database records are erased: description, chat answers and Lightroom links.
+
+The exclusion list can be viewed and edited in **Settings › Exclusions** (section 10).
+
+## 8a. Duplicates and similar photos
+
+Menu **File › Duplicates and similar photos…**. The window stays open next to the main window.
+
+For each photo, PhotoDeepView computes a **visual fingerprint**, locally and without AI: a summary of the picture that hardly changes when the photo is resized, recompressed or slightly edited, plus a measure of **sharpness**. The fingerprint is computed during indexing, in a few milliseconds per photo.
+
+The window shows three kinds of groups:
+
+- **Identical files**: the same file, byte for byte, in several places.
+- **Similar photos**: the same picture in different files (a JPEG export of a RAW, a smaller version for the web, a light edit).
+- **Bursts**: photos taken by the same camera less than 3 seconds apart, almost identical.
+
+In each group, the **★ Suggested** photo comes first:
+
+- for identical files, the one with the most complete record (edited by hand, then described);
+- otherwise the sharpest; at almost equal sharpness (within 15 %), the heaviest, that is the best resolution.
+
+It is only a suggestion. For each group:
+
+- **Show in the list** shows the photos of the group in the main window, to compare them and open their record.
+- **Remove the others from the index…** keeps the suggested photo and removes the others from the database, after confirmation. They are added to the exclusions (section 8), so they do not come back at the next indexing.
+
+**No file is ever deleted or moved.** To really delete a duplicate from the disk, do it yourself in the Finder, Explorer or Lightroom.
+
+![Duplicates and similar photos](../images/en/doublons.png)
+
+**Photos indexed before version 0.6.1.** The fingerprint was improved in 0.6.1 (it now tells apart skies, seas and gradients, which the old one confused): old fingerprints are erased by the update. These photos therefore have no fingerprint yet and are not compared: the window shows how many there are and offers **Compute missing fingerprints**. The computation runs in the background, without AI, with the usual banner (Pause, Stop). Indexing the folder again computes them too.
+
+## 8b. People
+
+Menu **File › People…**. Like the duplicates window, it stays open next to the main window.
+
+**Everything happens on your computer.** Faces are found and compared by two small models shipped with PhotoDeepView. No picture is sent to a server, not even to your AI model (LM Studio, Ollama). Faces are searched during indexing, in about 0.1 to 0.3 seconds per face. Faces that are too small or too blurry are left aside.
+
+![People](../images/en/personnes.png)
+
+The window has three tabs:
+
+- **Unnamed**: faces that look alike are grouped. Click **Name…** and type the person's name. If that name already exists, the faces are added to that person. **Ignore** sets aside an uninteresting group (passers-by, posters). Right-clicking a face lets you name it alone or ignore it, for example when a face has slipped into the wrong group.
+- **To confirm**: unnamed faces that look like a person already named. Answer **Yes** or **No**. After a "No", that face is no longer suggested for that person.
+- **Named people**: each person with their faces. **Show photos** shows them in the main list. **Rename…** changes the name; a name already in use merges the two people. **Forget name…** makes their faces anonymous again. Right-clicking a face then **This is not this person** corrects a mistake.
+
+![Faces to confirm](../images/en/personnes-a-confirmer.png)
+
+**Nothing is ever named without you.** PhotoDeepView suggests, you decide. Names touch neither the files nor the Lightroom catalogs. They stay in the database, even if a photo is indexed again.
+
+**Searching for a person.**
+
+- Keyword search: type their name, or part of it ("elo" finds Élodie). Accents and capitals do not matter. You can add other words: "Élodie beach".
+- Natural-language search: "Élodie on the beach" looks for "on the beach" among Élodie's photos only. "Photos of Élodie and Paul" shows the photos where they both appear.
+
+A photo's record also shows the recognised people (**People** line).
+
+**Photos indexed before version 0.5.** Their faces have not been searched yet. The window shows how many there are and offers **Find missing faces**, which runs in the background with the usual banner (Pause, Stop).
+
+The option **Find faces during indexing (People)** is in **Settings › AI model** (section 10). It is ticked by default.
+
+> The face models (SCRFD and ArcFace, from the InsightFace project) are published for non-commercial use. That suits a personal photo library.
+
+## 8c. Exporting
+
+Menu **File › Export**, or right-click in the photo list. Four formats:
+
+- **PDF contact sheet…**: thumbnails in a grid on A4 pages, with the chosen attributes under each photo. The **title** is the first field of the export window. It is filled in with the name of the collection or the current search: simply type your own. You also choose the number of photos per row (2 to 6) and how **long texts** are shown (description, visible elements, chat answers): **the beginning** (4 lines, boxes of equal height) or **in full** (the default; boxes grow and the sheet continues on the following pages). Thumbnails are recomputed from the files, in the background (banner, Stop button). A photo that cannot be found keeps its box with "preview unavailable".
+- **CSV table…**: one row per photo and one column per chosen attribute, in the chosen order. The file opens directly in Excel, Numbers or LibreOffice: the separator follows the computer's regional settings ("," in English, ";" in French) and accents are kept. Column titles follow the interface language.
+- **HTML mini-site…**: a self-contained folder to open in any browser, even without Internet. See below.
+- **Copy photos to a folder…**: copies the original files into the chosen folder, for example to send or edit them. Photos are **copied, never moved**. A file that already exists in the folder is **never replaced**: the copy gets another name, "(2)", "(3)"… The modification date is kept. Optionally, sidecar files with the same name follow the photo (Lightroom `.xmp`, Apple `.aae`).
+
+### Choosing the attributes
+
+For the contact sheet, the CSV and the mini-site, the export window shows the list of **attributes to include**. Tick the ones you want, then set their order with **Move up** and **Move down**. Your choice is remembered and used by all three formats.
+
+| Group | Attributes |
+|---|---|
+| File | name, folder, full path, capture date, size |
+| Shooting | camera, lens, aperture, shutter speed, ISO, focal length, GPS position |
+| Lightroom | catalog, location of the photo in Lightroom, match level (same file, certain, probable) |
+| AI | description, main subject, keywords, visible elements, people, AI model |
+| AI chat | chat answers you saved, with the model and the date |
+| Other | rendering (colour, black and white…), star rating, collection, record edited by hand |
+
+The **Preset** menu ticks a common selection at once: **Standard** (name, date, people, description, keywords: the default), **Minimal** (name and date), **Complete** (everything except the full path) and **Lightroom** (name, date, catalog, location, match). As soon as you change the list, the preset becomes "Custom".
+
+An attribute that is empty for a photo is **not shown**: a photo that is in no catalog has no empty Lightroom line. In the CSV, the column stays, with an empty cell. The description no longer prints the "Main subject" and "Keywords" lines: they are separate attributes. Keywords come from the AI description; failing that, from the file's IPTC keywords.
+
+### The HTML mini-site
+
+Choose a folder: PhotoDeepView creates a **new folder** in it named after the title ("Summer 2026", otherwise "Summer 2026 (2)"…: nothing is ever overwritten). Open the `index.html` file it contains:
+
+- the home page shows the photos in a grid, with a **search box**: type a few words, and the photos that contain all of them stay shown (accents and capitals ignored);
+- a click opens the **photo page**: the picture in large (1600 px) and all the chosen attributes, with Previous and Next;
+- the site works **offline** and loads nothing from the Internet. It follows the system's light or dark mode.
+
+The originals are not copied: only thumbnails and reduced images, in the `vignettes` and `images` subfolders. You can send the whole folder (as a ZIP for example) or copy it to a USB stick.
+
+![HTML mini-site](../images/en/mini-site.png)
+
+![Export options](../images/en/export.png)
+
+Before each export, PhotoDeepView asks which photos to export: **the selected photos** (Shift or Cmd/Ctrl + click) or **the whole list shown** (the result of the current search or collection). Then you choose the destination file or folder.
+
+**Export works during indexing or analysis.** It does not use the AI model: it appears in its own green banner, under the indexing one, with its progress bar and its **Stop** button, and it neither slows down nor interrupts indexing. One export at a time. Likewise, duplicates, people, collections, search and the record stay usable during indexing. Only the other background tasks (new description, detailed analysis, computing missing fingerprints or faces) wait for the current one to finish: a message says so in the status line.
+
+## 9. Index databases
+
+All your photo libraries can fit in a single database. You can also create several, for example one per drive or per project. The **File** menu offers:
+
+- **New database…** (Cmd/Ctrl + N): creates an empty database where you choose;
+- **Open database…** (Cmd/Ctrl + O): opens an existing database;
+- **Recent databases**: quickly reopens a recently used database.
+
+The open database is shown in the status line and in the settings. PhotoDeepView refuses to open an SQLite file that is not one of its databases, so as never to damage it.
+
+**Automatic backup copy.** When a new version of the software has to change the structure of a database, it first makes a copy next to it, for example `photodeepview.db.v5.bak`. An existing copy is never overwritten. If something went wrong, just open this copy (after renaming it to `.db`).
+
+## 10. Settings
+
+Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six tabs. Click **Save** to apply them.
+
+![Settings](../images/en/parametres.png)
+
+**AI model**
+- **Server type**: Ollama, or OpenAI-compatible (LM Studio, llama.cpp, vLLM…).
+- **Server address**, and **API key** if your server asks for one.
+- **Model**: choose it from the list of models installed on the server. After changing the address, click **Refresh list**. A message says whether the connection worked.
+- **Description language**: the language in which the model writes descriptions. At first start, it is the interface language. Descriptions already written are not translated: to redo them in the new language, use **Describe again with the current prompt** (section 4). Natural-language search with bge-m3 understands both languages: a question in English also finds photos described in French.
+- **Additional AI servers (parallel processing)**: if another computer on the local network runs Ollama or LM Studio, add it with **Add a server…**.
+  - Enter its type, its address (for example `http://192.168.1.30:1234` for LM Studio, `:11434` for Ollama) and its API key if it asks for one.
+  - Click **Test**: its model list fills in. Choose the same model as the main server, or an equivalent vision model.
+  - During indexing, detailed analysis and new descriptions, photos are shared between all enabled servers, one at a time each. With two servers of the same power, processing goes about twice as fast. The banner shows the number of servers.
+  - A server that fails does not block the others: the photos it cannot process are counted as failures, and the other servers carry on.
+  - Search and chat always use the main server. Language, prompts and image size are the same for all.
+  - Untick **Enabled** to set a server aside without deleting it.
+- **Size of the image sent to the model**: long side in pixels, 1536 by default, from 512 to 4096. It is used for the description, the chat, the detailed analysis and checking results by looking at the pictures. Larger gives the model more detail, but takes more time and memory.
+- **Analyse content in detail during indexing**: after the description, the model makes the inventory of visible elements of photos that do not have one yet (section 4a). Off by default, because indexing then takes about twice as long.
+- **Find faces during indexing (People)**: ticked by default. Faces are found on your computer, without the AI model (section 8b).
+
+**Prompts**
+
+![Settings › Prompts (French interface)](../images/parametres-prompts.png)
+
+- **Automatic description prompt**: the instruction sent to the model to describe each photo during indexing. Change it freely: style, length, points to describe…
+  - Search needs the framing and the "Keywords:" line. If your text does not ask for them, PhotoDeepView adds them at the end.
+  - The prompt actually sent is saved in each photo's record.
+  - The new prompt applies to photos described afterwards. To apply it to photos already described, use **Describe again with the current prompt** (section 4).
+  - As long as you have not changed it, the default prompt follows the **description language**.
+- **Chat prompt**: the model's role in the chat and the topics it accepts. The rule that flags off-topic questions (section 7) is always added, even if you change this text.
+- **Restore the default prompt**: one click puts back the original text. Then click **Save**.
+
+**Search**
+- The server and the **embedding model** for natural-language search, with the **Refresh list** and **Test** buttons (see section 3).
+- **Understand the request with the AI model**: on by default (see section 3).
+- **Refine the ranking with the AI model**: more precise and slower option (see section 3).
+- **Check the best results by looking at the pictures**: the most reliable and slowest option (see section 3).
+
+**Interface**
+- **Interface language**: **System language** (the default: French if your computer is in French, otherwise English), **Français** or **English**. The change applies the next time PhotoDeepView starts. Export labels (contact sheet, CSV, mini-site) follow this language too.
+- **Show a thumbnail next to the file name**, and **thumbnail size**.
+- **Data folder** and **open index database**, for information.
+
+**Lightroom**
+- **Catalog folder (.lrcat)**, optional.
+- **Drive mappings** between Windows and Mac (see section 6).
+
+**Exclusions**
+- The list of files no longer indexed in the open database.
+- **Remove from list**: the file will be indexed again at the next indexing.
+- **Add files…**: excludes files without going through the main list.
+
+## 11. Supported formats
+
+| Type | Extensions |
+|---|---|
+| Common images | JPEG, PNG, WebP |
+| HEIC and TIFF | `.heic`, `.heif`, `.tif`, `.tiff` |
+| RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.srw` |
+
+For RAW files, PhotoDeepView uses the JPEG preview the camera saves in the file: it is fast and true to the camera's rendering. If there is none, the RAW is developed. Before being sent to the model, pictures are turned the right way up according to their EXIF orientation and reduced to the size chosen in the settings (1536 pixels on the long side by default). The thumbnail shown in the list is never sent to the model.
+
+## 12. Troubleshooting
+
+See also the [FAQ](faq.md).
+
+**Quitting during a task.** You can close PhotoDeepView at any time, even during indexing or an export. The current task is stopped (the photo in progress will be redone next time), then the database is closed cleanly. Closing can take a few seconds.
+
+- **"Connection failed" in the settings**: check that the AI server is started, that the address and port are right, and that no firewall blocks access from another computer.
+- **"Natural-language search unavailable"**: the embedding model is not downloaded in the server, or the server does not answer. Open **Settings › Search** and click **Test**: the message says what is wrong. Keyword search works in the meantime. If the message mentions a model that is not loaded, see "Model not loaded in LM Studio" in the search section.
+- **No Lightroom link**: check the catalog folder, then run indexing again. For a catalog created on the other system, add a drive mapping.
+- **Unexpected error**: it is written to the `errors.log` file in the data folder:
+  - macOS: `~/Library/Application Support/PhotoDeepView/`
+  - Windows: `%LOCALAPPDATA%\PhotoDeepView\`
+
+**About.** The **Help › About PhotoDeepView…** menu (and, on macOS, the application menu) shows the name of the software, its version, its author and its licence, with a link to [support my work](support.md).
+
+![About](../images/en/a-propos.png)
+
+---
+
+PhotoDeepView, by Micg ([www.raga.photos](https://www.raga.photos)). Free software under the [MIT licence](../../LICENSE), provided "as is", without any warranty: you use it at your own risk. To support my work: [free contribution](support.md).

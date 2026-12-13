@@ -944,7 +944,8 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             var items = await Task.Run(() => CollectExport(ids, collection));
-            await Task.Run(() => Core.Export.CsvExporter.Write(path, items, fields));
+            await Task.Run(() => Core.Export.CsvExporter.Write(path, items, fields,
+                Core.Export.CsvExporter.SystemSeparator(System.Globalization.CultureInfo.CurrentCulture)));
             Status = L.F("Tableau CSV enregistré : {0} photo(s) dans {1}", items.Count, path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

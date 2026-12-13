@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using PhotoDeepView.Core.Content;
 using PhotoDeepView.Core.Export;
 using PhotoDeepView.Core.Localization;
 using PhotoDeepView.Core.Models;
@@ -97,5 +98,20 @@ public partial class LocalizationTests
         Assert.Equal("Couleur", ColorMode.Color.ToFrench()); // le reste du programme n'a pas changé de langue
         Assert.Equal(',', CsvExporter.SystemSeparator(CultureInfo.GetCultureInfo("en-US")));
         Assert.Equal(';', CsvExporter.SystemSeparator(CultureInfo.GetCultureInfo("fr-FR")));
+    }
+
+    [Fact]
+    public void Element_categories_are_shown_in_english_and_stored_in_french()
+    {
+        IReadOnlyList<ElementGroup> groups = [new("Corps", ["face", "hands"]), new("Nature et ciel", ["sky"])];
+        using (L.Use("en"))
+        {
+            var shown = PhotoElements.FormatForDisplay(groups);
+            Assert.Equal("Body: face, hands\nNature and sky: sky", shown);
+            var parsed = PhotoElements.Parse(shown + "\nfeet");
+            Assert.Equal(["Corps", "Nature et ciel", "Autres"], parsed.Select(g => g.Category));
+        }
+        Assert.Equal("Corps : face, hands\nNature et ciel : sky", PhotoElements.FormatForDisplay(groups));
+        Assert.Equal(PhotoElements.Format(groups), PhotoElements.FormatForDisplay(groups));
     }
 }

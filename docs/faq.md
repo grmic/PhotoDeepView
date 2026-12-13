@@ -1,6 +1,20 @@
 # Questions fréquentes
 
-*Version 1.0.0. Voir aussi le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md).*
+*Version 1.2.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+
+## Installation et langue
+
+**Faut-il installer .NET ou Git ?**
+Non, avec la version prête à l'emploi de la page [Releases](https://github.com/grmic/PhotoDeepView/releases) : téléchargez, ouvrez, c'est tout. Voir la [mise en route](mise-en-route.md). .NET et Git ne servent que pour l'installation depuis le code source.
+
+**macOS ou Windows affiche un avertissement au premier lancement.**
+Les versions publiées ne sont pas signées par un certificat payant. Sur Mac, ouvrez **Réglages Système › Confidentialité et sécurité** et cliquez sur **Ouvrir quand même** en bas de la page. Sur Windows, cliquez sur **Informations complémentaires** puis **Exécuter quand même**. Détails dans la [mise en route](mise-en-route.md).
+
+**Comment passer l'interface en anglais (ou en français) ?**
+**Paramètres › Interface › Langue de l'interface**, puis redémarrez PhotoDeepView. Par défaut, elle suit la langue de l'ordinateur. La langue des descriptions se règle à part, dans **Paramètres › Modèle d'IA**.
+
+**Les descriptions déjà écrites sont-elles traduites quand je change de langue ?**
+Non. Pour les refaire dans l'autre langue, sélectionnez les photos, clic droit › **Redécrire avec le prompt actuel…**. La recherche en langage naturel avec bge-m3 comprend les deux langues, donc ce n'est pas nécessaire pour chercher.
 
 ## Confidentialité et sécurité
 
@@ -59,6 +73,9 @@ Les modèles de visages (InsightFace) sont publiés pour un usage non commercial
 
 ## Bases et fichiers
 
+**Comment retrouver une photo dans le Finder ou l'Explorateur ?**
+Clic droit sur la photo › **Afficher dans le dossier** : le dossier s'ouvre avec le fichier sélectionné. **Ouvrir le fichier** l'ouvre dans votre application photo habituelle.
+
 **Où sont mes données ?**
 - Sur Mac : `~/Library/Application Support/PhotoDeepView/`.
 - Sur Windows : `%LOCALAPPDATA%\PhotoDeepView\`.
@@ -83,7 +100,7 @@ Ce n'est pas conseillé, car les chemins des photos diffèrent entre les deux sy
 Le titre est le premier champ de la fenêtre d'export. Il est prérempli avec la collection ou la recherche en cours : tapez simplement le vôtre.
 
 **Le tableau CSV s'ouvre mal dans Excel.**
-Il utilise le point-virgule et l'UTF-8, le format attendu par Excel en français. Dans une version anglaise d'Excel, passez par **Données › À partir d'un fichier texte/CSV** et choisissez le point-virgule comme séparateur.
+Le séparateur suit les réglages régionaux de l'ordinateur (le point-virgule en français, la virgule en anglais) et le fichier est en UTF-8. Si le CSV est ouvert sur un ordinateur réglé autrement, passez par **Données › À partir d'un fichier texte/CSV** dans Excel et choisissez le bon séparateur.
 
 **Comment ajouter l'emplacement Lightroom ou les réponses du chat à l'export ?**
 Cochez-les dans la liste **Attributs à inclure** de la fenêtre d'export (ou choisissez le préréglage **Lightroom**). Le choix est mémorisé pour les exports suivants.
@@ -98,3 +115,11 @@ Le détail est noté dans `errors.log`, dans le dossier des données. Joignez ce
 
 **La recherche en langage naturel est indisponible.**
 Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique ce qui manque, par exemple un serveur arrêté ou un modèle non téléchargé. La recherche classique marche en attendant.
+
+## Licence et soutien
+
+**PhotoDeepView est-il gratuit ?**
+Oui. C'est un logiciel libre sous [licence MIT](../LICENSE.fr.md) : vous pouvez l'utiliser, le copier et le modifier librement. Il est fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité.
+
+**Comment soutenir l'auteur ?**
+Par une contribution libre, du montant de votre choix : voir [Soutenir mon travail](soutenir.md).

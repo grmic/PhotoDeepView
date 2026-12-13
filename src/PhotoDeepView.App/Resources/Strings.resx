@@ -240,4 +240,8 @@
   <data name="DeleteCollectionMessage" xml:space="preserve"><value>Supprimer la collection « {0} » ?</value></data>
   <data name="DeleteCollectionDetail" xml:space="preserve"><value>Seule la recherche enregistrée est supprimée. Les photos et leurs fiches ne sont pas touchées.</value></data>
   <data name="DeleteCollectionOk" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="RevealInFolder" xml:space="preserve"><value>Afficher dans le dossier</value></data>
+  <data name="OpenFile" xml:space="preserve"><value>Ouvrir le fichier</value></data>
+  <data name="AboutLicense" xml:space="preserve"><value>Logiciel libre sous licence MIT, fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité.</value></data>
+  <data name="AboutSupport" xml:space="preserve"><value>Soutenir mon travail (contribution libre)…</value></data>
 </root>

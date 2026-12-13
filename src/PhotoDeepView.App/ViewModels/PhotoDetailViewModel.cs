@@ -223,7 +223,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
     private void LoadElements(PhotoDatabase db)
     {
         var elements = db.GetElements(_photoId);
-        Elements = _loadedElements = PhotoElements.Format(elements.Groups);
+        Elements = _loadedElements = PhotoElements.FormatForDisplay(elements.Groups);
         var origin = elements.AnalyzedUtc is null && elements.Model is null ? string.Empty : AiOrigin.Format(elements.Model, elements.AnalyzedUtc);
         ElementsOrigin = elements.UserEdited
             ? (origin.Length == 0 ? Strings.ElementsEditedByUser : origin + " — " + Strings.ElementsEditedByUser)
@@ -278,7 +278,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         using var db = new PhotoDatabase(databasePath());
         db.UpdateByUser(_photoId, NullIfEmpty(Description), taken, NullIfEmpty(CameraModel), lat, lon, ColorMode.Mode);
         // Inventaire : enregistré seulement s'il a changé, pour qu'une fiche juste consultée reste « analysée par l'IA ».
-        if (PhotoElements.Format(PhotoElements.Parse(Elements)) != _loadedElements)
+        if (PhotoElements.FormatForDisplay(PhotoElements.Parse(Elements)) != _loadedElements)
         {
             db.SetElementsByUser(_photoId, PhotoElements.Parse(Elements));
         }
