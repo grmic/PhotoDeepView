@@ -58,10 +58,32 @@ public sealed record AppSettings
         RecentDatabases = [path, .. RecentDatabases.Where(p => !string.Equals(p, path, StringComparison.Ordinal)).Take(maxRecent - 1)],
     };
 
+    /// <summary>Ancien réglage (un seul dossier), repris dans <see cref="EffectivePhotoFolders"/>.</summary>
     public string PhotoFolder { get; init; } = string.Empty;
 
-    /// <summary>Indexer aussi les images des sous-dossiers du dossier de photos.</summary>
+    /// <summary>Ancien réglage : indexer aussi les sous-dossiers du dossier unique.</summary>
     public bool IncludeSubfolders { get; init; } = true;
+
+    /// <summary>Dossiers de photos à indexer, chacun avec son option « sous-dossiers ».</summary>
+    public List<PhotoFolderSetting> PhotoFolders { get; init; } = [];
+
+    /// <summary>Dossiers à indexer : la liste, ou à défaut l'ancien dossier unique.</summary>
+    public IReadOnlyList<PhotoFolderSetting> EffectivePhotoFolders =>
+        PhotoFolders.Count > 0 ? PhotoFolders
+        : string.IsNullOrWhiteSpace(PhotoFolder) ? [] : [new PhotoFolderSetting(PhotoFolder, IncludeSubfolders)];
+
+    /// <summary>
+    /// Serveurs d'IA supplémentaires sur le réseau local : les tâches de fond (indexation, analyse détaillée,
+    /// nouvelle description) se répartissent entre le serveur principal et ceux-ci, une photo à la fois par serveur.
+    /// </summary>
+    public List<VisionServer> ExtraVisionServers { get; init; } = [];
+
+    /// <summary>
+    /// Réglages de chaque serveur utilisé par les tâches de fond : le principal, puis les supplémentaires activés.
+    /// Langue, prompts et taille d'image sont ceux du serveur principal.
+    /// </summary>
+    public IReadOnlyList<VisionSettings> BackgroundVisionServers =>
+        [Vision, .. ExtraVisionServers.Where(s => s.Enabled && !string.IsNullOrWhiteSpace(s.Model)).Select(s => s.Apply(Vision))];
     public string LightroomFolder { get; init; } = string.Empty;
 
     /// <summary>Correspondances de disques entre systèmes, ex. « D:\Photos » → « /Volumes/Photos ».</summary>
@@ -69,4 +91,21 @@ public sealed record AppSettings
 
     /// <summary>Langues d'interface disponibles (code, nom affiché).</summary>
     public static IReadOnlyList<(string Code, string Name)> AvailableUiLanguages { get; } = [("fr", "Français")];
+}
+
+/// <summary>Un dossier de photos à indexer.</summary>
+public sealed record PhotoFolderSetting(string Path, bool IncludeSubfolders = true);
+
+/// <summary>Un serveur d'IA supplémentaire (Ollama ou compatible OpenAI) et son modèle.</summary>
+public sealed record VisionServer
+{
+    public VisionProvider Provider { get; init; } = VisionProvider.OpenAiCompatible;
+    public Uri Endpoint { get; init; } = new("http://192.168.1.2:1234");
+    public string Model { get; init; } = string.Empty;
+    public string? ApiKey { get; init; }
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Réglages du serveur principal, avec l'adresse, le type et le modèle de ce serveur.</summary>
+    public VisionSettings Apply(VisionSettings main) =>
+        main with { Provider = Provider, Endpoint = Endpoint, Model = Model, ApiKey = ApiKey };
 }

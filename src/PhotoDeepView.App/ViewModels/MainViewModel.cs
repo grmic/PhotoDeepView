@@ -42,9 +42,10 @@ public partial class MainViewModel : ViewModelBase
             Status = $"Base introuvable : {Settings.DatabasePath}. Base par défaut utilisée.";
             Settings = Settings with { DatabasePath = string.Empty };
         }
-        PhotoFolder = Settings.PhotoFolder;
+        foreach (var f in Settings.EffectivePhotoFolders) PhotoFolders.Add(new PhotoFolderItem(f, SavePhotoFolders));
+        PhotoFolders.CollectionChanged += (_, _) => SavePhotoFolders();
         DescribeWithAi = Settings.DescribeWithAi;
-        IncludeSubfolders = Settings.IncludeSubfolders;
+        ModelGate.Shared.InteractiveChanged += OnInteractiveChanged;
         Detail = new PhotoDetailViewModel(() => DatabasePath);
         Chat = new ChatViewModel(() => DatabasePath, () => Settings.Vision, SelectPhotoAsync, () => Detail.ReloadAnnotations());
         NaturalLanguageSearch = Settings.NaturalLanguageSearch;
@@ -65,15 +66,34 @@ public partial class MainViewModel : ViewModelBase
     public string ModelSummary =>
         $"Modèle : {Settings.Vision.Model} ({Settings.Vision.Provider}, {Settings.Vision.Endpoint.Authority}), descriptions en « {Settings.Vision.Language} »";
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
-    public partial string PhotoFolder { get; set; }
+    /// <summary>Dossiers de photos à indexer, chacun avec son option « sous-dossiers ».</summary>
+    public ObservableCollection<PhotoFolderItem> PhotoFolders { get; } = [];
+
+    public bool HasNoPhotoFolder => PhotoFolders.Count == 0;
+
+    private void SavePhotoFolders()
+    {
+        SaveSettings(Settings with { PhotoFolders = PhotoFolders.Select(f => f.ToSetting()).ToList(), PhotoFolder = string.Empty });
+        OnPropertyChanged(nameof(HasNoPhotoFolder));
+        StartCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Ajoute un dossier à la liste (sans doublon).</summary>
+    public void AddPhotoFolder(string path)
+    {
+        if (PhotoFolders.Any(f => string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase))) return;
+        PhotoFolders.Add(new PhotoFolderItem(new PhotoFolderSetting(path), SavePhotoFolders));
+    }
+
+    /// <summary>Retire un dossier de la liste : ses photos restent dans la base.</summary>
+    [RelayCommand]
+    private void RemovePhotoFolder(PhotoFolderItem? item)
+    {
+        if (item is not null) PhotoFolders.Remove(item);
+    }
 
     [ObservableProperty]
     public partial bool DescribeWithAi { get; set; }
-
-    [ObservableProperty]
-    public partial bool IncludeSubfolders { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(CancelCommand), nameof(TogglePauseCommand))]
@@ -105,7 +125,18 @@ public partial class MainViewModel : ViewModelBase
 
     public bool TaskIndeterminate => TaskTotal <= 0;
 
-    public string TaskHeader => IsPaused ? $"{TaskTitle} — en pause (la photo en cours se termine)" : $"{TaskTitle} — en cours";
+    public string TaskHeader =>
+        IsPaused ? $"{TaskTitle} — en pause (la photo en cours se termine)"
+        : WaitingForUser ? $"{TaskTitle} — en attente : votre recherche ou le chat passe d'abord, reprise automatique"
+        : $"{TaskTitle} — en cours";
+
+    /// <summary>Une recherche ou une question au chat est en cours : les tâches de fond attendent puis reprennent seules.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TaskHeader))]
+    public partial bool WaitingForUser { get; private set; }
+
+    private void OnInteractiveChanged(bool active) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => WaitingForUser = active);
 
     public string TaskCounter => TaskTotal > 0 ? $"{TaskDone} / {TaskTotal}" : $"{TaskDone} photo(s)";
 
@@ -153,9 +184,7 @@ public partial class MainViewModel : ViewModelBase
         await Detail.LoadAsync(value?.Photo.Id);
     }
 
-    partial void OnPhotoFolderChanged(string value) => SaveSettings(Settings with { PhotoFolder = value });
     partial void OnDescribeWithAiChanged(bool value) => SaveSettings(Settings with { DescribeWithAi = value });
-    partial void OnIncludeSubfoldersChanged(bool value) => SaveSettings(Settings with { IncludeSubfolders = value });
 
     /// <summary>La saisie est une description en langage naturel (sinon : mots-clés exacts).</summary>
     [ObservableProperty]
@@ -312,7 +341,7 @@ public partial class MainViewModel : ViewModelBase
         return Task.CompletedTask;
     }
 
-    private bool CanStart() => !IsRunning && Directory.Exists(PhotoFolder);
+    private bool CanStart() => !IsRunning && PhotoFolders.Any(f => !f.Missing);
 
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
@@ -320,34 +349,43 @@ public partial class MainViewModel : ViewModelBase
         var token = BeginTask("Indexation", 0);
         var errors = 0;
         var done = 0;
+        var databases = new List<PhotoDatabase>();
         try
         {
             Directory.CreateDirectory(DataFolder);
-            var settings = Settings.Vision;
-            using var http = new HttpClient { Timeout = settings.Timeout };
             var lightroom = await LoadLightroomAsync();
+            var folders = PhotoFolders.Select(f => f.ToSetting()).ToList();
+            var missing = PhotoFolders.Where(f => f.Missing).Select(f => f.Path).ToList();
 
-            using var db = new PhotoDatabase(DatabasePath);
-            var pipeline = new IndexingPipeline(db, new PhotoScanner(IncludeSubfolders), new PhotoMetadataReader(),
-                new MagickImagePreparer(settings.EffectiveImageMaxSide), DescribeWithAi ? VisionClientFactory.CreateBackground(http, settings) : null,
-                settings, lightroom, new ColorAnalyzer())
+            // Un pipeline par serveur d'IA (chacun sa connexion à la base) ; sans IA, un seul suffit.
+            using var servers = new VisionWorkerSet(DescribeWithAi ? Settings.BackgroundVisionServers : [Settings.Vision]);
+            var workers = new List<IndexingPipeline>();
+            foreach (var (settings, client) in servers.Servers)
             {
-                AnalyzeContent = DescribeWithAi && Settings.AnalyzeContentDuringIndexing,
-            };
+                var db = new PhotoDatabase(DatabasePath);
+                databases.Add(db);
+                workers.Add(new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(),
+                    new MagickImagePreparer(settings.EffectiveImageMaxSide), DescribeWithAi ? client : null,
+                    settings, lightroom, new ColorAnalyzer())
+                {
+                    AnalyzeContent = DescribeWithAi && Settings.AnalyzeContentDuringIndexing,
+                });
+            }
+            TaskTitle = $"Indexation de {folders.Count} dossier(s){servers.Summary}";
 
             var progress = new Progress<IndexingProgress>(p =>
             {
                 if (p.Error is not null) errors++;
-                done = p.Processed;
-                TaskDone = p.Processed;
+                done = Math.Max(done, p.Processed);
+                TaskDone = done;
                 TaskDetail = $"{errors} erreur(s) — {Path.GetFileName(p.CurrentPath)}"
                     + (p.Error is null ? string.Empty : $" : {p.Error}");
                 if (p.PhotoId is { } id) ShowIndexedPhoto(id);
             });
-            var folder = PhotoFolder;
-            await Task.Run(() => pipeline.RunAsync(folder, progress, token, _pause));
-            Status = $"Terminé. {errors} erreur(s). Base : {DatabasePath}";
-            await PrepareSemanticSearchCoreAsync($"Terminé. {errors} erreur(s). ", token);
+            await IndexingPipeline.RunParallelAsync(workers, PhotoScanner.ScanAll(folders, token), progress, token, _pause);
+            var note = missing.Count == 0 ? string.Empty : $" Dossier(s) introuvable(s), ignoré(s) : {string.Join(", ", missing)}.";
+            Status = $"Terminé. {errors} erreur(s).{note} Base : {DatabasePath}";
+            await PrepareSemanticSearchCoreAsync($"Terminé. {errors} erreur(s).{note} ", token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -359,6 +397,7 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            foreach (var db in databases) db.Dispose();
             EndTask();
             // Pas de nouvelle recherche ici : la liste a été mise à jour au fil de l'eau,
             // et la relancer ferait perdre la photo sélectionnée.
@@ -432,17 +471,21 @@ public partial class MainViewModel : ViewModelBase
         if (items.Count == 0 || IsRunning) return;
         var token = BeginTask("Nouvelle description", items.Count);
         int done = 0, skipped = 0, failed = 0;
+        var databases = new List<PhotoDatabase>();
         try
         {
-            var settings = Settings.Vision;
-            using var http = new HttpClient { Timeout = settings.Timeout };
-            using var db = new PhotoDatabase(DatabasePath);
-            var redescriber = new PhotoRedescriber(db, VisionClientFactory.CreateBackground(http, settings),
-                new MagickImagePreparer(settings.EffectiveImageMaxSide), settings);
+            using var servers = new VisionWorkerSet(Settings.BackgroundVisionServers);
+            TaskTitle += servers.Summary;
             var selectedId = SelectedItem?.Photo.Id;
             var names = items.ToDictionary(i => i.Photo.Id, i => i.FileName);
-            var result = await Task.Run(() => BatchRunner.RunAsync(names.Keys.ToList(),
-                async (id, ct) =>
+            // Un travailleur par serveur d'IA, chacun avec sa connexion à la base.
+            var workers = servers.Servers.Select(server =>
+            {
+                var db = new PhotoDatabase(DatabasePath);
+                databases.Add(db);
+                var redescriber = new PhotoRedescriber(db, server.Client,
+                    new MagickImagePreparer(server.Settings.EffectiveImageMaxSide), server.Settings);
+                return (Func<long, CancellationToken, Task<RedescribeOutcome>>)(async (id, ct) =>
                 {
                     var outcome = await redescriber.RedescribeAsync(id, overwriteUserEdited, ct);
                     if (outcome == RedescribeOutcome.Described)
@@ -450,7 +493,9 @@ public partial class MainViewModel : ViewModelBase
                         Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshItem(id, selectedId));
                     }
                     return outcome;
-                },
+                });
+            }).ToList();
+            var result = await Task.Run(() => BatchRunner.RunAsync(names.Keys.ToList(), workers,
                 _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token,
                 isFailure: o => o is not (RedescribeOutcome.Described or RedescribeOutcome.SkippedUserEdited)));
             done = result.Outcomes.Values.Count(o => o == RedescribeOutcome.Described);
@@ -469,6 +514,7 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            foreach (var db in databases) db.Dispose();
             EndTask();
         }
     }
@@ -518,16 +564,21 @@ public partial class MainViewModel : ViewModelBase
     {
         if (ids.Count == 0 || IsRunning) return;
         var token = BeginTask("Analyse détaillée du contenu", ids.Count);
+        var databases = new List<PhotoDatabase>();
         try
         {
-            var settings = Settings.Vision;
-            using var http = new HttpClient { Timeout = settings.Timeout };
-            using var db = new PhotoDatabase(DatabasePath);
-            var analyzer = new ContentAnalyzer(db, VisionClientFactory.CreateBackground(http, settings),
-                new MagickImagePreparer(settings.EffectiveImageMaxSide), settings);
-            var names = db.GetFileNames(ids);
-            var result = await Task.Run(() => BatchRunner.RunAsync(ids,
-                async (id, ct) =>
+            using var servers = new VisionWorkerSet(Settings.BackgroundVisionServers);
+            TaskTitle += servers.Summary;
+            IReadOnlyDictionary<long, string> names;
+            using (var db = new PhotoDatabase(DatabasePath)) names = db.GetFileNames(ids);
+            // Un travailleur par serveur d'IA, chacun avec sa connexion à la base.
+            var workers = servers.Servers.Select(server =>
+            {
+                var db = new PhotoDatabase(DatabasePath);
+                databases.Add(db);
+                var analyzer = new ContentAnalyzer(db, server.Client,
+                    new MagickImagePreparer(server.Settings.EffectiveImageMaxSide), server.Settings);
+                return (Func<long, CancellationToken, Task<AnalysisOutcome>>)(async (id, ct) =>
                 {
                     var outcome = await analyzer.AnalyzeAsync(id, overwriteUserEdited, ct);
                     if (outcome == AnalysisOutcome.Analyzed)
@@ -538,10 +589,18 @@ public partial class MainViewModel : ViewModelBase
                         });
                     }
                     return outcome;
-                },
+                });
+            }).ToList();
+            var model = Settings.Vision.Model;
+            var path = DatabasePath;
+            var result = await Task.Run(() => BatchRunner.RunAsync(ids, workers,
                 _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token,
                 // Au bout des essais : photo marquée « échec d'analyse » (raison dans la fiche), puis la suivante.
-                onGiveUp: (id, ex) => db.SetElementsError(id, BatchRunner.Describe(ex), settings.Model),
+                onGiveUp: (id, ex) =>
+                {
+                    using var db = new PhotoDatabase(path);
+                    db.SetElementsError(id, BatchRunner.Describe(ex), model);
+                },
                 isFailure: o => o is not (AnalysisOutcome.Analyzed or AnalysisOutcome.SkippedUserEdited)));
             var done = result.Outcomes.Values.Count(o => o == AnalysisOutcome.Analyzed);
             var skipped = result.Outcomes.Values.Count(o => o == AnalysisOutcome.SkippedUserEdited);
@@ -559,6 +618,7 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
+            foreach (var db in databases) db.Dispose();
             EndTask();
         }
     }
@@ -728,6 +788,8 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private async Task NaturalLanguageSearchAsync(string query)
     {
+        // Toute la recherche (embeddings compris) passe avant les tâches de fond, qui reprennent ensuite seules.
+        using var priority = ModelGate.Shared.BeginInteractive();
         SearchSummary = string.Empty; // le nombre de résultats est sous le curseur de précision
         if (_searching || !File.Exists(DatabasePath))
         {

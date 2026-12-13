@@ -39,8 +39,8 @@ Sans serveur d'IA, PhotoDeepView fonctionne quand même : décochez « Décrire 
 
 ## 2. Indexer un dossier de photos
 
-1. Cliquez sur **Parcourir…** à côté de « Dossier de photos » et choisissez le dossier.
-2. Laissez **Inclure les sous-dossiers** coché pour indexer aussi tout ce qui se trouve dans les sous-dossiers (réglage par défaut). Décochez-le pour ne traiter que le dossier choisi.
+1. Cliquez sur **Ajouter un dossier…** et choisissez un ou plusieurs dossiers. Vous pouvez en ajouter autant que vous voulez, par exemple un dossier par disque ou par année. La liste est mémorisée.
+2. Pour chaque dossier, laissez **Inclure les sous-dossiers** coché pour indexer aussi ses sous-dossiers (réglage par défaut), ou décochez-le pour ne traiter que ce dossier. Le bouton **✕** retire un dossier de la liste : ses photos déjà indexées restent dans la base. Un dossier introuvable (disque débranché) est signalé et ignoré par l'indexation. Une photo présente dans deux dossiers de la liste n'est traitée qu'une fois.
 3. Cochez **Décrire avec l'IA** si vous voulez une description de chaque photo. Le modèle utilisé est rappelé à droite des boutons.
 4. Cliquez sur **Lancer l'indexation**.
 
@@ -53,7 +53,9 @@ La ligne d'état indique la progression, le nombre de photos traitées et d'erre
 - **Pause** suspend le travail après la photo en cours. Le bandeau indique « en pause » et le bouton devient **Reprendre**.
 - **Arrêter** termine la tâche après la photo en cours.
 
-**Une tâche ne s'arrête que si vous le demandez.** Vous pouvez chercher, ouvrir des fiches, les modifier ou utiliser le chat pendant qu'elle tourne : elle continue. Vos demandes (recherche, chat) passent en priorité auprès du modèle d'IA, et la tâche reprend dès qu'elles sont terminées. Si le modèle ne répond pas à temps ou si le serveur est injoignable, la tâche ne s'arrête pas : le bandeau l'indique, la photo est réessayée après une courte attente (10 secondes, puis jusqu'à 2 minutes), puis passée après trois essais, et la tâche continue avec la suivante.
+**Une tâche ne s'arrête que si vous le demandez.** Vous pouvez chercher, ouvrir des fiches, les modifier ou utiliser le chat pendant qu'elle tourne : elle continue.
+
+**Pause automatique pendant une recherche ou le chat.** Dès que vous lancez une recherche en langage naturel ou posez une question au chat, la tâche en cours se met en attente après la photo en cours. Le bandeau indique « en attente : votre recherche ou le chat passe d'abord ». Le modèle d'IA répond ainsi d'abord à votre demande, et la tâche reprend toute seule dès qu'elle est terminée. Vous n'avez rien à faire. Si le modèle ne répond pas à temps ou si le serveur est injoignable, la tâche ne s'arrête pas : le bandeau l'indique, la photo est réessayée après une courte attente (10 secondes, puis jusqu'à 2 minutes), puis passée après trois essais, et la tâche continue avec la suivante.
 
 Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvelle indexation du même dossier reprend là où vous en étiez : les photos inchangées ne sont pas retraitées.
 
@@ -300,6 +302,13 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
 - **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur. Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
 - **Langue des descriptions** : français par défaut.
+- **Serveurs d'IA supplémentaires (traitement en parallèle)** : si un autre ordinateur du réseau local fait tourner Ollama ou LM Studio, ajoutez-le avec **Ajouter un serveur…**.
+  - Indiquez son type, son adresse (par exemple `http://192.168.1.30:1234` pour LM Studio, `:11434` pour Ollama) et sa clé d'API s'il en demande une.
+  - Cliquez sur **Tester** : la liste de ses modèles se remplit. Choisissez le même modèle que le serveur principal, ou un modèle vision équivalent.
+  - Pendant l'indexation, l'analyse détaillée et les nouvelles descriptions, les photos se répartissent entre tous les serveurs activés, une à la fois chacun. Avec deux serveurs de même puissance, le traitement va environ deux fois plus vite. Le bandeau indique le nombre de serveurs.
+  - Un serveur en panne ne bloque pas les autres : les photos qu'il n'arrive pas à traiter sont comptées en échec, et les autres serveurs continuent.
+  - La recherche et le chat utilisent toujours le serveur principal. La langue, les prompts et la taille d'image sont les mêmes pour tous.
+  - Décochez **Activé** pour mettre un serveur de côté sans le supprimer.
 - **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire.
 - **Analyser le contenu en détail pendant l'indexation** : après la description, le modèle fait l'inventaire des éléments visibles des photos qui n'en ont pas encore (section 4 bis). Désactivée par défaut, car l'indexation prend alors environ deux fois plus de temps.
 

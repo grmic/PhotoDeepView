@@ -23,16 +23,25 @@ public sealed class ModelGate
         get { lock (_lock) return _interactive; }
     }
 
+    /// <summary>
+    /// Vrai au début d'une demande de l'utilisateur (les tâches de fond se mettent en attente), faux quand
+    /// la dernière se termine (elles reprennent). Appelé sur le fil de la demande.
+    /// </summary>
+    public event Action<bool>? InteractiveChanged;
+
     /// <summary>Signale une demande de l'utilisateur jusqu'au Dispose.</summary>
     public IDisposable BeginInteractive()
     {
+        bool first;
         lock (_lock)
         {
-            if (_interactive++ == 0)
+            first = _interactive++ == 0;
+            if (first)
             {
                 _idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             }
         }
+        if (first) InteractiveChanged?.Invoke(true);
         return new Release(this);
     }
 
@@ -49,13 +58,16 @@ public sealed class ModelGate
 
     private void End()
     {
+        bool last;
         lock (_lock)
         {
-            if (_interactive > 0 && --_interactive == 0)
+            last = _interactive > 0 && --_interactive == 0;
+            if (last)
             {
                 _idle.TrySetResult();
             }
         }
+        if (last) InteractiveChanged?.Invoke(false);
     }
 
     private static TaskCompletionSource Completed()

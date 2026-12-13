@@ -31,7 +31,7 @@ public static class BatchRunner
         _ => TimeSpan.FromMinutes(2),
     };
 
-    public static async Task<BatchResult<TOutcome>> RunAsync<TOutcome>(
+    public static Task<BatchResult<TOutcome>> RunAsync<TOutcome>(
         IReadOnlyList<long> ids,
         Func<long, CancellationToken, Task<TOutcome>> work,
         PauseController? pause,
@@ -39,55 +39,89 @@ public static class BatchRunner
         CancellationToken cancellationToken,
         Func<TimeSpan, CancellationToken, Task>? delay = null,
         Action<long, Exception>? onGiveUp = null,
+        Func<TOutcome, bool>? isFailure = null) =>
+        RunAsync(ids, [work], pause, progress, cancellationToken, delay, onGiveUp, isFailure);
+
+    /// <summary>
+    /// Même chose avec plusieurs travailleurs en parallèle (en général un par serveur d'IA) : chacun prend la photo
+    /// suivante dès qu'il a fini la sienne. Un serveur lent ou en panne ne bloque pas les autres.
+    /// </summary>
+    public static async Task<BatchResult<TOutcome>> RunAsync<TOutcome>(
+        IReadOnlyList<long> ids,
+        IReadOnlyList<Func<long, CancellationToken, Task<TOutcome>>> workers,
+        PauseController? pause,
+        IProgress<BatchProgress>? progress,
+        CancellationToken cancellationToken,
+        Func<TimeSpan, CancellationToken, Task>? delay = null,
+        Action<long, Exception>? onGiveUp = null,
         Func<TOutcome, bool>? isFailure = null)
     {
+        if (workers.Count == 0) throw new ArgumentException("Au moins un travailleur.", nameof(workers));
         delay ??= Task.Delay;
-        var outcomes = new Dictionary<long, TOutcome>();
+        var outcomes = new System.Collections.Concurrent.ConcurrentDictionary<long, TOutcome>();
         var failed = 0;
-        var consecutive = 0;
-        for (var i = 0; i < ids.Count; i++)
+        var done = 0;
+        var next = -1;
+
+        async Task Work(Func<long, CancellationToken, Task<TOutcome>> work)
         {
-            var id = ids[i];
-            for (var attempt = 1; ; attempt++)
+            var consecutive = 0;
+            while (true)
             {
-                if (pause is not null) await pause.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
-                cancellationToken.ThrowIfCancellationRequested();
-                progress?.Report(new BatchProgress(i, ids.Count, id, Attempt: attempt, Failed: failed));
-                try
+                var i = Interlocked.Increment(ref next);
+                if (i >= ids.Count) return;
+                var id = ids[i];
+                for (var attempt = 1; ; attempt++)
                 {
-                    var outcome = await work(id, cancellationToken).ConfigureAwait(false);
-                    outcomes[id] = outcome;
-                    // Échec définitif signalé par le travail lui-même (réponse illisible…) : compté, sans nouvel essai.
-                    if (isFailure?.Invoke(outcome) == true) failed++;
-                    consecutive = 0;
-                    break;
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    throw; // Arrêt demandé par l'utilisateur
-                }
-                catch (Exception ex)
-                {
-                    // Délai du client HTTP dépassé (TaskCanceledException), serveur occupé, base verrouillée… :
-                    // ce n'est pas un arrêt. On attend, puis on réessaie.
-                    consecutive++;
-                    var wait = RetryDelay(consecutive);
-                    var last = attempt >= Attempts;
-                    if (last)
+                    if (pause is not null) await pause.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    progress?.Report(new BatchProgress(Volatile.Read(ref done), ids.Count, id, Attempt: attempt, Failed: Volatile.Read(ref failed)));
+                    try
                     {
-                        failed++;
-                        onGiveUp?.Invoke(id, ex);
+                        var outcome = await work(id, cancellationToken).ConfigureAwait(false);
+                        outcomes[id] = outcome;
+                        // Échec définitif signalé par le travail lui-même (réponse illisible…) : compté, sans nouvel essai.
+                        if (isFailure?.Invoke(outcome) == true) Interlocked.Increment(ref failed);
+                        consecutive = 0;
+                        break;
                     }
-                    progress?.Report(new BatchProgress(i, ids.Count, id,
-                        $"{Describe(ex)} {(last ? "Photo passée en échec ; suite" : $"Essai {attempt + 1}/{Attempts}")} dans {Format(wait)}.",
-                        attempt, failed));
-                    await delay(wait, cancellationToken).ConfigureAwait(false);
-                    if (last) break;
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw; // Arrêt demandé par l'utilisateur
+                    }
+                    catch (Exception ex)
+                    {
+                        // Délai du client HTTP dépassé (TaskCanceledException), serveur occupé, base verrouillée… :
+                        // ce n'est pas un arrêt. On attend, puis on réessaie.
+                        consecutive++;
+                        var wait = RetryDelay(consecutive);
+                        var last = attempt >= Attempts;
+                        if (last)
+                        {
+                            Interlocked.Increment(ref failed);
+                            onGiveUp?.Invoke(id, ex);
+                        }
+                        progress?.Report(new BatchProgress(Volatile.Read(ref done), ids.Count, id,
+                            $"{Describe(ex)} {(last ? "Photo passée en échec ; suite" : $"Essai {attempt + 1}/{Attempts}")} dans {Format(wait)}.",
+                            attempt, Volatile.Read(ref failed)));
+                        await delay(wait, cancellationToken).ConfigureAwait(false);
+                        if (last) break;
+                    }
                 }
+                Interlocked.Increment(ref done);
             }
         }
+
+        if (workers.Count == 1)
+        {
+            await Work(workers[0]).ConfigureAwait(false);
+        }
+        else
+        {
+            await Task.WhenAll(workers.Select(w => Task.Run(() => Work(w), cancellationToken))).ConfigureAwait(false);
+        }
         progress?.Report(new BatchProgress(ids.Count, ids.Count, 0, Failed: failed));
-        return new BatchResult<TOutcome>(outcomes, failed);
+        return new BatchResult<TOutcome>(new Dictionary<long, TOutcome>(outcomes), failed);
     }
 
     /// <summary>Texte court d'une erreur pour la fiche ou le bandeau.</summary>

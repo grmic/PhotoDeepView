@@ -150,4 +150,15 @@
   <data name="ElementsEditedByUser" xml:space="preserve"><value>corrigé à la main</value></data>
   <data name="ClearSearch" xml:space="preserve"><value>Effacer la recherche et afficher toute la base</value></data>
   <data name="ElementsAnalysisFailed" xml:space="preserve"><value>échec de la dernière analyse : {0} Clic droit › Analyser le contenu en détail… pour réessayer.</value></data>
+  <data name="PhotoFolders" xml:space="preserve"><value>Dossiers de photos</value></data>
+  <data name="PhotoFoldersEmpty" xml:space="preserve"><value>Aucun dossier. Cliquez sur « Ajouter un dossier… ».</value></data>
+  <data name="AddPhotoFolder" xml:space="preserve"><value>Ajouter un dossier…</value></data>
+  <data name="RemovePhotoFolderTip" xml:space="preserve"><value>Retirer ce dossier de la liste (ses photos restent dans la base)</value></data>
+  <data name="PhotoFolderMissing" xml:space="preserve"><value>introuvable</value></data>
+  <data name="SettingsExtraServers" xml:space="preserve"><value>Serveurs d'IA supplémentaires (traitement en parallèle)</value></data>
+  <data name="SettingsExtraServersHelp" xml:space="preserve"><value>Un autre ordinateur du réseau local avec Ollama ou LM Studio peut traiter des photos en même temps que le serveur principal : l'indexation, l'analyse détaillée et les nouvelles descriptions se répartissent entre les serveurs, une photo à la fois chacun. Choisissez le même modèle, ou un modèle vision équivalent, et cliquez sur Tester. La recherche et le chat utilisent toujours le serveur principal.</value></data>
+  <data name="SettingsServerEnabled" xml:space="preserve"><value>Activé</value></data>
+  <data name="SettingsRemoveServer" xml:space="preserve"><value>Retirer ce serveur</value></data>
+  <data name="SettingsTestServer" xml:space="preserve"><value>Tester</value></data>
+  <data name="SettingsAddServer" xml:space="preserve"><value>Ajouter un serveur…</value></data>
 </root>

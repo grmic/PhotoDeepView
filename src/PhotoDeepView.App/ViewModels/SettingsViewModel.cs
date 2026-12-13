@@ -49,6 +49,7 @@ public partial class SettingsViewModel : ViewModelBase
         RerankVisually = settings.RerankVisually;
         AnalyzeContentDuringIndexing = settings.AnalyzeContentDuringIndexing;
         ImageMaxSide = settings.Vision.EffectiveImageMaxSide;
+        foreach (var server in settings.ExtraVisionServers) ExtraServers.Add(new VisionServerItem(server));
         var embedding = settings.Embedding;
         EmbeddingSameServer = embedding.SameServerAsVision;
         EmbeddingProvider = embedding.Provider;
@@ -93,6 +94,23 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] public partial bool RerankWithAi { get; set; }
     [ObservableProperty] public partial bool InterpretQueryWithAi { get; set; }
     [ObservableProperty] public partial bool RerankVisually { get; set; }
+
+    /// <summary>Serveurs d'IA supplémentaires, pour traiter les photos en parallèle.</summary>
+    public ObservableCollection<VisionServerItem> ExtraServers { get; } = [];
+
+    [RelayCommand]
+    private void AddExtraServer() => ExtraServers.Add(new VisionServerItem(new VisionServer
+    {
+        Provider = Provider,
+        Endpoint = new Uri(Provider == VisionProvider.Ollama ? "http://192.168.1.2:11434" : "http://192.168.1.2:1234"),
+        Model = Model ?? string.Empty,
+    }));
+
+    [RelayCommand]
+    private void RemoveExtraServer(VisionServerItem? item)
+    {
+        if (item is not null) ExtraServers.Remove(item);
+    }
 
     /// <summary>Analyse détaillée du contenu pendant l'indexation.</summary>
     [ObservableProperty] public partial bool AnalyzeContentDuringIndexing { get; set; }
@@ -407,9 +425,21 @@ public partial class SettingsViewModel : ViewModelBase
             Model = model,
         };
 
+        var extra = new List<VisionServer>();
+        foreach (var item in ExtraServers)
+        {
+            if (item.ToServer() is not { } server)
+            {
+                Error = $"Adresse de serveur supplémentaire non valide : {item.Endpoint}";
+                return null;
+            }
+            extra.Add(server);
+        }
+
         return _original with
         {
             Vision = vision,
+            ExtraVisionServers = extra,
             Embedding = embedding,
             RerankWithAi = RerankWithAi,
             InterpretQueryWithAi = InterpretQueryWithAi,

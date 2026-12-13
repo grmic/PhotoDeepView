@@ -33,6 +33,8 @@ public sealed class IndexingPipeline(
     /// </summary>
     public bool AnalyzeContent { get; init; }
 
+    private PhotoDatabase Database => database;
+
     /// <summary>
     /// Traite toutes les photos du dossier. Chaque photo est enregistrée dès qu'elle est terminée :
     /// un arrêt (annulation) ne fait perdre que la photo en cours, reprise au prochain lancement.
@@ -69,6 +71,66 @@ public sealed class IndexingPipeline(
                 progress?.Report(new IndexingProgress(++processed, path, message, database.GetByPath(path)?.Id));
             }
         }
+    }
+
+    /// <summary>
+    /// Indexe des photos avec plusieurs pipelines en parallèle, une photo à la fois chacun : en général un par serveur
+    /// d'IA (chacun avec sa propre connexion à la base et son propre client). Les chemins sont distribués au fil de l'eau ;
+    /// une erreur sur une photo n'arrête rien, seul le jeton d'arrêt interrompt l'indexation.
+    /// </summary>
+    public static async Task RunParallelAsync(IReadOnlyList<IndexingPipeline> workers, IEnumerable<string> paths,
+        IProgress<IndexingProgress>? progress = null, CancellationToken cancellationToken = default, PauseController? pause = null)
+    {
+        if (workers.Count == 0) throw new ArgumentException("Au moins un pipeline.", nameof(workers));
+        var excluded = new HashSet<string>(workers[0].Database.GetExclusions(), StringComparer.OrdinalIgnoreCase);
+        using var source = paths.GetEnumerator();
+        var sourceLock = new object();
+        var processed = 0;
+
+        bool TryNext(out string path)
+        {
+            lock (sourceLock)
+            {
+                while (source.MoveNext())
+                {
+                    if (!excluded.Contains(source.Current))
+                    {
+                        path = source.Current;
+                        return true;
+                    }
+                }
+            }
+            path = string.Empty;
+            return false;
+        }
+
+        async Task Work(IndexingPipeline worker)
+        {
+            while (true)
+            {
+                if (pause is not null) await pause.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!TryNext(out var path)) return;
+                try
+                {
+                    var id = await worker.ProcessAsync(path, cancellationToken).ConfigureAwait(false);
+                    progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, PhotoId: id));
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    var message = ex is OperationCanceledException ? "Le modèle n'a pas répondu à temps." : ex.Message;
+                    progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, message,
+                        worker.Database.GetByPath(path)?.Id));
+                }
+            }
+        }
+
+        // Chaque pipeline sur son propre fil : la lecture des métadonnées et la préparation des images avancent aussi en parallèle.
+        await Task.WhenAll(workers.Select(w => Task.Run(() => Work(w), cancellationToken))).ConfigureAwait(false);
     }
 
     internal async Task<long> ProcessAsync(string path, CancellationToken cancellationToken)

@@ -42,6 +42,35 @@
                         <TextBlock Text="{x:Static r:Strings.SettingsDescriptionLanguage}" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding DescriptionLanguages}" SelectedItem="{Binding DescriptionLanguage}" Width="240" />
 
+                        <!-- Serveurs supplémentaires : traitement en parallèle -->
+                        <TextBlock Text="{x:Static r:Strings.SettingsExtraServers}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsExtraServersHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                        <ItemsControl ItemsSource="{Binding ExtraServers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:VisionServerItem">
+                                    <Border BorderBrush="#40808080" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,4">
+                                        <StackPanel Spacing="6">
+                                            <Grid ColumnDefinitions="Auto,170,*,Auto" ColumnSpacing="8">
+                                                <CheckBox IsChecked="{Binding Enabled}" Content="{x:Static r:Strings.SettingsServerEnabled}" />
+                                                <ComboBox Grid.Column="1" ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" HorizontalAlignment="Stretch" />
+                                                <TextBox Grid.Column="2" Text="{Binding Endpoint}" />
+                                                <Button Grid.Column="3" Content="✕" ToolTip.Tip="{x:Static r:Strings.SettingsRemoveServer}"
+                                                        Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RemoveExtraServerCommand}"
+                                                        CommandParameter="{Binding}" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <ComboBox ItemsSource="{Binding AvailableModels}" SelectedItem="{Binding Model}" HorizontalAlignment="Stretch" />
+                                                <Button Grid.Column="1" Content="{x:Static r:Strings.SettingsTestServer}" Command="{Binding TestCommand}" />
+                                            </Grid>
+                                            <TextBox Text="{Binding ApiKey}" PasswordChar="•" PlaceholderText="{x:Static r:Strings.SettingsApiKey}" />
+                                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontSize="12" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="{x:Static r:Strings.SettingsAddServer}" Command="{Binding AddExtraServerCommand}" />
+
                         <TextBlock Text="{x:Static r:Strings.SettingsImageMaxSide}" FontWeight="SemiBold" />
                         <NumericUpDown Value="{Binding ImageMaxSide}" Minimum="{Binding MinImageMaxSide}" Maximum="{Binding MaxImageMaxSide}"
                                        Increment="256" FormatString="0" Width="180" HorizontalAlignment="Left" />

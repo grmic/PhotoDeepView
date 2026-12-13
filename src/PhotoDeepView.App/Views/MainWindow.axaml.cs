@@ -272,16 +272,17 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>« Ajouter un dossier… » : un ou plusieurs dossiers à indexer.</summary>
     private async void BrowsePhotos_Click(object? sender, RoutedEventArgs e)
     {
         var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = Strings.PhotoFolder,
-            AllowMultiple = false,
+            Title = Strings.AddPhotoFolder,
+            AllowMultiple = true,
         });
-        if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
+        foreach (var folder in folders)
         {
-            Vm.PhotoFolder = path;
+            if (folder.TryGetLocalPath() is { } path) Vm.AddPhotoFolder(path);
         }
     }
 }
