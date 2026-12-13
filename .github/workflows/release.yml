@@ -34,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.check.outputs.build }}
+      ref: ${{ steps.check.outputs.ref }}
     steps:
       - id: check
         env:
@@ -44,6 +45,12 @@ jobs:
           else
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
+          # Lancement manuel : on construit le code de l'étiquette si elle existe déjà, sinon le commit choisi.
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "ref=refs/tags/$TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
 
   windows:
     needs: check
@@ -51,6 +58,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.ref }}
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -80,6 +89,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.ref }}
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -108,12 +119,14 @@ jobs:
           path: PhotoDeepView-*-macOS-AppleSilicon.zip
 
   publish:
-    needs: [windows, macos]
+    needs: [check, windows, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.ref }}
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -131,7 +144,7 @@ jobs:
           else
             prerelease=""
             case "$TAG" in *-*) prerelease="--prerelease";; esac
-            gh release create "$TAG" dist/* $prerelease --target "$GITHUB_SHA" \
+            gh release create "$TAG" dist/* $prerelease --target "$(git rev-parse HEAD)" \
               --title "PhotoDeepView ${TAG#v}" \
               --notes-file packaging/release-notes.md
           fi
