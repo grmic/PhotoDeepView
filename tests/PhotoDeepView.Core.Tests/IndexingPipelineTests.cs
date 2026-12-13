@@ -13,10 +13,12 @@ public class IndexingPipelineTests
     private sealed class CountingVision : IVisionClient
     {
         public int Calls { get; private set; }
+        public string? LastPrompt { get; private set; }
 
         public Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken ct = default)
         {
             Calls++;
+            LastPrompt = turns[^1].Content;
             return Task.FromResult("Un pixel solitaire.");
         }
     }
@@ -30,8 +32,26 @@ public class IndexingPipelineTests
     }
 
     private static IndexingPipeline CreatePipeline(PhotoDatabase db, IVisionClient vision, LightroomIndex? index = null,
-        IColorAnalyzer? colors = null) =>
-        new(db, new PhotoScanner(), new PhotoMetadataReader(), new PngOnlyPreparer(), vision, new VisionSettings(), index, colors);
+        IColorAnalyzer? colors = null, VisionSettings? settings = null) =>
+        new(db, new PhotoScanner(), new PhotoMetadataReader(), new PngOnlyPreparer(), vision, settings ?? new VisionSettings(), index, colors);
+
+    [Fact]
+    public async Task Custom_description_prompt_is_sent_and_stored_in_the_record()
+    {
+        using var tmp = new TempFolder();
+        var a = tmp.File("photos/a.png", TempFolder.TinyPng);
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var vision = new CountingVision();
+        var settings = new VisionSettings { DescriptionPrompt = "Décris la photo comme un poète." };
+
+        await CreatePipeline(db, vision, settings: settings)
+            .RunAsync(Path.Combine(tmp.Path, "photos"), new SynchronousProgress(_ => { }), TestContext.Current.CancellationToken);
+
+        var expected = PromptBuilder.Build("fr", "Décris la photo comme un poète.");
+        Assert.Equal(expected, vision.LastPrompt);
+        Assert.StartsWith("Décris la photo comme un poète.", expected);
+        Assert.Equal(expected, db.GetByPath(a)!.DescriptionPrompt);
+    }
 
     private sealed class FixedColor(ColorMode mode) : IColorAnalyzer
     {

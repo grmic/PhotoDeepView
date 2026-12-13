@@ -137,6 +137,42 @@ public class VisionClientTests
     }
 
     [Fact]
+    public async Task Custom_chat_prompt_keeps_the_off_topic_rule()
+    {
+        var handler = new FakeHandler("""{"choices":[{"message":{"content":"Belle photo."}}]}""");
+        var settings = new VisionSettings { Provider = VisionProvider.OpenAiCompatible, Endpoint = new Uri("http://localhost:1234") };
+        var session = new PhotoChatSession(VisionClientFactory.Create(new HttpClient(handler), settings), new StubPreparer(),
+            new Models.PhotoRecord { Id = 1, Path = "/p/IMG3456.jpg", Sha256 = "x" }, "Tu es un critique photo exigeant.");
+
+        await session.SendAsync("Ton avis ?", TestContext.Current.CancellationToken);
+
+        var system = (string?)handler.Body!["messages"]![0]!["content"];
+        Assert.StartsWith("Tu es un critique photo exigeant.", system);
+        Assert.Contains(PhotoChatSession.OffTopicMarker, system);
+        Assert.DoesNotContain("assistant photo de PhotoDeepView", system);
+        Assert.Equal(PhotoChatSession.SystemPrompt, PhotoChatSession.BuildSystemPrompt("  "));
+    }
+
+    [Fact]
+    public void Custom_description_prompt_gets_framing_and_keywords_only_when_missing()
+    {
+        Assert.Equal(PromptBuilder.Default("fr"), PromptBuilder.Build("fr", null));
+        Assert.Equal(PromptBuilder.Default("en"), PromptBuilder.Build("en", " "));
+
+        var bare = PromptBuilder.Build("fr", "Décris la photo en une phrase.");
+        Assert.StartsWith("Décris la photo en une phrase.", bare);
+        Assert.Contains("cadrage", bare);
+        Assert.Contains("« Mots-clés : »", bare);
+
+        const string complete = "Décris la photo, son cadrage, et termine par « Mots-clés : » puis 5 mots.";
+        Assert.Equal(complete, PromptBuilder.Build("fr", complete));
+
+        var english = PromptBuilder.Build("en", "Describe the photo briefly.");
+        Assert.Contains("framing", english);
+        Assert.Contains("Keywords:", english);
+    }
+
+    [Fact]
     public void System_prompt_keeps_legitimate_photo_questions()
     {
         // Le pays ou le lieu d'une photo, ou la photographie en général, sont des questions légitimes.

@@ -214,7 +214,7 @@ La base ouverte est rappelée dans la ligne d'état et dans les paramètres. Pho
 
 ## 10. Paramètres
 
-Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répartis en cinq onglets. Cliquez sur **Enregistrer** pour les appliquer.
+Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répartis en six onglets. Cliquez sur **Enregistrer** pour les appliquer.
 
 ![Paramètres](images/parametres.png)
 
@@ -223,6 +223,18 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
 - **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur. Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
 - **Langue des descriptions** : français par défaut.
+
+**Prompts**
+
+![Paramètres › Prompts](images/parametres-prompts.png)
+
+- **Prompt de description automatique** : la consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Modifiez-la librement : style, longueur, points à décrire…
+  - La recherche a besoin du cadrage et de la ligne « Mots-clés : ». Si votre texte ne les demande pas, PhotoDeepView les ajoute à la fin.
+  - Le prompt réellement envoyé est enregistré dans la fiche de chaque photo.
+  - Le nouveau prompt s'applique aux photos décrites ensuite. Les descriptions déjà faites ne changent pas.
+  - Tant que vous ne l'avez pas modifié, le prompt par défaut suit la **langue des descriptions**.
+- **Prompt du chat** : le rôle du modèle dans le chat et les sujets qu'il accepte. La règle qui signale les questions hors sujet (section 7) est toujours ajoutée, même si vous modifiez ce texte.
+- **Rétablir le prompt par défaut** : un clic remet le texte d'origine. Cliquez ensuite sur **Enregistrer**.
 
 **Recherche**
 - Le serveur et le **modèle d'embeddings** de la recherche en langage naturel, avec les boutons **Actualiser la liste** et **Tester** (voir la section 3).

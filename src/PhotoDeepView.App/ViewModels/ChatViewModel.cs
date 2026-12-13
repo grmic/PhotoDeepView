@@ -98,7 +98,7 @@ public partial class ChatViewModel(
         var settings = settingsProvider();
         if (_session is null || settings != _sessionSettings)
         {
-            _session = new PhotoChatSession(VisionClientFactory.Create(Http, settings), _preparer, _photo);
+            _session = new PhotoChatSession(VisionClientFactory.Create(Http, settings), _preparer, _photo, settings.ChatPrompt);
             _sessionSettings = settings;
         }
 

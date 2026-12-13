@@ -24,6 +24,12 @@ public sealed record VisionSettings
     /// <summary>Langue de la description (code BCP 47). Français par défaut.</summary>
     public string Language { get; init; } = "fr";
 
+    /// <summary>Consigne de description personnalisée (Paramètres › Prompts). Vide = consigne par défaut de la langue.</summary>
+    public string? DescriptionPrompt { get; init; }
+
+    /// <summary>Consigne du chat personnalisée. Vide = consigne par défaut. La règle « hors sujet » est toujours ajoutée.</summary>
+    public string? ChatPrompt { get; init; }
+
     /// <summary>Clé d'API facultative, pour les serveurs qui en demandent une.</summary>
     public string? ApiKey { get; init; }
 

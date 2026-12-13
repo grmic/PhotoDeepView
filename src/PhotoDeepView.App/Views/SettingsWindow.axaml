@@ -46,6 +46,22 @@
                 </ScrollViewer>
             </TabItem>
 
+            <TabItem Header="{x:Static r:Strings.SettingsPromptsSection}">
+                <ScrollViewer>
+                    <StackPanel Spacing="10" Margin="0,12">
+                        <TextBlock Text="{x:Static r:Strings.SettingsDescriptionPrompt}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding DescriptionPrompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" />
+                        <Button Content="{x:Static r:Strings.SettingsResetPrompt}" Command="{Binding ResetDescriptionPromptCommand}" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsDescriptionPromptHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsChatPrompt}" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBox Text="{Binding ChatPrompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" />
+                        <Button Content="{x:Static r:Strings.SettingsResetPrompt}" Command="{Binding ResetChatPromptCommand}" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsChatPromptHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
             <TabItem Header="{x:Static r:Strings.SettingsSearchSection}">
                 <ScrollViewer>
                     <StackPanel Spacing="10" Margin="0,12">

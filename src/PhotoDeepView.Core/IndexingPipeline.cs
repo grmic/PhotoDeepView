@@ -137,7 +137,7 @@ public sealed class IndexingPipeline(
         if (record.Status != PhotoStatus.Described && visionClient is not null && imagePreparer.CanPrepare(path))
         {
             var image = await imagePreparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
-            var prompt = PromptBuilder.Build(visionSettings.Language);
+            var prompt = PromptBuilder.Build(visionSettings.Language, visionSettings.DescriptionPrompt);
             var description = await visionClient.DescribeAsync(image, prompt, cancellationToken).ConfigureAwait(false);
             database.UpsertPhoto(record with
             {

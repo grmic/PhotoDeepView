@@ -36,6 +36,10 @@ public partial class SettingsViewModel : ViewModelBase
         DescriptionLanguage = DescriptionLanguages.FirstOrDefault(l => l.Code == settings.Vision.Language)
             ?? new LanguageOption(settings.Vision.Language, settings.Vision.Language);
         UiLanguage = UiLanguages.FirstOrDefault(l => l.Code == settings.UiLanguage) ?? UiLanguages[0];
+        DescriptionPrompt = string.IsNullOrWhiteSpace(settings.Vision.DescriptionPrompt)
+            ? PromptBuilder.Default(DescriptionLanguage.Code)
+            : settings.Vision.DescriptionPrompt;
+        ChatPrompt = string.IsNullOrWhiteSpace(settings.Vision.ChatPrompt) ? PhotoChatSession.DefaultChatPrompt : settings.Vision.ChatPrompt;
         ShowThumbnails = settings.ShowThumbnails;
         ThumbnailSize = settings.ThumbnailSize;
         LightroomFolder = settings.LightroomFolder;
@@ -235,6 +239,32 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] public partial string ApiKey { get; set; }
     [ObservableProperty] public partial LanguageOption DescriptionLanguage { get; set; }
     [ObservableProperty] public partial LanguageOption UiLanguage { get; set; }
+
+    /// <summary>Consigne de description modifiable (Paramètres › Prompts).</summary>
+    [ObservableProperty] public partial string DescriptionPrompt { get; set; } = string.Empty;
+
+    /// <summary>Consigne du chat modifiable ; la règle « hors sujet » est ajoutée à l'envoi.</summary>
+    [ObservableProperty] public partial string ChatPrompt { get; set; } = string.Empty;
+
+    /// <summary>La consigne par défaut suit la langue choisie, tant que l'utilisateur ne l'a pas modifiée.</summary>
+    partial void OnDescriptionLanguageChanged(LanguageOption oldValue, LanguageOption newValue)
+    {
+        if (oldValue is not null && newValue is not null && IsDefaultDescriptionPrompt(DescriptionPrompt, oldValue.Code))
+        {
+            DescriptionPrompt = PromptBuilder.Default(newValue.Code);
+        }
+    }
+
+    private static bool IsDefaultDescriptionPrompt(string? text, string language) =>
+        string.IsNullOrWhiteSpace(text) || text.Trim() == PromptBuilder.Default(language);
+
+    /// <summary>Remet la consigne de description par défaut (dans la langue choisie).</summary>
+    [RelayCommand]
+    private void ResetDescriptionPrompt() => DescriptionPrompt = PromptBuilder.Default(DescriptionLanguage.Code);
+
+    /// <summary>Remet la consigne du chat par défaut.</summary>
+    [RelayCommand]
+    private void ResetChatPrompt() => ChatPrompt = PhotoChatSession.DefaultChatPrompt;
     [ObservableProperty] public partial bool ShowThumbnails { get; set; }
     [ObservableProperty] public partial int ThumbnailSize { get; set; }
     [ObservableProperty] public partial string LightroomFolder { get; set; }
@@ -314,6 +344,9 @@ public partial class SettingsViewModel : ViewModelBase
             Model = Model?.Trim() ?? string.Empty,
             ApiKey = string.IsNullOrWhiteSpace(ApiKey) ? null : ApiKey.Trim(),
             Language = DescriptionLanguage.Code,
+            // Consigne par défaut = null : elle suivra la langue et les améliorations des versions suivantes.
+            DescriptionPrompt = IsDefaultDescriptionPrompt(DescriptionPrompt, DescriptionLanguage.Code) ? null : DescriptionPrompt.Trim(),
+            ChatPrompt = string.IsNullOrWhiteSpace(ChatPrompt) || ChatPrompt.Trim() == PhotoChatSession.DefaultChatPrompt ? null : ChatPrompt.Trim(),
         };
         return true;
     }

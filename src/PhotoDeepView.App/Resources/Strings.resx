@@ -109,4 +109,10 @@
   <data name="SettingsTest" xml:space="preserve"><value>Tester</value></data>
   <data name="SettingsRerank" xml:space="preserve"><value>Affiner le classement avec le modèle d'IA (plus précis, quelques secondes de plus par recherche)</value></data>
   <data name="SettingsRerankHelp" xml:space="preserve"><value>Le modèle d'IA de l'onglet « Modèle d'IA » relit les 25 meilleurs résultats et garde en tête ceux qui correspondent vraiment à votre description.</value></data>
+  <data name="SettingsPromptsSection" xml:space="preserve"><value>Prompts</value></data>
+  <data name="SettingsDescriptionPrompt" xml:space="preserve"><value>Prompt de description automatique</value></data>
+  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Si votre texte ne demande pas le cadrage ou la ligne « Mots-clés : », PhotoDeepView les ajoute, car la recherche en a besoin. Le prompt réellement utilisé est enregistré dans la fiche. Le nouveau prompt s'applique aux photos décrites ensuite : les descriptions existantes ne changent pas.</value></data>
+  <data name="SettingsChatPrompt" xml:space="preserve"><value>Prompt du chat</value></data>
+  <data name="SettingsChatPromptHelp" xml:space="preserve"><value>Consigne donnée au modèle au début de chaque conversation du chat : son rôle et les sujets qu'il accepte. La règle qui signale les questions hors sujet est toujours ajoutée, même si vous modifiez ce texte.</value></data>
+  <data name="SettingsResetPrompt" xml:space="preserve"><value>Rétablir le prompt par défaut</value></data>
 </root>
