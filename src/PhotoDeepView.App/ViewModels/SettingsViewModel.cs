@@ -104,18 +104,18 @@ public partial class SettingsViewModel : ViewModelBase
             AvailableEmbeddingModels.Clear();
             AvailableEmbeddingModels.Add(Strings.EmbeddingDisabled);
             foreach (var m in list.Models) AvailableEmbeddingModels.Add(m);
-            if (current is not null && current != Strings.EmbeddingDisabled && !list.Models.Contains(current))
+            if (list.Models.Count == 0)
             {
-                EmbeddingStatus = $"Le modèle « {current} » est introuvable sur ce serveur ({embedding.Endpoint.Authority}). Choisissez-en un dans la liste.";
-                current = list.OnlyEmbeddings && list.Models.Count > 0 ? list.Models[0] : Strings.EmbeddingDisabled;
+                EmbeddingStatus = "Aucun modèle sur ce serveur. Téléchargez un modèle d'embeddings (LM Studio : bge-m3 ; Ollama : ollama pull bge-m3).";
             }
             else
             {
-                EmbeddingStatus = list.Models.Count == 0
-                    ? "Aucun modèle d'embeddings sur ce serveur. Avec LM Studio, téléchargez par exemple « text-embedding-bge-m3 » ; avec Ollama : ollama pull bge-m3."
-                    : list.OnlyEmbeddings
-                        ? $"{list.Models.Count} modèle(s) d'embeddings disponible(s)."
-                        : $"{list.Models.Count} modèle(s) sur le serveur. Ce serveur n'indique pas leur type : ceux qui ressemblent à des modèles d'embeddings sont en tête. Cliquez sur « Tester » pour vérifier.";
+                EmbeddingStatus = $"{list.Models.Count} modèle(s) sur le serveur, dont {list.Recognized.Count} reconnu(s) comme modèle(s) d'embeddings, "
+                                + "placé(s) en tête. Les autres sont aussi proposés : choisissez-en un, ou tapez son nom exact, puis cliquez sur « Tester ».";
+            }
+            if (current is not null && current != Strings.EmbeddingDisabled && !list.Models.Contains(current))
+            {
+                EmbeddingStatus = $"Le modèle « {current} » est introuvable sur ce serveur ({embedding.Endpoint.Authority}). " + EmbeddingStatus;
             }
             EmbeddingModel = current ?? Strings.EmbeddingDisabled;
         }

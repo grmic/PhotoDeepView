@@ -22,13 +22,21 @@ public class SemanticSearchTests
             return Task.FromResult(texts.Select(Vector).ToArray());
         }
 
+        /// <summary>Hachage stable d'une exécution à l'autre (GetHashCode est aléatoire par processus).</summary>
+        private static int StableBucket(string s)
+        {
+            uint h = 2166136261;
+            foreach (var c in s) h = (h ^ c) * 16777619;
+            return (int)(h % 64);
+        }
+
         private static float[] Vector(string text)
         {
             var v = new float[64];
             foreach (var w in FrenchStopWords.Significant(text.ToLowerInvariant()))
             {
                 var root = w.Length > 4 ? w[..4] : w;
-                v[(int)((uint)StringComparer.Ordinal.GetHashCode(root) % 64)] += 1;
+                v[StableBucket(root)] += 1;
             }
             return v;
         }
@@ -162,21 +170,23 @@ public class SemanticSearchTests
     }
 
     [Fact]
-    public async Task Lm_studio_lists_only_embedding_models()
+    public async Task Lm_studio_lists_all_models_with_embedding_models_first()
     {
         var http = new HttpClient(new RoutingHandler(new()
         {
             ["/api/v0/models"] = (HttpStatusCode.OK, """
                 {"data":[{"id":"qwen2.5-vl-7b","type":"vlm"},{"id":"text-embedding-nomic-embed-text-v1.5","type":"embeddings"},
-                         {"id":"text-embedding-bge-m3","type":"embeddings"}]}
+                         {"id":"bge-m3-8bit","type":"llm"},{"id":"a-mystery-model","type":"llm"}]}
                 """),
         }));
         var settings = new EmbeddingSettings { SameServerAsVision = false, Endpoint = new Uri("http://mac:1234") };
 
         var list = await EmbeddingServerProbe.ListModelsAsync(http, settings, TestContext.Current.CancellationToken);
 
-        Assert.True(list.OnlyEmbeddings);
-        Assert.Equal(["text-embedding-bge-m3", "text-embedding-nomic-embed-text-v1.5"], list.Models);
+        Assert.True(list.TypedByServer);
+        // Une version MLX de bge-m3 que LM Studio type « llm » reste proposée, en tête grâce à son nom.
+        Assert.Equal(["bge-m3-8bit", "text-embedding-nomic-embed-text-v1.5", "a-mystery-model", "qwen2.5-vl-7b"], list.Models);
+        Assert.Equal(2, list.Recognized.Count);
     }
 
     [Fact]
@@ -190,7 +200,7 @@ public class SemanticSearchTests
 
         var list = await EmbeddingServerProbe.ListModelsAsync(http, settings, TestContext.Current.CancellationToken);
 
-        Assert.False(list.OnlyEmbeddings);
+        Assert.False(list.TypedByServer);
         Assert.Equal(["bge-m3:latest", "gemma3:12b", "qwen2.5vl:7b"], list.Models);
     }
 
@@ -243,6 +253,11 @@ public class SemanticSearchTests
         var hits = await SemanticSearch.SearchAsync(db, embedder, query, 10, ct);
 
         Assert.Equal(expected, db.GetById(hits[0].PhotoId)!.Path);
+        if (query == "une femme nu")
+        {
+            // « nuit » ne doit pas passer pour « nue » dans l'expression « femme nue ».
+            Assert.DoesNotContain(hits, h => h.PhraseMatch && db.GetById(h.PhotoId)!.Path == "/p/nuit.jpg");
+        }
     }
 
     [Fact]

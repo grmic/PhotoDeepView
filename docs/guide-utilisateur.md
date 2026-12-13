@@ -85,15 +85,15 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 **Ce qu'il faut : un modèle d'embeddings.** Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. **PhotoDeepView ne télécharge ni ne charge aucun modèle lui-même** : comme pour le modèle vision, le modèle doit être téléchargé et servi par **Ollama**, **LM Studio** ou un autre serveur compatible OpenAI. Une adresse de page Hugging Face ne suffit donc pas : il faut d'abord récupérer le modèle dans le serveur.
 
 - **Ollama** : `ollama pull bge-m3` (multilingue, recommandé).
-- **LM Studio** : dans l'onglet de recherche de modèles, cherchez « bge-m3 » ou « nomic embed » et téléchargez un modèle d'embeddings (il apparaît sous un nom comme `text-embedding-bge-m3`). Si un modèle téléchargé n'apparaît pas dans la liste de PhotoDeepView, c'est que LM Studio ne le reconnaît pas comme modèle d'embeddings : prenez-en une autre version.
+- **LM Studio** : dans l'onglet de recherche de modèles, cherchez « bge-m3 » et téléchargez un modèle d'embeddings (il apparaît sous un nom comme `text-embedding-bge-m3`). Si **Tester** indique qu'un modèle ne calcule pas d'embeddings, c'est que LM Studio le charge comme un modèle de chat : prenez une autre version, par exemple la version GGUF.
 
 Ensuite, choisissez le modèle dans **Paramètres › Recherche** :
 
 ![Paramètres de la recherche](images/parametres-recherche.png)
 
 1. Laissez cochée **Utiliser le même serveur que le modèle d'IA**, ou décochez-la pour indiquer un autre serveur. Par exemple, le modèle vision peut tourner sur Ollama et le modèle d'embeddings sur LM Studio.
-2. Cliquez sur **Actualiser la liste**. Avec LM Studio, seuls les modèles d'embeddings sont proposés. Avec Ollama, tous les modèles sont listés, et ceux qui ressemblent à des modèles d'embeddings sont en tête.
-3. Choisissez le modèle, puis cliquez sur **Tester**. Un message confirme qu'il fonctionne, ou explique pourquoi il ne fonctionne pas (modèle introuvable, modèle de chat au lieu d'un modèle d'embeddings…).
+2. Cliquez sur **Actualiser la liste**. Tous les modèles du serveur sont proposés. Ceux qui sont reconnus comme modèles d'embeddings (type indiqué par LM Studio, ou nom comme « bge », « embed », « e5 ») sont placés en tête. Certains modèles d'embeddings, par exemple des versions MLX de bge-m3 comme `bge-m3-8bit`, ne sont pas signalés comme tels par LM Studio : ils restent dans la liste.
+3. Choisissez le modèle, ou tapez son nom exact dans la case, puis cliquez sur **Tester**. Un message confirme qu'il fonctionne, ou explique pourquoi il ne fonctionne pas (modèle introuvable, modèle de chat au lieu d'un modèle d'embeddings…).
 4. Cliquez sur **Enregistrer**.
 
 Choisissez « Désactivée » pour ne garder que la recherche par mots-clés. Si le modèle ne répond pas au moment d'une recherche, la recherche se fait par mots-clés et la ligne d'état l'indique. Si vous changez de modèle, toutes les fiches sont préparées à nouveau.

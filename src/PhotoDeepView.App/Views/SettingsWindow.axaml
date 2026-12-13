@@ -63,7 +63,7 @@
 
                         <TextBlock Text="{x:Static r:Strings.SettingsEmbeddingModel}" FontWeight="SemiBold" />
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <ComboBox ItemsSource="{Binding AvailableEmbeddingModels}" SelectedItem="{Binding EmbeddingModel}" HorizontalAlignment="Stretch" />
+                            <ComboBox ItemsSource="{Binding AvailableEmbeddingModels}" IsEditable="True" Text="{Binding EmbeddingModel}" HorizontalAlignment="Stretch" />
                             <Button Grid.Column="1" Content="{x:Static r:Strings.SettingsRefreshModels}" Command="{Binding RefreshEmbeddingModelsCommand}" />
                             <Button Grid.Column="2" Content="{x:Static r:Strings.SettingsTest}" Command="{Binding TestEmbeddingCommand}" />
                         </Grid>

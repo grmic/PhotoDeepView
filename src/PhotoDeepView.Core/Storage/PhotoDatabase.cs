@@ -546,10 +546,7 @@ public sealed class PhotoDatabase : IDisposable
             return [];
         }
         static string Quote(string w) => "\"" + w.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-        var fts = nearOnly
-            // NEAR n'accepte que des expressions simples : racine + préfixe, mots à au plus 1 mot d'écart par paire.
-            ? $"NEAR({string.Join(' ', words.Select(w => Quote(FrenchStopWords.Stem(w)) + "*"))}, {words.Count - 1})"
-            : string.Join(" OR ", words.SelectMany(FrenchStopWords.Forms).Distinct().Select(Quote));
+        var fts = nearOnly ? NearQuery(words) : string.Join(" OR ", words.SelectMany(FrenchStopWords.Forms).Distinct().Select(Quote));
 
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = $"""
@@ -568,6 +565,28 @@ public sealed class PhotoDatabase : IDisposable
             ids.Add(r.GetInt64(0));
         }
         return ids;
+    }
+
+    /// <summary>
+    /// Requête FTS5 « mots consécutifs ». NEAR n'accepte pas de OU interne : on combine les formes accordées
+    /// des mots courts (« nu » : nu, nue, nus… mais pas « nuit ») ; les mots longs prennent leur racine + préfixe.
+    /// </summary>
+    private static string NearQuery(IReadOnlyList<string> words)
+    {
+        static string Quote(string w) => "\"" + w.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+        var choices = words.Select(w =>
+        {
+            var stem = FrenchStopWords.Stem(w);
+            return stem.Length >= 5 ? (IReadOnlyList<string>)[Quote(stem) + "*"] : FrenchStopWords.Forms(w).Select(Quote).ToList();
+        }).ToList();
+
+        IEnumerable<IReadOnlyList<string>> combos = [[]];
+        foreach (var options in choices)
+        {
+            combos = combos.SelectMany(c => options.Select(o => (IReadOnlyList<string>)[.. c, o]));
+        }
+        var groups = combos.Take(64).Select(c => $"NEAR({string.Join(' ', c)}, {words.Count - 1})");
+        return string.Join(" OR ", groups);
     }
 
     /// <summary>Enregistre l'embedding (normalisé) d'une photo pour un modèle donné.</summary>

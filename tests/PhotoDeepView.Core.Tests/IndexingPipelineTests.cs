@@ -75,14 +75,21 @@ public class IndexingPipelineTests
         var pipeline = CreatePipeline(db, vision);
         var pause = new PauseController();
         var processed = 0;
+        var firstDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cts = new CancellationTokenSource();
         var progress = new SynchronousProgress(_ =>
         {
             // Après la première photo : pause.
-            if (Interlocked.Increment(ref processed) == 1) pause.Pause();
+            if (Interlocked.Increment(ref processed) == 1)
+            {
+                pause.Pause();
+                firstDone.SetResult();
+            }
         });
 
         var run = Task.Run(() => pipeline.RunAsync(folder, progress, cts.Token, pause), TestContext.Current.CancellationToken);
+        // On attend la première photo (sans délai fixe : la machine de test peut être lente), puis un court moment.
+        await firstDone.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         await Task.Delay(300, TestContext.Current.CancellationToken);
         Assert.False(run.IsCompleted); // en pause
         Assert.Equal(1, processed);

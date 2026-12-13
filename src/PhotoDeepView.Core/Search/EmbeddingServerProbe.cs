@@ -5,8 +5,12 @@ using PhotoDeepView.Core.Vision;
 
 namespace PhotoDeepView.Core.Search;
 
-/// <summary>Modèles listés par le serveur. <paramref name="OnlyEmbeddings"/> : le serveur indique le type (LM Studio).</summary>
-public sealed record EmbeddingModelList(IReadOnlyList<string> Models, bool OnlyEmbeddings);
+/// <summary>
+/// Tous les modèles du serveur, ceux qui sont (ou semblent) des modèles d'embeddings en tête.
+/// </summary>
+/// <param name="Recognized">Modèles reconnus comme modèles d'embeddings (type indiqué par LM Studio, ou nom évocateur).</param>
+/// <param name="TypedByServer">Le serveur indique le type des modèles (LM Studio).</param>
+public sealed record EmbeddingModelList(IReadOnlyList<string> Models, IReadOnlySet<string> Recognized, bool TypedByServer);
 
 /// <summary>Liste les modèles d'embeddings d'un serveur et vérifie qu'un modèle fonctionne.</summary>
 public static class EmbeddingServerProbe
@@ -19,28 +23,34 @@ public static class EmbeddingServerProbe
         EmbeddingHints.Any(h => name.Contains(h, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// LM Studio : GET /api/v0/models, qui indique le type de chaque modèle (on ne garde que « embeddings »).
-    /// Autres serveurs compatibles OpenAI : GET /v1/models. Ollama : GET /api/tags.
-    /// Sans indication de type, tous les modèles sont listés, ceux qui ressemblent à des modèles d'embeddings en tête.
+    /// Liste <b>tous</b> les modèles du serveur : LM Studio (GET /api/v0/models, qui indique le type),
+    /// autres serveurs compatibles OpenAI (GET /v1/models), Ollama (GET /api/tags).
+    /// Ceux qui sont typés « embeddings » ou dont le nom l'évoque sont placés en tête. Rien n'est caché :
+    /// certains modèles d'embeddings (versions MLX, par exemple) ne sont pas typés comme tels par LM Studio.
     /// </summary>
     public static async Task<EmbeddingModelList> ListModelsAsync(HttpClient http, EmbeddingSettings settings,
         CancellationToken cancellationToken = default)
     {
+        IReadOnlyList<(string Id, string? Type)>? models = null;
         if (settings.Provider == VisionProvider.OpenAiCompatible)
         {
-            var typed = await TryLmStudioAsync(http, settings, cancellationToken).ConfigureAwait(false);
-            if (typed is not null)
-            {
-                return new EmbeddingModelList(typed, OnlyEmbeddings: true);
-            }
+            models = await TryLmStudioAsync(http, settings, cancellationToken).ConfigureAwait(false);
         }
+        var typed = models is not null;
+        models ??= (await VisionServerProbe.ListModelsAsync(http,
+                new VisionSettings { Provider = settings.Provider, Endpoint = settings.Endpoint, ApiKey = settings.ApiKey },
+                cancellationToken).ConfigureAwait(false))
+            .Select(m => (m, (string?)null)).ToList();
 
-        var all = await VisionServerProbe.ListModelsAsync(http,
-            new VisionSettings { Provider = settings.Provider, Endpoint = settings.Endpoint, ApiKey = settings.ApiKey },
-            cancellationToken).ConfigureAwait(false);
-        return new EmbeddingModelList(
-            all.OrderByDescending(LooksLikeEmbeddingModel).ThenBy(m => m, StringComparer.OrdinalIgnoreCase).ToList(),
-            OnlyEmbeddings: false);
+        var recognized = models
+            .Where(m => string.Equals(m.Type, "embeddings", StringComparison.OrdinalIgnoreCase) || LooksLikeEmbeddingModel(m.Id))
+            .Select(m => m.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        var ordered = models.Select(m => m.Id).Distinct(StringComparer.Ordinal)
+            .OrderByDescending(recognized.Contains)
+            .ThenBy(m => m, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return new EmbeddingModelList(ordered, recognized, typed);
     }
 
     private static readonly string[] MultilingualHints =
@@ -62,7 +72,7 @@ public static class EmbeddingServerProbe
         return vectors[0].Length;
     }
 
-    private static async Task<IReadOnlyList<string>?> TryLmStudioAsync(HttpClient http, EmbeddingSettings settings,
+    private static async Task<IReadOnlyList<(string Id, string? Type)>?> TryLmStudioAsync(HttpClient http, EmbeddingSettings settings,
         CancellationToken cancellationToken)
     {
         try
@@ -84,10 +94,9 @@ public static class EmbeddingServerProbe
                 return null;
             }
             return items
-                .Where(m => string.Equals(m?["type"]?.GetValue<string>(), "embeddings", StringComparison.OrdinalIgnoreCase))
-                .Select(m => m?["id"]?.GetValue<string>())
-                .OfType<string>()
-                .Order(StringComparer.OrdinalIgnoreCase)
+                .Select(m => (Id: m?["id"]?.GetValue<string>(), Type: m?["type"]?.GetValue<string>()))
+                .Where(m => m.Id is not null)
+                .Select(m => (m.Id!, m.Type))
                 .ToList();
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException)
