@@ -103,6 +103,9 @@ Une seule base suffit pour toute une photothèque, même avec plusieurs dossiers
 **J'ai déplacé mes photos.**
 Ajoutez le nouveau dossier et relancez l'indexation. Les photos déjà décrites sont reconnues à leur contenu et ne sont pas redécrites. Les fiches de l'ancien emplacement peuvent ensuite être retirées de l'index.
 
+**« Cette base vient d'une version plus récente de PhotoDeepView ».**
+La base a été mise à jour par une version plus récente (par exemple sur un autre ordinateur). Elle n'a pas été ouverte ni modifiée : mettez PhotoDeepView à jour (**Aide › Rechercher une mise à jour…**).
+
 **Une même base sur Mac et sur Windows ?**
 Ce n'est pas conseillé, car les chemins des photos diffèrent entre les deux systèmes. Utilisez une base par ordinateur. Pour les catalogues Lightroom créés sur l'autre système, il existe des correspondances de disques (guide, section 6).
 

@@ -88,7 +88,16 @@ public partial class MainViewModel : ViewModelBase
         PhotoFolders.CollectionChanged += (_, _) => SavePhotoFolders();
         DescribeWithAi = Settings.DescribeWithAi;
         ModelGate.Shared.InteractiveChanged += OnInteractiveChanged;
-        LoadCollections();
+        string? databaseError = null;
+        try
+        {
+            LoadCollections();
+        }
+        catch (Exception ex) when (ex is InvalidDataException or NewerDatabaseException)
+        {
+            // Base d'une version plus récente (ou fichier étranger) : on le dit au lieu de planter au démarrage.
+            databaseError = ex.Message;
+        }
         WatchFolders = Settings.WatchFolders;
         UpdateWatcher();
         Detail = new PhotoDetailViewModel(() => DatabasePath);
@@ -97,7 +106,14 @@ public partial class MainViewModel : ViewModelBase
         IsGridView = Settings.ResultsAsGrid;
         NaturalLanguageSearch = Settings.NaturalLanguageSearch;
         SearchPrecisionLevel = (int)Settings.SearchPrecision;
-        ShowKeywordResults(); // affiche les photos déjà indexées
+        if (databaseError is null)
+        {
+            ShowKeywordResults(); // affiche les photos déjà indexées
+        }
+        else
+        {
+            Status = databaseError;
+        }
     }
 
     public PhotoDetailViewModel Detail { get; }

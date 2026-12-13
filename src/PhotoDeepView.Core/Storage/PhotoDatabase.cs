@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 16;
+    public const int SchemaVersion = 16;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -33,7 +33,15 @@ public sealed partial class PhotoDatabase : IDisposable
     private void EnsureSchema()
     {
         var current = Convert.ToInt32(Scalar("PRAGMA user_version;"), CultureInfo.InvariantCulture);
-        if (current >= SchemaVersion)
+        if (current > SchemaVersion)
+        {
+            // Base d'une version plus récente de PhotoDeepView : on refuse de l'ouvrir plutôt que d'y écrire
+            // avec un schéma qu'on ne connaît pas. Le fichier n'est pas modifié et il est libéré.
+            SqliteConnection.ClearPool(_connection);
+            _connection.Dispose();
+            throw new NewerDatabaseException(current);
+        }
+        if (current == SchemaVersion)
         {
             return;
         }
@@ -1562,4 +1570,12 @@ public sealed partial class PhotoDatabase : IDisposable
             SqliteConnection.ClearAllPools();
         }
     }
+}
+
+/// <summary>La base a été créée ou mise à jour par une version plus récente de PhotoDeepView.</summary>
+public sealed class NewerDatabaseException(int fileVersion) : IOException(
+    L.F("Cette base vient d'une version plus récente de PhotoDeepView (format {0} ; cette version lit jusqu'au format {1}). Elle n'a pas été ouverte ni modifiée. Mettez PhotoDeepView à jour (Aide › Rechercher une mise à jour).",
+        fileVersion, PhotoDatabase.SchemaVersion))
+{
+    public int FileVersion { get; } = fileVersion;
 }

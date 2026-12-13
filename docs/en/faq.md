@@ -103,6 +103,9 @@ A single database is enough for a whole photo library, even with several folders
 **I moved my photos.**
 Add the new folder and run indexing again. Photos already described are recognised by their content and are not described again. The records of the old location can then be removed from the index.
 
+**"This database comes from a newer version of PhotoDeepView".**
+The database was updated by a newer version (on another computer, for example). It was neither opened nor modified: update PhotoDeepView (**Help › Check for updates…**).
+
 **The same database on Mac and Windows?**
 Not recommended, because photo paths differ between the two systems. Use one database per computer. For Lightroom catalogs created on the other system, there are drive mappings (user guide, section 6).
 

@@ -363,5 +363,6 @@ internal static class English
         ["Aucune photo à comparer."] = "No photos to compare.",
         ["Les {0} photos les plus semblables, de la plus proche à la moins proche."] = "The {0} most similar photos, closest first.",
         ["Images"] = "Images",
+        ["Cette base vient d'une version plus récente de PhotoDeepView (format {0} ; cette version lit jusqu'au format {1}). Elle n'a pas été ouverte ni modifiée. Mettez PhotoDeepView à jour (Aide › Rechercher une mise à jour)."] = "This database comes from a newer version of PhotoDeepView (format {0}; this version reads up to format {1}). It was neither opened nor modified. Update PhotoDeepView (Help › Check for updates).",
     };
 }

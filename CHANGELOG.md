@@ -5,6 +5,7 @@
 - **Recherche par image** : clic droit sur une photo › **Photos semblables**, **Fichier › Chercher par image…** (photo de la base ou fichier extérieur) ou glisser-déposer d'une image sur la liste. Les 200 photos les plus semblables, avec leur ressemblance en %, selon un mode au choix : Ensemble, Composition, Lumière, Couleurs et ambiance, Sujet (descriptions de l'IA). Retour à toute la base par ✕ ou une nouvelle recherche.
 - **Signature visuelle locale, sans IA** (159 valeurs : couleurs, plan 8 × 8, histogramme des tons, orientation et densité des contours), calculée avec l'empreinte des doublons pendant l'indexation. Base en version 16 (colonne `visual_signature`, sauvegarde automatique avant migration). Les photos déjà indexées se complètent par **Calculer maintenant** dans le bandeau ou dans la fenêtre des doublons.
 - Une image extérieure est seulement lue : rien n'est copié ni ajouté à la base. Aucune connexion.
+- **Base d'une version plus récente** : à partir de la 1.4, PhotoDeepView refuse d'ouvrir une base mise à jour par une version plus récente, avec un message clair, sans la modifier (avant, une ancienne version l'ouvrait sans rien dire).
 
 ## 1.3.0
 
