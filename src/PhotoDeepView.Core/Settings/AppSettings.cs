@@ -64,6 +64,9 @@ public sealed record AppSettings
     /// <summary>Ancien réglage : indexer aussi les sous-dossiers du dossier unique.</summary>
     public bool IncludeSubfolders { get; init; } = true;
 
+    /// <summary>Surveiller les dossiers de photos et indexer automatiquement les photos ajoutées ou modifiées.</summary>
+    public bool WatchFolders { get; init; }
+
     /// <summary>Dossiers de photos à indexer, chacun avec son option « sous-dossiers ».</summary>
     public List<PhotoFolderSetting> PhotoFolders { get; init; } = [];
 

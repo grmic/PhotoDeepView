@@ -46,6 +46,9 @@ public partial class MainViewModel : ViewModelBase
         PhotoFolders.CollectionChanged += (_, _) => SavePhotoFolders();
         DescribeWithAi = Settings.DescribeWithAi;
         ModelGate.Shared.InteractiveChanged += OnInteractiveChanged;
+        LoadCollections();
+        WatchFolders = Settings.WatchFolders;
+        UpdateWatcher();
         Detail = new PhotoDetailViewModel(() => DatabasePath);
         Chat = new ChatViewModel(() => DatabasePath, () => Settings.Vision, SelectPhotoAsync, () => Detail.ReloadAnnotations());
         NaturalLanguageSearch = Settings.NaturalLanguageSearch;
@@ -74,6 +77,7 @@ public partial class MainViewModel : ViewModelBase
     private void SavePhotoFolders()
     {
         SaveSettings(Settings with { PhotoFolders = PhotoFolders.Select(f => f.ToSetting()).ToList(), PhotoFolder = string.Empty });
+        UpdateWatcher();
         OnPropertyChanged(nameof(HasNoPhotoFolder));
         StartCommand.NotifyCanExecuteChanged();
     }
@@ -163,6 +167,117 @@ public partial class MainViewModel : ViewModelBase
         _cts = null;
         TaskTitle = TaskDetail = string.Empty;
         TaskTotal = TaskDone = 0;
+        // Photos signalées par la surveillance pendant la tâche : indexées maintenant.
+        Avalonia.Threading.Dispatcher.UIThread.Post(StartWatchedIndexing, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    // --- Collections intelligentes : recherches enregistrées, refaites à chaque ouverture ---
+
+    public ObservableCollection<SmartCollection> Collections { get; } = [];
+
+    public bool HasCollections => Collections.Count > 0;
+
+    [ObservableProperty]
+    public partial SmartCollection? SelectedCollection { get; set; }
+
+    private void LoadCollections()
+    {
+        Collections.Clear();
+        if (File.Exists(DatabasePath))
+        {
+            using var db = new PhotoDatabase(DatabasePath);
+            foreach (var c in db.GetCollections()) Collections.Add(c);
+        }
+        OnPropertyChanged(nameof(HasCollections));
+    }
+
+    /// <summary>Ouvrir une collection : sa recherche est refaite, avec les photos indexées depuis.</summary>
+    async partial void OnSelectedCollectionChanged(SmartCollection? value)
+    {
+        if (value is null) return;
+        _typingCts?.Cancel();
+        _suppressLiveSearch = true;
+        NaturalLanguageSearch = value.NaturalLanguage;
+        SearchPrecisionLevel = value.Precision;
+        SearchText = value.Query;
+        _suppressLiveSearch = false;
+        await SearchAsync();
+        Status = $"Collection « {value.Name} » : {Results.Count} photo(s), recherche refaite avec les photos actuelles.";
+    }
+
+    /// <summary>La recherche affichée peut être enregistrée comme collection.</summary>
+    public bool CanSaveCollection => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>Enregistre la recherche affichée sous un nom (remplace une collection du même nom).</summary>
+    public void SaveCurrentSearchAsCollection(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(SearchText)) return;
+        using (var db = new PhotoDatabase(DatabasePath))
+        {
+            db.SaveCollection(name, SearchText, IsNaturalLanguageMode, SearchPrecisionLevel);
+        }
+        LoadCollections();
+        Status = $"Collection « {name.Trim()} » enregistrée. Elle se met à jour à chaque ouverture.";
+    }
+
+    /// <summary>Supprime la collection choisie (la recherche enregistrée, pas les photos).</summary>
+    public void DeleteCollection(SmartCollection collection)
+    {
+        using (var db = new PhotoDatabase(DatabasePath)) db.DeleteCollection(collection.Id);
+        if (SelectedCollection?.Id == collection.Id) SelectedCollection = null;
+        LoadCollections();
+        Status = $"Collection « {collection.Name} » supprimée. Les photos ne sont pas touchées.";
+    }
+
+    // --- Surveillance des dossiers (Paramètres › Général, désactivée par défaut) ---
+
+    private FolderWatcher? _watcher;
+    private readonly HashSet<string> _watchQueue = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Case « Surveiller les dossiers » sous la liste des dossiers (désactivée par défaut).</summary>
+    [ObservableProperty]
+    public partial bool WatchFolders { get; set; }
+
+    partial void OnWatchFoldersChanged(bool value)
+    {
+        if (Settings.WatchFolders == value) return;
+        SaveSettings(Settings with { WatchFolders = value });
+        UpdateWatcher();
+    }
+
+    /// <summary>Texte sous la liste des dossiers quand la surveillance est active.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWatchStatus))]
+    public partial string WatchStatus { get; private set; } = string.Empty;
+
+    public bool HasWatchStatus => WatchStatus.Length > 0;
+
+    /// <summary>(Re)crée la surveillance selon les réglages et la liste des dossiers.</summary>
+    private void UpdateWatcher()
+    {
+        _watcher?.Dispose();
+        _watcher = null;
+        WatchStatus = string.Empty;
+        if (!Settings.WatchFolders || PhotoFolders.Count == 0) return;
+        _watcher = new FolderWatcher(PhotoFolders.Select(f => f.ToSetting()));
+        _watcher.PhotosChanged += paths => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var p in paths) _watchQueue.Add(p);
+            StartWatchedIndexing();
+        });
+        _watcher.Error += _ => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            WatchStatus = "Surveillance : trop de changements d'un coup, certains ont pu être manqués. Lancez une indexation complète.");
+        WatchStatus = _watcher.Folders.Count == 0 ? "Surveillance activée, mais aucun dossier n'est accessible."
+            : $"Surveillance active : {_watcher.Folders.Count} dossier(s). Les nouvelles photos sont indexées automatiquement.";
+    }
+
+    /// <summary>Indexe les photos signalées par la surveillance, dès qu'aucune autre tâche ne tourne.</summary>
+    private void StartWatchedIndexing()
+    {
+        if (IsRunning || _watchQueue.Count == 0) return;
+        var batch = _watchQueue.ToList();
+        _watchQueue.Clear();
+        _ = RunIndexingAsync($"Surveillance : {batch.Count} photo(s) nouvelle(s) ou modifiée(s)", _ => batch, []);
     }
 
 
@@ -222,6 +337,7 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     partial void OnSearchTextChanged(string value)
     {
+        OnPropertyChanged(nameof(CanSaveCollection));
         _typingCts?.Cancel();
         if (_suppressLiveSearch || (IsNaturalLanguageMode && !string.IsNullOrWhiteSpace(value))) return;
         var cts = _typingCts = new CancellationTokenSource();
@@ -265,7 +381,9 @@ public partial class MainViewModel : ViewModelBase
     public void ApplySettings(AppSettings settings)
     {
         var thumbnailsChanged = settings.ShowThumbnails != Settings.ShowThumbnails;
+        var watchChanged = settings.WatchFolders != Settings.WatchFolders;
         SaveSettings(settings);
+        if (watchChanged) UpdateWatcher();
         if (thumbnailsChanged && settings.ShowThumbnails)
         {
             LoadThumbnails();
@@ -303,6 +421,7 @@ public partial class MainViewModel : ViewModelBase
         }
 
         SaveSettings(Settings.WithDatabase(path));
+        LoadCollections();
         SelectedItem = null;
         SearchText = string.Empty;
         ShowKeywordResults();
@@ -344,9 +463,17 @@ public partial class MainViewModel : ViewModelBase
     private bool CanStart() => !IsRunning && PhotoFolders.Any(f => !f.Missing);
 
     [RelayCommand(CanExecute = nameof(CanStart))]
-    private async Task StartAsync()
+    private Task StartAsync()
     {
-        var token = BeginTask("Indexation", 0);
+        var folders = PhotoFolders.Select(f => f.ToSetting()).ToList();
+        var missing = PhotoFolders.Where(f => f.Missing).Select(f => f.Path).ToList();
+        return RunIndexingAsync($"Indexation de {folders.Count} dossier(s)", token => PhotoScanner.ScanAll(folders, token), missing);
+    }
+
+    /// <summary>Indexe des photos (un dossier entier, ou les photos signalées par la surveillance des dossiers).</summary>
+    private async Task RunIndexingAsync(string title, Func<CancellationToken, IEnumerable<string>> paths, IReadOnlyList<string> missing)
+    {
+        var token = BeginTask(title, 0);
         var errors = 0;
         var done = 0;
         var databases = new List<PhotoDatabase>();
@@ -354,8 +481,6 @@ public partial class MainViewModel : ViewModelBase
         {
             Directory.CreateDirectory(DataFolder);
             var lightroom = await LoadLightroomAsync();
-            var folders = PhotoFolders.Select(f => f.ToSetting()).ToList();
-            var missing = PhotoFolders.Where(f => f.Missing).Select(f => f.Path).ToList();
 
             // Un pipeline par serveur d'IA (chacun sa connexion à la base) ; sans IA, un seul suffit.
             using var servers = new VisionWorkerSet(DescribeWithAi ? Settings.BackgroundVisionServers : [Settings.Vision]);
@@ -371,7 +496,7 @@ public partial class MainViewModel : ViewModelBase
                     AnalyzeContent = DescribeWithAi && Settings.AnalyzeContentDuringIndexing,
                 });
             }
-            TaskTitle = $"Indexation de {folders.Count} dossier(s){servers.Summary}";
+            TaskTitle = title + servers.Summary;
 
             var progress = new Progress<IndexingProgress>(p =>
             {
@@ -382,7 +507,7 @@ public partial class MainViewModel : ViewModelBase
                     + (p.Error is null ? string.Empty : $" : {p.Error}");
                 if (p.PhotoId is { } id) ShowIndexedPhoto(id);
             });
-            await IndexingPipeline.RunParallelAsync(workers, PhotoScanner.ScanAll(folders, token), progress, token, _pause);
+            await IndexingPipeline.RunParallelAsync(workers, paths(token), progress, token, _pause);
             var note = missing.Count == 0 ? string.Empty : $" Dossier(s) introuvable(s), ignoré(s) : {string.Join(", ", missing)}.";
             Status = $"Terminé. {errors} erreur(s).{note} Base : {DatabasePath}";
             await PrepareSemanticSearchCoreAsync($"Terminé. {errors} erreur(s).{note} ", token);

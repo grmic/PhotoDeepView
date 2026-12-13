@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 0.3.0
+
+- **Collections intelligentes** : la recherche affichée s'enregistre sous un nom (texte, langage naturel ou non, précision) et se refait à chaque ouverture, avec les photos indexées depuis. Chaque base a ses collections (schéma v12).
+- **Surveillance des dossiers** (désactivée par défaut) : les photos ajoutées ou modifiées dans les dossiers de la liste sont indexées automatiquement, quelques secondes après la fin de la copie ; jamais de suppression dans la base.
+
 ## 0.2.0
 
 - **Plusieurs dossiers de photos** : liste de dossiers à indexer, chacun avec son option « sous-dossiers » ; dossier introuvable signalé et ignoré ; une photo présente dans deux dossiers n'est traitée qu'une fois.

@@ -272,6 +272,23 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>« Enregistrer… » : la recherche affichée devient une collection intelligente.</summary>
+    private async void SaveCollection_Click(object? sender, RoutedEventArgs e)
+    {
+        var name = await new TextPromptWindow(Strings.SaveCollectionTitle, Strings.SaveCollectionMessage,
+            Vm.SelectedCollection?.Name ?? Vm.SearchText, Strings.SaveCollectionOk).ShowDialog<string?>(this);
+        if (name is not null) Vm.SaveCurrentSearchAsCollection(name);
+    }
+
+    private async void DeleteCollection_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm.SelectedCollection is not { } collection) return;
+        var choice = await new RedescribeWindow(Strings.DeleteCollectionTitle,
+            string.Format(Strings.DeleteCollectionMessage, collection.Name), Strings.DeleteCollectionDetail, string.Empty, 0,
+            Strings.DeleteCollectionOk, Strings.DeleteCollectionOk, Strings.DeleteCollectionOk).ShowDialog<RedescribeChoice>(this);
+        if (choice != RedescribeChoice.Cancel) Vm.DeleteCollection(collection);
+    }
+
     /// <summary>« Ajouter un dossier… » : un ou plusieurs dossiers à indexer.</summary>
     private async void BrowsePhotos_Click(object? sender, RoutedEventArgs e)
     {

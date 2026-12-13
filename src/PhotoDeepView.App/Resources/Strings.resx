@@ -161,4 +161,18 @@
   <data name="SettingsRemoveServer" xml:space="preserve"><value>Retirer ce serveur</value></data>
   <data name="SettingsTestServer" xml:space="preserve"><value>Tester</value></data>
   <data name="SettingsAddServer" xml:space="preserve"><value>Ajouter un serveur…</value></data>
+  <data name="WatchFolders" xml:space="preserve"><value>Surveiller ces dossiers et indexer automatiquement les nouvelles photos</value></data>
+  <data name="WatchFoldersTip" xml:space="preserve"><value>Désactivé par défaut. Les photos ajoutées ou modifiées dans ces dossiers sont indexées quelques secondes après la fin de la copie, pendant que le logiciel est ouvert. Une photo supprimée n'est jamais retirée de la base.</value></data>
+  <data name="Collections" xml:space="preserve"><value>Collections</value></data>
+  <data name="CollectionsPlaceholder" xml:space="preserve"><value>Choisir une collection (recherche enregistrée)…</value></data>
+  <data name="SaveCollection" xml:space="preserve"><value>Enregistrer…</value></data>
+  <data name="SaveCollectionTip" xml:space="preserve"><value>Enregistrer la recherche affichée comme collection intelligente</value></data>
+  <data name="DeleteCollectionTip" xml:space="preserve"><value>Supprimer la collection choisie (les photos ne sont pas touchées)</value></data>
+  <data name="SaveCollectionTitle" xml:space="preserve"><value>Enregistrer une collection</value></data>
+  <data name="SaveCollectionMessage" xml:space="preserve"><value>Nom de la collection. Elle garde la recherche (texte, langage naturel ou non, précision) et se met à jour à chaque ouverture, avec les photos indexées depuis. Un nom déjà pris remplace cette collection.</value></data>
+  <data name="SaveCollectionOk" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="DeleteCollectionTitle" xml:space="preserve"><value>Supprimer une collection</value></data>
+  <data name="DeleteCollectionMessage" xml:space="preserve"><value>Supprimer la collection « {0} » ?</value></data>
+  <data name="DeleteCollectionDetail" xml:space="preserve"><value>Seule la recherche enregistrée est supprimée. Les photos et leurs fiches ne sont pas touchées.</value></data>
+  <data name="DeleteCollectionOk" xml:space="preserve"><value>Supprimer</value></data>
 </root>

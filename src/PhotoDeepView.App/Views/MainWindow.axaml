@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PhotoDeepView.App.ViewModels"
+        xmlns:m="using:PhotoDeepView.Core.Models"
         xmlns:models="using:PhotoDeepView.Core.Models"
         xmlns:r="using:PhotoDeepView.App.Resources"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -55,6 +56,9 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <CheckBox IsChecked="{Binding WatchFolders}" Content="{x:Static r:Strings.WatchFolders}"
+                              ToolTip.Tip="{x:Static r:Strings.WatchFoldersTip}" />
+                    <TextBlock Text="{Binding WatchStatus}" IsVisible="{Binding HasWatchStatus}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                 </StackPanel>
                 <Button Grid.Column="2" Content="{x:Static r:Strings.AddPhotoFolder}" Click="BrowsePhotos_Click" VerticalAlignment="Top" />
             </Grid>
@@ -90,6 +94,22 @@
         <Grid ColumnDefinitions="2*,8,3*">
             <!-- Recherche et résultats -->
             <DockPanel Grid.Column="0">
+                <!-- Collections intelligentes : recherches enregistrées -->
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+                    <TextBlock Text="{x:Static r:Strings.Collections}" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding Collections}" SelectedItem="{Binding SelectedCollection}"
+                              PlaceholderText="{x:Static r:Strings.CollectionsPlaceholder}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="m:SmartCollection">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="2" Content="{x:Static r:Strings.SaveCollection}" Click="SaveCollection_Click"
+                            IsEnabled="{Binding CanSaveCollection}" ToolTip.Tip="{x:Static r:Strings.SaveCollectionTip}" />
+                    <Button Grid.Column="3" Content="✕" Click="DeleteCollection_Click" ToolTip.Tip="{x:Static r:Strings.DeleteCollectionTip}"
+                            IsEnabled="{Binding SelectedCollection, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </Grid>
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
                     <TextBox Text="{Binding SearchText}" PlaceholderText="{Binding SearchPlaceholder}">
                         <TextBox.InnerRightContent>

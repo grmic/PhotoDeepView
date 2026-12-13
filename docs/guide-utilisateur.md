@@ -63,6 +63,8 @@ Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvell
 
 **Analyse détaillée pendant l'indexation (option).** Si **Paramètres › Modèle d'IA › Analyser le contenu en détail pendant l'indexation** est cochée, le modèle fait aussi l'inventaire des éléments visibles de chaque photo (voir la section 4 bis). L'indexation prend alors environ deux fois plus de temps.
 
+**Surveiller les dossiers (option, désactivée par défaut).** Cochez **Surveiller ces dossiers et indexer automatiquement les nouvelles photos** sous la liste des dossiers. Tant que PhotoDeepView est ouvert, les photos ajoutées ou modifiées dans ces dossiers sont indexées toutes seules, une dizaine de secondes après la fin de la copie (par exemple après avoir vidé une carte mémoire). Le bandeau affiche « Surveillance : n photo(s) nouvelle(s) ou modifiée(s) ». Si une autre tâche tourne déjà, les nouvelles photos attendent qu'elle soit finie. Une photo supprimée ou renommée en dehors du logiciel n'est jamais retirée de la base. Pour les photos ajoutées pendant que le logiciel était fermé, lancez une indexation : seules les photos nouvelles ou modifiées sont traitées.
+
 **Réindexer.** Une photo modifiée sur le disque est retraitée. Les corrections que vous avez faites à la main dans une fiche sont conservées.
 
 ## 3. Parcourir et rechercher
@@ -140,6 +142,16 @@ Ensuite, choisissez le modèle dans **Paramètres › Recherche** :
 Choisissez « Désactivée » pour ne garder que la recherche par mots-clés. Si le modèle ne répond pas au moment d'une recherche, la recherche se fait par mots-clés et la ligne d'état l'indique. Si vous changez de modèle, toutes les fiches sont préparées à nouveau.
 
 **Préparation.** Chaque fiche doit être « préparée » une fois pour la recherche en langage naturel. C'est automatique : après chaque indexation, et avant chaque recherche pour les fiches nouvelles ou modifiées. La ligne d'état indique la progression. Pour une grande photothèque déjà indexée, la première préparation peut prendre quelques minutes. Vous pouvez la lancer à l'avance avec **Fichier › Préparer la recherche en langage naturel**.
+
+### Collections intelligentes
+
+Une collection est une **recherche enregistrée sous un nom**, par exemple « Nus en noir et blanc » ou « Fuji 2025 ».
+- **Créer** : faites une recherche, en langage naturel ou classique, puis cliquez sur **Enregistrer…** à côté de « Collections » et donnez-lui un nom. La collection garde le texte, le type de recherche et la précision choisie.
+- **Ouvrir** : choisissez-la dans la liste **Collections**. La recherche est refaite à chaque fois, donc la collection **se met à jour toute seule** avec les photos indexées, décrites ou analysées depuis.
+- **Modifier** : ouvrez-la, changez la recherche, puis enregistrez-la sous le même nom. La recherche est remplacée.
+- **Supprimer** : choisissez-la, puis cliquez sur **✕**. Seule la recherche enregistrée est supprimée, jamais les photos.
+
+Les collections sont enregistrées dans la base ouverte : chaque base a les siennes.
 
 ### Recherche par mots-clés
 

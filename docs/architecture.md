@@ -123,6 +123,11 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la versi
 - Plusieurs dossiers (v0.2) : `AppSettings.PhotoFolders` (`PhotoFolderSetting` : chemin, sous-dossiers), repli sur l'ancien `PhotoFolder` ; `PhotoScanner.ScanAll` dédoublonne et ignore les dossiers introuvables.
 - L'app affiche un bandeau (nom, progression n / total, photo en cours, attente éventuelle, Pause et Arrêter) tant que `IsRunning`.
 
+## 5 quinquies. Collections et surveillance (v0.3)
+
+- Table `collections` (schéma v12) : nom unique sans casse, texte, langage naturel, cran de précision. Ouvrir une collection refait la recherche.
+- `Scanning/FolderWatcher` : un `FileSystemWatcher` par dossier (sous-dossiers selon l'option), formats pris en charge seulement, fichiers cachés ignorés ; lots signalés après 10 s de calme. L'app les indexe avec `RunIndexingAsync`, ou après la tâche en cours.
+
 ## 6. Couleur ou noir et blanc
 
 `ColorAnalyzer` réduit l'image à 256 pixels, puis calcule pour chaque pixel sa chrominance (composantes Cb/Cr, c'est-à-dire l'écart à un gris de même luminosité). Les ombres et hautes lumières extrêmes sont ignorées.

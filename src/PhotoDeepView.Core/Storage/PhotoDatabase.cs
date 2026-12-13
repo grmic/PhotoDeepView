@@ -8,7 +8,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 11;
+    private const int SchemaVersion = 12;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -147,6 +147,20 @@ public sealed class PhotoDatabase : IDisposable
         {
             // Analyse détaillée impossible (réponse illisible, modèle muet) : la photo est passée, avec la raison.
             Execute("ALTER TABLE photos ADD COLUMN elements_error TEXT;", tx);
+        }
+        if (current < 12)
+        {
+            // Collections intelligentes : recherches enregistrées, refaites à chaque ouverture.
+            Execute("""
+                CREATE TABLE collections (
+                    id          INTEGER PRIMARY KEY,
+                    name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    query       TEXT NOT NULL,
+                    natural     INTEGER NOT NULL DEFAULT 0,
+                    precision   INTEGER NOT NULL DEFAULT 1,
+                    created_utc TEXT NOT NULL
+                );
+                """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -470,6 +484,47 @@ public sealed class PhotoDatabase : IDisposable
         }
         return names;
     }
+
+    /// <summary>Collections intelligentes de la base, par nom.</summary>
+    public IReadOnlyList<SmartCollection> GetCollections()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id, name, query, natural, precision, created_utc FROM collections ORDER BY name COLLATE NOCASE;";
+        using var r = cmd.ExecuteReader();
+        var list = new List<SmartCollection>();
+        while (r.Read())
+        {
+            list.Add(new SmartCollection(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetInt32(3) != 0, r.GetInt32(4),
+                DateTimeOffset.Parse(r.GetString(5), CultureInfo.InvariantCulture)));
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// Enregistre une collection. Un nom déjà pris (sans tenir compte de la casse) remplace la recherche de cette collection.
+    /// </summary>
+    public long SaveCollection(string name, string query, bool naturalLanguage, int precision)
+    {
+        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Nom de collection vide.", nameof(name));
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO collections(name, query, natural, precision, created_utc) VALUES ($name, $query, $natural, $precision, $now)
+            ON CONFLICT(name) DO UPDATE SET query = excluded.query, natural = excluded.natural, precision = excluded.precision
+            RETURNING id;
+            """;
+        cmd.Parameters.AddWithValue("$name", name.Trim());
+        cmd.Parameters.AddWithValue("$query", query.Trim());
+        cmd.Parameters.AddWithValue("$natural", naturalLanguage ? 1 : 0);
+        cmd.Parameters.AddWithValue("$precision", Math.Clamp(precision, 0, 4));
+        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    public void RenameCollection(long id, string name) =>
+        Execute("UPDATE collections SET name = $name WHERE id = $id;", null, ("$id", id), ("$name", name.Trim()));
+
+    /// <summary>Supprime la collection (la recherche enregistrée), jamais ses photos.</summary>
+    public void DeleteCollection(long id) => Execute("DELETE FROM collections WHERE id = $id;", null, ("$id", id));
 
     /// <summary>Repère de la dernière écriture d'une fiche (updated_utc), pour détecter une modification concurrente.</summary>
     public string? GetUpdatedStamp(long id)

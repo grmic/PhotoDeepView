@@ -309,6 +309,7 @@ public class PhotoDatabaseTests
         using var cmd = c.CreateCommand();
         cmd.CommandText = """
             DROP TABLE embeddings;
+            DROP TABLE collections;
             DROP TRIGGER photos_ai;
             DROP TRIGGER photos_ad;
             DROP TRIGGER photos_au;
