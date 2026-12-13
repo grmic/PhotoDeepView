@@ -1,21 +1,53 @@
 name: Release
 
-# Versions prêtes à l'emploi : un tag « v1.2.0 » poussé sur GitHub construit l'exécutable Windows et l'application Mac,
-# vérifie qu'ils trouvent toutes leurs bibliothèques (--self-test), puis les joint à une Release GitHub.
+# Versions prêtes à l'emploi : construit l'exécutable Windows et l'application Mac, vérifie qu'ils trouvent toutes
+# leurs bibliothèques (--self-test), puis les joint à une Release GitHub. Trois façons de lancer :
+#  - publier une Release sur github.com (Releases › Draft a new release, étiquette « v1.2.0 ») : les fichiers s'y ajoutent ;
+#  - pousser une étiquette « v1.2.0 » : la Release est créée ;
+#  - Actions › Release › Run workflow (une fois ce fichier sur la branche par défaut), en donnant l'étiquette.
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Étiquette de la version, par exemple v1.2.0 (créée si elle n''existe pas)'
+        required: true
 
 permissions:
   contents: read
 
 env:
+  TAG: ${{ inputs.tag || github.ref_name }}
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
   AVALONIA_TELEMETRY_OPTOUT: '1'
 
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+
 jobs:
+  # Une Release publiée depuis github.com crée aussi l'étiquette : ce second lancement (push) ne refait rien.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   windows:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,13 +68,15 @@ jobs:
           if ($p.ExitCode -ne 0) { exit 1 }
       - name: Nommer le fichier
         shell: pwsh
-        run: Copy-Item publish/PhotoDeepView.exe "PhotoDeepView-${{ github.ref_name }}-Windows-x64.exe"
+        run: Copy-Item publish/PhotoDeepView.exe "PhotoDeepView-$env:TAG-Windows-x64.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: PhotoDeepView-*-Windows-x64.exe
 
   macos:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +87,7 @@ jobs:
         run: dotnet publish src/PhotoDeepView.App -c Release -r osx-arm64 --self-contained true -p:DebugType=none -o publish
       - name: Construire PhotoDeepView.app
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           app=PhotoDeepView.app
           mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
           cp -R publish/. "$app/Contents/MacOS/"
@@ -67,13 +101,13 @@ jobs:
         run: |
           PhotoDeepView.app/Contents/MacOS/PhotoDeepView --self-test selftest.txt
       - name: Compresser
-        run: ditto -c -k --sequesterRsrc --keepParent PhotoDeepView.app "PhotoDeepView-${GITHUB_REF_NAME}-macOS-AppleSilicon.zip"
+        run: ditto -c -k --sequesterRsrc --keepParent PhotoDeepView.app "PhotoDeepView-${TAG}-macOS-AppleSilicon.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
           path: PhotoDeepView-*-macOS-AppleSilicon.zip
 
-  release:
+  publish:
     needs: [windows, macos]
     runs-on: ubuntu-latest
     permissions:
@@ -84,13 +118,20 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Créer la Release
+      - name: Créer la Release ou y ajouter les fichiers
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sed -i "s/__TAG__/$GITHUB_REF_NAME/g" packaging/release-notes.md
-          prerelease=""
-          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease";; esac
-          gh release create "$GITHUB_REF_NAME" dist/* $prerelease \
-            --title "PhotoDeepView ${GITHUB_REF_NAME#v}" \
-            --notes-file packaging/release-notes.md
+          sed -i "s/__TAG__/$TAG/g" packaging/release-notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            if [ -z "$(gh release view "$TAG" --json body --jq .body)" ]; then
+              gh release edit "$TAG" --notes-file packaging/release-notes.md
+            fi
+          else
+            prerelease=""
+            case "$TAG" in *-*) prerelease="--prerelease";; esac
+            gh release create "$TAG" dist/* $prerelease --target "$GITHUB_SHA" \
+              --title "PhotoDeepView ${TAG#v}" \
+              --notes-file packaging/release-notes.md
+          fi
