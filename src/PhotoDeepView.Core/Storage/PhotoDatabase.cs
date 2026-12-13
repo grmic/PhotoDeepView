@@ -7,7 +7,7 @@ using PhotoDeepView.Core.Search;
 namespace PhotoDeepView.Core.Storage;
 
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
-public sealed class PhotoDatabase : IDisposable
+public sealed partial class PhotoDatabase : IDisposable
 {
     private const int SchemaVersion = 15;
 

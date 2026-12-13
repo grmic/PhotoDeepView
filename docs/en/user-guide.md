@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 1.2.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 1.3.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -17,6 +17,7 @@ Nothing leaves your network: no photo is sent to the Internet.
 1. [Before you start](#1-before-you-start)
 2. [Indexing a photo folder](#2-indexing-a-photo-folder)
 3. [Browsing and searching](#3-browsing-and-searching)
+   - [Full-screen viewer and slideshow](#3a-full-screen-viewer-and-slideshow)
 4. [A photo's record](#4-a-photos-record)
    - [Detailed content analysis](#4a-detailed-content-analysis)
 5. [Metadata](#5-metadata)
@@ -27,9 +28,11 @@ Nothing leaves your network: no photo is sent to the Internet.
    - [People](#8b-people)
    - [Exporting](#8c-exporting)
 9. [Index databases](#9-index-databases)
+   - [Statistics](#database-statistics)
 10. [Settings](#10-settings)
 11. [Supported formats](#11-supported-formats)
 12. [Troubleshooting](#12-troubleshooting)
+   - [Checking for updates](#checking-for-updates)
 
 ## 1. Before you start
 
@@ -184,6 +187,27 @@ Turn off the **Natural language** switch to get the classic search. It filters t
 - The **✕** button in the field clears the search and shows the whole database again. An empty field also shows the whole database.
 
 In natural language, the search only starts with **Enter** or the **Search** button, because it puts the AI models to work. Emptying the field shows the whole database again.
+
+## 3a. Full-screen viewer and slideshow
+
+To look at your photos in large, **double-click** a photo in the list or grid, press **Enter**, or right-click › **View full screen**. For a slideshow, choose right-click › **Start slideshow**, or **File › Slideshow…**.
+
+The viewer goes through **the list shown** (the result of the current search or collection), starting from the selected photo. It shows the original photo reduced to the size of the screen (for a RAW file, the camera's large JPEG preview), with the name, date, camera and description at the top left.
+
+| Key | Action |
+|---|---|
+| **→** or **←** (or left click, right click on the picture) | next or previous photo |
+| **Space** | start or pause the slideshow |
+| **I** | show or hide the information |
+| **F** | full screen or window |
+| **Home**, **End** | first or last photo |
+| **Esc** | close |
+
+The bar at the bottom of the screen repeats these commands and sets **how long each photo is shown** in the slideshow (2 to 60 seconds, 5 by default; the choice is remembered). During the slideshow, it hides after a few seconds and comes back as soon as you move the mouse. After the last photo, the slideshow starts again from the beginning.
+
+The viewer only reads: photos are never modified.
+
+![Viewer](../images/en/visionneuse.png)
 
 ## 4. A photo's record
 
@@ -429,6 +453,15 @@ The open database is shown in the status line and in the settings. PhotoDeepView
 
 **Automatic backup copy.** When a new version of the software has to change the structure of a database, it first makes a copy next to it, for example `photodeepview.db.v5.bak`. An existing copy is never overwritten. If something went wrong, just open this copy (after renaming it to `.db`).
 
+### Database statistics
+
+**File › Statistics…** summarises the open database, without changing anything:
+
+- the key figures: number of photos, total file size, capture period, photos described by the AI, failures, records edited by hand, content analysed in detail, photos with a GPS position, photos in a Lightroom catalog, chat answers, faces and named people, excluded files;
+- breakdowns as bars: by capture year, camera, folder, format, rendering (colour, black and white, toned) and AI model that wrote the descriptions. The longest lists keep the first 11 rows, and the rest is grouped under "Others".
+
+![Statistics](../images/en/statistiques.png)
+
 ## 10. Settings
 
 Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six tabs. Click **Save** to apply them.
@@ -505,6 +538,10 @@ See also the [FAQ](faq.md).
 - **Unexpected error**: it is written to the `errors.log` file in the data folder:
   - macOS: `~/Library/Application Support/PhotoDeepView/`
   - Windows: `%LOCALAPPDATA%\PhotoDeepView\`
+
+### Checking for updates
+
+PhotoDeepView **never** connects to the Internet on its own. To find out whether a newer version exists, choose **Help › Check for updates…**. The software then reads the public list of versions on GitHub, once, without sending any information about you or your photos. It tells you whether you have the latest version, or offers to **open the new version's page** in your browser. Nothing is downloaded or installed automatically: you download the new version yourself, as the first time (see [Getting started](getting-started.md)). Your databases and settings are kept.
 
 **About.** The **Help › About PhotoDeepView…** menu (and, on macOS, the application menu) shows the name of the software, its version, its author and its licence, with a link to [support my work](support.md). The software's icon, a white moth on ferns, is one of my photos: it is not under a free licence (© Micg, [all rights reserved](../../packaging/icon/LICENSE-ICON.md)).
 

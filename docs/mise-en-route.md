@@ -106,6 +106,7 @@ Cliquez sur **Enregistrer**.
 3. Un bandeau bleu montre l'avancement. Les photos apparaissent dans la liste au fur et à mesure, avec leur description. Vous pouvez faire **Pause** ou **Arrêter** à tout moment : rien n'est perdu, et une nouvelle indexation reprend là où vous en étiez.
 4. **Chercher.** Vérifiez que l'interrupteur **Langage naturel**, à côté du champ de recherche, est activé (c'est le réglage par défaut), puis tapez une phrase, par exemple « coucher de soleil sur la mer » ou « portrait en noir et blanc ». Les photos les plus ressemblantes viennent en premier.
 5. **La fiche.** Cliquez sur une photo pour voir sa description, ses informations de prise de vue et les catalogues Lightroom qui la contiennent. Vous pouvez corriger la description : vos corrections ne seront jamais écrasées.
+6. **En grand.** Double-cliquez sur une photo pour l'afficher en plein écran ; les flèches passent d'une photo à l'autre et **Espace** lance le diaporama. **Échap** ferme la visionneuse.
 6. **Le chat.** Onglet **Chat** : posez une question sur la photo sélectionnée (« Donne-moi un titre poétique »). Si la réponse vous plaît, enregistrez-la dans la fiche.
 7. **Clic droit sur une photo** : **Afficher dans le dossier**, **Ouvrir le fichier**, exporter, etc.
 

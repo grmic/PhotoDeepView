@@ -1,6 +1,6 @@
 # Installing PhotoDeepView
 
-*Version 1.2.0. Version française : [Installer PhotoDeepView](../installation.md).*
+*Version 1.3.0. Version française : [Installer PhotoDeepView](../installation.md).*
 
 PhotoDeepView runs on **macOS 14 Sonoma or later** (Apple silicon Mac, M1 to M5) and on **Windows 10 or 11** (64-bit).
 
@@ -104,6 +104,8 @@ Without an AI server, PhotoDeepView still works: untick "Describe with AI". Meta
 
 ## 5. Updating
 
+With the ready-to-use version: **Help › Check for updates…** tells you whether a new version exists and opens its page; download it and replace the old application. From the source code:
+
 Quit PhotoDeepView, then, in the `PhotoDeepView` folder:
 
 ```bash
@@ -139,7 +141,7 @@ Your photos and your Lightroom catalogs are never touched by PhotoDeepView, neit
 
 ## 8. For the curious: no outgoing connection
 
-At run time, PhotoDeepView only talks to the AI servers you entered. Faces are analysed on your computer, and the telemetry of ONNX Runtime (the engine of the face models) is turned off at start-up. Only compiling (`dotnet run`, `dotnet build`) may send anonymous statistics, those of the .NET tool and of Avalonia. To turn them off, add these two lines to your profile (`~/.zshrc` on Mac) or set them in the Windows environment variables:
+At run time, PhotoDeepView only talks to the AI servers you entered. The only exception is **Help › Check for updates…**, and only when you choose it: one read of the public list of versions on GitHub, without any information about you. Faces are analysed on your computer, and the telemetry of ONNX Runtime (the engine of the face models) is turned off at start-up. Only compiling (`dotnet run`, `dotnet build`) may send anonymous statistics, those of the .NET tool and of Avalonia. To turn them off, add these two lines to your profile (`~/.zshrc` on Mac) or set them in the Windows environment variables:
 
 ```bash
 export DOTNET_CLI_TELEMETRY_OPTOUT=1

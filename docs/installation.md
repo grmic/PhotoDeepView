@@ -1,6 +1,6 @@
 # Installer PhotoDeepView
 
-*Version 1.2.0. English version: [Installing PhotoDeepView](en/installation.md).*
+*Version 1.3.0. English version: [Installing PhotoDeepView](en/installation.md).*
 
 PhotoDeepView fonctionne sur **macOS 14 Sonoma ou plus récent** (Mac à puce Apple, M1 à M5) et sur **Windows 10 ou 11** (64 bits).
 
@@ -103,6 +103,8 @@ Sans serveur d'IA, PhotoDeepView fonctionne quand même : décochez « Décrire 
 
 ## 5. Mettre à jour
 
+Avec la version prête à l'emploi : **Aide › Rechercher une mise à jour…** indique s'il existe une nouvelle version et ouvre sa page ; téléchargez-la et remplacez l'ancienne application. Depuis le code source :
+
 Quittez PhotoDeepView, puis, dans le dossier `PhotoDeepView` :
 
 ```bash
@@ -138,7 +140,7 @@ Vos photos et vos catalogues Lightroom ne sont jamais touchés par PhotoDeepView
 
 ## 8. Pour les curieux : aucune connexion sortante
 
-À l'exécution, PhotoDeepView ne parle qu'aux serveurs d'IA que vous avez indiqués. Les visages sont analysés sur votre ordinateur, et la télémétrie d'ONNX Runtime (le moteur des modèles de visages) est coupée dès le lancement. Seule la compilation (`dotnet run`, `dotnet build`) peut envoyer des statistiques anonymes, celles de l'outil .NET et d'Avalonia. Pour les couper, ajoutez ces deux lignes à votre profil (`~/.zshrc` sur Mac) ou définissez-les dans les variables d'environnement de Windows :
+À l'exécution, PhotoDeepView ne parle qu'aux serveurs d'IA que vous avez indiqués. La seule exception est **Aide › Rechercher une mise à jour…**, et seulement quand vous la choisissez : une lecture de la liste publique des versions sur GitHub, sans aucune information sur vous. Les visages sont analysés sur votre ordinateur, et la télémétrie d'ONNX Runtime (le moteur des modèles de visages) est coupée dès le lancement. Seule la compilation (`dotnet run`, `dotnet build`) peut envoyer des statistiques anonymes, celles de l'outil .NET et d'Avalonia. Pour les couper, ajoutez ces deux lignes à votre profil (`~/.zshrc` sur Mac) ou définissez-les dans les variables d'environnement de Windows :
 
 ```bash
 export DOTNET_CLI_TELEMETRY_OPTOUT=1

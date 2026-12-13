@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 1.3.0
+
+- **Visionneuse plein écran et diaporama** : double-clic, Entrée ou clic droit › Afficher en plein écran ; clic droit › Lancer le diaporama ou Fichier › Diaporama. Parcourt la liste affichée à partir de la photo sélectionnée, photo d'origine réduite à la taille de l'écran (aperçu JPEG pour les RAW), informations (nom, date, appareil, description), touches ← → Espace I F Échap, durée réglable de 2 à 60 s et mémorisée. Lecture seule.
+- **Statistiques** (Fichier › Statistiques…) : chiffres clés de la base (photos, taille, période, descriptions, analyses, GPS, Lightroom, chat, visages, exclusions) et répartitions par année, appareil, dossier, format, rendu et modèle d'IA. Lecture seule.
+- **Rechercher une mise à jour** (Aide) : uniquement sur demande, une lecture de la liste publique des versions sur GitHub, sans aucune donnée personnelle ; propose d'ouvrir la page de la nouvelle version, ne télécharge ni n'installe rien. Les préversions ne sont proposées qu'à qui en utilise déjà une.
+- Les repères « N&B » et « Viré » de la liste et le titre par défaut de la planche-contact suivent la langue de l'interface.
+
 ## 1.2.0
 
 - **Interface en anglais** : tous les textes de l'interface et des messages existent en français et en anglais. **Paramètres › Interface › Langue de l'interface** : Langue du système (par défaut), Français ou English ; le changement s'applique au redémarrage. La langue des descriptions reste un réglage à part (au premier lancement, celle de l'interface) ; les descriptions existantes ne sont pas retraduites, la recherche bge-m3 comprend les deux langues. Les catégories des éléments visibles s'affichent dans la langue de l'interface. Un test vérifie que chaque texte a sa traduction.

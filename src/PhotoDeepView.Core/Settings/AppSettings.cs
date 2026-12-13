@@ -48,6 +48,9 @@ public sealed record AppSettings
     /// <summary>Textes longs de la planche-contact : 1 = le début, 2 = en entier (valeurs de ContactSheetDescription).</summary>
     public int ContactSheetLongText { get; init; } = 2;
 
+    /// <summary>Durée d'affichage de chaque photo du diaporama, en secondes (2 à 60).</summary>
+    public int SlideshowSeconds { get; init; } = 5;
+
     /// <summary>Précision de la recherche en langage naturel (curseur sous le champ de recherche).</summary>
     public SearchPrecision SearchPrecision { get; init; } = SearchPrecision.Balanced;
 

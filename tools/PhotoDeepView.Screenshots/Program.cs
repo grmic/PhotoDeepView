@@ -100,6 +100,32 @@ Pump(20);
 Save(export, "export.png");
 export.Close();
 
+// Statistiques et visionneuse (taille d'une fenêtre pour la capture, au lieu du plein écran).
+var stats = new StatisticsWindow(vm.DatabasePath) { Height = 900 };
+stats.Show(main);
+for (var i = 0; i < 40 && Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(stats).OfType<ProgressBar>().FirstOrDefault() is null; i++)
+{
+    Thread.Sleep(50);
+    Pump(5);
+}
+Save(stats, "statistiques.png");
+stats.Close();
+var viewerStart = Math.Max(0, vm.Results.ToList().FindIndex(r => r.FileName == N("astronaute.jpg")));
+var viewer = new ViewerWindow(vm.Results.Select(r => r.Photo).ToList(), viewerStart, play: false, seconds: 5)
+{
+    WindowState = WindowState.Normal, Width = 1280, Height = 800,
+};
+viewer.Show(main);
+viewer.WindowState = WindowState.Normal;
+for (var i = 0; i < 60 && Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(viewer).OfType<Image>().FirstOrDefault()?.Source is null; i++)
+{
+    Thread.Sleep(50);
+    Pump(5);
+}
+Pump(10);
+Save(viewer, "visionneuse.png");
+viewer.Close();
+
 // Paramètres (sans serveur d'IA ici : on affiche l'état d'une connexion réussie une fois la tentative terminée) et À propos.
 var settingsVm = new SettingsViewModel(vm.Settings, MainViewModel.DataFolder, vm.DatabasePath, vm.GetExclusions());
 var settingsWindow = new SettingsWindow { DataContext = settingsVm };
@@ -225,11 +251,22 @@ static async Task BuildDemoDatabaseAsync(string folder, string databasePath, boo
         ["astronaute-portrait.jpg"] = "Astronaute en combinaison orange, portrait retourné. Mots-clés : astronaute, portrait.",
         ["photographe.jpg"] = "Photographe en noir et blanc derrière un appareil sur trépied, dans un parc. Mots-clés : photographe, trépied, noir et blanc.",
     };
-    foreach (var photo in db.Search(string.Empty))
+    // Dates, appareils et rendu de démonstration, pour que les statistiques aient quelque chose à montrer.
+    string[] cameras = ["X-T5", "X100V", "iPhone 15 Pro"];
+    var n = 0;
+    foreach (var photo in db.Search(string.Empty).OrderBy(p => p.Path, StringComparer.Ordinal))
     {
         if (descriptions.TryGetValue(Path.GetFileName(photo.Path), out var text))
         {
-            db.UpsertPhoto(photo with { Description = text, DescriptionModel = "qwen/qwen3-vl-8b", DescribedUtc = DateTimeOffset.UtcNow });
+            var bw = Path.GetFileName(photo.Path) == N("photographe.jpg");
+            db.UpsertPhoto(photo with
+            {
+                Description = text, DescriptionModel = "qwen/qwen3-vl-8b", DescribedUtc = DateTimeOffset.UtcNow,
+                TakenAt = new DateTimeOffset(2022 + n % 4, 1 + n * 2 % 12, 10, 14, 30, 0, TimeSpan.Zero),
+                CameraModel = cameras[n % cameras.Length],
+                ColorMode = bw ? PhotoDeepView.Core.Models.ColorMode.BlackAndWhite : PhotoDeepView.Core.Models.ColorMode.Color,
+            });
+            n++;
         }
     }
     // Une personne nommée ; l'autre visage de l'astronaute reste « à confirmer ».

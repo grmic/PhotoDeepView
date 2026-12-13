@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using PhotoDeepView.Core.Imaging;
@@ -20,8 +21,8 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
     /// <summary>Repère court affiché dans la liste pour les photos non colorées.</summary>
     public string? ColorBadge => Photo.ColorMode switch
     {
-        ColorMode.BlackAndWhite => "N&B",
-        ColorMode.Toned => "Viré",
+        ColorMode.BlackAndWhite => L.T("N&B"),
+        ColorMode.Toned => L.T("Viré"),
         _ => null,
     };
 

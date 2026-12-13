@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.2.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 1.3.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -15,6 +15,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 1. [Avant de commencer](#1-avant-de-commencer)
 2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
 3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
+   - [Visionneuse plein écran et diaporama](#3-bis-visionneuse-plein-écran-et-diaporama)
 4. [La fiche d'une photo](#4-la-fiche-dune-photo)
    - [L'analyse détaillée du contenu](#4-bis-lanalyse-détaillée-du-contenu)
 5. [Les métadonnées](#5-les-métadonnées)
@@ -25,9 +26,11 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
    - [Personnes](#8-ter-personnes)
    - [Exporter](#8-quater-exporter)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
+   - [Statistiques](#statistiques-de-la-base)
 10. [Paramètres](#10-paramètres)
 11. [Formats pris en charge](#11-formats-pris-en-charge)
 12. [En cas de problème](#12-en-cas-de-problème)
+   - [Rechercher une mise à jour](#rechercher-une-mise-à-jour)
 
 ## 1. Avant de commencer
 
@@ -181,6 +184,27 @@ Désactivez l'interrupteur **Langage naturel** pour retrouver la recherche class
 - Le bouton **✕** dans le champ efface la recherche et réaffiche toute la base. Un champ vide affiche aussi toute la base.
 
 En langage naturel, la recherche ne part qu'avec **Entrée** ou le bouton **Rechercher**, car elle fait travailler les modèles d'IA. Vider le champ réaffiche toute la base.
+
+## 3 bis. Visionneuse plein écran et diaporama
+
+Pour regarder vos photos en grand, **double-cliquez** sur une photo de la liste ou de la grille, appuyez sur **Entrée**, ou faites un clic droit › **Afficher en plein écran**. Pour un diaporama, choisissez clic droit › **Lancer le diaporama**, ou **Fichier › Diaporama…**.
+
+La visionneuse parcourt **la liste affichée** (le résultat de la recherche ou de la collection en cours), à partir de la photo sélectionnée. Elle montre la photo d'origine réduite à la taille de l'écran (pour un RAW, le grand aperçu JPEG de l'appareil), avec en haut à gauche le nom, la date, l'appareil et la description.
+
+| Touche | Action |
+|---|---|
+| **→** ou **←** (ou clic gauche, clic droit sur l'image) | photo suivante ou précédente |
+| **Espace** | lancer ou mettre en pause le diaporama |
+| **I** | afficher ou masquer les informations |
+| **F** | plein écran ou fenêtre |
+| **Début**, **Fin** | première ou dernière photo |
+| **Échap** | fermer |
+
+La barre en bas de l'écran reprend ces commandes et règle la **durée de chaque photo** du diaporama (2 à 60 secondes, 5 par défaut ; le choix est mémorisé). Pendant le diaporama, elle se cache après quelques secondes et revient dès que vous bougez la souris. Arrivé à la dernière photo, le diaporama recommence au début.
+
+La visionneuse ne fait que lire : les photos ne sont jamais modifiées.
+
+![Visionneuse](images/visionneuse.png)
 
 ## 4. La fiche d'une photo
 
@@ -420,6 +444,15 @@ La base ouverte est rappelée dans la ligne d'état et dans les paramètres. Pho
 
 **Copie de sécurité automatique.** Quand une nouvelle version du logiciel doit faire évoluer la structure d'une base, elle en fait d'abord une copie à côté d'elle, par exemple `photodeepview.db.v5.bak`. Une copie existante n'est jamais écrasée. Si quelque chose se passait mal, il suffit d'ouvrir cette copie (après l'avoir renommée en `.db`).
 
+### Statistiques de la base
+
+**Fichier › Statistiques…** résume la base ouverte, sans rien modifier :
+
+- les chiffres clés : nombre de photos, taille totale des fichiers, période de prise de vue, photos décrites par l'IA, échecs, fiches modifiées à la main, contenu analysé en détail, photos avec position GPS, photos présentes dans un catalogue Lightroom, réponses du chat, visages et personnes nommées, fichiers exclus ;
+- des répartitions en barres : par année de prise de vue, par appareil, par dossier, par format, par rendu (couleur, noir et blanc, viré) et par modèle d'IA ayant écrit les descriptions. Les listes les plus longues gardent les 11 premières lignes, le reste est regroupé dans « Autres ».
+
+![Statistiques](images/statistiques.png)
+
 ## 10. Paramètres
 
 Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répartis en six onglets. Cliquez sur **Enregistrer** pour les appliquer.
@@ -497,6 +530,10 @@ Voir aussi la [FAQ](faq.md).
 - **Erreur inattendue** : elle est notée dans le fichier `errors.log` du dossier des données :
   - macOS : `~/Library/Application Support/PhotoDeepView/`
   - Windows : `%LOCALAPPDATA%\PhotoDeepView\`
+
+### Rechercher une mise à jour
+
+PhotoDeepView ne se connecte **jamais** à Internet de lui-même. Pour savoir s'il existe une version plus récente, choisissez **Aide › Rechercher une mise à jour…**. Le logiciel lit alors la liste publique des versions sur GitHub, une seule fois, sans envoyer aucune information sur vous ni sur vos photos. Il indique si vous avez la dernière version, ou propose d'**ouvrir la page de la nouvelle version** dans votre navigateur. Rien n'est téléchargé ni installé automatiquement : vous téléchargez vous-même la nouvelle version, comme la première fois (voir la [Mise en route](mise-en-route.md)). Vos bases et vos réglages sont conservés.
 
 **À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version, son auteur et sa licence, avec un lien pour [soutenir mon travail](soutenir.md). L'icône du logiciel, un papillon blanc sur des fougères, est une de mes photos : elle n'est pas sous licence libre (© Micg, [tous droits réservés](../packaging/icon/LICENSE-ICON.md)).
 
