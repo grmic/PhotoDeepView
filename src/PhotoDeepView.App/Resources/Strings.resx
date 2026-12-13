@@ -244,4 +244,25 @@
   <data name="OpenFile" xml:space="preserve"><value>Ouvrir le fichier</value></data>
   <data name="AboutLicense" xml:space="preserve"><value>Logiciel libre sous licence MIT, fourni « en l'état », sans aucune garantie : vous l'utilisez sous votre propre responsabilité. Icône : photo © Micg, tous droits réservés.</value></data>
   <data name="AboutSupport" xml:space="preserve"><value>Soutenir mon travail (contribution libre)…</value></data>
+  <data name="ViewerTitle" xml:space="preserve"><value>Visionneuse</value></data>
+  <data name="ViewerPlayTip" xml:space="preserve"><value>Lancer le diaporama (Espace)</value></data>
+  <data name="ViewerPauseTip" xml:space="preserve"><value>Mettre le diaporama en pause (Espace)</value></data>
+  <data name="ViewerPreviousTip" xml:space="preserve"><value>Photo précédente (←)</value></data>
+  <data name="ViewerNextTip" xml:space="preserve"><value>Photo suivante (→)</value></data>
+  <data name="ViewerIntervalTip" xml:space="preserve"><value>Durée d'affichage de chaque photo du diaporama</value></data>
+  <data name="ViewerInfoTip" xml:space="preserve"><value>Afficher ou masquer les informations (I)</value></data>
+  <data name="ViewerFullScreenTip" xml:space="preserve"><value>Plein écran ou fenêtre (F)</value></data>
+  <data name="ViewerCloseTip" xml:space="preserve"><value>Fermer (Échap)</value></data>
+  <data name="ViewerEmpty" xml:space="preserve"><value>Aucune photo à afficher.</value></data>
+  <data name="ViewFullScreen" xml:space="preserve"><value>Afficher en plein écran</value></data>
+  <data name="StartSlideshow" xml:space="preserve"><value>Lancer le diaporama</value></data>
+  <data name="MenuSlideshow" xml:space="preserve"><value>Diaporama…</value></data>
+  <data name="MenuStatistics" xml:space="preserve"><value>Statistiques…</value></data>
+  <data name="StatisticsTitle" xml:space="preserve"><value>Statistiques de la base</value></data>
+  <data name="Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="MenuCheckUpdates" xml:space="preserve"><value>Rechercher une mise à jour…</value></data>
+  <data name="UpdateTitle" xml:space="preserve"><value>Mise à jour</value></data>
+  <data name="UpdateOpenPage" xml:space="preserve"><value>Ouvrir la page de la nouvelle version</value></data>
+  <data name="UpdateOpenReleases" xml:space="preserve"><value>Ouvrir la page des versions</value></data>
+  <data name="UpdatePrivacy" xml:space="preserve"><value>PhotoDeepView ne se connecte jamais à Internet de lui-même. Cette vérification, lancée par vous, lit seulement la liste publique des versions sur GitHub, sans aucune information sur vous ni sur vos photos. Rien n'est téléchargé ni installé : vous choisissez d'ouvrir la page de la nouvelle version.</value></data>
 </root>

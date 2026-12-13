@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 1.2.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 1.3.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -20,6 +20,12 @@ No. To redo them in the other language, select the photos, right-click › **Des
 
 **Do my photos go to the Internet?**
 No. Pictures are only sent to the AI server you chose (LM Studio or Ollama, on your computer or your local network). Faces, duplicates and colours are analysed on the computer itself, without an AI model.
+
+**Does PhotoDeepView connect to the Internet?**
+Never on its own. The only possible connection is **Help › Check for updates…**, when you choose it: it reads the public list of versions on GitHub, without sending anything about you or your photos.
+
+**How do I update PhotoDeepView?**
+**Help › Check for updates…** tells you whether a newer version exists and opens its page. Download it and replace the old application: your databases and settings are kept.
 
 **Can PhotoDeepView damage my photos or my Lightroom catalogs?**
 No. It reads photos and catalogs without ever writing to them. It does not move, rename or delete any file. "Delete" and "Remove from index" only erase records from its own database. Export copies photos without ever replacing an existing file.

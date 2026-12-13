@@ -165,9 +165,12 @@
                             Margin="12,0,0,0" ToolTip.Tip="{x:Static r:Strings.ViewZoomTip}" />
                 </DockPanel>
                 <ListBox x:Name="ResultsList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedItem}"
-                         SelectionMode="Multiple" KeyDown="ResultsList_KeyDown" Classes.grid="{Binding IsGridView}">
+                         SelectionMode="Multiple" KeyDown="ResultsList_KeyDown" DoubleTapped="ResultsList_DoubleTapped" Classes.grid="{Binding IsGridView}">
                     <ListBox.ContextMenu>
                         <ContextMenu>
+                            <MenuItem Header="{x:Static r:Strings.ViewFullScreen}" Click="ViewFullScreen_Click" />
+                            <MenuItem Header="{x:Static r:Strings.StartSlideshow}" Click="StartSlideshow_Click" />
+                            <Separator />
                             <MenuItem Header="{x:Static r:Strings.RevealInFolder}" Click="RevealInFolder_Click" />
                             <MenuItem Header="{x:Static r:Strings.OpenFile}" Click="OpenFile_Click" />
                             <Separator />

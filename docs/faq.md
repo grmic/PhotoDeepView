@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 1.2.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 1.3.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -20,6 +20,12 @@ Non. Pour les refaire dans l'autre langue, sélectionnez les photos, clic droit 
 
 **Mes photos partent-elles sur Internet ?**
 Non. Les images ne sont envoyées qu'au serveur d'IA que vous avez choisi (LM Studio ou Ollama, sur votre ordinateur ou votre réseau local). Les visages, les doublons et les couleurs sont analysés sur l'ordinateur même, sans modèle d'IA.
+
+**PhotoDeepView se connecte-t-il à Internet ?**
+Jamais de lui-même. La seule connexion possible est **Aide › Rechercher une mise à jour…**, quand vous la choisissez : elle lit la liste publique des versions sur GitHub, sans rien envoyer sur vous ni sur vos photos.
+
+**Comment mettre à jour PhotoDeepView ?**
+**Aide › Rechercher une mise à jour…** indique s'il existe une version plus récente et ouvre sa page. Téléchargez-la et remplacez l'ancienne application : vos bases et vos réglages sont gardés.
 
 **PhotoDeepView peut-il abîmer mes photos ou mes catalogues Lightroom ?**
 Non. Il lit les photos et les catalogues sans jamais y écrire. Il ne déplace, ne renomme et ne supprime aucun fichier. « Supprimer » et « Retirer de l'index » n'effacent que des fiches de sa propre base. L'export copie les photos sans jamais remplacer un fichier existant.

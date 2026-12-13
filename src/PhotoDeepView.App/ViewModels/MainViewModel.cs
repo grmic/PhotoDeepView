@@ -938,6 +938,12 @@ public partial class MainViewModel : ViewModelBase
         SaveSettings(Settings with { ExportFields = [.. fields], ContactSheetLongText = longText });
     }
 
+    /// <summary>Mémorise la durée choisie dans la visionneuse pour le prochain diaporama.</summary>
+    public void RememberSlideshowSeconds(int seconds)
+    {
+        if (Settings.SlideshowSeconds != seconds) SaveSettings(Settings with { SlideshowSeconds = seconds });
+    }
+
     /// <summary>Tableau CSV des fiches (rapide : pas de tâche de fond).</summary>
     public async Task ExportCsvAsync(IReadOnlyList<long> ids, string path, IReadOnlyList<string>? fields = null, string? collection = null)
     {

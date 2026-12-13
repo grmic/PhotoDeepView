@@ -42,7 +42,7 @@ dotnet run --project src/PhotoDeepView.App
 
 Le dossier `bin` ne contient que les bibliothèques natives de la machine qui compile (environ 200 Mo). Les versions publiées sont fabriquées par `.github/workflows/release.yml` à chaque étiquette `v*` (exe Windows en un seul fichier, `.app` Mac signée ad hoc), après un auto-test (`PhotoDeepView --self-test`).
 
-**Aucune connexion sortante.** À l'exécution, PhotoDeepView ne parle qu'à vos serveurs d'IA (Ollama, LM Studio) ; les visages sont traités sur place, les modèles sont livrés avec l'application et la télémétrie d'ONNX Runtime est coupée. La télémétrie des tests (Microsoft.Testing.Platform) est désactivée dans le projet de tests. Deux outils de compilation envoient encore des statistiques anonymes au moment du `dotnet build` ; pour les couper, définissez avant de compiler :
+**Aucune connexion sortante.** À l'exécution, PhotoDeepView ne parle qu'à vos serveurs d'IA (Ollama, LM Studio), plus GitHub seulement si vous choisissez Aide › Rechercher une mise à jour ; les visages sont traités sur place, les modèles sont livrés avec l'application et la télémétrie d'ONNX Runtime est coupée. La télémétrie des tests (Microsoft.Testing.Platform) est désactivée dans le projet de tests. Deux outils de compilation envoient encore des statistiques anonymes au moment du `dotnet build` ; pour les couper, définissez avant de compiler :
 
 ```bash
 export DOTNET_CLI_TELEMETRY_OPTOUT=1   # outil dotnet
@@ -55,7 +55,7 @@ Les captures d'écran du guide se refont avec `dotnet run --project tools/PhotoD
 
 ## État
 
-Version 1.2 : interface en français et en anglais, versions prêtes à l'emploi pour Windows et Mac, indexation de plusieurs dossiers (métadonnées, RAW et HEIC, couleur ou noir et blanc), descriptions et analyse détaillée par un modèle vision local, plusieurs serveurs d'IA en parallèle, lien avec Lightroom Classic, recherche classique et en langage naturel (bilingue), collections intelligentes, surveillance des dossiers, doublons et photos semblables, personnes (visages reconnus sur l'ordinateur), export avec attributs au choix (planche-contact PDF, CSV, mini-site HTML hors ligne, copie), liste ou grille avec zoom, fiche modifiable et chat. Détails : [CHANGELOG](CHANGELOG.md).
+Version 1.3 : visionneuse plein écran et diaporama, statistiques de la base, recherche de mise à jour sur demande, interface en français et en anglais, versions prêtes à l'emploi pour Windows et Mac, indexation de plusieurs dossiers (métadonnées, RAW et HEIC, couleur ou noir et blanc), descriptions et analyse détaillée par un modèle vision local, plusieurs serveurs d'IA en parallèle, lien avec Lightroom Classic, recherche classique et en langage naturel (bilingue), collections intelligentes, surveillance des dossiers, doublons et photos semblables, personnes (visages reconnus sur l'ordinateur), export avec attributs au choix (planche-contact PDF, CSV, mini-site HTML hors ligne, copie), liste ou grille avec zoom, fiche modifiable et chat. Détails : [CHANGELOG](CHANGELOG.md).
 
 ---
 

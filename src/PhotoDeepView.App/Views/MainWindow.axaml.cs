@@ -1,5 +1,7 @@
 using PhotoDeepView.Core.Localization;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -90,6 +92,10 @@ public partial class MainWindow : Window
         duplicates.Click += (_, _) => ShowDuplicates();
         var people = new NativeMenuItem(Strings.MenuPeople);
         people.Click += (_, _) => ShowPeople();
+        var slideshow = new NativeMenuItem(Strings.MenuSlideshow);
+        slideshow.Click += (_, _) => ShowViewer(play: true);
+        var statistics = new NativeMenuItem(Strings.MenuStatistics);
+        statistics.Click += (_, _) => RunSafely(() => new StatisticsWindow(Vm.DatabasePath).ShowDialog(this));
         var exportPdf = new NativeMenuItem(Strings.MenuExportPdf);
         exportPdf.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.ContactSheet));
         var exportCsv = new NativeMenuItem(Strings.MenuExportCsv);
@@ -113,6 +119,8 @@ public partial class MainWindow : Window
             analyzeAll,
             duplicates,
             people,
+            slideshow,
+            statistics,
             export,
             settings,
             new NativeMenuItemSeparator(),
@@ -125,7 +133,10 @@ public partial class MainWindow : Window
         // l'exécutable est lancé hors d'un paquet .app.
         var about = new NativeMenuItem(Strings.MenuAbout);
         about.Click += (_, _) => RunSafely(ShowAboutAsync);
-        bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { about } });
+        // Vérification des mises à jour : uniquement sur demande, jamais automatiquement.
+        var updates = new NativeMenuItem(Strings.MenuCheckUpdates);
+        updates.Click += (_, _) => RunSafely(() => new UpdateWindow().ShowDialog(this));
+        bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { updates, new NativeMenuItemSeparator(), about } });
         NativeMenu.SetMenu(this, bar);
     }
 
@@ -213,6 +224,12 @@ public partial class MainWindow : Window
     /// <summary>Touche Suppr (ou Retour arrière sur Mac) : supprimer la sélection de l'index, en proposant les deux choix.</summary>
     private void ResultsList_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            ShowViewer(play: false);
+            return;
+        }
         if (e.Key is Key.Delete or Key.Back)
         {
             e.Handled = true;
@@ -368,7 +385,7 @@ public partial class MainWindow : Window
             Vm.Status = Strings.ExportNothing;
             return;
         }
-        var title = Vm.SelectedCollection?.Name ?? (string.IsNullOrWhiteSpace(Vm.SearchText) ? "Planche-contact" : Vm.SearchText.Trim());
+        var title = Vm.SelectedCollection?.Name ?? (string.IsNullOrWhiteSpace(Vm.SearchText) ? L.T("Planche-contact") : Vm.SearchText.Trim());
         if (await new ExportWindow(kind, selected.Count, listed.Count, title, Vm.Settings.ExportFields, Vm.Settings.ContactSheetLongText)
                 .ShowDialog<ExportRequest?>(this) is not { } request) return;
         if (kind != ExportKind.Copy) Vm.RememberExportChoice(request.Fields, (int)request.Sheet.Description);
@@ -436,6 +453,33 @@ public partial class MainWindow : Window
         _peopleWindow.Closed += (_, _) => _peopleWindow = null;
         _peopleWindow.Show(this);
     }
+
+    /// <summary>
+    /// Visionneuse plein écran sur la liste affichée, à partir de la photo sélectionnée (ou de la première).
+    /// Double-clic, Entrée, clic droit › Afficher en plein écran, ou Fichier › Diaporama.
+    /// </summary>
+    private void ShowViewer(bool play)
+    {
+        var photos = Vm.Results.Select(i => i.Photo).ToList();
+        if (photos.Count == 0)
+        {
+            Vm.Status = Strings.ViewerEmpty;
+            return;
+        }
+        var start = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().FirstOrDefault() is { } selected
+            ? Math.Max(0, Vm.Results.IndexOf(selected))
+            : 0;
+        var viewer = new ViewerWindow(photos, start, play, Vm.Settings.SlideshowSeconds, Vm.RememberSlideshowSeconds);
+        viewer.Show(this);
+    }
+
+    private void ResultsList_DoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual v && v.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null) ShowViewer(play: false);
+    }
+
+    private void ViewFullScreen_Click(object? sender, RoutedEventArgs e) => ShowViewer(play: false);
+    private void StartSlideshow_Click(object? sender, RoutedEventArgs e) => ShowViewer(play: true);
 
     public async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(this);
 
