@@ -54,12 +54,14 @@
         <Grid ColumnDefinitions="2*,8,3*">
             <!-- Recherche et résultats -->
             <DockPanel Grid.Column="0">
-                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
                     <TextBox Text="{Binding SearchText}" PlaceholderText="{Binding SearchPlaceholder}" />
                     <Button Grid.Column="1" Content="{x:Static r:Strings.Search}" Command="{Binding SearchCommand}" IsDefault="True" />
                     <ToggleSwitch Grid.Row="1" IsChecked="{Binding NaturalLanguageSearch}" IsVisible="{Binding SemanticSearchAvailable}"
                                   OnContent="{x:Static r:Strings.NaturalLanguageSearch}" OffContent="{x:Static r:Strings.NaturalLanguageSearch}"
                                   ToolTip.Tip="{x:Static r:Strings.NaturalLanguageSearchTip}" />
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding SearchWarning}"
+                               IsVisible="{Binding HasSearchWarning}" Foreground="#E08A00" TextWrapping="Wrap" />
                 </Grid>
                 <ListBox x:Name="ResultsList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedItem}"
                          SelectionMode="Multiple" KeyDown="ResultsList_KeyDown">

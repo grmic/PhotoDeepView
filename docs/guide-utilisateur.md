@@ -76,9 +76,13 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 - Les **expressions** comptent davantage : si les mots se suivent dans la fiche (« femme nue » pour la recherche « une femme nu »), la photo remonte en tête.
 - Les mots de liaison (le, une, est, avec…) sont ignorés, ainsi que la formule de demande : « je cherche une photo de… », « montre-moi… ».
 - Les **expressions** courantes restent entières : « gros plan » n'est pas confondu avec « premier plan », et « plan » seul ne compte pas.
+- Chaque élément de votre phrase est un **critère** (sujet, cadrage, lieu…). Une photo qui les remplit tous passe devant une photo qui n'en remplit qu'une partie : pour « visage en gros plan », un portrait serré passe devant une danseuse en plan large dont la description mentionne seulement son visage.
 - Quelques **synonymes** sont ajoutés : « visage » trouve aussi « portrait », « gros plan » trouve « plan serré », « mer » trouve « océan »…
 - Les photos trop éloignées de la meilleure ne sont pas proposées.
 - Une étiquette **mots-clés** signale une photo trouvée uniquement grâce aux mots, sans comparaison de sens.
+- Si la recherche par le sens ne fonctionne pas (modèle d'embeddings arrêté ou introuvable), un avertissement orange s'affiche sous le champ de recherche. Les résultats viennent alors des mots-clés seuls.
+
+**Le cadrage dans les descriptions.** Depuis cette version, le modèle d'IA précise le cadrage dans chaque nouvelle description : gros plan, plan rapproché, plan moyen, plan large ou plan d'ensemble. Les recherches comme « visage en gros plan » sont donc plus fiables pour les photos décrites à partir de maintenant. Les descriptions existantes ne changent pas.
 
 **Affiner avec le modèle d'IA (option).** Dans **Paramètres › Recherche**, cochez **Affiner le classement avec le modèle d'IA**. Le modèle de l'onglet « Modèle d'IA » relit alors les 25 meilleurs résultats et place en tête ceux qui correspondent vraiment à votre description, marqués **✓ IA**. Les autres suivent, par pertinence. C'est plus précis, mais chaque recherche prend quelques secondes de plus.
 

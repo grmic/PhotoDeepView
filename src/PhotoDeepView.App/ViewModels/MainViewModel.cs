@@ -400,6 +400,7 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Recherche classique : toutes les photos qui contiennent tous les mots saisis.</summary>
     private void ShowKeywordResults()
     {
+        SearchWarning = string.Empty;
         ResetResults();
         if (!File.Exists(DatabasePath))
         {
@@ -427,6 +428,13 @@ public partial class MainViewModel : ViewModelBase
     }
 
     private bool _searching;
+
+    /// <summary>Avertissement visible sous le champ de recherche (ex. recherche par le sens inactive).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSearchWarning))]
+    public partial string SearchWarning { get; private set; } = string.Empty;
+
+    public bool HasSearchWarning => SearchWarning.Length > 0;
 
     /// <summary>
     /// Recherche en langage naturel : met d'abord à jour les embeddings manquants, puis classe
@@ -487,6 +495,8 @@ public partial class MainViewModel : ViewModelBase
                 Results.Add(new PhotoItemViewModel(photo) { Score = confirmed ? "✓ IA" : ScoreLabel(hit) });
             }
             if (ShowThumbnails) LoadThumbnails();
+            SearchWarning = warning is null ? string.Empty
+                : "⚠ Recherche par le sens inactive : résultats par mots-clés seulement. Vérifiez le modèle dans Paramètres › Recherche (bouton « Tester »).";
             Status = warning ?? rerankNote ?? (items.Count == 0
                 ? "Aucune photo ne ressemble à cette description."
                 : $"{items.Count} photo(s), de la plus ressemblante à la moins ressemblante.");

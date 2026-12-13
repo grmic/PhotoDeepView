@@ -66,12 +66,16 @@ public static class SemanticSearch
         }
 
         AddRanking(similarities.OrderByDescending(p => p.Value).Take(Candidates).Select(p => p.Key), SemanticWeight);
-        var keywordIds = database.KeywordRanking(query, Candidates);
+        // Mots-clés classés par nombre de critères remplis : « visage » seul passe après « visage » + « gros plan ».
+        var (keywordHits, conceptCount) = database.KeywordCoverage(query, Candidates);
+        var keywordIds = keywordHits.Select(h => h.Id).ToList();
         AddRanking(keywordIds, KeywordWeight);
+        var bestCoverage = keywordHits.Count > 0 ? keywordHits.Max(h => h.Covered) : 0;
         var phraseIds = database.KeywordRanking(query, Candidates, nearOnly: true);
         AddRanking(phraseIds, PhraseWeight);
 
-        var keywordSet = keywordIds.ToHashSet();
+        // « Correspond aux mots-clés » : remplit autant de critères que la meilleure photo (tous, idéalement).
+        var keywordSet = keywordHits.Where(h => h.Covered == bestCoverage).Select(h => h.Id).ToHashSet();
         var phraseSet = phraseIds.ToHashSet();
         var best = similarities.Count > 0 ? similarities.Values.Max() : 0f;
         return scores

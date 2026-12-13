@@ -538,6 +538,66 @@ public sealed class PhotoDatabase : IDisposable
     /// Avec <paramref name="nearOnly"/>, seules les fiches où les mots se suivent (« femme nue ») sont gardées.
     /// Les meilleures correspondances (BM25) d'abord.
     /// </summary>
+    /// <summary>
+    /// Recherche par critères : chaque photo reçoit le nombre de critères de la question qu'elle remplit
+    /// (voir <see cref="FrenchLexicon.Concepts"/>). Classement : d'abord le nombre de critères, puis BM25.
+    /// </summary>
+    public (IReadOnlyList<(long Id, int Covered)> Hits, int Concepts) KeywordCoverage(string query, int limit = 100)
+    {
+        var concepts = FrenchLexicon.Concepts(query);
+        if (concepts.Count == 0)
+        {
+            return ([], 0);
+        }
+        var covered = new Dictionary<long, int>();
+        foreach (var concept in concepts)
+        {
+            foreach (var id in MatchIds(OrQuery(concept), limit: 5000))
+            {
+                covered[id] = covered.GetValueOrDefault(id) + 1;
+            }
+        }
+        var bm25Order = MatchIds(OrQuery(concepts.SelectMany(c => c)), limit: 5000)
+            .Select((id, rank) => (id, rank)).ToDictionary(p => p.id, p => p.rank);
+        var hits = covered
+            .OrderByDescending(p => p.Value)
+            .ThenBy(p => bm25Order.GetValueOrDefault(p.Key, int.MaxValue))
+            .Take(limit)
+            .Select(p => (p.Key, p.Value))
+            .ToList();
+        return (hits, concepts.Count);
+    }
+
+    private static string OrQuery(IEnumerable<string> terms)
+    {
+        static string Quote(string w) => "\"" + w.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+        return string.Join(" OR ", terms
+            .Select(t => t.Replace('-', ' '))
+            .Select(t => t.Contains(' ', StringComparison.Ordinal) ? Quote(t) : Quote(t))
+            .Distinct());
+    }
+
+    private List<long> MatchIds(string fts, int limit)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT photo_id FROM (
+                SELECT rowid AS photo_id, bm25(photos_fts) AS score FROM photos_fts WHERE photos_fts MATCH $q
+                UNION ALL
+                SELECT a.photo_id, bm25(annotations_fts) FROM annotations_fts JOIN annotations a ON a.id = annotations_fts.rowid
+                WHERE annotations_fts MATCH $q)
+            GROUP BY photo_id ORDER BY min(score) LIMIT {limit};
+            """;
+        cmd.Parameters.AddWithValue("$q", fts);
+        using var r = cmd.ExecuteReader();
+        var ids = new List<long>();
+        while (r.Read())
+        {
+            ids.Add(r.GetInt64(0));
+        }
+        return ids;
+    }
+
     public IReadOnlyList<long> KeywordRanking(string query, int limit = 100, bool nearOnly = false)
     {
         string fts;

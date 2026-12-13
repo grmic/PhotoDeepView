@@ -350,4 +350,48 @@ public class SemanticSearchTests
         Assert.Equal(100, hits[0].Relevance);
         Assert.Equal(hits.Select(h => h.Relevance).OrderDescending(), hits.Select(h => h.Relevance));
     }
+
+    /// <summary>
+    /// Cas réel : « cherche visage en gros plan » plaçait en tête une danseuse en plan large dont la description dit
+    /// seulement « son visage est détendu ». Une photo qui remplit les deux critères (visage ET gros plan) doit passer devant.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Photos_meeting_every_criterion_come_first(bool withEmbeddings)
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        db.UpsertPhoto(Photo("/p/danseuse.jpg", """
+            Une danseuse en robe ample tourbillonne dans une grande salle à structure en bois. Son visage est détendu, les yeux fermés.
+            En arrière-plan, une autre personne est assise sur un tabouret. Mots-clés : danse, robe, mouvement, studio, noir et blanc
+            """));
+        db.UpsertPhoto(Photo("/p/tatouages.jpg", """
+            Une femme vue de profil, tatouages sur les bras et le dos, devant un mur bleu. Son visage est tourné vers le mur.
+            Mots-clés : femme, tatouages, profil, bleu
+            """));
+        db.UpsertPhoto(Photo("/p/portrait.jpg", """
+            Portrait en plan serré d'un homme âgé : le visage occupe tout le cadre, rides et barbe blanche très détaillées.
+            Mots-clés : portrait, gros plan, visage, homme âgé, barbe
+            """));
+        var embedder = new BagOfWordsEmbedder();
+        var ct = TestContext.Current.CancellationToken;
+        if (withEmbeddings) await EmbeddingIndexer.UpdateAsync(db, embedder, null, ct);
+
+        var hits = await SemanticSearch.SearchAsync(db, withEmbeddings ? embedder : null, "cherche visage en gros plan", 10, ct);
+
+        Assert.Equal("/p/portrait.jpg", db.GetById(hits[0].PhotoId)!.Path);
+        if (!withEmbeddings)
+        {
+            // Mots-clés seuls : les photos qui n'ont que « visage » ne sont pas proposées.
+            Assert.Single(hits);
+        }
+    }
+
+    [Fact]
+    public void Description_prompt_asks_for_the_framing()
+    {
+        Assert.Contains("gros plan", Vision.PromptBuilder.Build("fr"));
+        Assert.Contains("close-up", Vision.PromptBuilder.Build("en"));
+    }
 }

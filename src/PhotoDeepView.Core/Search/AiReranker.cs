@@ -28,6 +28,9 @@ public static partial class AiReranker
             sb.Append('[').Append((i + 1).ToString(CultureInfo.InvariantCulture)).Append("] ").AppendLine(t);
         }
         sb.AppendLine();
+        sb.AppendLine("Une photo ne correspond que si elle remplit TOUS les critères de la recherche : sujet, cadrage (gros plan, "
+                    + "plan large…), position, couleur, lieu, moment… Par exemple, pour « visage en gros plan », une personne "
+                    + "entière en plan large ne correspond pas, même si son visage est mentionné.");
         sb.AppendLine("Réponds uniquement par un tableau JSON des numéros des photos qui correspondent vraiment à la recherche, "
                     + "de la plus pertinente à la moins pertinente, par exemple [3, 1]. Écarte celles qui ne correspondent pas. "
                     + "Si aucune ne correspond, réponds [].");
