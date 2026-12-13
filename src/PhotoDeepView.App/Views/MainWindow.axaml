@@ -67,6 +67,8 @@
                          SelectionMode="Multiple" KeyDown="ResultsList_KeyDown">
                     <ListBox.ContextMenu>
                         <ContextMenu>
+                            <MenuItem Header="{x:Static r:Strings.RedescribeMenu}" Click="Redescribe_Click" />
+                            <Separator />
                             <MenuItem Header="{x:Static r:Strings.DeleteFromIndex}" Click="DeleteFromIndex_Click" />
                             <MenuItem Header="{x:Static r:Strings.DeleteAndExcludeMenu}" Click="DeleteAndExclude_Click" />
                         </ContextMenu>

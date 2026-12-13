@@ -36,6 +36,47 @@ public class IndexingPipelineTests
         new(db, new PhotoScanner(), new PhotoMetadataReader(), new PngOnlyPreparer(), vision, settings ?? new VisionSettings(), index, colors);
 
     [Fact]
+    public async Task Redescribe_uses_the_current_prompt_and_protects_hand_edited_records()
+    {
+        using var tmp = new TempFolder();
+        var a = tmp.File("photos/a.png", TempFolder.TinyPng);
+        var b = tmp.File("photos/b.png", TempFolder.TinyPng.Concat(new byte[] { 0 }).ToArray());
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var vision = new CountingVision();
+        var ct = TestContext.Current.CancellationToken;
+        await CreatePipeline(db, vision).RunAsync(Path.Combine(tmp.Path, "photos"), new SynchronousProgress(_ => { }), ct);
+        var idA = db.GetByPath(a)!.Id;
+        var idB = db.GetByPath(b)!.Id;
+        db.UpdateByUser(idB, "Ma description corrigée.", null, "X100V", null, null, ColorMode.Unknown);
+        var callsBefore = vision.Calls;
+
+        var settings = new VisionSettings { Model = "qwen3-vl", DescriptionPrompt = "Décris en un haïku." };
+        var redescriber = new PhotoRedescriber(db, vision, new PngOnlyPreparer(), settings);
+
+        Assert.Equal(RedescribeOutcome.Described, await redescriber.RedescribeAsync(idA, overwriteUserEdited: false, ct));
+        Assert.Equal(RedescribeOutcome.SkippedUserEdited, await redescriber.RedescribeAsync(idB, overwriteUserEdited: false, ct));
+        Assert.Equal(callsBefore + 1, vision.Calls);
+
+        var expected = PromptBuilder.Build("fr", "Décris en un haïku.");
+        var redone = db.GetByPath(a)!;
+        Assert.Equal(expected, vision.LastPrompt);
+        Assert.Equal(expected, redone.DescriptionPrompt);
+        Assert.Equal("qwen3-vl", redone.DescriptionModel);
+        Assert.Equal("Ma description corrigée.", db.GetByPath(b)!.Description); // protégée
+
+        // Confirmation explicite : la description est remplacée, les autres corrections restent.
+        Assert.Equal(RedescribeOutcome.Described, await redescriber.RedescribeAsync(idB, overwriteUserEdited: true, ct));
+        var overwritten = db.GetByPath(b)!;
+        Assert.Equal("Un pixel solitaire.", overwritten.Description);
+        Assert.Equal("X100V", overwritten.CameraModel);
+        Assert.True(overwritten.UserEdited);
+
+        File.Delete(a);
+        Assert.Equal(RedescribeOutcome.FileMissing, await redescriber.RedescribeAsync(idA, false, ct));
+        Assert.Equal(RedescribeOutcome.NotFound, await redescriber.RedescribeAsync(999, false, ct));
+    }
+
+    [Fact]
     public async Task Custom_description_prompt_is_sent_and_stored_in_the_record()
     {
         using var tmp = new TempFolder();

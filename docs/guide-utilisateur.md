@@ -133,6 +133,11 @@ Tous ces champs sont modifiables : corrigez-les, puis cliquez sur **Enregistrer 
 
 **Modèle et prompt.** Sous la description, la fiche indique quel modèle l'a rédigée, quand, et le prompt (la consigne) qui lui a été envoyé. Si vous avez modifié la fiche à la main ensuite, une mention le signale. Pour les descriptions rédigées avant la version qui enregistre le prompt, le prompt est indiqué « non enregistré ».
 
+**Redécrire avec le prompt actuel.** Après avoir changé le prompt de description (Paramètres › Prompts, section 10), sélectionnez une ou plusieurs photos dans la liste (Cmd/Ctrl ou Maj + clic), faites un clic droit, puis choisissez **Redécrire avec le prompt actuel…**.
+- Le modèle refait la description. Le nouveau prompt, le modèle et la date sont enregistrés dans la fiche. Les réponses du chat et les autres champs ne changent pas.
+- **Les fiches modifiées à la main sont protégées.** Si la sélection en contient, la fenêtre de confirmation les compte. **Redécrire sauf les fiches modifiées** (le choix par défaut) les laisse telles quelles. **Tout redécrire** remplace aussi leur description ; leurs autres corrections (date, appareil, position, rendu) sont gardées.
+- La ligne d'état suit la progression. **Arrêter** interrompt l'opération : les photos déjà traitées gardent leur nouvelle description.
+
 **Le rendu (couleur ou noir et blanc)** est détecté automatiquement en analysant les couleurs de l'image. Si la détection se trompe, choisissez la bonne valeur dans la liste « Rendu » et enregistrez.
 
 ## 5. Les métadonnées
@@ -231,7 +236,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - **Prompt de description automatique** : la consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Modifiez-la librement : style, longueur, points à décrire…
   - La recherche a besoin du cadrage et de la ligne « Mots-clés : ». Si votre texte ne les demande pas, PhotoDeepView les ajoute à la fin.
   - Le prompt réellement envoyé est enregistré dans la fiche de chaque photo.
-  - Le nouveau prompt s'applique aux photos décrites ensuite. Les descriptions déjà faites ne changent pas.
+  - Le nouveau prompt s'applique aux photos décrites ensuite. Pour l'appliquer à des photos déjà décrites, utilisez **Redécrire avec le prompt actuel** (section 4).
   - Tant que vous ne l'avez pas modifié, le prompt par défaut suit la **langue des descriptions**.
 - **Prompt du chat** : le rôle du modèle dans le chat et les sujets qu'il accepte. La règle qui signale les questions hors sujet (section 7) est toujours ajoutée, même si vous modifiez ce texte.
 - **Rétablir le prompt par défaut** : un clic remet le texte d'origine. Cliquez ensuite sur **Enregistrer**.

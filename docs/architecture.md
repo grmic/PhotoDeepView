@@ -125,6 +125,7 @@ Limite connue : une photo couleur presque d'une seule teinte (coucher de soleil 
 - La réponse n'est écrite dans la base (`annotations`) que lorsque l'utilisateur clique « Enregistrer dans la base », après avoir pu la corriger et lui donner un intitulé.
 - Questions hors sujet : un message système (`PhotoChatSession.SystemPrompt`) présente le modèle comme l'assistant photo et lui demande de commencer par `[HORS_SUJET]` une réponse à une question sans rapport avec la photo ni la photographie. Pas d'appel préalable. `ChatAnswer.Parse` repère le marqueur en tête (gras, `<think>` et variantes tolérés) ; la question et la réponse sont alors retirées de l'historique et jamais proposées à l'enregistrement.
 - Prompts modifiables (Paramètres › Prompts) : `VisionSettings.DescriptionPrompt` et `ChatPrompt` (null = par défaut). `PromptBuilder.Build(langue, perso)` complète un prompt personnalisé par le cadrage et la ligne « Mots-clés : » s'il ne les demande pas ; le prompt envoyé est enregistré dans la fiche. `PhotoChatSession.BuildSystemPrompt` ajoute toujours `OffTopicRule` au prompt du chat.
+- `PhotoRedescriber` (menu contextuel « Redécrire avec le prompt actuel ») refait la description d'une photo indexée avec le prompt actuel. Une fiche `user_edited` n'est remplacée qu'avec confirmation explicite (« Tout redécrire ») et reste marquée comme modifiée, pour garder ses autres corrections.
 
 ## 9. Lightroom Classic
 

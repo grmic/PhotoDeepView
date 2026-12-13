@@ -111,8 +111,15 @@
   <data name="SettingsRerankHelp" xml:space="preserve"><value>Le modèle d'IA de l'onglet « Modèle d'IA » relit les 25 meilleurs résultats et garde en tête ceux qui correspondent vraiment à votre description.</value></data>
   <data name="SettingsPromptsSection" xml:space="preserve"><value>Prompts</value></data>
   <data name="SettingsDescriptionPrompt" xml:space="preserve"><value>Prompt de description automatique</value></data>
-  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Si votre texte ne demande pas le cadrage ou la ligne « Mots-clés : », PhotoDeepView les ajoute, car la recherche en a besoin. Le prompt réellement utilisé est enregistré dans la fiche. Le nouveau prompt s'applique aux photos décrites ensuite : les descriptions existantes ne changent pas.</value></data>
+  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Si votre texte ne demande pas le cadrage ou la ligne « Mots-clés : », PhotoDeepView les ajoute, car la recherche en a besoin. Le prompt réellement utilisé est enregistré dans la fiche. Le nouveau prompt s'applique aux photos décrites ensuite. Pour des photos déjà décrites : clic droit dans la liste › « Redécrire avec le prompt actuel ».</value></data>
   <data name="SettingsChatPrompt" xml:space="preserve"><value>Prompt du chat</value></data>
   <data name="SettingsChatPromptHelp" xml:space="preserve"><value>Consigne donnée au modèle au début de chaque conversation du chat : son rôle et les sujets qu'il accepte. La règle qui signale les questions hors sujet est toujours ajoutée, même si vous modifiez ce texte.</value></data>
   <data name="SettingsResetPrompt" xml:space="preserve"><value>Rétablir le prompt par défaut</value></data>
+  <data name="RedescribeMenu" xml:space="preserve"><value>Redécrire avec le prompt actuel…</value></data>
+  <data name="RedescribeTitle" xml:space="preserve"><value>Redécrire avec le prompt actuel</value></data>
+  <data name="RedescribeDetail" xml:space="preserve"><value>Le modèle d'IA refait la description avec le prompt de Paramètres › Prompts. L'ancienne description est remplacée ; le nouveau prompt, le modèle et la date sont enregistrés dans la fiche. Les réponses du chat et les autres champs ne changent pas. « Arrêter » interrompt l'opération.</value></data>
+  <data name="RedescribeEditedWarning" xml:space="preserve"><value>Fiches modifiées à la main : {0} sur {1}. Par défaut, elles sont laissées telles quelles. « Tout redécrire » remplace aussi leur description.</value></data>
+  <data name="RedescribeKeepEdited" xml:space="preserve"><value>Redécrire sauf les fiches modifiées</value></data>
+  <data name="RedescribeAll" xml:space="preserve"><value>Tout redécrire</value></data>
+  <data name="Redescribe" xml:space="preserve"><value>Redécrire</value></data>
 </root>

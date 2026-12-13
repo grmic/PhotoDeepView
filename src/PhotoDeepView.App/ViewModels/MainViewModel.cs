@@ -310,6 +310,105 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Nombre de photos parmi <paramref name="items"/> dont la fiche a été modifiée à la main.</summary>
+    public int CountUserEdited(IReadOnlyList<PhotoItemViewModel> items)
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        return items.Count(i => db.GetById(i.Photo.Id)?.UserEdited == true);
+    }
+
+    /// <summary>
+    /// Refait la description des photos choisies avec le prompt actuel (Paramètres › Prompts).
+    /// Les fiches modifiées à la main ne sont remplacées que si <paramref name="overwriteUserEdited"/> est vrai.
+    /// Le bouton « Arrêter » interrompt l'opération ; les photos déjà traitées gardent leur nouvelle description.
+    /// </summary>
+    public async Task RedescribeAsync(IReadOnlyList<PhotoItemViewModel> items, bool overwriteUserEdited)
+    {
+        if (items.Count == 0 || IsRunning) return;
+        IsRunning = true;
+        _pause.Resume();
+        IsPaused = false;
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        int done = 0, skipped = 0, failed = 0;
+        try
+        {
+            var settings = Settings.Vision;
+            using var http = new HttpClient { Timeout = settings.Timeout };
+            using var db = new PhotoDatabase(DatabasePath);
+            var redescriber = new PhotoRedescriber(db, VisionClientFactory.Create(http, settings), new MagickImagePreparer(), settings);
+            var selectedId = SelectedItem?.Photo.Id;
+            for (var i = 0; i < items.Count; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                var item = items[i];
+                Status = $"Nouvelle description {i + 1}/{items.Count} : {item.FileName}…";
+                RedescribeOutcome outcome;
+                try
+                {
+                    outcome = await Task.Run(() => redescriber.RedescribeAsync(item.Photo.Id, overwriteUserEdited, token), token);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    failed++;
+                    continue;
+                }
+                switch (outcome)
+                {
+                    case RedescribeOutcome.Described:
+                        done++;
+                        RefreshItem(db, item.Photo.Id, selectedId);
+                        break;
+                    case RedescribeOutcome.SkippedUserEdited:
+                        skipped++;
+                        break;
+                    default:
+                        failed++;
+                        break;
+                }
+            }
+            Status = RedescribeSummary(done, skipped, failed);
+            await PrepareSemanticSearchCoreAsync(Status + " ", token);
+        }
+        catch (OperationCanceledException)
+        {
+            Status = "Arrêté. " + RedescribeSummary(done, skipped, failed);
+        }
+        catch (Exception ex)
+        {
+            Status = $"Erreur : {ex.Message}";
+        }
+        finally
+        {
+            IsRunning = false;
+            _cts.Dispose();
+            _cts = null;
+        }
+    }
+
+    private static string RedescribeSummary(int done, int skipped, int failed) =>
+        $"{done} photo(s) décrite(s) à nouveau avec le prompt actuel"
+        + (skipped > 0 ? $", {skipped} fiche(s) modifiée(s) à la main laissée(s) telle(s) quelle(s)" : "")
+        + (failed > 0 ? $", {failed} impossible(s) (fichier introuvable, format non pris en charge ou erreur du modèle)" : "")
+        + ".";
+
+    /// <summary>Met à jour une photo dans la liste après sa nouvelle description, et sa fiche si elle est affichée.</summary>
+    private void RefreshItem(PhotoDatabase db, long id, long? selectedId)
+    {
+        var photo = db.GetById(id);
+        var index = Results.ToList().FindIndex(i => i.Photo.Id == id);
+        if (photo is null || index < 0) return;
+        if (id == selectedId)
+        {
+            // Fiche affichée : on la recharge sans changer la sélection.
+            _ = Detail.LoadAsync(id);
+            return;
+        }
+        var item = new PhotoItemViewModel(photo);
+        Results[index] = item;
+        if (ShowThumbnails) _ = item.LoadThumbnailAsync(Thumbnails, _thumbnailsCts.Token);
+    }
+
     /// <summary>Supprime des photos de l'index (base seulement : les fichiers ne sont pas touchés).</summary>
     public void DeleteFromIndex(IReadOnlyList<PhotoItemViewModel> items, bool exclude)
     {

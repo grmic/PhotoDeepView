@@ -197,6 +197,25 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Redescribe_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRedescribeSelectionAsync);
+
+    /// <summary>Demande confirmation, puis refait la description des photos sélectionnées avec le prompt actuel.</summary>
+    private async Task ConfirmRedescribeSelectionAsync()
+    {
+        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
+        if (items.Count == 0 || Vm.IsRunning) return;
+
+        var edited = Vm.CountUserEdited(items);
+        var message = items.Count == 1
+            ? $"Refaire la description de « {items[0].FileName} » avec le prompt actuel ?"
+            : $"Refaire la description de {items.Count} photos avec le prompt actuel ?";
+        var choice = await new RedescribeWindow(message, edited, items.Count).ShowDialog<RedescribeChoice>(this);
+        if (choice != RedescribeChoice.Cancel)
+        {
+            await Vm.RedescribeAsync(items, overwriteUserEdited: choice == RedescribeChoice.All);
+        }
+    }
+
     /// <summary>Fenêtre « À propos » (menu Aide, et menu de l'application sur macOS).</summary>
     public async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(this);
 

@@ -1,0 +1,18 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="using:PhotoDeepView.App.Resources"
+        x:Class="PhotoDeepView.App.Views.RedescribeWindow"
+        Title="{x:Static r:Strings.RedescribeTitle}"
+        Width="540" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontWeight="SemiBold" />
+        <TextBlock Text="{x:Static r:Strings.RedescribeDetail}" TextWrapping="Wrap" Opacity="0.8" />
+        <TextBlock x:Name="EditedText" TextWrapping="Wrap" Foreground="#E08A00" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+            <Button Content="{x:Static r:Strings.Cancel}" Click="Cancel_Click" IsCancel="True" />
+            <Button x:Name="AllButton" Content="{x:Static r:Strings.RedescribeAll}" Click="All_Click" />
+            <Button x:Name="KeepButton" Content="{x:Static r:Strings.RedescribeKeepEdited}" Click="Keep_Click" Classes="accent" IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>
