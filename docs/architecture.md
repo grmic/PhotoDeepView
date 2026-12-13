@@ -12,6 +12,7 @@ _Version 0.3, 12 décembre 2026._
 | Images | **Magick.NET** (ImageMagick, avec LibRaw et libheif) + extraction maison de l'aperçu JPEG des RAW | Une seule bibliothèque pour HEIC, TIFF et RAW, avec des binaires natifs pour macOS arm64, Windows x64 et ARM64. Licence Apache 2.0. |
 | Métadonnées | **MetadataExtractor** | Lit EXIF, IPTC, XMP, GPS, ICC et les notes des fabricants dans JPEG, HEIC, PNG, TIFF et la plupart des RAW. |
 | IA vision | Client HTTP maison pour **Ollama** et l'**API compatible OpenAI** | Deux formats d'appel couvrent Ollama, LM Studio, llama.cpp, vLLM, LocalAI. |
+| Visages | **FaceAiSharp** (MIT) avec **ONNX Runtime** : détection SCRFD 2.5G, signature ArcFace ResNet100 (int8) | Modèles livrés en paquets NuGet, exécutés en local sur macOS arm64 et Windows x64. Modèles InsightFace : usage non commercial. |
 | Lightroom | Lecture SQLite directe du `.lrcat` | Un catalogue Lightroom Classic est une base SQLite. |
 | Tests | xUnit v3, Microsoft Testing Platform | Standard actuel de .NET 10. |
 
@@ -134,6 +135,14 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la versi
 - `IndexingPipeline.Fingerprinter` : calcul pendant l'indexation (aussi pour les photos déjà indexées qui n'en ont pas). `MainViewModel.ComputeFingerprintsAsync` rattrape les photos plus anciennes, plusieurs travailleurs CPU avec `BatchRunner`.
 - `Duplicates/DuplicateFinder` : union-find sur même SHA-256 ; distance de Hamming ≤ 6 (comparaison limitée aux photos qui partagent un octet au même rang : deux empreintes à 6 bits près en ont forcément un, principe des tiroirs) ; rafales = même appareil, prises consécutives à ≤ 3 s, distance ≤ 16. Photo suggérée : fiche la plus complète pour des identiques, sinon netteté puis taille.
 - Aucune suppression de fichier : `MainViewModel.RemoveFromIndex` efface les fiches et ajoute les chemins aux exclusions.
+
+## 5 septies. Personnes (v0.5)
+
+- `Faces/FaceAnalyzer` : image préparée par Magick.NET (1280 px, orientation EXIF appliquée ; RAW : aperçu embarqué), puis ImageSharp. SCRFD trouve les visages et 5 points de repère (confiance ≥ 0,6, côté ≥ 36 px) ; ArcFace calcule une signature de 512 valeurs normalisée sur le visage aligné. Une instance partagée (modèles ~50 Mo en mémoire), inférence sous verrou ; `Shared` vaut null si ONNX Runtime ou les modèles manquent.
+- Schéma v14 : `persons` (nom unique), `faces` (cadre en fraction de l'image, confiance, signature en BLOB float32, vignette JPEG 128 px, `person_id`, `ignored`), `face_rejections` (« ce n'est pas cette personne »), `photos.faces_utc`. `ReplaceFaces` garde nom, état ignoré et refus d'un visage qui recouvre l'ancien (IoU ≥ 0,5).
+- `Faces/FaceClustering` : union-find sur les visages sans nom (cosinus ≥ 0,45) ; suggestions = meilleure ressemblance (≥ 0,40) avec un visage d'une personne nommée, sauf refus. Rien n'est nommé automatiquement.
+- Recherche : `SearchCondition` inclut les photos dont une personne a un nom qui contient le mot (`pdv_fold`). `Faces/PersonQuery` repère les noms dans une recherche en langage naturel ; les résultats sont limités à leurs photos et le reste de la phrase est cherché normalement.
+- Noms comparés aux accents et à la casse près (`pdv_fold`), car `COLLATE NOCASE` ne replie que l'ASCII.
 
 ## 6. Couleur ou noir et blanc
 

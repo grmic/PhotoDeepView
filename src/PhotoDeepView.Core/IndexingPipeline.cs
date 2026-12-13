@@ -38,6 +38,9 @@ public sealed class IndexingPipeline(
     /// <summary>Empreinte visuelle (doublons et photos semblables), calculée en local pendant l'indexation.</summary>
     public Duplicates.VisualFingerprinter? Fingerprinter { get; init; }
 
+    /// <summary>Recherche des visages (Personnes), en local, pendant l'indexation.</summary>
+    public Faces.FaceAnalyzer? FaceDetector { get; init; }
+
     /// <summary>Calcule l'empreinte visuelle ; un format illisible ne bloque pas l'indexation.</summary>
     private async Task FingerprintAsync(long id, string path, bool onlyIfMissing, CancellationToken cancellationToken)
     {
@@ -49,6 +52,21 @@ public sealed class IndexingPipeline(
         catch (Exception ex) when (ex is ImageMagick.MagickException or NotSupportedException or IOException or ArgumentException)
         {
             // Empreinte manquante : la photo n'apparaîtra simplement pas dans les doublons.
+        }
+    }
+
+    /// <summary>Cherche les visages ; un format illisible ne bloque pas l'indexation.</summary>
+    private async Task DetectFacesAsync(long id, string path, bool onlyIfMissing, CancellationToken cancellationToken)
+    {
+        if (FaceDetector is null || !FaceDetector.CanAnalyze(path) || (onlyIfMissing && database.HasFaceAnalysis(id))) return;
+        try
+        {
+            database.ReplaceFaces(id, await FaceDetector.AnalyzeAsync(path, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is ImageMagick.MagickException or NotSupportedException or IOException or ArgumentException
+            or SixLabors.ImageSharp.ImageFormatException or Microsoft.ML.OnnxRuntime.OnnxRuntimeException)
+        {
+            // Visages non cherchés : la photo n'apparaîtra simplement pas dans Personnes.
         }
     }
 
@@ -164,6 +182,7 @@ public sealed class IndexingPipeline(
                 database.SetColorMode(existing.Id, await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false));
             }
             await FingerprintAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
+            await DetectFacesAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
             LinkLightroom(existing.Id, path, existing.TakenAt, existing.CameraModel);
             return existing.Id;
         }
@@ -242,6 +261,7 @@ public sealed class IndexingPipeline(
 
         // Photo nouvelle ou modifiée : empreinte (re)calculée.
         await FingerprintAsync(id, path, onlyIfMissing: false, cancellationToken).ConfigureAwait(false);
+        await DetectFacesAsync(id, path, onlyIfMissing: false, cancellationToken).ConfigureAwait(false);
         LinkLightroom(id, path, record.TakenAt, record.CameraModel);
         return id;
     }

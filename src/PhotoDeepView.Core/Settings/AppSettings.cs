@@ -33,6 +33,9 @@ public sealed record AppSettings
     /// <summary>Pendant l'indexation, analyse détaillée du contenu (inventaire des éléments visibles) après la description.</summary>
     public bool AnalyzeContentDuringIndexing { get; init; }
 
+    /// <summary>Pendant l'indexation, recherche des visages (Personnes), en local, sans le modèle d'IA.</summary>
+    public bool DetectFacesDuringIndexing { get; init; } = true;
+
     /// <summary>Précision de la recherche en langage naturel (curseur sous le champ de recherche).</summary>
     public SearchPrecision SearchPrecision { get; init; } = SearchPrecision.Balanced;
 

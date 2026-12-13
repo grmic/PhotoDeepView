@@ -119,6 +119,12 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Une photo suggérée par groupe (la plus nette, ou la fiche la plus complète pour des fichiers identiques) ; l'utilisateur décide.
 - Jamais de suppression de fichier : on peut seulement retirer des photos de l'index, après confirmation.
 
+### F12. Personnes (v0.5)
+- Détection des visages et comparaison en local (aucun envoi d'image), pendant l'indexation (option cochée par défaut) ou en rattrapage.
+- Groupes de visages qui se ressemblent ; l'utilisateur les nomme, confirme ou refuse les suggestions, ignore les visages sans intérêt.
+- Recherche par nom (classique et langage naturel) ; noms affichés dans la fiche.
+- Aucun nom n'est donné automatiquement ; fichiers et catalogues Lightroom jamais modifiés.
+
 ## 4. Exigences non fonctionnelles
 
 - **Confidentialité** : aucune donnée envoyée sur Internet. Pas de télémétrie.

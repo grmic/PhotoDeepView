@@ -8,7 +8,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 13;
+    private const int SchemaVersion = 14;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -169,6 +169,35 @@ public sealed class PhotoDatabase : IDisposable
                 ALTER TABLE photos ADD COLUMN phash INTEGER;
                 ALTER TABLE photos ADD COLUMN sharpness REAL;
                 CREATE INDEX IF NOT EXISTS ix_photos_sha256 ON photos(sha256);
+                """, tx);
+        }
+        if (current < 14)
+        {
+            // Personnes : visages détectés en local, signature ArcFace, nom donné par l'utilisateur.
+            Execute("""
+                CREATE TABLE persons (
+                    id          INTEGER PRIMARY KEY,
+                    name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    created_utc TEXT NOT NULL
+                );
+                CREATE TABLE faces (
+                    id         INTEGER PRIMARY KEY,
+                    photo_id   INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL,
+                    confidence REAL NOT NULL,
+                    embedding  BLOB NOT NULL,
+                    crop       BLOB,
+                    person_id  INTEGER REFERENCES persons(id) ON DELETE SET NULL,
+                    ignored    INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX ix_faces_photo ON faces(photo_id);
+                CREATE INDEX ix_faces_person ON faces(person_id);
+                CREATE TABLE face_rejections (
+                    face_id   INTEGER NOT NULL REFERENCES faces(id) ON DELETE CASCADE,
+                    person_id INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+                    PRIMARY KEY (face_id, person_id)
+                );
+                ALTER TABLE photos ADD COLUMN faces_utc TEXT;
                 """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
@@ -534,6 +563,236 @@ public sealed class PhotoDatabase : IDisposable
         return rows;
     }
 
+    // ---------- Personnes (visages) ----------
+
+    /// <summary>
+    /// Remplace les visages d'une photo par ceux qui viennent d'être détectés. Un nouveau visage qui recouvre
+    /// un ancien garde son nom, son état « ignoré » et les refus de l'utilisateur.
+    /// </summary>
+    public void ReplaceFaces(long photoId, IReadOnlyList<Faces.DetectedFace> faces)
+    {
+        var old = GetFacesOfPhoto(photoId);
+        var oldRejections = new Dictionary<long, List<long>>();
+        using (var cmd = _connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT r.face_id, r.person_id FROM face_rejections r JOIN faces f ON f.id = r.face_id WHERE f.photo_id = $p;";
+            cmd.Parameters.AddWithValue("$p", photoId);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                if (!oldRejections.TryGetValue(r.GetInt64(0), out var list)) oldRejections[r.GetInt64(0)] = list = [];
+                list.Add(r.GetInt64(1));
+            }
+        }
+        using var tx = _connection.BeginTransaction();
+        Execute("DELETE FROM faces WHERE photo_id = $p;", tx, ("$p", photoId));
+        foreach (var face in faces)
+        {
+            var previous = old
+                .Select(o => (Face: o, Overlap: Faces.FaceClustering.Overlap(o.X, o.Y, o.Width, o.Height, face.X, face.Y, face.Width, face.Height)))
+                .Where(o => o.Overlap >= 0.5f)
+                .OrderByDescending(o => o.Overlap)
+                .Select(o => o.Face)
+                .FirstOrDefault();
+            using var cmd = _connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                INSERT INTO faces (photo_id, x, y, w, h, confidence, embedding, crop, person_id, ignored)
+                VALUES ($p, $x, $y, $w, $h, $c, $e, $crop, $person, $ignored) RETURNING id;
+                """;
+            cmd.Parameters.AddWithValue("$p", photoId);
+            cmd.Parameters.AddWithValue("$x", face.X);
+            cmd.Parameters.AddWithValue("$y", face.Y);
+            cmd.Parameters.AddWithValue("$w", face.Width);
+            cmd.Parameters.AddWithValue("$h", face.Height);
+            cmd.Parameters.AddWithValue("$c", face.Confidence);
+            cmd.Parameters.AddWithValue("$e", Faces.FaceClustering.ToBlob(face.Embedding));
+            cmd.Parameters.AddWithValue("$crop", face.Crop);
+            cmd.Parameters.AddWithValue("$person", (object?)previous?.PersonId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$ignored", previous?.Ignored == true ? 1 : 0);
+            var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            if (previous is not null && oldRejections.TryGetValue(previous.Id, out var rejected))
+            {
+                foreach (var person in rejected)
+                {
+                    Execute("INSERT OR IGNORE INTO face_rejections (face_id, person_id) VALUES ($f, $pe);", tx, ("$f", id), ("$pe", person));
+                }
+            }
+        }
+        Execute("UPDATE photos SET faces_utc = $now WHERE id = $p;", tx,
+            ("$p", photoId), ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
+        tx.Commit();
+    }
+
+    /// <summary>Vrai si la recherche de visages a déjà été faite sur cette photo (même sans résultat).</summary>
+    public bool HasFaceAnalysis(long id) =>
+        Convert.ToInt64(Scalar2("SELECT count(*) FROM photos WHERE id = $id AND faces_utc IS NOT NULL;", ("$id", id)), CultureInfo.InvariantCulture) > 0;
+
+    /// <summary>Photos où les visages n'ont pas encore été cherchés.</summary>
+    public IReadOnlyList<long> IdsWithoutFaceAnalysis()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id FROM photos WHERE faces_utc IS NULL ORDER BY id;";
+        using var r = cmd.ExecuteReader();
+        var ids = new List<long>();
+        while (r.Read()) ids.Add(r.GetInt64(0));
+        return ids;
+    }
+
+    public IReadOnlyList<Faces.FaceRow> GetFaces() => QueryFaces(string.Empty);
+
+    public IReadOnlyList<Faces.FaceRow> GetFacesOfPhoto(long photoId) => QueryFaces("WHERE photo_id = $p", ("$p", photoId));
+
+    private List<Faces.FaceRow> QueryFaces(string where, params (string Name, object Value)[] parameters)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = $"SELECT id, photo_id, x, y, w, h, confidence, embedding, person_id, ignored FROM faces {where} ORDER BY id;";
+        foreach (var (name, value) in parameters) cmd.Parameters.AddWithValue(name, value);
+        using var r = cmd.ExecuteReader();
+        var faces = new List<Faces.FaceRow>();
+        while (r.Read())
+        {
+            faces.Add(new Faces.FaceRow(r.GetInt64(0), r.GetInt64(1), r.GetFloat(2), r.GetFloat(3), r.GetFloat(4), r.GetFloat(5),
+                r.GetFloat(6), Faces.FaceClustering.FromBlob((byte[])r[7]), r.IsDBNull(8) ? null : r.GetInt64(8), r.GetInt64(9) != 0));
+        }
+        return faces;
+    }
+
+    /// <summary>Vignette JPEG d'un visage.</summary>
+    public byte[]? GetFaceCrop(long faceId) => Scalar2("SELECT crop FROM faces WHERE id = $id;", ("$id", faceId)) as byte[];
+
+    /// <summary>Personnes nommées, par ordre alphabétique, avec leur nombre de visages et de photos.</summary>
+    public IReadOnlyList<Faces.Person> GetPersons()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT pe.id, pe.name, count(f.id), count(DISTINCT f.photo_id)
+            FROM persons pe LEFT JOIN faces f ON f.person_id = pe.id
+            GROUP BY pe.id ORDER BY pe.name COLLATE NOCASE;
+            """;
+        using var r = cmd.ExecuteReader();
+        var persons = new List<Faces.Person>();
+        while (r.Read()) persons.Add(new Faces.Person(r.GetInt64(0), r.GetString(1), r.GetInt32(2), r.GetInt32(3)));
+        return persons;
+    }
+
+    /// <summary>Noms des personnes reconnues sur une photo.</summary>
+    public IReadOnlyList<string> GetPersonNamesOfPhoto(long photoId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT DISTINCT pe.name FROM faces f JOIN persons pe ON pe.id = f.person_id
+            WHERE f.photo_id = $p ORDER BY pe.name COLLATE NOCASE;
+            """;
+        cmd.Parameters.AddWithValue("$p", photoId);
+        using var r = cmd.ExecuteReader();
+        var names = new List<string>();
+        while (r.Read()) names.Add(r.GetString(0));
+        return names;
+    }
+
+    /// <summary>Identifiant de la personne de ce nom (casse et accents ignorés), créée si besoin.</summary>
+    public long GetOrCreatePerson(string name)
+    {
+        name = name.Trim();
+        if (name.Length == 0) throw new ArgumentException("Le nom est vide.", nameof(name));
+        // Même nom aux accents et à la casse près (« élodie », « Elodie ») : même personne.
+        if (Scalar2("SELECT id FROM persons WHERE pdv_fold(name) = pdv_fold($n) ORDER BY id LIMIT 1;", ("$n", name)) is long existing)
+        {
+            return existing;
+        }
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO persons (name, created_utc) VALUES ($n, $now)
+            ON CONFLICT(name) DO UPDATE SET name = persons.name RETURNING id;
+            """;
+        cmd.Parameters.AddWithValue("$n", name);
+        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Donne un nom à des visages (null : retire le nom). Le choix de l'utilisateur annule un refus précédent.</summary>
+    public void AssignFaces(IEnumerable<long> faceIds, long? personId)
+    {
+        using var tx = _connection.BeginTransaction();
+        foreach (var id in faceIds.Distinct())
+        {
+            Execute("UPDATE faces SET person_id = $pe, ignored = 0 WHERE id = $id;", tx, ("$id", id), ("$pe", (object?)personId ?? DBNull.Value));
+            if (personId is not null)
+            {
+                Execute("DELETE FROM face_rejections WHERE face_id = $id AND person_id = $pe;", tx, ("$id", id), ("$pe", personId.Value));
+            }
+        }
+        tx.Commit();
+    }
+
+    /// <summary>« Ce n'est pas cette personne » : le visage perd ce nom et ne lui sera plus proposé.</summary>
+    public void RejectFace(long faceId, long personId)
+    {
+        using var tx = _connection.BeginTransaction();
+        Execute("INSERT OR IGNORE INTO face_rejections (face_id, person_id) VALUES ($f, $pe);", tx, ("$f", faceId), ("$pe", personId));
+        Execute("UPDATE faces SET person_id = NULL WHERE id = $f AND person_id = $pe;", tx, ("$f", faceId), ("$pe", personId));
+        tx.Commit();
+    }
+
+    public IReadOnlySet<(long FaceId, long PersonId)> GetFaceRejections()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT face_id, person_id FROM face_rejections;";
+        using var r = cmd.ExecuteReader();
+        var set = new HashSet<(long, long)>();
+        while (r.Read()) set.Add((r.GetInt64(0), r.GetInt64(1)));
+        return set;
+    }
+
+    /// <summary>Visages sans intérêt (passants, affiches) : plus proposés, sans être supprimés.</summary>
+    public void IgnoreFaces(IEnumerable<long> faceIds, bool ignored = true)
+    {
+        using var tx = _connection.BeginTransaction();
+        foreach (var id in faceIds.Distinct())
+        {
+            Execute("UPDATE faces SET ignored = $i, person_id = CASE WHEN $i = 1 THEN NULL ELSE person_id END WHERE id = $id;", tx,
+                ("$id", id), ("$i", ignored ? 1 : 0));
+        }
+        tx.Commit();
+    }
+
+    /// <summary>Renomme une personne ; si le nouveau nom existe déjà, les deux personnes sont fusionnées.</summary>
+    public long RenamePerson(long personId, string newName)
+    {
+        newName = newName.Trim();
+        if (newName.Length == 0) throw new ArgumentException("Le nom est vide.", nameof(newName));
+        var existing = Scalar2("SELECT id FROM persons WHERE pdv_fold(name) = pdv_fold($n) AND id <> $id ORDER BY id LIMIT 1;", ("$n", newName), ("$id", personId));
+        using var tx = _connection.BeginTransaction();
+        if (existing is long target)
+        {
+            Execute("UPDATE faces SET person_id = $t WHERE person_id = $id;", tx, ("$t", target), ("$id", personId));
+            Execute("INSERT OR IGNORE INTO face_rejections (face_id, person_id) SELECT face_id, $t FROM face_rejections WHERE person_id = $id;", tx,
+                ("$t", target), ("$id", personId));
+            Execute("DELETE FROM persons WHERE id = $id;", tx, ("$id", personId));
+            tx.Commit();
+            return target;
+        }
+        Execute("UPDATE persons SET name = $n WHERE id = $id;", tx, ("$n", newName), ("$id", personId));
+        tx.Commit();
+        return personId;
+    }
+
+    /// <summary>Oublie une personne : ses visages redeviennent anonymes. Les photos ne sont pas touchées.</summary>
+    public void DeletePerson(long personId) => Execute("DELETE FROM persons WHERE id = $id;", null, ("$id", personId));
+
+    /// <summary>Photos où apparaît une personne, les plus récentes d'abord.</summary>
+    public IReadOnlyList<long> PhotoIdsOfPerson(long personId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT DISTINCT photo_id FROM faces WHERE person_id = $pe ORDER BY photo_id DESC;";
+        cmd.Parameters.AddWithValue("$pe", personId);
+        using var r = cmd.ExecuteReader();
+        var ids = new List<long>();
+        while (r.Read()) ids.Add(r.GetInt64(0));
+        return ids;
+    }
+
     private object? Scalar2(string sql, params (string Name, object Value)[] parameters)
     {
         using var cmd = _connection.CreateCommand();
@@ -864,7 +1123,11 @@ public sealed class PhotoDatabase : IDisposable
             var like = "%" + folded.Replace("\\", "\\\\", StringComparison.Ordinal)
                 .Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
             parameters.Add(($"$l{i}", like));
-            var condition = $"pdv_fold(path) LIKE $l{i} ESCAPE '\\' OR pdv_fold(coalesce(camera_model, '')) LIKE $l{i} ESCAPE '\\'";
+            var condition = $"""
+                pdv_fold(path) LIKE $l{i} ESCAPE '\' OR pdv_fold(coalesce(camera_model, '')) LIKE $l{i} ESCAPE '\'
+                 OR id IN (SELECT f.photo_id FROM faces f JOIN persons pe ON pe.id = f.person_id
+                           WHERE pdv_fold(pe.name) LIKE $l{i} ESCAPE '\')
+                """;
             // Plein texte seulement si le mot contient une lettre ou un chiffre (« - » seul ferait une requête FTS5 invalide).
             if (words[i].Any(char.IsLetterOrDigit))
             {

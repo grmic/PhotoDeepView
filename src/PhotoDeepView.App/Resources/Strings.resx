@@ -141,6 +141,31 @@
   <data name="DuplicatesRemoveMessage" xml:space="preserve"><value>Retirer de l'index {0} photo(s) et garder « {1} » ?</value></data>
   <data name="DuplicatesRemoveDetail" xml:space="preserve"><value>Les fichiers restent sur le disque, intacts. Les photos retirées sont exclues des prochaines indexations (Paramètres › Exclusions pour les réintégrer).</value></data>
   <data name="DuplicatesRemoveOk" xml:space="preserve"><value>Retirer de l'index</value></data>
+  <data name="SettingsDetectFaces" xml:space="preserve"><value>Chercher les visages pendant l'indexation (Personnes)</value></data>
+  <data name="SettingsDetectFacesHelp" xml:space="preserve"><value>Les visages sont détectés et comparés sur cet ordinateur, sans le modèle d'IA ni aucun serveur. Environ 0,1 à 0,3 seconde par visage.</value></data>
+  <data name="DetailPeople" xml:space="preserve"><value>Personnes :</value></data>
+  <data name="DetailFacesUnnamed" xml:space="preserve"><value>{0} visage(s) sans nom (Fichier › Personnes…)</value></data>
+  <data name="DetailFacesMore" xml:space="preserve"><value>et {0} visage(s) sans nom</value></data>
+  <data name="MenuPeople" xml:space="preserve"><value>Personnes…</value></data>
+  <data name="PeopleTitle" xml:space="preserve"><value>Personnes</value></data>
+  <data name="PeopleIntro" xml:space="preserve"><value>Les visages sont trouvés et comparés sur cet ordinateur. Donnez un nom à un groupe de visages : vous pourrez ensuite chercher ses photos par son nom. Rien n'est jamais nommé sans vous.</value></data>
+  <data name="PeopleNamed" xml:space="preserve"><value>Personnes nommées</value></data>
+  <data name="PeopleSuggestions" xml:space="preserve"><value>À confirmer</value></data>
+  <data name="PeopleUnnamed" xml:space="preserve"><value>Visages sans nom qui se ressemblent</value></data>
+  <data name="PeopleDetect" xml:space="preserve"><value>Chercher les visages manquants</value></data>
+  <data name="PeopleShowPhotos" xml:space="preserve"><value>Afficher les photos</value></data>
+  <data name="PeopleRename" xml:space="preserve"><value>Renommer…</value></data>
+  <data name="PeopleForget" xml:space="preserve"><value>Oublier le nom…</value></data>
+  <data name="PeopleNameGroup" xml:space="preserve"><value>Nommer…</value></data>
+  <data name="PeopleIgnoreGroup" xml:space="preserve"><value>Ignorer</value></data>
+  <data name="PeopleConfirm" xml:space="preserve"><value>Oui</value></data>
+  <data name="PeopleReject" xml:space="preserve"><value>Non</value></data>
+  <data name="PeopleRemoveFace" xml:space="preserve"><value>Ce n'est pas cette personne</value></data>
+  <data name="PeopleIgnoreFace" xml:space="preserve"><value>Ignorer ce visage</value></data>
+  <data name="PeopleNameFace" xml:space="preserve"><value>Nommer ce visage…</value></data>
+  <data name="PeopleNamePrompt" xml:space="preserve"><value>Nom de la personne (un nom déjà utilisé ajoute ces visages à cette personne) :</value></data>
+  <data name="PeopleNameOk" xml:space="preserve"><value>Nommer</value></data>
+  <data name="PeopleForgetMessage" xml:space="preserve"><value>Oublier le nom « {0} » ? Ses visages redeviennent anonymes. Les photos et leurs fiches ne sont pas touchées.</value></data>
   <data name="MenuAnalyzeAllContent" xml:space="preserve"><value>Analyser le contenu de toute la base…</value></data>
   <data name="AnalyzeContentTitle" xml:space="preserve"><value>Analyse détaillée du contenu</value></data>
   <data name="AnalyzeContentOne" xml:space="preserve"><value>Analyser en détail le contenu de « {0} » ?</value></data>

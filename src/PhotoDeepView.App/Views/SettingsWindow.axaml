@@ -79,6 +79,9 @@
                         <CheckBox IsChecked="{Binding AnalyzeContentDuringIndexing}" Content="{x:Static r:Strings.SettingsAnalyzeContent}" Margin="0,8,0,0" />
                         <TextBlock Text="{x:Static r:Strings.SettingsAnalyzeContentHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
 
+                        <CheckBox IsChecked="{Binding DetectFacesDuringIndexing}" Content="{x:Static r:Strings.SettingsDetectFaces}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsDetectFacesHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

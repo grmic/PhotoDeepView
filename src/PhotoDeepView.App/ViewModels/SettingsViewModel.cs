@@ -48,6 +48,7 @@ public partial class SettingsViewModel : ViewModelBase
         InterpretQueryWithAi = settings.InterpretQueryWithAi;
         RerankVisually = settings.RerankVisually;
         AnalyzeContentDuringIndexing = settings.AnalyzeContentDuringIndexing;
+        DetectFacesDuringIndexing = settings.DetectFacesDuringIndexing;
         ImageMaxSide = settings.Vision.EffectiveImageMaxSide;
         foreach (var server in settings.ExtraVisionServers) ExtraServers.Add(new VisionServerItem(server));
         var embedding = settings.Embedding;
@@ -114,6 +115,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>Analyse détaillée du contenu pendant l'indexation.</summary>
     [ObservableProperty] public partial bool AnalyzeContentDuringIndexing { get; set; }
+    [ObservableProperty] public partial bool DetectFacesDuringIndexing { get; set; }
 
     /// <summary>Côté long de l'image envoyée au modèle, en pixels.</summary>
     [ObservableProperty] public partial decimal? ImageMaxSide { get; set; } = VisionSettings.DefaultImageMaxSide;
@@ -445,6 +447,7 @@ public partial class SettingsViewModel : ViewModelBase
             InterpretQueryWithAi = InterpretQueryWithAi,
             RerankVisually = RerankVisually,
             AnalyzeContentDuringIndexing = AnalyzeContentDuringIndexing,
+            DetectFacesDuringIndexing = DetectFacesDuringIndexing,
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),

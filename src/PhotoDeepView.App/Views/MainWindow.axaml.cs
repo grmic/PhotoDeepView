@@ -62,6 +62,8 @@ public partial class MainWindow : Window
         analyzeAll.Click += (_, _) => RunSafely(ConfirmAnalyzeAllAsync);
         var duplicates = new NativeMenuItem(Strings.MenuDuplicates);
         duplicates.Click += (_, _) => ShowDuplicates();
+        var people = new NativeMenuItem(Strings.MenuPeople);
+        people.Click += (_, _) => ShowPeople();
         var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
         quit.Click += (_, _) => Close();
         _recentItem = new NativeMenuItem(Strings.MenuRecentDatabases) { Menu = _recentMenu };
@@ -75,6 +77,7 @@ public partial class MainWindow : Window
             prepare,
             analyzeAll,
             duplicates,
+            people,
             settings,
             new NativeMenuItemSeparator(),
             quit,
@@ -277,6 +280,22 @@ public partial class MainWindow : Window
         _duplicatesWindow = new DuplicatesWindow(new DuplicatesViewModel(Vm));
         _duplicatesWindow.Closed += (_, _) => _duplicatesWindow = null;
         _duplicatesWindow.Show(this);
+    }
+
+    private PeopleWindow? _peopleWindow;
+
+    /// <summary>Ouvre (ou ramène au premier plan) la fenêtre Personnes.</summary>
+    private void ShowPeople()
+    {
+        if (_peopleWindow is { } open)
+        {
+            open.Activate();
+            _ = ((PeopleViewModel)open.DataContext!).RefreshAsync();
+            return;
+        }
+        _peopleWindow = new PeopleWindow(new PeopleViewModel(Vm));
+        _peopleWindow.Closed += (_, _) => _peopleWindow = null;
+        _peopleWindow.Show(this);
     }
 
     public async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(this);

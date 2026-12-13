@@ -214,6 +214,11 @@
                                 <SelectableTextBlock Grid.Column="1" Text="{Binding ElementsOrigin}" FontSize="12" TextWrapping="Wrap" />
                             </Grid>
 
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasPeople}">
+                                <TextBlock Text="{x:Static r:Strings.DetailPeople}" FontWeight="SemiBold" />
+                                <SelectableTextBlock Grid.Column="1" Text="{Binding People}" TextWrapping="Wrap" />
+                            </Grid>
+
                             <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
                                 <TextBlock Text="{x:Static r:Strings.TakenAt}" VerticalAlignment="Center" />
                                 <TextBox Grid.Column="1" Text="{Binding TakenAt}" PlaceholderText="{x:Static r:Strings.TakenAtPlaceholder}" />

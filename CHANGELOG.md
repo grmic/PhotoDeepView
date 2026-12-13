@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 0.5.0
+
+- **Personnes** (Fichier › Personnes…) : les visages sont trouvés et comparés sur l'ordinateur, sans aucun envoi d'image. Les visages qui se ressemblent sont regroupés ; vous les nommez, confirmez ou refusez les suggestions, ignorez les inconnus. Rien n'est nommé sans vous.
+- Recherche par nom, en recherche classique (« élodie plage ») et en langage naturel (« Élodie à la plage »). Les noms apparaissent dans la fiche.
+- Option « Chercher les visages pendant l'indexation » (cochée par défaut) et bouton pour les photos indexées avant cette version. Schéma de base v14.
+
 ## 0.4.0
 
 - **Doublons et photos similaires** (Fichier › Doublons et photos similaires…) : fichiers identiques, même image dans plusieurs fichiers (export, autre taille, retouche légère) et rafales. La photo la plus nette (ou la fiche la plus complète) est suggérée. Retirer les autres de l'index après confirmation ; aucun fichier n'est jamais supprimé.

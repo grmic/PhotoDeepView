@@ -310,6 +310,10 @@ public class PhotoDatabaseTests
         cmd.CommandText = """
             DROP TABLE embeddings;
             DROP TABLE collections;
+            DROP TABLE face_rejections;
+            DROP TABLE faces;
+            DROP TABLE persons;
+            ALTER TABLE photos DROP COLUMN faces_utc;
             DROP INDEX IF EXISTS ix_photos_sha256;
             ALTER TABLE photos DROP COLUMN phash;
             ALTER TABLE photos DROP COLUMN sharpness;

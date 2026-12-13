@@ -22,6 +22,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 7. [Discuter avec le modèle (Chat)](#7-discuter-avec-le-modèle-chat)
 8. [Supprimer des photos de l'index](#8-supprimer-des-photos-de-lindex)
    - [Doublons et photos similaires](#8-bis-doublons-et-photos-similaires)
+   - [Personnes](#8-ter-personnes)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
 10. [Paramètres](#10-paramètres)
 11. [Formats pris en charge](#11-formats-pris-en-charge)
@@ -318,6 +319,33 @@ Ce n'est qu'une suggestion. Pour chaque groupe :
 
 **Photos indexées avant la version 0.4.** Elles n'ont pas encore d'empreinte et ne sont pas comparées : la fenêtre indique leur nombre et propose **Calculer les empreintes manquantes**. Le calcul tourne en tâche de fond, sans IA, avec le bandeau habituel (Pause, Arrêter). Réindexer le dossier les calcule aussi.
 
+## 8 ter. Personnes
+
+Menu **Fichier › Personnes…**. Comme la fenêtre des doublons, elle reste ouverte à côté de la fenêtre principale.
+
+**Tout se passe sur votre ordinateur.** Les visages sont trouvés et comparés par deux petits modèles livrés avec PhotoDeepView. Aucune image n'est envoyée à un serveur, pas même à votre modèle d'IA (LM Studio, Ollama). La recherche des visages se fait pendant l'indexation, en 0,1 à 0,3 seconde environ par visage. Les visages trop petits ou trop flous sont laissés de côté.
+
+La fenêtre a trois onglets :
+
+- **Sans nom** : les visages qui se ressemblent sont regroupés. Cliquez sur **Nommer…** et tapez le nom de la personne. Si ce nom existe déjà, les visages s'ajoutent à cette personne. **Ignorer** écarte un groupe sans intérêt (passants, affiches). Un clic droit sur un visage permet de le nommer seul ou de l'ignorer, par exemple quand un visage s'est glissé dans le mauvais groupe.
+- **À confirmer** : des visages sans nom qui ressemblent à une personne déjà nommée. Répondez **Oui** ou **Non**. Après un « Non », ce visage n'est plus proposé pour cette personne.
+- **Personnes nommées** : chaque personne avec ses visages. **Afficher les photos** les montre dans la liste principale. **Renommer…** change le nom ; un nom déjà utilisé fusionne les deux personnes. **Oublier le nom…** rend ses visages anonymes. Un clic droit sur un visage puis **Ce n'est pas cette personne** corrige une erreur.
+
+**Rien n'est jamais nommé sans vous.** PhotoDeepView propose, vous décidez. Les noms ne touchent ni les fichiers ni les catalogues Lightroom. Ils restent dans la base, même si une photo est réindexée.
+
+**Chercher une personne.**
+
+- Recherche classique : tapez son nom, ou une partie (« élo » trouve Élodie). Les accents et les majuscules ne comptent pas. Vous pouvez ajouter d'autres mots : « Élodie plage ».
+- Recherche en langage naturel : « Élodie à la plage » cherche « à la plage » parmi les photos d'Élodie seulement. « Photos d'Élodie et Paul » montre les photos où ils apparaissent tous les deux.
+
+La fiche d'une photo indique aussi les personnes reconnues (ligne **Personnes**).
+
+**Photos indexées avant la version 0.5.** Leurs visages n'ont pas encore été cherchés. La fenêtre indique leur nombre et propose **Chercher les visages manquants**, qui tourne en tâche de fond avec le bandeau habituel (Pause, Arrêter).
+
+L'option **Chercher les visages pendant l'indexation** se trouve dans **Paramètres › Modèle d'IA** (section 10). Elle est cochée par défaut.
+
+> Les modèles de visages (SCRFD et ArcFace, du projet InsightFace) sont publiés pour un usage non commercial. Cela convient à une photothèque personnelle.
+
 ## 9. Les bases d'indexation
 
 Toutes vos photothèques peuvent tenir dans une seule base. Vous pouvez aussi en créer plusieurs, par exemple une par disque ou par projet. Le menu **Fichier** propose :
@@ -350,6 +378,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
   - Décochez **Activé** pour mettre un serveur de côté sans le supprimer.
 - **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire.
 - **Analyser le contenu en détail pendant l'indexation** : après la description, le modèle fait l'inventaire des éléments visibles des photos qui n'en ont pas encore (section 4 bis). Désactivée par défaut, car l'indexation prend alors environ deux fois plus de temps.
+- **Chercher les visages pendant l'indexation (Personnes)** : cochée par défaut. Les visages sont cherchés sur votre ordinateur, sans le modèle d'IA (section 8 ter).
 
 **Prompts**
 

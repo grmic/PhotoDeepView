@@ -495,6 +495,7 @@ public partial class MainViewModel : ViewModelBase
                 {
                     AnalyzeContent = DescribeWithAi && Settings.AnalyzeContentDuringIndexing,
                     Fingerprinter = new Core.Duplicates.VisualFingerprinter(),
+                    FaceDetector = Settings.DetectFacesDuringIndexing ? Core.Faces.FaceAnalyzer.Shared : null,
                 });
             }
             TaskTitle = title + servers.Summary;
@@ -809,6 +810,60 @@ public partial class MainViewModel : ViewModelBase
         return deleted;
     }
 
+    /// <summary>Cherche en local (sans IA) les visages des photos qui n'ont pas encore été analysées, en tâche de fond.</summary>
+    public async Task DetectMissingFacesAsync()
+    {
+        if (IsRunning) return;
+        if (Core.Faces.FaceAnalyzer.Shared is not { } analyzer)
+        {
+            Status = $"Reconnaissance des visages indisponible sur cet ordinateur : {Core.Faces.FaceAnalyzer.UnavailableReason}";
+            return;
+        }
+        IReadOnlyList<long> ids;
+        IReadOnlyDictionary<long, string> names;
+        using (var db = new PhotoDatabase(DatabasePath))
+        {
+            ids = db.IdsWithoutFaceAnalysis();
+            names = db.GetFileNames(ids);
+        }
+        if (ids.Count == 0) return;
+        var token = BeginTask("Recherche des visages (Personnes)", ids.Count);
+        var databases = new List<PhotoDatabase>();
+        try
+        {
+            // Deux travailleurs : l'un prépare l'image pendant que l'autre fait tourner les modèles (qui utilisent déjà plusieurs cœurs).
+            var workers = Enumerable.Range(0, 2).Select(_ =>
+            {
+                var db = new PhotoDatabase(DatabasePath);
+                databases.Add(db);
+                return (Func<long, CancellationToken, Task<bool>>)(async (id, ct) =>
+                {
+                    if (db.GetById(id) is not { } photo || !File.Exists(photo.Path) || !analyzer.CanAnalyze(photo.Path)) return false;
+                    db.ReplaceFaces(id, await analyzer.AnalyzeAsync(photo.Path, ct));
+                    return true;
+                });
+            }).ToList();
+            var result = await Task.Run(() => BatchRunner.RunAsync(ids, workers, _pause,
+                new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token,
+                delay: (_, _) => Task.CompletedTask, isFailure: ok => !ok));
+            Status = $"Visages cherchés sur {result.Outcomes.Values.Count(ok => ok)} photo(s)"
+                + (result.Failed > 0 ? $", {result.Failed} impossible(s) (fichier introuvable ou illisible)." : ".");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Status = "Recherche des visages arrêtée. Relancez-la pour continuer.";
+        }
+        catch (Exception ex)
+        {
+            Status = $"Erreur : {ex.Message}";
+        }
+        finally
+        {
+            foreach (var db in databases) db.Dispose();
+            EndTask();
+        }
+    }
+
     /// <summary>Calcule en local (sans IA) les empreintes visuelles manquantes, en tâche de fond.</summary>
     public async Task ComputeFingerprintsAsync()
     {
@@ -1009,6 +1064,31 @@ public partial class MainViewModel : ViewModelBase
         _searching = true;
         try
         {
+            // Personnes nommées dans la phrase (« Marie à la plage ») : seules leurs photos sont gardées.
+            HashSet<long>? onlyPhotos = null;
+            using (var db = new PhotoDatabase(DatabasePath))
+            {
+                var persons = Core.Faces.PersonQuery.Find(query, db.GetPersons());
+                if (persons.Persons.Count > 0)
+                {
+                    foreach (var person in persons.Persons)
+                    {
+                        var ids = db.PhotoIdsOfPerson(person.Id);
+                        if (onlyPhotos is null) onlyPhotos = [.. ids];
+                        else onlyPhotos.IntersectWith(ids);
+                    }
+                    var names = string.Join(" et ", persons.Persons.Select(p => p.Name));
+                    if (persons.OnlyNames)
+                    {
+                        _searching = false;
+                        ShowPhotos([.. onlyPhotos!.OrderDescending()], names);
+                        Status = $"{onlyPhotos!.Count} photo(s) où apparaît {names}.";
+                        return;
+                    }
+                    query = persons.Remaining;
+                }
+            }
+
             var embedding = Settings.EffectiveEmbedding;
             using var http = new HttpClient { Timeout = embedding.Timeout };
             var client = EmbeddingClient.Create(http, embedding);
@@ -1042,6 +1122,7 @@ public partial class MainViewModel : ViewModelBase
                 {
                     found = await SemanticSearch.SearchAllAsync(db, null, query, plan: plan);
                 }
+                if (onlyPhotos is not null) found = [.. found.Where(h => onlyPhotos.Contains(h.PhotoId))];
                 var records = found.Where(h => h.MaxPrecision is not null)
                     .Select(h => db.GetById(h.PhotoId)).OfType<PhotoRecord>().ToDictionary(r => r.Id);
                 return (found, records);

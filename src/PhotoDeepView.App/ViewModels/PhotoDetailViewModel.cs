@@ -57,6 +57,13 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
 
     public bool HasElementsOrigin => ElementsOrigin.Length > 0;
 
+    /// <summary>Personnes reconnues sur la photo (noms donnés dans la fenêtre Personnes).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPeople))]
+    public partial string People { get; private set; } = string.Empty;
+
+    public bool HasPeople => People.Length > 0;
+
     private string _loadedElements = string.Empty;
 
     private List<MetadataEntry> _allMetadata = [];
@@ -146,6 +153,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         DescriptionEditedByUser = false;
         Elements = _loadedElements = string.Empty;
         ElementsOrigin = string.Empty;
+        People = string.Empty;
         if (photoId is null)
         {
             return;
@@ -172,6 +180,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
                 DescriptionEditedByUser = Photo.UserEdited;
             }
             LoadElements(db);
+            LoadPeople(db);
             SetMetadata(db.GetMetadata(_photoId));
             foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
             ReloadAnnotations(db);
@@ -190,6 +199,24 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         {
             Message = $"Aperçu indisponible : {ex.Message}";
         }
+    }
+
+    private void LoadPeople(PhotoDatabase db)
+    {
+        var names = db.GetPersonNamesOfPhoto(_photoId);
+        var faces = db.GetFacesOfPhoto(_photoId).Count(f => !f.Ignored);
+        var unnamed = faces - db.GetFacesOfPhoto(_photoId).Count(f => f.PersonId is not null);
+        People = names.Count == 0
+            ? (faces == 0 ? string.Empty : string.Format(CultureInfo.CurrentCulture, Strings.DetailFacesUnnamed, faces))
+            : string.Join(", ", names) + (unnamed > 0 ? " " + string.Format(CultureInfo.CurrentCulture, Strings.DetailFacesMore, unnamed) : string.Empty);
+    }
+
+    /// <summary>Recharge la ligne « Personnes » (après un changement dans la fenêtre Personnes).</summary>
+    public void ReloadPeople()
+    {
+        if (Photo is null) return;
+        using var db = new PhotoDatabase(databasePath());
+        LoadPeople(db);
     }
 
     private void LoadElements(PhotoDatabase db)
