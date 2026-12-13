@@ -1,7 +1,10 @@
 using System.Text;
 using ImageMagick;
 using PhotoDeepView.Core.Export;
+using PhotoDeepView.Core.Metadata;
+using PhotoDeepView.Core.Scanning;
 using PhotoDeepView.Core.Storage;
+using PhotoDeepView.Core.Vision;
 
 namespace PhotoDeepView.Core.Tests;
 
@@ -138,5 +141,67 @@ public class ExportTests
         Assert.False(File.Exists(path + "-wal") && new FileInfo(path + "-wal").Length > 0);
         using var again = new PhotoDatabase(path);
         Assert.Equal(50, again.Search(string.Empty).Count);
+    }
+
+    [Fact]
+    public async Task Export_runs_while_indexing_waits_for_the_model()
+    {
+        using var tmp = new TempFolder();
+        var dbPath = Path.Combine(tmp.Path, "pdv.db");
+        using var db = new PhotoDatabase(dbPath);
+        var ids = new List<long>();
+        for (var i = 0; i < 3; i++)
+        {
+            var path = Path.Combine(tmp.Path, $"deja{i}.jpg");
+            using (var image = new MagickImage(MagickColors.Orange, 200, 150) { Format = MagickFormat.Jpeg }) image.Write(path);
+            ids.Add(Add(db, path, "Déjà indexée."));
+        }
+        tmp.File("photos/a.png", TempFolder.TinyPng);
+        tmp.File("photos/b.png", TempFolder.TinyPng.Concat(new byte[] { 1 }).ToArray());
+        var vision = new BlockingVision();
+        var pipeline = new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(), new PngPreparer(), vision,
+            new VisionSettings(), null);
+        var ct = TestContext.Current.CancellationToken;
+        var indexing = pipeline.RunAsync(Path.Combine(tmp.Path, "photos"), null, ct);
+
+        // L'indexation attend le modèle : l'export, sur sa propre connexion, ne doit pas l'attendre.
+        await vision.Called.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        using (var exportDb = new PhotoDatabase(dbPath))
+        {
+            var items = ExportItem.Collect(exportDb, ids);
+            Assert.Equal(3, items.Count);
+            using (var stream = new MemoryStream()) CsvExporter.Write(stream, items);
+            var pdf = Path.Combine(tmp.Path, "planche.pdf");
+            await ContactSheet.CreateAsync(pdf, items, new ContactSheetOptions { Title = "Pendant l'indexation" }, null, ct)
+                .WaitAsync(TimeSpan.FromSeconds(30), ct);
+            Assert.True(File.Exists(pdf));
+            var copy = await PhotoCopier.CopyAsync(items.Select(i => i.Photo.Path).ToList(), Path.Combine(tmp.Path, "copie"), false, null, ct)
+                .WaitAsync(TimeSpan.FromSeconds(30), ct);
+            Assert.Equal(3, copy.Copied);
+        }
+        Assert.False(indexing.IsCompleted); // tout s'est fait pendant que l'indexation était en cours
+
+        vision.Release.SetResult();
+        await indexing.WaitAsync(TimeSpan.FromSeconds(30), ct);
+        Assert.Equal(5, db.Search(string.Empty).Count);
+    }
+
+    private sealed class BlockingVision : Vision.IVisionClient
+    {
+        public TaskCompletionSource Called { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public async Task<string> ChatAsync(Imaging.PreparedImage? image, IReadOnlyList<Vision.ChatTurn> turns, CancellationToken ct = default)
+        {
+            Called.TrySetResult();
+            await Release.Task.WaitAsync(ct);
+            return "Une photo.";
+        }
+    }
+
+    private sealed class PngPreparer : Imaging.IImagePreparer
+    {
+        public bool CanPrepare(string path) => path.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
+        public async Task<Imaging.PreparedImage> PrepareAsync(string path, CancellationToken ct = default) =>
+            new(await File.ReadAllBytesAsync(path, ct), "image/png");
     }
 }

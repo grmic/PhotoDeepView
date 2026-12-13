@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.0.1
+
+- **Export pendant l'indexation** : planche-contact, CSV et copie des photos fonctionnent pendant une indexation ou une analyse, avec leur propre bandeau (progression, Arrêter). Auparavant l'export ne démarrait pas tant qu'une tâche de fond tournait. Un test vérifie qu'un export complet se termine pendant que l'indexation attend le modèle.
+- Une tâche de fond lancée pendant une autre affiche désormais un message au lieu de ne rien faire.
+
 ## 1.0.0
 
 - **Documentation complète en français** : [installation](docs/installation.md) sur Mac et Windows (SDK .NET, LM Studio ou Ollama, mise à jour, application autonome, désinstallation), [guide utilisateur](docs/guide-utilisateur.md) couvrant chaque fonction avec captures d'écran, et [FAQ](docs/faq.md).

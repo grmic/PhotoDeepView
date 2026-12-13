@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.0.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour installer PhotoDeepView sur Mac ou Windows, voir [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md).*
+*Version 1.0.1. Ce guide est mis à jour à chaque évolution du logiciel. Pour installer PhotoDeepView sur Mac ou Windows, voir [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -368,6 +368,8 @@ Menu **Fichier › Exporter**, ou clic droit dans la liste des photos. Trois for
 ![Options d'export](images/export.png)
 
 Avant chaque export, PhotoDeepView demande quelles photos exporter : **les photos sélectionnées** (Maj ou Cmd/Ctrl + clic) ou **toute la liste affichée** (le résultat de la recherche ou de la collection en cours). Puis vous choisissez le fichier ou le dossier de destination.
+
+**L'export fonctionne pendant une indexation ou une analyse.** Il n'utilise pas le modèle d'IA : il s'affiche dans son propre bandeau vert, sous celui de l'indexation, avec sa barre de progression et son bouton **Arrêter**, et ne ralentit ni n'interrompt l'indexation. Un seul export à la fois. De même, les doublons, les personnes, les collections, la recherche et la fiche restent utilisables pendant l'indexation. Seules les autres tâches de fond (nouvelle description, analyse détaillée, calcul des empreintes ou des visages manquants) attendent la fin de celle en cours : un message l'indique dans la ligne d'état.
 
 ## 9. Les bases d'indexation
 

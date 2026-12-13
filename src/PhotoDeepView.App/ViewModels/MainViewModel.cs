@@ -328,9 +328,10 @@ public partial class MainViewModel : ViewModelBase
         _watcher = null;
         _watchQueue.Clear();
         _cts?.Cancel();
+        _exportCts?.Cancel();
         _pause.Resume();
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        while (IsRunning && clock.Elapsed < timeout) await Task.Delay(100);
+        while ((IsRunning || IsExporting) && clock.Elapsed < timeout) await Task.Delay(100);
         await Task.Run(() => PhotoDatabase.CloseAll(DatabasePath));
     }
 
@@ -873,6 +874,52 @@ public partial class MainViewModel : ViewModelBase
     }
 
     // ---------- Export (v0.6) ----------
+    // L'export est local (fichiers et base, sans modèle d'IA) : il a son propre bandeau et son propre bouton Arrêter,
+    // et tourne en même temps qu'une indexation ou une analyse, sans attendre ni la bloquer.
+
+    private CancellationTokenSource? _exportCts;
+
+    [ObservableProperty] public partial bool IsExporting { get; private set; }
+    [ObservableProperty] public partial string ExportTitle { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ExportDetail { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExportCounter))]
+    public partial int ExportDone { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExportCounter))]
+    public partial int ExportTotal { get; private set; }
+
+    public string ExportCounter => $"{ExportDone} / {ExportTotal}";
+
+    [RelayCommand]
+    private void CancelExport() => _exportCts?.Cancel();
+
+    private CancellationToken? BeginExport(string title, int total)
+    {
+        if (IsExporting)
+        {
+            Status = "Un export est déjà en cours : attendez qu'il se termine ou arrêtez-le.";
+            return null;
+        }
+        _exportCts = new CancellationTokenSource();
+        IsExporting = true;
+        ExportTitle = title;
+        ExportTotal = total;
+        ExportDone = 0;
+        ExportDetail = string.Empty;
+        return _exportCts.Token;
+    }
+
+    private void EndExport()
+    {
+        IsExporting = false;
+        _exportCts?.Dispose();
+        _exportCts = null;
+        ExportTitle = ExportDetail = string.Empty;
+        ExportDone = ExportTotal = 0;
+    }
 
     private IReadOnlyList<Core.Export.ExportItem> CollectExport(IReadOnlyList<long> ids)
     {
@@ -898,13 +945,12 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Planche-contact PDF, en tâche de fond (les vignettes sont recalculées depuis les fichiers).</summary>
     public async Task ExportContactSheetAsync(IReadOnlyList<long> ids, string path, Core.Export.ContactSheetOptions options)
     {
-        if (IsRunning) return;
-        var token = BeginTask("Planche-contact PDF", ids.Count);
+        if (BeginExport("Planche-contact PDF", ids.Count) is not { } token) return;
         try
         {
             var items = await Task.Run(() => CollectExport(ids));
             // Créé ici, sur le fil de l'interface, pour que l'avancement y soit rapporté.
-            var progress = new Progress<int>(n => { TaskDone = n; TaskDetail = n <= items.Count && n > 0 ? items[n - 1].FileName : string.Empty; });
+            var progress = new Progress<int>(n => { ExportDone = n; ExportDetail = n <= items.Count && n > 0 ? items[n - 1].FileName : string.Empty; });
             await Task.Run(() => Core.Export.ContactSheet.CreateAsync(path, items, options, progress, token));
             Status = $"Planche-contact enregistrée : {items.Count} photo(s) dans {path}";
         }
@@ -918,19 +964,18 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
-            EndTask();
+            EndExport();
         }
     }
 
     /// <summary>Copie les fichiers des photos dans un dossier : jamais d'écrasement, jamais de déplacement ni de suppression.</summary>
     public async Task CopyPhotosAsync(IReadOnlyList<long> ids, string folder, bool includeSidecars)
     {
-        if (IsRunning) return;
-        var token = BeginTask("Copie des photos", ids.Count);
+        if (BeginExport("Copie des photos", ids.Count) is not { } token) return;
         try
         {
             var items = await Task.Run(() => CollectExport(ids));
-            var progress = new Progress<int>(n => TaskDone = n);
+            var progress = new Progress<int>(n => ExportDone = n);
             var result = await Task.Run(() => Core.Export.PhotoCopier.CopyAsync(items.Select(i => i.Photo.Path).ToList(), folder,
                 includeSidecars, progress, token));
             var parts = new List<string> { $"{result.Copied} photo(s) copiée(s) dans {folder}" };
@@ -950,14 +995,18 @@ public partial class MainViewModel : ViewModelBase
         }
         finally
         {
-            EndTask();
+            EndExport();
         }
     }
 
     /// <summary>Cherche en local (sans IA) les visages des photos qui n'ont pas encore été analysées, en tâche de fond.</summary>
     public async Task DetectMissingFacesAsync()
     {
-        if (IsRunning) return;
+        if (IsRunning)
+        {
+            Status = "L'indexation en cours calcule déjà les visages : relancez après la fin si certaines manquent encore.";
+            return;
+        }
         if (Core.Faces.FaceAnalyzer.Shared is not { } analyzer)
         {
             Status = $"Reconnaissance des visages indisponible sur cet ordinateur : {Core.Faces.FaceAnalyzer.UnavailableReason}";
@@ -1011,7 +1060,11 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Calcule en local (sans IA) les empreintes visuelles manquantes, en tâche de fond.</summary>
     public async Task ComputeFingerprintsAsync()
     {
-        if (IsRunning) return;
+        if (IsRunning)
+        {
+            Status = "L'indexation en cours calcule déjà les empreintes : relancez après la fin si certaines manquent encore.";
+            return;
+        }
         IReadOnlyList<long> ids;
         IReadOnlyDictionary<long, string> names;
         using (var db = new PhotoDatabase(DatabasePath))

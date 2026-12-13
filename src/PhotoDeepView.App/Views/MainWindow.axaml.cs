@@ -244,7 +244,12 @@ public partial class MainWindow : Window
     private async Task ConfirmRedescribeSelectionAsync()
     {
         var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
-        if (items.Count == 0 || Vm.IsRunning) return;
+        if (items.Count == 0) return;
+        if (Vm.IsRunning)
+        {
+            Vm.Status = "Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.";
+            return;
+        }
 
         var edited = Vm.CountUserEdited(items);
         var message = items.Count == 1
@@ -263,7 +268,12 @@ public partial class MainWindow : Window
     private async Task ConfirmAnalyzeSelectionAsync()
     {
         var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
-        if (items.Count == 0 || Vm.IsRunning) return;
+        if (items.Count == 0) return;
+        if (Vm.IsRunning)
+        {
+            Vm.Status = "Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.";
+            return;
+        }
         var ids = items.Select(i => i.Photo.Id).ToList();
         var message = items.Count == 1
             ? string.Format(Strings.AnalyzeContentOne, items[0].FileName)
@@ -274,7 +284,11 @@ public partial class MainWindow : Window
     /// <summary>Analyse détaillée de toutes les photos qui n'ont pas encore d'inventaire (reprend après un arrêt).</summary>
     private async Task ConfirmAnalyzeAllAsync()
     {
-        if (Vm.IsRunning) return;
+        if (Vm.IsRunning)
+        {
+            Vm.Status = "Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.";
+            return;
+        }
         var ids = Vm.IdsWithoutElements();
         if (ids.Count == 0)
         {
