@@ -1,5 +1,7 @@
 # PhotoDeepView
 
+<img src="src/PhotoDeepView.App/Assets/app-icon.png" width="96" alt="Icône de PhotoDeepView : papillon blanc sur des fougères">
+
 Référencement de photothèques personnelles avec un modèle d'IA vision hors ligne. *English below.*
 
 PhotoDeepView parcourt un dossier de photos, extrait toutes les métadonnées (EXIF, IPTC, XMP, GPS), fait décrire chaque image par un modèle vision local ou du réseau (Ollama, LM Studio ou toute API compatible OpenAI), retrouve les catalogues Lightroom Classic qui la référencent, et range tout dans une base SQLite où l'on peut chercher en texte libre. Une fenêtre de chat permet de poser au modèle d'autres questions sur une photo (critique artistique, légende…) et d'enregistrer les réponses validées.

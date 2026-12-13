@@ -6,6 +6,8 @@
     <RootNamespace>PhotoDeepView.App</RootNamespace>
     <!-- Langue des textes de Resources/Strings.resx. Une traduction = un fichier Strings.xx.resx de plus. -->
     <NeutralLanguage>fr</NeutralLanguage>
+    <!-- Icône de l'exe Windows (Explorateur, barre des tâches). Générée par packaging/icon/make-icons.py. -->
+    <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

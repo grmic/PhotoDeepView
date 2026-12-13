@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+<Window Icon="/Assets/app-icon.ico" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:r="using:PhotoDeepView.App.Resources"
         x:Class="PhotoDeepView.App.Views.AboutWindow"
@@ -6,7 +6,7 @@
         Width="440" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner">
     <StackPanel Margin="24" Spacing="10" HorizontalAlignment="Center">
-        <Image Source="/Assets/avalonia-logo.ico" Width="64" Height="64" />
+        <Image Source="/Assets/app-icon.png" Width="64" Height="64" />
         <TextBlock Text="PhotoDeepView" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
         <TextBlock x:Name="VersionText" HorizontalAlignment="Center" Opacity="0.8" />
         <TextBlock Text="{x:Static r:Strings.AboutTagline}" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.8" />

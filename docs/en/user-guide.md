@@ -506,7 +506,7 @@ See also the [FAQ](faq.md).
   - macOS: `~/Library/Application Support/PhotoDeepView/`
   - Windows: `%LOCALAPPDATA%\PhotoDeepView\`
 
-**About.** The **Help › About PhotoDeepView…** menu (and, on macOS, the application menu) shows the name of the software, its version, its author and its licence, with a link to [support my work](support.md).
+**About.** The **Help › About PhotoDeepView…** menu (and, on macOS, the application menu) shows the name of the software, its version, its author and its licence, with a link to [support my work](support.md). The software's icon, a white moth on ferns, is one of my photos.
 
 ![About](../images/en/a-propos.png)
 

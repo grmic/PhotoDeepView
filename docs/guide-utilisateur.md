@@ -498,7 +498,7 @@ Voir aussi la [FAQ](faq.md).
   - macOS : `~/Library/Application Support/PhotoDeepView/`
   - Windows : `%LOCALAPPDATA%\PhotoDeepView\`
 
-**À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version, son auteur et sa licence, avec un lien pour [soutenir mon travail](soutenir.md).
+**À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version, son auteur et sa licence, avec un lien pour [soutenir mon travail](soutenir.md). L'icône du logiciel, un papillon blanc sur des fougères, est une de mes photos.
 
 ![À propos](images/a-propos.png)
 

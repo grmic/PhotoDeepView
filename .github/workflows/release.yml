@@ -103,9 +103,7 @@ jobs:
           mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
           cp -R publish/. "$app/Contents/MacOS/"
           sed "s/__VERSION__/${version%%-*}/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
-          sips -s format png src/PhotoDeepView.App/Assets/avalonia-logo.ico --out icon.png
-          sips -z 512 512 icon.png --out icon512.png
-          sips -s format icns icon512.png --out "$app/Contents/Resources/PhotoDeepView.icns" || echo "icône non créée"
+          cp packaging/macos/PhotoDeepView.icns "$app/Contents/Resources/PhotoDeepView.icns"
           # Signature ad hoc (sans compte développeur Apple) : obligatoire pour lancer une app sur Apple Silicon.
           codesign --force --deep --sign - "$app"
       - name: Vérifier l'application

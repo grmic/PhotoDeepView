@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+<Window Icon="/Assets/app-icon.ico" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PhotoDeepView.App.ViewModels"
         xmlns:r="using:PhotoDeepView.App.Resources"
