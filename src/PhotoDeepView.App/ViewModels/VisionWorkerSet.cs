@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using PhotoDeepView.Core.Vision;
 
 namespace PhotoDeepView.App.ViewModels;
@@ -23,7 +24,7 @@ public sealed class VisionWorkerSet : IDisposable
     public List<(VisionSettings Settings, IVisionClient Client)> Servers { get; } = [];
 
     /// <summary>« 2 serveurs » pour le bandeau, vide s'il n'y en a qu'un.</summary>
-    public string Summary => Servers.Count > 1 ? $" — {Servers.Count} serveurs en parallèle" : string.Empty;
+    public string Summary => Servers.Count > 1 ? L.F(" — {0} serveurs en parallèle", Servers.Count) : string.Empty;
 
     public void Dispose()
     {

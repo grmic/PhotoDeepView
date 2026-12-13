@@ -9,11 +9,13 @@ sealed class Program
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
-    public static void Main(string[] args)
+    public static int Main(string[] args)
     {
         // Avant tout : aucune télémétrie d'ONNX Runtime (reconnaissance des visages), même au premier chargement.
         PhotoDeepView.Core.Faces.OnnxTelemetry.Disable();
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        if (args.Length > 0 && args[0] == "--self-test") return SelfTest.Run(args.Length > 1 ? args[1] : null);
+        UiLanguage.Apply();
+        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

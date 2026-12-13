@@ -41,12 +41,12 @@ public class SettingsAndThumbnailTests
     }
 
     [Fact]
-    public void Missing_or_corrupt_settings_give_french_defaults()
+    public void Missing_or_corrupt_settings_give_defaults_that_follow_the_system_language()
     {
         using var tmp = new TempFolder();
         var path = Path.Combine(tmp.Path, "settings.json");
 
-        Assert.Equal("fr", new SettingsStore(path).Load().UiLanguage);
+        Assert.Equal(string.Empty, new SettingsStore(path).Load().UiLanguage); // langue du système
         File.WriteAllText(path, "{ pas du json");
         var loaded = new SettingsStore(path).Load();
         Assert.Equal("fr", loaded.Vision.Language);

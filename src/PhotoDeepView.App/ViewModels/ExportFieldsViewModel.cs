@@ -10,7 +10,7 @@ public sealed partial class ExportFieldChoice(ExportField field, bool isChecked)
 {
     public ExportField Field { get; } = field;
     public string Label => Field.Label;
-    public string Group => Field.Group;
+    public string Group => Field.GroupLabel;
 
     [ObservableProperty]
     public partial bool IsChecked { get; set; } = isChecked;

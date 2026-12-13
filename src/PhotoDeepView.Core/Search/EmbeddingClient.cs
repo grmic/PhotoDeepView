@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
@@ -47,7 +48,7 @@ public sealed class EmbeddingClient(HttpClient http, EmbeddingSettings settings)
                 .ConfigureAwait(false);
             if (loadError is not null)
             {
-                throw new HttpRequestException($"le modèle « {settings.Model} » n'est pas chargé dans LM Studio, et {loadError}");
+                throw new HttpRequestException(L.F("le modèle « {0} » n'est pas chargé dans LM Studio, et {1}", settings.Model, loadError));
             }
             LoadedOnDemand = true;
             (response, error) = await SendAsync(path, json, cancellationToken).ConfigureAwait(false);
@@ -73,7 +74,7 @@ public sealed class EmbeddingClient(HttpClient http, EmbeddingSettings settings)
         if (vectors is null || vectors.Length != texts.Count)
         {
             throw new InvalidOperationException(
-                $"Le serveur n'a pas renvoyé d'embeddings. Vérifiez que « {settings.Model} » est bien un modèle d'embeddings chargé sur le serveur.");
+                L.F("Le serveur n'a pas renvoyé d'embeddings. Vérifiez que « {0} » est bien un modèle d'embeddings chargé sur le serveur.", settings.Model));
         }
         return vectors;
     }
@@ -102,7 +103,7 @@ public sealed class EmbeddingClient(HttpClient http, EmbeddingSettings settings)
         var detail = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
         var status = (int)response.StatusCode;
         response.Dispose();
-        return (null, $"le serveur a répondu {status} pour le modèle « {settings.Model} »"
+        return (null, L.F("le serveur a répondu {0} pour le modèle « {1} »", status, settings.Model)
                       + (string.IsNullOrWhiteSpace(detail) ? "" : $" : {Shorten(detail)}"));
     }
 

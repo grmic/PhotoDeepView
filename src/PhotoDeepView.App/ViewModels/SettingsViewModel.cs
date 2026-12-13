@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using PhotoDeepView.App.Resources;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -135,7 +136,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (!TryBuildEmbedding(out var embedding, requireModel: false)) return;
         IsTestingEmbedding = true;
-        EmbeddingStatus = "Connexion…";
+        EmbeddingStatus = L.T("Connexion…");
         try
         {
             var list = await EmbeddingServerProbe.ListModelsAsync(Http, embedding);
@@ -145,22 +146,22 @@ public partial class SettingsViewModel : ViewModelBase
             foreach (var m in list.Models) AvailableEmbeddingModels.Add(m);
             if (list.Models.Count == 0)
             {
-                EmbeddingStatus = "Aucun modèle sur ce serveur. Téléchargez un modèle d'embeddings (LM Studio : bge-m3 ; Ollama : ollama pull bge-m3).";
+                EmbeddingStatus = L.T("Aucun modèle sur ce serveur. Téléchargez un modèle d'embeddings (LM Studio : bge-m3 ; Ollama : ollama pull bge-m3).");
             }
             else
             {
-                EmbeddingStatus = $"{list.Models.Count} modèle(s) sur le serveur, dont {list.Recognized.Count} reconnu(s) comme modèle(s) d'embeddings, "
-                                + "placé(s) en tête. Les autres sont aussi proposés : choisissez-en un, ou tapez son nom exact, puis cliquez sur « Tester ».";
+                EmbeddingStatus = L.F("{0} modèle(s) sur le serveur, dont {1} reconnu(s) comme modèle(s) d'embeddings, ", list.Models.Count, list.Recognized.Count)
+                                + L.T("placé(s) en tête. Les autres sont aussi proposés : choisissez-en un, ou tapez son nom exact, puis cliquez sur « Tester ».");
             }
             if (current is not null && current != Strings.EmbeddingDisabled && !list.Models.Contains(current))
             {
-                EmbeddingStatus = $"Le modèle « {current} » est introuvable sur ce serveur ({embedding.Endpoint.Authority}). " + EmbeddingStatus;
+                EmbeddingStatus = L.F("Le modèle « {0} » est introuvable sur ce serveur ({1}). ", current, embedding.Endpoint.Authority) + EmbeddingStatus;
             }
             EmbeddingModel = current ?? Strings.EmbeddingDisabled;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            EmbeddingStatus = $"Échec de la connexion à {embedding.Endpoint.Authority} : {ex.Message}";
+            EmbeddingStatus = L.F("Échec de la connexion à {0} : {1}", embedding.Endpoint.Authority, ex.Message);
             if (EmbeddingModel is not null && !AvailableEmbeddingModels.Contains(EmbeddingModel)) AvailableEmbeddingModels.Add(EmbeddingModel);
         }
         finally
@@ -175,22 +176,22 @@ public partial class SettingsViewModel : ViewModelBase
     {
         if (!TryBuildEmbedding(out var embedding, requireModel: true)) return;
         IsTestingEmbedding = true;
-        EmbeddingStatus = $"Test de « {embedding.Model} »…";
+        EmbeddingStatus = L.F("Test de « {0} »…", embedding.Model);
         try
         {
             var (size, loaded) = await EmbeddingServerProbe.TestAsync(SlowHttp, embedding);
-            EmbeddingStatus = (loaded ? $"Le modèle « {embedding.Model} » n'était pas chargé : l'application a demandé à LM Studio de le charger. " : "")
-                + $"Le modèle « {embedding.Model} » fonctionne (vecteurs de {size} nombres). La recherche en langage naturel peut l'utiliser.";
+            EmbeddingStatus = (loaded ? L.F("Le modèle « {0} » n'était pas chargé : l'application a demandé à LM Studio de le charger. ", embedding.Model) : "")
+                + L.F("Le modèle « {0} » fonctionne (vecteurs de {1} nombres). La recherche en langage naturel peut l'utiliser.", embedding.Model, size);
             if (!EmbeddingServerProbe.LooksMultilingual(embedding.Model))
             {
-                EmbeddingStatus += " Attention : ce modèle semble entraîné surtout sur l'anglais et risque de mal comprendre les descriptions "
-                                 + "en français. Préférez un modèle multilingue comme bge-m3 (LM Studio : text-embedding-bge-m3 ; Ollama : ollama pull bge-m3).";
+                EmbeddingStatus += L.T(" Attention : ce modèle semble entraîné surtout sur l'anglais et risque de mal comprendre les descriptions ")
+                                 + L.T("en français. Préférez un modèle multilingue comme bge-m3 (LM Studio : text-embedding-bge-m3 ; Ollama : ollama pull bge-m3).");
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            EmbeddingStatus = $"Le modèle « {embedding.Model} » ne fonctionne pas sur {embedding.Endpoint.Authority} : {ex.Message}. "
-                            + "Vérifiez qu'il est téléchargé et que c'est bien un modèle d'embeddings (pas un modèle de chat).";
+            EmbeddingStatus = L.F("Le modèle « {0} » ne fonctionne pas sur {1} : {2}. ", embedding.Model, embedding.Endpoint.Authority, ex.Message)
+                            + L.T("Vérifiez qu'il est téléchargé et que c'est bien un modèle d'embeddings (pas un modèle de chat).");
         }
         finally
         {
@@ -208,12 +209,12 @@ public partial class SettingsViewModel : ViewModelBase
         if (!EmbeddingSameServer
             && (!Uri.TryCreate(EmbeddingEndpoint.Trim(), UriKind.Absolute, out endpoint!) || (endpoint.Scheme != "http" && endpoint.Scheme != "https")))
         {
-            EmbeddingStatus = "Adresse du serveur d'embeddings non valide (ex. http://localhost:1234).";
+            EmbeddingStatus = L.T("Adresse du serveur d'embeddings non valide (ex. http://localhost:1234).");
             return false;
         }
         if (requireModel && model.Length == 0)
         {
-            EmbeddingStatus = "Choisissez d'abord un modèle dans la liste.";
+            EmbeddingStatus = L.T("Choisissez d'abord un modèle dans la liste.");
             return false;
         }
         embedding = _original.Embedding with
@@ -332,7 +333,7 @@ public partial class SettingsViewModel : ViewModelBase
             return;
         }
         IsTesting = true;
-        ConnectionStatus = "Connexion…";
+        ConnectionStatus = L.T("Connexion…");
         try
         {
             var models = await VisionServerProbe.ListModelsAsync(Http, vision);
@@ -341,19 +342,19 @@ public partial class SettingsViewModel : ViewModelBase
             foreach (var m in models) AvailableModels.Add(m);
             if (models.Count == 0)
             {
-                ConnectionStatus = "Connecté, mais aucun modèle n'est installé sur ce serveur.";
+                ConnectionStatus = L.T("Connecté, mais aucun modèle n'est installé sur ce serveur.");
                 Model = null;
             }
             else
             {
                 Model = current is not null && models.Contains(current) ? current : models[0];
-                ConnectionStatus = $"Connecté. {models.Count} modèle(s) disponible(s).";
+                ConnectionStatus = L.F("Connecté. {0} modèle(s) disponible(s).", models.Count);
 
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            ConnectionStatus = $"Échec de la connexion : {ex.Message}";
+            ConnectionStatus = L.F("Échec de la connexion : {0}", ex.Message);
             // On garde le modèle actuel dans la liste pour ne pas le perdre.
             if (Model is not null && !AvailableModels.Contains(Model)) AvailableModels.Add(Model);
         }
@@ -369,7 +370,7 @@ public partial class SettingsViewModel : ViewModelBase
         Error = string.Empty;
         if (!Uri.TryCreate(Endpoint.Trim(), UriKind.Absolute, out var uri) || (uri.Scheme != "http" && uri.Scheme != "https"))
         {
-            Error = "Adresse du serveur non valide (ex. http://localhost:11434).";
+            Error = L.T("Adresse du serveur non valide (ex. http://localhost:11434).");
             return false;
         }
         vision = _original.Vision with
@@ -396,7 +397,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
         if (string.IsNullOrWhiteSpace(vision.Model))
         {
-            Error = "Choisissez un modèle dans la liste (cliquez sur « Actualiser la liste »).";
+            Error = L.T("Choisissez un modèle dans la liste (cliquez sur « Actualiser la liste »).");
             return null;
         }
 
@@ -406,7 +407,7 @@ public partial class SettingsViewModel : ViewModelBase
             var parts = line.Split("=>", 2, StringSplitOptions.TrimEntries);
             if (parts.Length != 2 || parts[0].Length == 0 || parts[1].Length == 0)
             {
-                Error = $"Correspondance non comprise : « {line} ». Format : D:\\Photos => /Volumes/Photos";
+                Error = L.F("Correspondance non comprise : « {0} ». Format : D:\\Photos => /Volumes/Photos", line);
                 return null;
             }
             mappings[parts[0]] = parts[1];
@@ -432,7 +433,7 @@ public partial class SettingsViewModel : ViewModelBase
         {
             if (item.ToServer() is not { } server)
             {
-                Error = $"Adresse de serveur supplémentaire non valide : {item.Endpoint}";
+                Error = L.F("Adresse de serveur supplémentaire non valide : {0}", item.Endpoint);
                 return null;
             }
             extra.Add(server);

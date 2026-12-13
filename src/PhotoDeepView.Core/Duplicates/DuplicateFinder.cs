@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 namespace PhotoDeepView.Core.Duplicates;
 
 /// <summary>Ce qu'on sait d'une photo pour la comparer aux autres.</summary>
@@ -107,7 +108,7 @@ public static class DuplicateFinder
         if (members.Select(m => m.Sha256).Distinct().Count() == 1)
         {
             kind = DuplicateKind.Identical;
-            reason = "Fichiers identiques : même contenu à des endroits différents.";
+            reason = L.T("Fichiers identiques : même contenu à des endroits différents.");
             // Garder de préférence la fiche la plus travaillée.
             members = [.. members.OrderByDescending(m => m.UserEdited).ThenByDescending(m => m.Described).ThenBy(m => m.Path, StringComparer.Ordinal)];
         }
@@ -118,8 +119,8 @@ public static class DuplicateFinder
                 && times.Max() - times.Min() <= TimeSpan.FromSeconds(BurstGap.TotalSeconds * members.Count);
             kind = burst ? DuplicateKind.Burst : DuplicateKind.Similar;
             reason = burst
-                ? $"Rafale : {members.Count} photos prises en {(times.Max() - times.Min()).TotalSeconds:0} s. La plus nette est suggérée."
-                : "Même image dans plusieurs fichiers (export, autre taille ou retouche légère). La plus nette, puis la plus grande, est suggérée.";
+                ? L.F("Rafale : {0} photos prises en {1:0} s. La plus nette est suggérée.", members.Count, (times.Max() - times.Min()).TotalSeconds)
+                : L.T("Même image dans plusieurs fichiers (export, autre taille ou retouche légère). La plus nette, puis la plus grande, est suggérée.");
             // Netteté à 15 % près : égalité, c'est alors le fichier le plus lourd (meilleure définition) qui l'emporte.
             var sharpest = members.Max(m => m.Sharpness);
             members = [.. members.OrderByDescending(m => m.Sharpness >= sharpest * 0.85)

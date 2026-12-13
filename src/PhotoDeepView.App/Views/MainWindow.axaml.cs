@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -11,7 +12,7 @@ namespace PhotoDeepView.App.Views;
 
 public partial class MainWindow : Window
 {
-    private static readonly FilePickerFileType DatabaseFileType = new("Base PhotoDeepView") { Patterns = ["*.db"] };
+    private static readonly FilePickerFileType DatabaseFileType = new(L.T("Base PhotoDeepView")) { Patterns = ["*.db"] };
 
     public MainWindow()
     {
@@ -50,7 +51,7 @@ public partial class MainWindow : Window
         e.Cancel = true;
         _closing = true;
         IsEnabled = false;
-        vm.Status = "Fermeture : arrêt de la tâche en cours et fermeture de la base…";
+        vm.Status = L.T("Fermeture : arrêt de la tâche en cours et fermeture de la base…");
         try
         {
             await vm.ShutdownAsync(TimeSpan.FromSeconds(20));
@@ -155,7 +156,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Vm.Status = $"Erreur : {ex.Message}";
+            Vm.Status = L.F("Erreur : {0}", ex.Message);
         }
     }
 
@@ -232,8 +233,8 @@ public partial class MainWindow : Window
         if (items.Count == 0) return;
 
         var message = items.Count == 1
-            ? $"Supprimer « {items[0].FileName} » de l'index ?"
-            : $"Supprimer {items.Count} photos de l'index ?";
+            ? L.F("Supprimer « {0} » de l'index ?", items[0].FileName)
+            : L.F("Supprimer {0} photos de l'index ?", items.Count);
         var choice = await new DeleteWindow(message, only).ShowDialog<DeleteChoice>(this);
         if (choice != DeleteChoice.Cancel)
         {
@@ -250,14 +251,14 @@ public partial class MainWindow : Window
         if (items.Count == 0) return;
         if (Vm.IsRunning)
         {
-            Vm.Status = "Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.";
+            Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
             return;
         }
 
         var edited = Vm.CountUserEdited(items);
         var message = items.Count == 1
-            ? $"Refaire la description de « {items[0].FileName} » avec le prompt actuel ?"
-            : $"Refaire la description de {items.Count} photos avec le prompt actuel ?";
+            ? L.F("Refaire la description de « {0} » avec le prompt actuel ?", items[0].FileName)
+            : L.F("Refaire la description de {0} photos avec le prompt actuel ?", items.Count);
         var choice = await new RedescribeWindow(message, edited, items.Count).ShowDialog<RedescribeChoice>(this);
         if (choice != RedescribeChoice.Cancel)
         {
@@ -274,7 +275,7 @@ public partial class MainWindow : Window
         if (items.Count == 0) return;
         if (Vm.IsRunning)
         {
-            Vm.Status = "Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.";
+            Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
             return;
         }
         var ids = items.Select(i => i.Photo.Id).ToList();
@@ -289,7 +290,7 @@ public partial class MainWindow : Window
     {
         if (Vm.IsRunning)
         {
-            Vm.Status = "Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.";
+            Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
             return;
         }
         var ids = Vm.IdsWithoutElements();

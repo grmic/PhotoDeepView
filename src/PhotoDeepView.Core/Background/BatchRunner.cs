@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 namespace PhotoDeepView.Core.Background;
 
 /// <summary>Avancement d'une tâche de fond photo par photo.</summary>
@@ -102,7 +103,8 @@ public static class BatchRunner
                             onGiveUp?.Invoke(id, ex);
                         }
                         progress?.Report(new BatchProgress(Volatile.Read(ref done), ids.Count, id,
-                            $"{Describe(ex)} {(last ? "Photo passée en échec ; suite" : $"Essai {attempt + 1}/{Attempts}")} dans {Format(wait)}.",
+                            last ? L.F("{0} Photo passée en échec ; suite dans {1}.", Describe(ex), Format(wait))
+                                : L.F("{0} Essai {1}/{2} dans {3}.", Describe(ex), attempt + 1, Attempts, Format(wait)),
                             attempt, Volatile.Read(ref failed)));
                         await delay(wait, cancellationToken).ConfigureAwait(false);
                         if (last) break;
@@ -127,9 +129,9 @@ public static class BatchRunner
     /// <summary>Texte court d'une erreur pour la fiche ou le bandeau.</summary>
     public static string Describe(Exception ex) => ex switch
     {
-        OperationCanceledException => "Le modèle n'a pas répondu à temps.",
-        HttpRequestException => "Le serveur du modèle ne répond pas.",
-        _ => $"Erreur : {ex.Message}.",
+        OperationCanceledException => L.T("Le modèle n'a pas répondu à temps."),
+        HttpRequestException => L.T("Le serveur du modèle ne répond pas."),
+        _ => L.F("Erreur : {0}.", ex.Message),
     };
 
     private static string Format(TimeSpan t) => t.TotalMinutes >= 1 ? $"{t.TotalMinutes:0} min" : $"{t.TotalSeconds:0} s";

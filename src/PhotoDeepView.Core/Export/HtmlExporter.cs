@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Localization;
 
 namespace PhotoDeepView.Core.Export;
 
@@ -115,7 +116,7 @@ public static class HtmlExporter
 
     private static string Head(string title) => $"""
         <!DOCTYPE html>
-        <html lang="fr">
+        <html lang="{L.Language}">
         <head>
         <meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="{ContentSecurityPolicy}">
@@ -152,8 +153,8 @@ public static class HtmlExporter
         var html = new StringBuilder(Head(title));
         html.Append(CultureInfo.InvariantCulture, $"""
             <body>
-            <header><h1>{E(title)}</h1><span class="count" id="count">{items.Count} photo(s)</span>
-            <input type="search" id="q" placeholder="Rechercher dans les photos…" autofocus></header>
+            <header><h1>{E(title)}</h1><span class="count" id="count" data-unit="{E(L.T("photo(s)"))}">{L.F("{0} photo(s)", items.Count)}</span>
+            <input type="search" id="q" placeholder="{E(L.T("Rechercher dans les photos…"))}" autofocus></header>
             <main><div class="grid" id="grid">
             """);
         for (var i = 0; i < items.Count; i++)
@@ -163,7 +164,7 @@ public static class HtmlExporter
             html.Append(CultureInfo.InvariantCulture, $"<a class=\"card\" href=\"photos/{PageName(i)}\" data-text=\"{E(searchable)}\">");
             html.Append(hasImage[i]
                 ? $"<div class=\"thumb\"><img src=\"vignettes/{ImageName(i)}\" alt=\"{E(items[i].FileName)}\" loading=\"lazy\"></div>"
-                : "<div class=\"thumb\">aperçu indisponible</div>");
+                : $"<div class=\"thumb\">{E(L.T("aperçu indisponible"))}</div>");
             html.Append("<div class=\"info\">");
             var name = values.FirstOrDefault(v => v.Field.Key == "name").Value;
             html.Append("<b>").Append(E(name ?? items[i].FileName)).Append("</b>");
@@ -174,8 +175,8 @@ public static class HtmlExporter
             html.Append("</div></a>\n");
         }
         html.Append(CultureInfo.InvariantCulture, $"""
-            </div><p class="none" id="none">Aucune photo ne correspond.</p></main>
-            <footer>Exporté par PhotoDeepView le {DateTime.Now:dd/MM/yyyy}. Cette page fonctionne hors ligne.</footer>
+            </div><p class="none" id="none">{E(L.T("Aucune photo ne correspond."))}</p></main>
+            <footer>{E(L.F("Exporté par PhotoDeepView le {0}. Cette page fonctionne hors ligne.", ContactSheet.Today()))}</footer>
             <script>{Script}</script>
             </body></html>
             """);
@@ -192,7 +193,7 @@ public static class HtmlExporter
           function run(){
             var words=fold(q.value).split(/\s+/).filter(Boolean),shown=0;
             cards.forEach(function(c){var ok=words.every(function(w){return c._t.indexOf(w)>=0;});c.style.display=ok?'':'none';if(ok)shown++;});
-            count.textContent=shown+' / '+cards.length+' photo(s)';
+            count.textContent=shown+' / '+cards.length+' '+count.getAttribute('data-unit');
             none.style.display=shown?'none':'block';
             try{history.replaceState(null,'',q.value?'#'+encodeURIComponent(q.value):location.pathname);}catch(e){}
           }
@@ -207,13 +208,13 @@ public static class HtmlExporter
         var item = items[i];
         var html = new StringBuilder(Head($"{item.FileName} — {title}"));
         html.Append("<body><header><nav><a href=\"../index.html\">← ").Append(E(title)).Append("</a>");
-        if (i > 0) html.Append(CultureInfo.InvariantCulture, $"<a href=\"{PageName(i - 1)}\">‹ Précédente</a>");
-        if (i < items.Count - 1) html.Append(CultureInfo.InvariantCulture, $"<a href=\"{PageName(i + 1)}\">Suivante ›</a>");
+        if (i > 0) html.Append(CultureInfo.InvariantCulture, $"<a href=\"{PageName(i - 1)}\">‹ {E(L.T("Précédente"))}</a>");
+        if (i < items.Count - 1) html.Append(CultureInfo.InvariantCulture, $"<a href=\"{PageName(i + 1)}\">{E(L.T("Suivante"))} ›</a>");
         html.Append(CultureInfo.InvariantCulture, $"</nav><span class=\"count\">{i + 1} / {items.Count}</span></header>");
         html.Append("<main class=\"photo\"><div>");
         html.Append(hasImage
             ? $"<img src=\"../images/{ImageName(i)}\" alt=\"{E(item.FileName)}\">"
-            : "<div class=\"missing\">aperçu indisponible</div>");
+            : $"<div class=\"missing\">{E(L.T("aperçu indisponible"))}</div>");
         html.Append("</div><dl>");
         foreach (var (field, value) in ExportFields.Values(item, fields))
         {

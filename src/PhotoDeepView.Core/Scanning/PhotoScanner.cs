@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 namespace PhotoDeepView.Core.Scanning;
 
 /// <summary>Parcourt un dossier (et, si demandé, ses sous-dossiers) à la recherche d'images.</summary>
@@ -35,7 +36,7 @@ public sealed class PhotoScanner(bool includeSubfolders = true)
     {
         if (!System.IO.Directory.Exists(rootFolder))
         {
-            throw new DirectoryNotFoundException($"Dossier introuvable : {rootFolder}");
+            throw new DirectoryNotFoundException(L.F("Dossier introuvable : {0}", rootFolder));
         }
 
         foreach (var path in System.IO.Directory.EnumerateFiles(rootFolder, "*", Options))

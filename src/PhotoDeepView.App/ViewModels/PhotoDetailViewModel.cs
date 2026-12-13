@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia.Media.Imaging;
@@ -197,7 +198,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         }
         catch (Exception ex) when (ex is IOException or ImageMagick.MagickException or NotSupportedException)
         {
-            Message = $"Aperçu indisponible : {ex.Message}";
+            Message = L.F("Aperçu indisponible : {0}", ex.Message);
         }
     }
 
@@ -262,7 +263,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             if (!DateTimeOffset.TryParse(TakenAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var t)
                 && !DateTimeOffset.TryParse(TakenAt, CultureInfo.CurrentCulture, DateTimeStyles.AssumeUniversal, out t))
             {
-                Message = "Date non reconnue. Format attendu : 2024-07-14 18:30.";
+                Message = L.T("Date non reconnue. Format attendu : 2024-07-14 18:30.");
                 return;
             }
             taken = t;
@@ -270,7 +271,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
 
         if (!TryParseCoordinate(Latitude, -90, 90, out var lat) || !TryParseCoordinate(Longitude, -180, 180, out var lon))
         {
-            Message = "Coordonnées non valides (ex. 48.8566 et 2.3522).";
+            Message = L.T("Coordonnées non valides (ex. 48.8566 et 2.3522).");
             return;
         }
 
@@ -283,14 +284,14 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         }
         LoadElements(db);
         Photo = db.GetById(_photoId);
-        Message = "Fiche enregistrée. Une réindexation ne remplacera pas vos modifications.";
+        Message = L.T("Fiche enregistrée. Une réindexation ne remplacera pas vos modifications.");
     }
 
     private void SaveAnnotation(AnnotationViewModel a)
     {
         using var db = new PhotoDatabase(databasePath());
         db.UpdateAnnotation(a.Id, a.Title, a.Content);
-        Message = $"« {a.Title} » enregistré.";
+        Message = L.F("« {0} » enregistré.", a.Title);
     }
 
     private void DeleteAnnotation(AnnotationViewModel a)
@@ -298,7 +299,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         using var db = new PhotoDatabase(databasePath());
         db.DeleteAnnotation(a.Id);
         Annotations.Remove(a);
-        Message = $"« {a.Title} » supprimé.";
+        Message = L.F("« {0} » supprimé.", a.Title);
     }
 
     internal static bool TryParseCoordinate(string text, double min, double max, out double? value)

@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using PhotoDeepView.Core.Hashing;
 using PhotoDeepView.Core.Imaging;
 using PhotoDeepView.Core.Lightroom;
@@ -102,7 +103,7 @@ public sealed class IndexingPipeline(
             {
                 // Un délai dépassé (le client HTTP lève alors une OperationCanceledException) ou un serveur occupé
                 // n'arrête pas l'indexation : la photo est comptée en erreur et reprise à la prochaine indexation.
-                var message = ex is OperationCanceledException ? "Le modèle n'a pas répondu à temps." : ex.Message;
+                var message = ex is OperationCanceledException ? L.T("Le modèle n'a pas répondu à temps.") : ex.Message;
                 progress?.Report(new IndexingProgress(++processed, path, message, database.GetByPath(path)?.Id));
             }
         }
@@ -157,7 +158,7 @@ public sealed class IndexingPipeline(
                 }
                 catch (Exception ex)
                 {
-                    var message = ex is OperationCanceledException ? "Le modèle n'a pas répondu à temps." : ex.Message;
+                    var message = ex is OperationCanceledException ? L.T("Le modèle n'a pas répondu à temps.") : ex.Message;
                     progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, message,
                         worker.Database.GetByPath(path)?.Id));
                 }

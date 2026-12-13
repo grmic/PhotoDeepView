@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -48,10 +49,10 @@ public partial class VisionServerItem : ViewModelBase
     {
         if (ToServer() is not { } server)
         {
-            Status = "Adresse du serveur non valide (ex. http://192.168.1.20:1234).";
+            Status = L.T("Adresse du serveur non valide (ex. http://192.168.1.20:1234).");
             return;
         }
-        Status = "Connexion…";
+        Status = L.T("Connexion…");
         try
         {
             var models = await VisionServerProbe.ListModelsAsync(Http, server.Apply(new VisionSettings()));
@@ -59,14 +60,14 @@ public partial class VisionServerItem : ViewModelBase
             AvailableModels.Clear();
             foreach (var m in models) AvailableModels.Add(m);
             Model = current is not null && models.Contains(current) ? current : models.FirstOrDefault();
-            Status = models.Count == 0 ? "Connecté, mais aucun modèle n'est installé sur ce serveur."
+            Status = models.Count == 0 ? L.T("Connecté, mais aucun modèle n'est installé sur ce serveur.")
                 : current is not null && !models.Contains(current)
-                    ? $"Connecté, mais « {current} » n'y est pas installé : choisissez un modèle de la liste."
-                    : $"Connecté. {models.Count} modèle(s). Utilisez un modèle vision équivalent à celui du serveur principal.";
+                    ? L.F("Connecté, mais « {0} » n'y est pas installé : choisissez un modèle de la liste.", current)
+                    : L.F("Connecté. {0} modèle(s). Utilisez un modèle vision équivalent à celui du serveur principal.", models.Count);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            Status = $"Échec de la connexion : {ex.Message}";
+            Status = L.F("Échec de la connexion : {0}", ex.Message);
             if (Model is not null && !AvailableModels.Contains(Model)) AvailableModels.Add(Model);
         }
     }

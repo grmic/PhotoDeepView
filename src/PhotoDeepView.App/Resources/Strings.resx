@@ -48,7 +48,7 @@
   <data name="SettingsTestConnection" xml:space="preserve"><value>Tester la connexion</value></data>
   <data name="SettingsInterfaceSection" xml:space="preserve"><value>Interface</value></data>
   <data name="SettingsUiLanguage" xml:space="preserve"><value>Langue de l'interface</value></data>
-  <data name="SettingsUiLanguageHelp" xml:space="preserve"><value>D'autres langues seront ajoutées plus tard. Le changement s'applique au prochain démarrage.</value></data>
+  <data name="SettingsUiLanguageHelp" xml:space="preserve"><value>« Langue du système » suit votre ordinateur (français s'il est en français, sinon anglais). Le changement s'applique au prochain démarrage de PhotoDeepView.</value></data>
   <data name="SettingsShowThumbnails" xml:space="preserve"><value>Afficher une vignette à côté du nom de fichier</value></data>
   <data name="SettingsThumbnailSize" xml:space="preserve"><value>Taille des vignettes (pixels)</value></data>
   <data name="SettingsLightroomSection" xml:space="preserve"><value>Lightroom</value></data>

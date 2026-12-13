@@ -1,4 +1,5 @@
 using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Localization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -86,7 +87,7 @@ public static class ContactSheet
             page.Header().PaddingBottom(8).Row(row =>
             {
                 row.RelativeItem().Text(options.Title).FontSize(16).SemiBold();
-                row.AutoItem().AlignBottom().Text($"{items.Count} photo(s) — {DateTime.Now:dd/MM/yyyy}").FontSize(9).FontColor(Colors.Grey.Darken1);
+                row.AutoItem().AlignBottom().Text(L.F("{0} photo(s) — {1}", items.Count, Today())).FontSize(9).FontColor(Colors.Grey.Darken1);
             });
             page.Content().Table(table =>
             {
@@ -105,12 +106,12 @@ public static class ContactSheet
                     {
                         var frame = cell.Item().Height(imageHeight).Background(Colors.Grey.Lighten4);
                         if (image is not null) frame.AlignCenter().AlignMiddle().Image(image).FitArea();
-                        else frame.AlignCenter().AlignMiddle().Text("aperçu indisponible").FontColor(Colors.Grey.Darken1);
+                        else frame.AlignCenter().AlignMiddle().Text(L.T("aperçu indisponible")).FontColor(Colors.Grey.Darken1);
                         var first = true;
                         foreach (var (field, value) in ExportFields.Values(item, fields))
                         {
                             if (field.LongText && options.Description == ContactSheetDescription.None) continue;
-                            var text = Labelled(field) ? $"{field.Label} : {value}" : value;
+                            var text = Labelled(field) ? L.F("{0} : {1}", field.Label, value) : value;
                             var line = cell.Item().PaddingTop(first ? 2 : 0);
                             first = false;
                             if (field.Key == "name") line.Text(text).SemiBold().ClampLines(1);
@@ -131,6 +132,9 @@ public static class ContactSheet
     }
 
     /// <summary>Le nom, la date, les personnes et la description se passent d'intitulé ; les autres attributs l'affichent.</summary>
+    /// <summary>Date du jour, au format de la langue de l'interface.</summary>
+    internal static string Today() => DateTime.Now.ToString(L.IsEnglish ? "yyyy-MM-dd" : "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
     internal static bool Labelled(ExportField field) => field.Key is not ("name" or "date" or "people" or "description");
 
     internal static string Shorten(string text)

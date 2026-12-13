@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -10,7 +11,7 @@ public partial class AboutWindow : Window
     public AboutWindow()
     {
         InitializeComponent();
-        VersionText.Text = $"Version {AppVersion}";
+        VersionText.Text = L.F("Version {0}", AppVersion);
     }
 
     /// <summary>Version du logiciel (propriété Version de Directory.Build.props), sans le suffixe de compilation.</summary>

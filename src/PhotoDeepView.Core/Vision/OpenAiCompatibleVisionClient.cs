@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
@@ -84,6 +85,6 @@ public sealed class OpenAiCompatibleVisionClient(HttpClient http, VisionSettings
 
         var body = await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken).ConfigureAwait(false);
         var text = body?["choices"]?[0]?["message"]?["content"]?.GetValue<string>();
-        return text?.Trim() ?? throw new InvalidOperationException("Réponse vide du serveur compatible OpenAI.");
+        return text?.Trim() ?? throw new InvalidOperationException(L.T("Réponse vide du serveur compatible OpenAI."));
     }
 }

@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using PhotoDeepView.Core.Models;
@@ -43,7 +44,7 @@ public sealed class PhotoDatabase : IDisposable
             // et on libère vraiment le fichier (sinon le pool de connexions le garde ouvert, ce qui le verrouille sous Windows).
             SqliteConnection.ClearPool(_connection);
             _connection.Dispose();
-            throw new InvalidDataException("Ce fichier n'est pas une base PhotoDeepView.");
+            throw new InvalidDataException(L.T("Ce fichier n'est pas une base PhotoDeepView."));
         }
 
         if (current >= 1)

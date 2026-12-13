@@ -1,14 +1,22 @@
 using System.Globalization;
+using PhotoDeepView.Core.Localization;
 
 namespace PhotoDeepView.Core.Export;
 
 /// <summary>Un attribut qu'on peut ajouter à un export (planche-contact, CSV, HTML).</summary>
 /// <param name="Key">Identifiant stable, mémorisé dans les paramètres.</param>
 /// <param name="Group">Groupe affiché dans la fenêtre d'export.</param>
-/// <param name="Label">Intitulé (en-tête de colonne CSV, libellé HTML et PDF).</param>
+/// <param name="FrenchLabel">Intitulé en français (traduit par <see cref="Label"/>).</param>
 /// <param name="Value">Valeur pour une photo ; vide si la photo n'a rien pour cet attribut (il n'est alors pas affiché).</param>
 /// <param name="LongText">Texte long (description, chat…) : réduit à son début si on le demande.</param>
-public sealed record ExportField(string Key, string Group, string Label, Func<ExportItem, string> Value, bool LongText = false);
+public sealed record ExportField(string Key, string Group, string FrenchLabel, Func<ExportItem, string> Value, bool LongText = false)
+{
+    /// <summary>Intitulé dans la langue de l'interface (en-tête de colonne CSV, libellé HTML et PDF).</summary>
+    public string Label => L.T(FrenchLabel);
+
+    /// <summary>Nom du groupe dans la langue de l'interface.</summary>
+    public string GroupLabel => L.T(Group);
+}
 
 /// <summary>Attributs exportables, communs aux trois formats, et préréglages.</summary>
 public static class ExportFields
@@ -45,7 +53,7 @@ public static class ExportFields
             i => string.Join("\n", i.LightroomRefs.Select(r => r.MatchLabel).Distinct(StringComparer.Ordinal))),
 
         new("description", AiGroup, "Description", i => Description(i.Photo.Description), LongText: true),
-        new("subject", AiGroup, "Sujet principal", i => Line(i.Photo.Description, "Sujet principal")),
+        new("subject", AiGroup, "Sujet principal", i => FirstLine(i.Photo.Description, SubjectPrefixes)),
         new("keywords", AiGroup, "Mots-clés", Keywords),
         new("elements", AiGroup, "Éléments visibles", i => i.Elements, LongText: true),
         new("people", AiGroup, "Personnes", i => string.Join(", ", i.People)),
@@ -56,7 +64,7 @@ public static class ExportFields
         new("color", OtherGroup, "Rendu", i => i.ColorLabel),
         new("rating", OtherGroup, "Note", Rating),
         new("collection", OtherGroup, "Collection", i => i.Collection),
-        new("edited", OtherGroup, "Fiche modifiée à la main", i => i.Photo.UserEdited ? "oui" : string.Empty),
+        new("edited", OtherGroup, "Fiche modifiée à la main", i => i.Photo.UserEdited ? L.T("oui") : string.Empty),
     ];
 
     /// <summary>Préréglages proposés dans la fenêtre d'export, dans l'ordre d'affichage.</summary>
@@ -84,13 +92,16 @@ public static class ExportFields
     public static IEnumerable<(ExportField Field, string Value)> Values(ExportItem item, IReadOnlyList<ExportField> fields) =>
         fields.Select(f => (f, f.Value(item).Trim())).Where(p => p.Item2.Length > 0);
 
+    private static string[] SubjectPrefixes => ["Sujet principal", "Main subject"];
+    private static string[] KeywordPrefixes => ["Mots-clés", "Mots clés", "Keywords"];
+
     /// <summary>Description à imprimer, sans les lignes « Sujet principal : » et « Mots-clés : » (attributs à part).</summary>
     public static string Description(string? description)
     {
         if (string.IsNullOrWhiteSpace(description)) return string.Empty;
         var lines = description.ReplaceLineEndings("\n").Split('\n')
             .Select(l => l.Trim())
-            .Where(l => l.Length > 0 && !IsLine(l, "Sujet principal") && !IsLine(l, "Mots-clés") && !IsLine(l, "Mots clés"));
+            .Where(l => l.Length > 0 && !SubjectPrefixes.Concat(KeywordPrefixes).Any(p => IsLine(l, p)));
         return string.Join("\n", lines);
     }
 
@@ -105,10 +116,12 @@ public static class ExportFields
         return line is null ? string.Empty : line[(line.IndexOf(':') + 1)..].Trim().TrimEnd('.');
     }
 
+    private static string FirstLine(string? description, string[] prefixes) =>
+        prefixes.Select(p => Line(description, p)).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
+
     private static string Keywords(ExportItem item)
     {
-        var fromAi = Line(item.Photo.Description, "Mots-clés");
-        if (fromAi.Length == 0) fromAi = Line(item.Photo.Description, "Mots clés");
+        var fromAi = FirstLine(item.Photo.Description, KeywordPrefixes);
         // Sans mots-clés de l'IA : ceux de l'IPTC (Lightroom les écrit dans les JPEG exportés).
         return fromAi.Length > 0 ? fromAi : item.Tag("Keywords").Replace(";", ", ", StringComparison.Ordinal);
     }
@@ -119,7 +132,7 @@ public static class ExportFields
 
     private static string Chat(ExportItem item) => string.Join("\n\n", item.ChatAnswers.Select(a =>
     {
-        var source = string.Join(", ", new[] { a.Model ?? string.Empty, a.CreatedUtc.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) }
+        var source = string.Join(", ", new[] { a.Model ?? string.Empty, a.CreatedUtc.ToLocalTime().ToString(L.IsEnglish ? "yyyy-MM-dd" : "dd/MM/yyyy", CultureInfo.InvariantCulture) }
             .Where(s => s.Length > 0));
         return $"{a.Title} ({source}) : {a.Content.Trim()}";
     }));
@@ -135,8 +148,8 @@ public static class ExportFields
     internal static string FormatSize(long bytes) => bytes switch
     {
         <= 0 => string.Empty,
-        < 1024 * 1024 => string.Create(CultureInfo.GetCultureInfo("fr-FR"), $"{bytes / 1024.0:0} Ko"),
-        < 1024L * 1024 * 1024 => string.Create(CultureInfo.GetCultureInfo("fr-FR"), $"{bytes / 1024.0 / 1024:0.0} Mo"),
-        _ => string.Create(CultureInfo.GetCultureInfo("fr-FR"), $"{bytes / 1024.0 / 1024 / 1024:0.00} Go"),
+        < 1024 * 1024 => L.F("{0:0} Ko", bytes / 1024.0),
+        < 1024L * 1024 * 1024 => L.F("{0:0.0} Mo", bytes / 1024.0 / 1024),
+        _ => L.F("{0:0.00} Go", bytes / 1024.0 / 1024 / 1024),
     };
 }

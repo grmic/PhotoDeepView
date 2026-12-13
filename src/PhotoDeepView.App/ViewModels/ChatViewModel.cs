@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -42,8 +43,8 @@ public partial class ChatViewModel(
 
     public bool HasPendingAnswer => PendingAnswer is not null;
 
-    [ObservableProperty] public partial string PendingTitle { get; set; } = "Réponse du modèle";
-    [ObservableProperty] public partial string Header { get; private set; } = "Sélectionnez une photo, ou citez son nom de fichier dans votre message.";
+    [ObservableProperty] public partial string PendingTitle { get; set; } = L.T("Réponse du modèle");
+    [ObservableProperty] public partial string Header { get; private set; } = L.T("Sélectionnez une photo, ou citez son nom de fichier dans votre message.");
 
     private PhotoRecord? _photo;
     private string? _pendingPrompt;
@@ -57,8 +58,8 @@ public partial class ChatViewModel(
         Lines.Clear();
         PendingAnswer = null;
         Header = photo is null
-            ? "Sélectionnez une photo, ou citez son nom de fichier dans votre message."
-            : $"Conversation au sujet de {photo.FileName}";
+            ? L.T("Sélectionnez une photo, ou citez son nom de fichier dans votre message.")
+            : L.F("Conversation au sujet de {0}", photo.FileName);
     }
 
     private bool CanSend() => !IsBusy && !string.IsNullOrWhiteSpace(Input);
@@ -76,13 +77,13 @@ public partial class ChatViewModel(
             var matches = db.FindByFileName(names[0]);
             if (matches.Count == 0)
             {
-                Lines.Add(new ChatLine("PhotoDeepView", $"Aucune photo indexée ne s'appelle {names[0]}.", false));
+                Lines.Add(new ChatLine("PhotoDeepView", L.F("Aucune photo indexée ne s'appelle {0}.", names[0]), false));
                 return;
             }
             if (matches.Count > 1)
             {
                 Lines.Add(new ChatLine("PhotoDeepView",
-                    $"{matches.Count} photos s'appellent {names[0]}. Sélectionnez la bonne dans la liste, puis renvoyez votre message.", false));
+                    L.F("{0} photos s'appellent {1}. Sélectionnez la bonne dans la liste, puis renvoyez votre message.", matches.Count, names[0]), false));
                 return;
             }
             await selectPhoto(matches[0].Id);
@@ -90,7 +91,7 @@ public partial class ChatViewModel(
 
         if (_photo is null)
         {
-            Lines.Add(new ChatLine("PhotoDeepView", "Sélectionnez d'abord une photo dans la liste.", false));
+            Lines.Add(new ChatLine("PhotoDeepView", L.T("Sélectionnez d'abord une photo dans la liste."), false));
             return;
         }
 
@@ -112,7 +113,7 @@ public partial class ChatViewModel(
             if (answer.OffTopic)
             {
                 // Hors sujet : réponse affichée, jamais proposée à l'enregistrement.
-                Lines.Add(new ChatLine($"{settings.Model} · hors sujet", answer.Text, false));
+                Lines.Add(new ChatLine(L.F("{0} · hors sujet", settings.Model), answer.Text, false));
                 return;
             }
             Lines.Add(new ChatLine(settings.Model, answer.Text, false));
@@ -122,11 +123,11 @@ public partial class ChatViewModel(
         }
         catch (OperationCanceledException)
         {
-            Lines.Add(new ChatLine("PhotoDeepView", "Demande annulée.", false));
+            Lines.Add(new ChatLine("PhotoDeepView", L.T("Demande annulée."), false));
         }
         catch (Exception ex)
         {
-            Lines.Add(new ChatLine("PhotoDeepView", $"Erreur : {ex.Message}", false));
+            Lines.Add(new ChatLine("PhotoDeepView", L.F("Erreur : {0}", ex.Message), false));
         }
         finally
         {
@@ -150,10 +151,10 @@ public partial class ChatViewModel(
         if (_photo is null || PendingAnswer is null) return;
         using (var db = new PhotoDatabase(databasePath()))
         {
-            db.AddAnnotation(_photo.Id, string.IsNullOrWhiteSpace(PendingTitle) ? "Réponse du modèle" : PendingTitle.Trim(),
+            db.AddAnnotation(_photo.Id, string.IsNullOrWhiteSpace(PendingTitle) ? L.T("Réponse du modèle") : PendingTitle.Trim(),
                 _pendingPrompt ?? string.Empty, PendingAnswer.Trim(), _sessionSettings?.Model);
         }
-        Lines.Add(new ChatLine("PhotoDeepView", $"Réponse enregistrée dans la fiche sous « {PendingTitle} ».", false));
+        Lines.Add(new ChatLine("PhotoDeepView", L.F("Réponse enregistrée dans la fiche sous « {0} ».", PendingTitle), false));
         PendingAnswer = null;
         onAnnotationSaved();
     }
@@ -166,10 +167,10 @@ public partial class ChatViewModel(
     private static string SuggestTitle(string prompt)
     {
         var p = prompt.ToLowerInvariant();
-        if (p.Contains("critique")) return "Critique artistique";
-        if (p.Contains("mots-clés") || p.Contains("mots clés")) return "Mots-clés";
-        if (p.Contains("titre")) return "Titre";
-        if (p.Contains("légende")) return "Légende";
-        return "Réponse du modèle";
+        if (p.Contains("critique")) return L.T("Critique artistique");
+        if (p.Contains("mots-clés") || p.Contains("mots clés") || p.Contains("keywords")) return L.T("Mots-clés");
+        if (p.Contains("titre") || p.Contains("title")) return L.T("Titre");
+        if (p.Contains("légende") || p.Contains("caption")) return L.T("Légende");
+        return L.T("Réponse du modèle");
     }
 }

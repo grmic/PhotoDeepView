@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
@@ -31,14 +32,14 @@ public static class LmStudioLoader
         }
         if (body.Contains("Failed to load LLM", StringComparison.OrdinalIgnoreCase))
         {
-            return ". LM Studio essaie de charger ce modèle comme un modèle de chat (LLM), pas comme un modèle d'embeddings :"
-                   + " c'est le cas de certaines versions MLX de bge-m3. Téléchargez dans LM Studio une version GGUF d'embeddings"
-                   + " (par exemple « bge-m3 » GGUF, ou text-embedding-nomic-embed-text), ou utilisez Ollama (ollama pull bge-m3),"
-                   + " puis choisissez dans la liste un modèle marqué comme modèle d'embeddings";
+            return L.T(". LM Studio essaie de charger ce modèle comme un modèle de chat (LLM), pas comme un modèle d'embeddings :")
+                   + L.T(" c'est le cas de certaines versions MLX de bge-m3. Téléchargez dans LM Studio une version GGUF d'embeddings")
+                   + L.T(" (par exemple « bge-m3 » GGUF, ou text-embedding-nomic-embed-text), ou utilisez Ollama (ollama pull bge-m3),")
+                   + L.T(" puis choisissez dans la liste un modèle marqué comme modèle d'embeddings");
         }
         return body.Contains("model_load_failed", StringComparison.OrdinalIgnoreCase)
-            ? ". LM Studio n'a pas pu charger ce modèle (mémoire insuffisante, fichier incomplet ou format non pris en charge) :"
-              + " essayez de le charger dans LM Studio pour voir le détail, ou prenez une version GGUF d'embeddings"
+            ? L.T(". LM Studio n'a pas pu charger ce modèle (mémoire insuffisante, fichier incomplet ou format non pris en charge) :")
+              + L.T(" essayez de le charger dans LM Studio pour voir le détail, ou prenez une version GGUF d'embeddings")
             : string.Empty;
     }
 
@@ -67,14 +68,14 @@ public static class LmStudioLoader
             }
             var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             return response.StatusCode == System.Net.HttpStatusCode.NotFound && !body.Contains(model, StringComparison.Ordinal)
-                ? "cette version de LM Studio ne permet pas de charger un modèle à distance (LM Studio 0.4 ou plus récent est nécessaire)"
+                ? L.T("cette version de LM Studio ne permet pas de charger un modèle à distance (LM Studio 0.4 ou plus récent est nécessaire)")
                 : body.Contains("Failed to load", StringComparison.OrdinalIgnoreCase)
-                    ? $"LM Studio n'a pas pu charger « {model} » ({(int)response.StatusCode} : {Shorten(body)}){LoadFailureHint(body)}"
-                    : $"LM Studio n'a pas pu charger « {model} » ({(int)response.StatusCode} : {Shorten(body)}). Vérifiez que ce nom est exactement celui de la liste";
+                    ? L.F("LM Studio n'a pas pu charger « {0} » ({1} : {2}){3}", model, (int)response.StatusCode, Shorten(body), LoadFailureHint(body))
+                    : L.F("LM Studio n'a pas pu charger « {0} » ({1} : {2}). Vérifiez que ce nom est exactement celui de la liste", model, (int)response.StatusCode, Shorten(body));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            return $"LM Studio n'a pas pu charger « {model} » : {ex.Message}";
+            return L.F("LM Studio n'a pas pu charger « {0} » : {1}", model, ex.Message);
         }
     }
 

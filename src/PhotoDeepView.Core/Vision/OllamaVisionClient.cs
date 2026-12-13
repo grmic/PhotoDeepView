@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -46,7 +47,7 @@ public sealed class OllamaVisionClient(HttpClient http, VisionSettings settings)
 
         var body = await response.Content.ReadFromJsonAsync<ChatResponse>(cancellationToken).ConfigureAwait(false);
         return body?.Message?.Content?.Trim()
-            ?? throw new InvalidOperationException("Réponse vide du serveur Ollama.");
+            ?? throw new InvalidOperationException(L.T("Réponse vide du serveur Ollama."));
     }
 
     private sealed record ChatRequest(

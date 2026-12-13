@@ -9,8 +9,8 @@ public sealed record AppSettings
     /// <summary>Serveur et modèle d'IA, langue des descriptions.</summary>
     public VisionSettings Vision { get; init; } = new();
 
-    /// <summary>Langue de l'interface (code BCP 47). Seul le français existe pour l'instant.</summary>
-    public string UiLanguage { get; init; } = "fr";
+    /// <summary>Langue de l'interface : « fr », « en », ou vide pour suivre la langue du système.</summary>
+    public string UiLanguage { get; init; } = string.Empty;
 
     /// <summary>Affiche une vignette à côté du nom de fichier dans la liste.</summary>
     public bool ShowThumbnails { get; init; } = true;
@@ -108,7 +108,8 @@ public sealed record AppSettings
     public Dictionary<string, string> LightroomPathMappings { get; init; } = [];
 
     /// <summary>Langues d'interface disponibles (code, nom affiché).</summary>
-    public static IReadOnlyList<(string Code, string Name)> AvailableUiLanguages { get; } = [("fr", "Français")];
+    public static IReadOnlyList<(string Code, string Name)> AvailableUiLanguages { get; } =
+        [("", "Langue du système / System language"), ("fr", "Français"), ("en", "English")];
 }
 
 /// <summary>Un dossier de photos à indexer.</summary>

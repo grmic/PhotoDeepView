@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -21,7 +22,7 @@ public partial class DuplicatesViewModel(MainViewModel main) : ViewModelBase
     public bool HasMissing => MissingCount > 0;
 
     public string MissingText =>
-        $"{MissingCount} photo(s) n'ont pas encore d'empreinte visuelle (indexées avant cette version) et ne sont pas comparées.";
+        L.F("{0} photo(s) n'ont pas encore d'empreinte visuelle (indexées avant cette version) et ne sont pas comparées.", MissingCount);
 
     public MainViewModel Main => main;
 
@@ -30,7 +31,7 @@ public partial class DuplicatesViewModel(MainViewModel main) : ViewModelBase
         Groups.Clear();
         if (!File.Exists(main.DatabasePath))
         {
-            Summary = "Aucune base ouverte.";
+            Summary = L.T("Aucune base ouverte.");
             return;
         }
         IReadOnlyList<FingerprintRow> rows;
@@ -47,11 +48,11 @@ public partial class DuplicatesViewModel(MainViewModel main) : ViewModelBase
         }
         var photos = Groups.Sum(g => g.Members.Count);
         Summary = Groups.Count == 0
-            ? $"Aucun doublon ni photo semblable parmi {rows.Count} photo(s) comparée(s)."
-            : $"{Groups.Count} groupe(s), {photos} photos, parmi {rows.Count} photo(s) comparée(s). "
-              + $"Identiques : {Groups.Count(g => g.Group.Kind == DuplicateKind.Identical)}, "
-              + $"semblables : {Groups.Count(g => g.Group.Kind == DuplicateKind.Similar)}, "
-              + $"rafales : {Groups.Count(g => g.Group.Kind == DuplicateKind.Burst)}.";
+            ? L.F("Aucun doublon ni photo semblable parmi {0} photo(s) comparée(s).", rows.Count)
+            : L.F("{0} groupe(s), {1} photos, parmi {2} photo(s) comparée(s). ", Groups.Count, photos, rows.Count)
+              + L.F("Identiques : {0}, ", Groups.Count(g => g.Group.Kind == DuplicateKind.Identical))
+              + L.F("semblables : {0}, ", Groups.Count(g => g.Group.Kind == DuplicateKind.Similar))
+              + L.F("rafales : {0}.", Groups.Count(g => g.Group.Kind == DuplicateKind.Burst));
     }
 }
 
@@ -74,9 +75,9 @@ public sealed class DuplicateGroupViewModel
 
     public string Title => Group.Kind switch
     {
-        DuplicateKind.Identical => $"Fichiers identiques ({Members.Count})",
-        DuplicateKind.Burst => $"Rafale ({Members.Count})",
-        _ => $"Photos semblables ({Members.Count})",
+        DuplicateKind.Identical => L.F("Fichiers identiques ({0})", Members.Count),
+        DuplicateKind.Burst => L.F("Rafale ({0})", Members.Count),
+        _ => L.F("Photos semblables ({0})", Members.Count),
     };
 
     public string Reason => Group.Reason;
@@ -95,9 +96,9 @@ public sealed class DuplicateMemberViewModel(PhotoItemViewModel item, Fingerprin
 
     public string Detail => string.Join(" · ", new[]
     {
-        $"{Row.SizeBytes / 1024.0 / 1024.0:0.0} Mo",
-        $"netteté {Row.Sharpness:0}",
+        L.F("{0:0.0} Mo", Row.SizeBytes / 1024.0 / 1024.0),
+        L.F("netteté {0:0}", Row.Sharpness),
         Row.TakenAt?.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
-        Row.UserEdited ? "fiche modifiée" : Row.Described ? "décrite" : null,
+        Row.UserEdited ? L.T("fiche modifiée") : Row.Described ? L.T("décrite") : null,
     }.Where(s => s is not null));
 }

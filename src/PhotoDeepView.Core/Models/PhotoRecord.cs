@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 namespace PhotoDeepView.Core.Models;
 
 /// <summary>Une photo indexée, telle qu'elle est stockée dans la base.</summary>
@@ -57,9 +58,9 @@ public static class ColorModeExtensions
 {
     public static string ToFrench(this ColorMode mode) => mode switch
     {
-        ColorMode.Color => "Couleur",
-        ColorMode.BlackAndWhite => "Noir et blanc",
-        ColorMode.Toned => "Monochrome viré (sépia…)",
-        _ => "Non analysée",
+        ColorMode.Color => L.T("Couleur"),
+        ColorMode.BlackAndWhite => L.T("Noir et blanc"),
+        ColorMode.Toned => L.T("Monochrome viré (sépia…)"),
+        _ => L.T("Non analysée"),
     };
 }

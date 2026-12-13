@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 namespace PhotoDeepView.Core.Models;
 
 /// <summary>Une photo référencée dans un catalogue Lightroom.</summary>
@@ -36,8 +37,8 @@ public static class LightroomMatchExtensions
 {
     public static string ToFrench(this LightroomMatch match) => match switch
     {
-        LightroomMatch.ExactPath => "même fichier",
-        LightroomMatch.NameAndDate => "même nom et même date de prise de vue (certain)",
-        _ => "même nom seulement (probable)",
+        LightroomMatch.ExactPath => L.T("même fichier"),
+        LightroomMatch.NameAndDate => L.T("même nom et même date de prise de vue (certain)"),
+        _ => L.T("même nom seulement (probable)"),
     };
 }

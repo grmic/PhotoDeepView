@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia.Media.Imaging;
@@ -37,7 +38,7 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
     public bool HasMissing => MissingCount > 0;
 
     public string MissingText =>
-        $"{MissingCount} photo(s) n'ont pas encore été examinées (indexées avant cette version, ou option désactivée dans Paramètres).";
+        L.F("{0} photo(s) n'ont pas encore été examinées (indexées avant cette version, ou option désactivée dans Paramètres).", MissingCount);
 
     public async Task RefreshAsync()
     {
@@ -47,10 +48,10 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
         {
             if (!File.Exists(main.DatabasePath))
             {
-                Summary = "Aucune base ouverte.";
+                Summary = L.T("Aucune base ouverte.");
                 return;
             }
-            Summary = "Comparaison des visages…";
+            Summary = L.T("Comparaison des visages…");
             var path = main.DatabasePath;
             var (faces, persons, suggestions, clusters, missing) = await Task.Run(() =>
             {
@@ -89,13 +90,13 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
                 }
             }
             var unnamed = faces.Count(f => f.PersonId is null && !f.Ignored);
-            PersonsHeader = $"Personnes nommées ({persons.Count})";
-            SuggestionsHeader = $"À confirmer ({suggestions.Count})";
-            ClustersHeader = $"Sans nom ({clusters.Count} groupe(s))";
+            PersonsHeader = L.F("Personnes nommées ({0})", persons.Count);
+            SuggestionsHeader = L.F("À confirmer ({0})", suggestions.Count);
+            ClustersHeader = L.F("Sans nom ({0} groupe(s))", clusters.Count);
             Summary = faces.Count == 0
-                ? "Aucun visage trouvé pour l'instant."
-                : $"{faces.Count} visage(s) sur {faces.Select(f => f.PhotoId).Distinct().Count()} photo(s) : "
-                  + $"{faces.Count - unnamed - faces.Count(f => f.Ignored)} nommé(s), {unnamed} sans nom, {faces.Count(f => f.Ignored)} ignoré(s).";
+                ? L.T("Aucun visage trouvé pour l'instant.")
+                : L.F("{0} visage(s) sur {1} photo(s) : ", faces.Count, faces.Select(f => f.PhotoId).Distinct().Count())
+                  + L.F("{0} nommé(s), {1} sans nom, {2} ignoré(s).", faces.Count - unnamed - faces.Count(f => f.Ignored), unnamed, faces.Count(f => f.Ignored));
         }
         finally
         {
@@ -163,7 +164,7 @@ public sealed class PersonViewModel(Person person, IReadOnlyList<FaceTileViewMod
 {
     public Person Person { get; } = person;
     public string Name => Person.Name;
-    public string Detail => $"{Person.PhotoCount} photo(s), {Person.FaceCount} visage(s)";
+    public string Detail => L.F("{0} photo(s), {1} visage(s)", Person.PhotoCount, Person.FaceCount);
     public IReadOnlyList<FaceTileViewModel> Faces { get; } = faces;
 }
 
@@ -173,7 +174,7 @@ public sealed class FaceSuggestionViewModel(FaceTileViewModel face, long personI
     public long PersonId { get; } = personId;
     public string PersonName { get; } = personName;
     public string Question => $"{PersonName} ?";
-    public string Detail => string.Create(CultureInfo.CurrentCulture, $"ressemblance {similarity * 100:0} %");
+    public string Detail => L.F("ressemblance {0:0} %", similarity * 100);
 }
 
 public sealed class FaceClusterViewModel(IReadOnlyList<long> faceIds, IReadOnlyList<long> photoIds, IReadOnlyList<FaceTileViewModel> faces)
@@ -182,5 +183,5 @@ public sealed class FaceClusterViewModel(IReadOnlyList<long> faceIds, IReadOnlyL
     public IReadOnlyList<long> FaceIds { get; } = faceIds;
     public IReadOnlyList<long> PhotoIds { get; } = photoIds;
     public IReadOnlyList<FaceTileViewModel> Faces { get; } = faces;
-    public string Title => $"{FaceIds.Count} visages sur {PhotoIds.Count} photo(s)";
+    public string Title => L.F("{0} visages sur {1} photo(s)", FaceIds.Count, PhotoIds.Count);
 }

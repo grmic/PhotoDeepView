@@ -1,5 +1,6 @@
 using System.Globalization;
 using PhotoDeepView.Core.Content;
+using PhotoDeepView.Core.Localization;
 using PhotoDeepView.Core.Models;
 using PhotoDeepView.Core.Storage;
 
@@ -26,9 +27,9 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
 
     public string ColorLabel => Photo.ColorMode switch
     {
-        ColorMode.Color => "couleur",
-        ColorMode.BlackAndWhite => "noir et blanc",
-        ColorMode.Toned => "monochrome teinté",
+        ColorMode.Color => L.T("couleur"),
+        ColorMode.BlackAndWhite => L.T("noir et blanc"),
+        ColorMode.Toned => L.T("monochrome teinté"),
         _ => string.Empty,
     };
 
