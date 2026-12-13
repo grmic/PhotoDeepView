@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 0.1.0. Ce guide est mis à jour à chaque évolution du logiciel.*
+*Version 1.0.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour installer PhotoDeepView sur Mac ou Windows, voir [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -30,6 +30,8 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 12. [En cas de problème](#12-en-cas-de-problème)
 
 ## 1. Avant de commencer
+
+L'installation pas à pas (SDK .NET, récupération du logiciel, LM Studio ou Ollama, mise à jour) est décrite dans [Installer PhotoDeepView](installation.md).
 
 Pour les descriptions, il faut un serveur de modèle d'IA vision. Deux solutions simples :
 
@@ -444,6 +446,8 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dans le fichier : c'est rapide et fidèle au rendu de l'appareil. S'il n'y en a pas, le RAW est développé. Avant l'envoi au modèle, les images sont remises à l'endroit selon leur orientation EXIF et réduites à la taille choisie dans les paramètres (1536 pixels de côté long par défaut). La vignette affichée dans la liste n'est jamais envoyée au modèle.
 
 ## 12. En cas de problème
+
+Voir aussi la [FAQ](faq.md).
 
 **Quitter pendant une tâche.** Vous pouvez fermer PhotoDeepView à tout moment, même pendant une indexation ou un export. La tâche en cours est arrêtée (la photo en cours sera refaite la prochaine fois), puis la base est refermée proprement. La fermeture peut prendre quelques secondes.
 

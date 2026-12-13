@@ -211,11 +211,9 @@ Chemin complet = `absolutePath` + `pathFromRoot` + `idx_filename`. Quand elles e
 - `dotnet test` lance les tests du noyau (41 tests) : scan, extraction de l'aperçu RAW, conversion et orientation, analyse couleur / noir et blanc / viré, vignettes, réglages, liste des modèles, création et ouverture de bases (refus des fichiers étrangers), base de données, réponses enregistrées et recherche, modifications de l'utilisateur protégées, lecture d'un mini-catalogue Lightroom, normalisation des chemins Mac/Windows, format des requêtes Ollama et OpenAI (serveur simulé), conversation en plusieurs messages, pipeline complet.
 - GitHub Actions compile et teste sur **macOS (Apple Silicon)** et **Windows** à chaque push.
 
-## 11. Prochaines étapes
+## 11. Prochaines étapes (après la 1.0)
 
-1. Essais sur de vrais RAW et HEIC de votre photothèque (le Mac M5 Pro), et choix du modèle par défaut.
-2. Filtres « couleur / noir et blanc » dans la recherche.
-3. Files parallèles (Channels) et nombre d'appels IA simultanés réglable.
-4. Réponses du chat en continu (affichage mot à mot) et modèles de consignes réutilisables (« critique artistique », « légende Instagram »…).
-5. Filtres de recherche (date, appareil, lieu, catalogue).
-6. Paquets d'installation : `.app` signée et notarisée pour macOS, installeur Windows.
+1. Paquets d'installation : `.app` signée et notarisée pour macOS, installeur Windows.
+2. Filtres de recherche : couleur / noir et blanc, date, appareil, lieu, catalogue, personne.
+3. Réponses du chat en continu (affichage mot à mot) et modèles de consignes réutilisables.
+4. Essais à grande échelle sur la photothèque réelle (RAW Fujifilm, HEIC), temps par photo et réglages par défaut.

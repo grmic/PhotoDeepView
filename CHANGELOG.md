@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 1.0.0
+
+- **Documentation complète en français** : [installation](docs/installation.md) sur Mac et Windows (SDK .NET, LM Studio ou Ollama, mise à jour, application autonome, désinstallation), [guide utilisateur](docs/guide-utilisateur.md) couvrant chaque fonction avec captures d'écran, et [FAQ](docs/faq.md).
+- Captures d'écran refaites avec une base de démonstration (outil `tools/PhotoDeepView.Screenshots`).
+
 ## 0.7.0
 
 - **Liste ou grille** : boutons ☰ Liste / ▦ Grille et curseur de zoom (80 à 480 px) au-dessus des photos. En grille, vignettes, nom et étiquettes, description au survol. Sélection multiple, clic droit et clavier inchangés, défilement virtualisé, vignettes plus fines au-delà de 192 px. Mode et zoom mémorisés.

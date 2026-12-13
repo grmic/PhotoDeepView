@@ -1,0 +1,94 @@
+# Questions fréquentes
+
+*Version 1.0.0. Voir aussi le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md).*
+
+## Confidentialité et sécurité
+
+**Mes photos partent-elles sur Internet ?**
+Non. Les images ne sont envoyées qu'au serveur d'IA que vous avez choisi (LM Studio ou Ollama, sur votre ordinateur ou votre réseau local). Les visages, les doublons et les couleurs sont analysés sur l'ordinateur même, sans modèle d'IA.
+
+**PhotoDeepView peut-il abîmer mes photos ou mes catalogues Lightroom ?**
+Non. Il lit les photos et les catalogues sans jamais y écrire. Il ne déplace, ne renomme et ne supprime aucun fichier. « Supprimer » et « Retirer de l'index » n'effacent que des fiches de sa propre base. L'export copie les photos sans jamais remplacer un fichier existant.
+
+**Et si j'ouvre par erreur un catalogue Lightroom comme base ?**
+PhotoDeepView reconnaît ses propres bases et refuse d'ouvrir tout autre fichier SQLite, avant d'y écrire quoi que ce soit.
+
+**Les noms que je donne aux visages sont-ils partagés ?**
+Non. Ils restent dans votre base. Ils ne sont écrits ni dans les photos ni dans Lightroom.
+
+## Modèles d'IA
+
+**Quel modèle choisir ?**
+Un modèle vision de 7 à 8 milliards de paramètres donne de bonnes descriptions en français : Qwen3-VL 8B (LM Studio) ou Qwen2.5-VL 7B (Ollama). Pour la recherche en langage naturel, prenez bge-m3, en version GGUF dans LM Studio.
+
+**L'indexation est lente. Comment l'accélérer ?**
+- Ajoutez un deuxième ordinateur du réseau comme serveur supplémentaire (Paramètres › Modèle d'IA). Les photos sont alors réparties entre les serveurs.
+- Réduisez la taille de l'image envoyée au modèle (Paramètres › Modèle d'IA, 1 536 px par défaut).
+- Laissez l'analyse détaillée du contenu désactivée pendant l'indexation, car elle double le temps. Vous pourrez la lancer plus tard.
+
+**L'indexation s'arrête-t-elle quand je fais une recherche ?**
+Elle se met en pause le temps de la recherche ou de la réponse du chat, puis reprend seule. Seuls les boutons **Pause** et **Arrêter** l'arrêtent vraiment.
+
+**Le modèle a mal décrit une photo.**
+Corrigez la description dans la fiche et cliquez sur **Enregistrer la fiche**. Une fiche modifiée à la main n'est jamais remplacée par l'IA sans votre accord, même si vous relancez une description.
+
+## Recherche
+
+**Quelle différence entre la recherche classique et le langage naturel ?**
+La recherche classique trouve les mots tapés, ou une partie d'entre eux, dans le nom du fichier, le chemin, l'appareil, la description, les éléments visibles et les noms des personnes. Le langage naturel cherche par le sens : « une femme qui danse dans une salle lumineuse » trouve aussi « danseuse en mouvement ».
+
+**Trop de résultats, ou pas assez ?**
+En langage naturel, réglez le curseur de précision sous le champ de recherche. Les crans vont de **Large** à **Validée par l'IA**.
+
+**Comment retrouver une personne ?**
+Nommez-la d'abord dans **Fichier › Personnes…**. Tapez ensuite son nom, seul ou avec d'autres mots : « Élodie plage » ou « Élodie à la plage ».
+
+## Doublons et personnes
+
+**PhotoDeepView supprime-t-il les doublons ?**
+Non. Il les montre et suggère la meilleure photo de chaque groupe. « Retirer les autres de l'index » ne fait que les sortir de la base. Pour supprimer un fichier, faites-le vous-même dans le Finder, l'Explorateur ou Lightroom.
+
+**Des photos ne sont pas comparées dans la fenêtre des doublons.**
+Elles ont été indexées avant que l'empreinte visuelle n'existe ou ne soit améliorée (version 0.6.1). Cliquez sur **Calculer les empreintes manquantes**.
+
+**Un visage est rangé dans le mauvais groupe.**
+Faites un clic droit sur le visage, puis choisissez **Ignorer ce visage** ou **Nommer ce visage…**. Si le visage est déjà nommé, choisissez **Ce n'est pas cette personne**.
+
+**Puis-je utiliser la reconnaissance des visages dans un cadre professionnel ?**
+Les modèles de visages (InsightFace) sont publiés pour un usage non commercial. Ils conviennent à une photothèque personnelle. Pour un usage commercial, désactivez l'option dans Paramètres › Modèle d'IA.
+
+## Bases et fichiers
+
+**Où sont mes données ?**
+- Sur Mac : `~/Library/Application Support/PhotoDeepView/`.
+- Sur Windows : `%LOCALAPPDATA%\PhotoDeepView\`.
+
+Les bases créées avec **Fichier › Nouvelle base…** sont là où vous les avez enregistrées.
+
+**Comment sauvegarder ma base ?**
+Quittez PhotoDeepView, puis copiez le fichier `.db`. PhotoDeepView le referme proprement en quittant, même pendant une tâche. Évitez de laisser la base dans un dossier synchronisé (kDrive, Dropbox, iCloud) pendant que l'application tourne : la synchronisation pourrait copier un fichier en cours d'écriture.
+
+**Une ou plusieurs bases ?**
+Une seule base suffit pour toute une photothèque, même avec plusieurs dossiers. Des bases séparées servent à cloisonner, par exemple une par disque externe ou par projet.
+
+**J'ai déplacé mes photos.**
+Ajoutez le nouveau dossier et relancez l'indexation. Les photos déjà décrites sont reconnues à leur contenu et ne sont pas redécrites. Les fiches de l'ancien emplacement peuvent ensuite être retirées de l'index.
+
+**Une même base sur Mac et sur Windows ?**
+Ce n'est pas conseillé, car les chemins des photos diffèrent entre les deux systèmes. Utilisez une base par ordinateur. Pour les catalogues Lightroom créés sur l'autre système, il existe des correspondances de disques (guide, section 6).
+
+## Export
+
+**La planche-contact n'a pas le bon titre.**
+Le titre est le premier champ de la fenêtre d'export. Il est prérempli avec la collection ou la recherche en cours : tapez simplement le vôtre.
+
+**Le tableau CSV s'ouvre mal dans Excel.**
+Il utilise le point-virgule et l'UTF-8, le format attendu par Excel en français. Dans une version anglaise d'Excel, passez par **Données › À partir d'un fichier texte/CSV** et choisissez le point-virgule comme séparateur.
+
+## En cas de problème
+
+**L'application affiche une erreur inattendue.**
+Le détail est noté dans `errors.log`, dans le dossier des données. Joignez ce fichier à votre signalement.
+
+**La recherche en langage naturel est indisponible.**
+Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique ce qui manque, par exemple un serveur arrêté ou un modèle non téléchargé. La recherche classique marche en attendant.

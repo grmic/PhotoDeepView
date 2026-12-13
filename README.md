@@ -6,7 +6,10 @@ PhotoDeepView parcourt un dossier de photos, extrait toutes les métadonnées (E
 
 Application de bureau pour **macOS** et **Windows**, en C# / .NET 10 et Avalonia UI.
 
+- **[Installer PhotoDeepView](docs/installation.md)** : Mac et Windows, serveur d'IA, mise à jour
 - **[Guide utilisateur](docs/guide-utilisateur.md)** : comment se servir du logiciel, avec captures d'écran
+- **[FAQ](docs/faq.md)** : confidentialité, modèles, recherche, doublons, sauvegardes
+- [Historique des versions](CHANGELOG.md)
 - [Cahier des charges](docs/cahier-des-charges.md)
 - [Architecture](docs/architecture.md)
 
@@ -36,4 +39,6 @@ export AVALONIA_TELEMETRY_OPTOUT=1     # Avalonia (autorisé sans licence payant
 
 ## État
 
-Première version fonctionnelle : scan, métadonnées, conversion RAW/HEIC, description IA, lien Lightroom, base SQLite et recherche, fiche modifiable, détection couleur / noir et blanc, vignettes, menu Paramètres, création et ouverture de bases, chat avec le modèle (réponses enregistrées après validation), pause et arrêt de l'indexation, suppression et exclusions, correspondance Lightroom par nom de fichier, tri et filtre des métadonnées, recherche en langage naturel (embeddings locaux, bge-m3). Prochaines étapes : voir l'architecture, section 11.
+Version 1.0 : indexation de plusieurs dossiers (métadonnées, RAW et HEIC, couleur ou noir et blanc), descriptions et analyse détaillée par un modèle vision local, plusieurs serveurs d'IA en parallèle, lien avec Lightroom Classic, recherche classique et en langage naturel, collections intelligentes, surveillance des dossiers, doublons et photos semblables, personnes (visages reconnus sur l'ordinateur), export (planche-contact PDF, CSV, copie), liste ou grille avec zoom, fiche modifiable et chat. Détails : [CHANGELOG](CHANGELOG.md).
+
+Les captures d'écran du guide se refont avec `dotnet run --project tools/PhotoDeepView.Screenshots` (base de démonstration, sans écran).
