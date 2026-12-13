@@ -67,6 +67,10 @@ public class ParallelAndFoldersTests
             var now = Interlocked.Increment(ref Running);
             int max;
             while ((max = Volatile.Read(ref MaxRunning)) < now && Interlocked.CompareExchange(ref MaxRunning, now, max) != max) { }
+            // Attend (5 s au plus) qu'un autre serveur travaille en même temps : le test ne dépend plus de la vitesse
+            // de la machine (sous Windows, le reste de l'indexation pouvait durer plus que la réponse simulée).
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (Volatile.Read(ref MaxRunning) < 2 && clock.ElapsedMilliseconds < 5000) await Task.Delay(10, ct);
             await Task.Delay(delayMs, ct);
             Interlocked.Decrement(ref Running);
             log.Add(name);
