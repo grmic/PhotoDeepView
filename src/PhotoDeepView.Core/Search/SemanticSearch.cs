@@ -6,7 +6,11 @@ namespace PhotoDeepView.Core.Search;
 /// <param name="Similarity">Proximité de sens entre la question et la fiche (0 à 1), si l'embedding existe.</param>
 /// <param name="KeywordMatch">La fiche contient aussi des mots de la question.</param>
 /// <param name="PhraseMatch">Les mots de la question s'y suivent (« femme nue »).</param>
-public sealed record SearchHit(long PhotoId, double Score, float? Similarity, bool KeywordMatch, bool PhraseMatch = false);
+public sealed record SearchHit(long PhotoId, double Score, float? Similarity, bool KeywordMatch, bool PhraseMatch = false)
+{
+    /// <summary>Pertinence affichée (0 à 100), dans l'ordre du classement : 100 pour le meilleur résultat.</summary>
+    public int Relevance { get; init; }
+}
 
 /// <summary>
 /// Recherche hybride : proximité de sens (embeddings du texte entier et de la ligne de mots-clés),
@@ -31,6 +35,8 @@ public static class SemanticSearch
             return [];
         }
 
+        // « Je cherche une photo de… » ne décrit pas la photo : on ne garde que la description.
+        query = FrenchStopWords.StripRequest(query);
         var similarities = new Dictionary<long, float>();
         if (client is not null)
         {
@@ -76,6 +82,9 @@ public static class SemanticSearch
             .Select(p => new SearchHit(p.Key, p.Value,
                 similarities.TryGetValue(p.Key, out var s) ? s : null,
                 keywordSet.Contains(p.Key), phraseSet.Contains(p.Key)))
-            .ToList();
+            .ToList()
+            is var hits && hits.Count > 0
+                ? hits.Select(h => h with { Relevance = (int)Math.Round(100 * h.Score / hits[0].Score) }).ToList()
+                : hits;
     }
 }

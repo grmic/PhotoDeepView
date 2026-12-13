@@ -227,6 +227,8 @@ public class SemanticSearchTests
     [InlineData("femme aux cheveux roux de dos", "/p/rousse.jpg")]
     [InlineData("un chien noir sur la plage", "/p/chien.jpg")]
     [InlineData("église romane coucher de soleil", "/p/eglise.jpg")]
+    [InlineData("cherche visage en gros plan", "/p/visage.jpg")]
+    [InlineData("je cherche une photo de montagne", "/p/montagne.jpg")]
     public async Task French_evaluation_set_puts_the_expected_photo_first(string query, string expected)
     {
         using var tmp = new TempFolder();
@@ -245,6 +247,19 @@ public class SemanticSearchTests
             """));
         db.UpsertPhoto(Photo("/p/chien.jpg", "Un chien noir court sur la plage au lever du jour.\nMots-clés : chien, plage, mer, matin"));
         db.UpsertPhoto(Photo("/p/eglise.jpg", "Une église romane au coucher du soleil, pierres dorées.\nMots-clés : église, roman, coucher de soleil"));
+        // Cas réel : « gros plan » ne doit pas être confondu avec « premier plan », ni « plan » compter seul.
+        db.UpsertPhoto(Photo("/p/montagne.jpg", """
+            Un homme sur un sentier de montagne, entouré d'empilements de pierres. La roche au premier plan est rugueuse, un glacier en arrière-plan.
+            Mots-clés : montagne, glacier, pierres empilées, randonnée, ciel nuageux
+            """));
+        db.UpsertPhoto(Photo("/p/falaise.jpg", """
+            Un grimpeur en silhouette sur une falaise, la roche en premier plan est sombre et détaillée sous un ciel lumineux.
+            Mots-clés : grimpeur, falaise, ciel, nuages, roche, aventure
+            """));
+        db.UpsertPhoto(Photo("/p/visage.jpg", """
+            Portrait d'une femme d'âge mûr aux cheveux gris ondulés, regardant l'objectif. L'éclairage met en valeur les traits de son visage.
+            Mots-clés : portrait, femme, cheveux gris, studio, fond noir
+            """));
         db.UpsertPhoto(Photo("/p/nuit.jpg", "Une femme marche dans une rue la nuit sous la pluie.\nMots-clés : femme, nuit, pluie, rue"));
         var embedder = new BagOfWordsEmbedder();
         var ct = TestContext.Current.CancellationToken;
@@ -302,5 +317,37 @@ public class SemanticSearchTests
             LastPrompt = turns[^1].Content;
             return Task.FromResult(answer);
         }
+    }
+
+    [Fact]
+    public void Request_wording_is_removed_and_expressions_kept_whole()
+    {
+        Assert.Equal("visage en gros plan", FrenchStopWords.StripRequest("cherche visage en gros plan"));
+        Assert.Equal("femme aux cheveux roux", FrenchStopWords.StripRequest("Je cherche une photo de femme aux cheveux roux"));
+        Assert.Equal("chien sur la plage", FrenchStopWords.StripRequest("montre-moi des images avec chien sur la plage"));
+        Assert.Equal("cherche", FrenchStopWords.StripRequest("cherche")); // jamais vide
+
+        var (expressions, words, synonyms) = FrenchLexicon.Terms("visage en gros plan");
+        Assert.Equal(["gros plan"], expressions);
+        Assert.Equal(["visage"], words); // « plan » n'est pas cherché seul
+        Assert.Contains("portrait", synonyms);
+    }
+
+    [Fact]
+    public async Task Relevance_follows_the_displayed_order()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        db.UpsertPhoto(Photo("/p/1.jpg", "Portrait en gros plan d'un visage d'homme."));
+        db.UpsertPhoto(Photo("/p/2.jpg", "Un visage dans la foule."));
+        db.UpsertPhoto(Photo("/p/3.jpg", "Une montagne au premier plan."));
+        var embedder = new BagOfWordsEmbedder();
+        var ct = TestContext.Current.CancellationToken;
+        await EmbeddingIndexer.UpdateAsync(db, embedder, null, ct);
+
+        var hits = await SemanticSearch.SearchAsync(db, embedder, "visage en gros plan", 10, ct);
+
+        Assert.Equal(100, hits[0].Relevance);
+        Assert.Equal(hits.Select(h => h.Relevance).OrderDescending(), hits.Select(h => h.Relevance));
     }
 }

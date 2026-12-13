@@ -484,7 +484,7 @@ public partial class MainViewModel : ViewModelBase
             ResetResults();
             foreach (var (photo, hit, confirmed) in items)
             {
-                Results.Add(new PhotoItemViewModel(photo) { Score = (confirmed ? "✓ IA · " : "") + ScoreLabel(hit) });
+                Results.Add(new PhotoItemViewModel(photo) { Score = confirmed ? "✓ IA" : ScoreLabel(hit) });
             }
             if (ShowThumbnails) LoadThumbnails();
             Status = warning ?? rerankNote ?? (items.Count == 0
@@ -514,7 +514,7 @@ public partial class MainViewModel : ViewModelBase
             ordered.AddRange(items.Where(i => !relevant.Contains(i.Photo.Id)));
             return (ordered, relevant.Count == 0
                 ? $"Le modèle {vision.Model} n'a trouvé aucune photo qui corresponde vraiment ; voici les plus proches."
-                : $"{relevant.Count} photo(s) retenue(s) par le modèle {vision.Model} (✓ IA), puis les autres résultats proches.");
+                : $"{relevant.Count} photo(s) retenue(s) par le modèle {vision.Model} (✓ IA), puis les autres résultats, par pertinence.");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
         {
@@ -522,9 +522,10 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private static string ScoreLabel(SearchHit hit) => hit.Similarity is { } s
-        ? $"{Math.Clamp(s, 0f, 1f) * 100:0} %"
-        : "mots-clés";
+    /// <summary>Pertinence relative au meilleur résultat (100 %), donc toujours dans l'ordre de la liste.</summary>
+    private static string ScoreLabel(SearchHit hit) => hit.Similarity is null && !hit.PhraseMatch
+        ? $"mots-clés · {hit.Relevance} %"
+        : $"{hit.Relevance} %";
 
     [RelayCommand]
     private async Task PrepareSemanticSearchAsync()

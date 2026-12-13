@@ -540,13 +540,32 @@ public sealed class PhotoDatabase : IDisposable
     /// </summary>
     public IReadOnlyList<long> KeywordRanking(string query, int limit = 100, bool nearOnly = false)
     {
-        var words = FrenchStopWords.Significant(query);
-        if (words.Count == 0 || (nearOnly && words.Count < 2))
-        {
-            return [];
-        }
+        string fts;
         static string Quote(string w) => "\"" + w.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
-        var fts = nearOnly ? NearQuery(words) : string.Join(" OR ", words.SelectMany(FrenchStopWords.Forms).Distinct().Select(Quote));
+        if (nearOnly)
+        {
+            var words = FrenchStopWords.Significant(query);
+            if (words.Count < 2)
+            {
+                return [];
+            }
+            fts = NearQuery(words);
+        }
+        else
+        {
+            // Expressions entières (« gros plan »), mots restants sous leurs formes accordées, synonymes (« visage » → « portrait »).
+            var (expressions, words, synonyms) = FrenchLexicon.Terms(query);
+            var terms = expressions.Select(e => Quote(e.Replace('-', ' ')))
+                .Concat(words.SelectMany(FrenchStopWords.Forms).Select(Quote))
+                .Concat(synonyms.Select(x => x.Contains(' ', StringComparison.Ordinal) ? Quote(x) : Quote(x) + "*"))
+                .Distinct()
+                .ToList();
+            if (terms.Count == 0)
+            {
+                return [];
+            }
+            fts = string.Join(" OR ", terms);
+        }
 
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = $"""

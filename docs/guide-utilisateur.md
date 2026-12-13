@@ -66,7 +66,7 @@ Tapez votre recherche dans le champ en haut de la liste, puis appuyez sur Entré
 
 ### Recherche en langage naturel
 
-Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplement la photo avec vos mots, par exemple : « C'est une femme avec des cheveux roux, elle est de dos ». PhotoDeepView propose alors les photos qui ressemblent le plus à votre description, de la plus proche à la moins proche. Une étiquette bleue indique le degré de ressemblance (par exemple **79 %**).
+Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplement la photo avec vos mots, par exemple : « C'est une femme avec des cheveux roux, elle est de dos ». PhotoDeepView propose alors les photos qui ressemblent le plus à votre description, de la plus proche à la moins proche. Une étiquette bleue indique la **pertinence** de chaque photo par rapport à la meilleure : 100 % pour la première, puis des valeurs décroissantes, dans l'ordre de la liste.
 
 ![Recherche en langage naturel](images/recherche-langage-naturel.png)
 
@@ -74,11 +74,13 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 - La recherche compare le **sens** de votre phrase à celui de chaque fiche : la description entière, et à part sa ligne « Mots-clés », plus parlante pour une question courte.
 - Elle tient aussi compte des **mots exacts**, sous toutes leurs formes : « nu » trouve « nue » et « nus », mais pas « nuit ».
 - Les **expressions** comptent davantage : si les mots se suivent dans la fiche (« femme nue » pour la recherche « une femme nu »), la photo remonte en tête.
-- Les mots de liaison (le, une, est, avec…) sont ignorés.
+- Les mots de liaison (le, une, est, avec…) sont ignorés, ainsi que la formule de demande : « je cherche une photo de… », « montre-moi… ».
+- Les **expressions** courantes restent entières : « gros plan » n'est pas confondu avec « premier plan », et « plan » seul ne compte pas.
+- Quelques **synonymes** sont ajoutés : « visage » trouve aussi « portrait », « gros plan » trouve « plan serré », « mer » trouve « océan »…
 - Les photos trop éloignées de la meilleure ne sont pas proposées.
 - Une étiquette **mots-clés** signale une photo trouvée uniquement grâce aux mots, sans comparaison de sens.
 
-**Affiner avec le modèle d'IA (option).** Dans **Paramètres › Recherche**, cochez **Affiner le classement avec le modèle d'IA**. Le modèle de l'onglet « Modèle d'IA » relit alors les 15 meilleurs résultats et place en tête ceux qui correspondent vraiment à votre description, marqués **✓ IA**. C'est plus précis, mais chaque recherche prend quelques secondes de plus.
+**Affiner avec le modèle d'IA (option).** Dans **Paramètres › Recherche**, cochez **Affiner le classement avec le modèle d'IA**. Le modèle de l'onglet « Modèle d'IA » relit alors les 25 meilleurs résultats et place en tête ceux qui correspondent vraiment à votre description, marqués **✓ IA**. Les autres suivent, par pertinence. C'est plus précis, mais chaque recherche prend quelques secondes de plus.
 
 **La qualité dépend du modèle d'embeddings.** Les descriptions sont en français : choisissez un modèle **multilingue**, comme **bge-m3**. Un modèle surtout entraîné sur l'anglais, comme `nomic-embed-text` v1.5, comprend mal le français et classe moins bien. Le bouton **Tester** vous prévient dans ce cas.
 

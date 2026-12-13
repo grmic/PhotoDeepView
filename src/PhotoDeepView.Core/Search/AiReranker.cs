@@ -11,8 +11,8 @@ namespace PhotoDeepView.Core.Search;
 /// </summary>
 public static partial class AiReranker
 {
-    public const int MaxCandidates = 15;
-    private const int MaxTextLength = 600;
+    public const int MaxCandidates = 25;
+    private const int MaxTextLength = 500;
 
     public static string BuildPrompt(string query, IReadOnlyList<string> texts)
     {
