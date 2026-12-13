@@ -147,7 +147,9 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la versi
 
 ## 5 octies. Export (v0.6) et fermeture
 
-- `Export/ExportItem.Collect` : fiche, inventaire, personnes et catalogues de chaque photo, dans l'ordre de la liste.
+- `Export/ExportItem.Collect` : fiche, inventaire, personnes, références Lightroom, métadonnées, réponses du chat et collection de chaque photo, dans l'ordre de la liste.
+- `Export/ExportFields` (1.1) : catalogue des attributs (clé stable, groupe, intitulé, valeur, texte long), préréglages, `Resolve` (clés inconnues ignorées, défaut si vide) et `Values` (attributs non vides). Le choix est mémorisé dans `AppSettings.ExportFields`.
+- `Export/HtmlExporter` (1.1) : dossier neuf (`titre (n)`), `vignettes/` 480 px, `images/` 1600 px, `photos/NNNN.html`, `index.html` avec recherche JS en ligne ; CSS et JS intégrés, Content-Security-Policy qui interdit tout chargement externe, échappement HTML de chaque valeur.
 - `Export/CsvExporter` : « ; », UTF-8 avec BOM, CRLF, guillemets RFC 4180 ; une cellule qui commence par `= + - @` (hors nombre) est préfixée d'une apostrophe pour qu'un tableur ne l'exécute pas comme une formule.
 - `Export/ContactSheet` : vignettes Magick.NET 600 px, grille QuestPDF (A4, 2 à 6 colonnes), pied de page avec numéros.
 - `Export/PhotoCopier` : `FileMode.CreateNew` (jamais d'écrasement), nom libre « (n) », date de modification conservée, annexes `.xmp`/`.aae` renommées comme la photo copiée.

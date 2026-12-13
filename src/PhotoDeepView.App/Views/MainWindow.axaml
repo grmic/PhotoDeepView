@@ -173,6 +173,7 @@
                             <Separator />
                             <MenuItem Header="{x:Static r:Strings.MenuExportPdf}" Click="ExportPdf_Click" />
                             <MenuItem Header="{x:Static r:Strings.MenuExportCsv}" Click="ExportCsv_Click" />
+                            <MenuItem Header="{x:Static r:Strings.MenuExportHtml}" Click="ExportHtml_Click" />
                             <MenuItem Header="{x:Static r:Strings.MenuExportCopy}" Click="ExportCopy_Click" />
                             <Separator />
                             <MenuItem Header="{x:Static r:Strings.DeleteFromIndex}" Click="DeleteFromIndex_Click" />

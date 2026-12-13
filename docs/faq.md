@@ -85,6 +85,12 @@ Le titre est le premier champ de la fenêtre d'export. Il est prérempli avec la
 **Le tableau CSV s'ouvre mal dans Excel.**
 Il utilise le point-virgule et l'UTF-8, le format attendu par Excel en français. Dans une version anglaise d'Excel, passez par **Données › À partir d'un fichier texte/CSV** et choisissez le point-virgule comme séparateur.
 
+**Comment ajouter l'emplacement Lightroom ou les réponses du chat à l'export ?**
+Cochez-les dans la liste **Attributs à inclure** de la fenêtre d'export (ou choisissez le préréglage **Lightroom**). Le choix est mémorisé pour les exports suivants.
+
+**Le mini-site HTML envoie-t-il quelque chose sur Internet ?**
+Non. Les pages n'utilisent que les fichiers du dossier créé ; une règle de sécurité intégrée interdit au navigateur de charger quoi que ce soit d'Internet.
+
 ## En cas de problème
 
 **L'application affiche une erreur inattendue.**

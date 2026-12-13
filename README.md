@@ -39,6 +39,6 @@ export AVALONIA_TELEMETRY_OPTOUT=1     # Avalonia (autorisé sans licence payant
 
 ## État
 
-Version 1.0 : indexation de plusieurs dossiers (métadonnées, RAW et HEIC, couleur ou noir et blanc), descriptions et analyse détaillée par un modèle vision local, plusieurs serveurs d'IA en parallèle, lien avec Lightroom Classic, recherche classique et en langage naturel, collections intelligentes, surveillance des dossiers, doublons et photos semblables, personnes (visages reconnus sur l'ordinateur), export (planche-contact PDF, CSV, copie), liste ou grille avec zoom, fiche modifiable et chat. Détails : [CHANGELOG](CHANGELOG.md).
+Version 1.1 : indexation de plusieurs dossiers (métadonnées, RAW et HEIC, couleur ou noir et blanc), descriptions et analyse détaillée par un modèle vision local, plusieurs serveurs d'IA en parallèle, lien avec Lightroom Classic, recherche classique et en langage naturel, collections intelligentes, surveillance des dossiers, doublons et photos semblables, personnes (visages reconnus sur l'ordinateur), export avec attributs au choix (planche-contact PDF, CSV, mini-site HTML hors ligne, copie), liste ou grille avec zoom, fiche modifiable et chat. Détails : [CHANGELOG](CHANGELOG.md).
 
 Les captures d'écran du guide se refont avec `dotnet run --project tools/PhotoDeepView.Screenshots` (base de démonstration, sans écran).

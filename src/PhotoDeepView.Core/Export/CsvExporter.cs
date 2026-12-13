@@ -11,42 +11,19 @@ public static class CsvExporter
 {
     public const char Separator = ';';
 
-    private static readonly string[] Header =
-    [
-        "Fichier", "Chemin", "Date de prise de vue", "Appareil", "Latitude", "Longitude", "Couleur",
-        "Description", "Éléments visibles", "Personnes", "Catalogues Lightroom", "Taille (octets)", "Fiche modifiée à la main",
-    ];
-
-    public static void Write(string path, IReadOnlyList<ExportItem> items)
+    /// <summary>Une colonne par attribut choisi (<see cref="ExportFields"/>), dans l'ordre ; vide : le choix par défaut.</summary>
+    public static void Write(string path, IReadOnlyList<ExportItem> items, IReadOnlyList<string>? fields = null)
     {
         using var stream = File.Create(path);
-        Write(stream, items);
+        Write(stream, items, fields);
     }
 
-    public static void Write(Stream stream, IReadOnlyList<ExportItem> items)
+    public static void Write(Stream stream, IReadOnlyList<ExportItem> items, IReadOnlyList<string>? fields = null)
     {
+        var columns = ExportFields.Resolve(fields);
         using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), leaveOpen: true) { NewLine = "\r\n" };
-        writer.WriteLine(Line(Header));
-        foreach (var item in items)
-        {
-            var p = item.Photo;
-            writer.WriteLine(Line(
-            [
-                item.FileName,
-                p.Path,
-                item.TakenAt,
-                p.CameraModel ?? string.Empty,
-                p.Latitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-                p.Longitude?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-                item.ColorLabel,
-                p.Description ?? string.Empty,
-                item.Elements,
-                string.Join(", ", item.People),
-                string.Join(" | ", item.Catalogs),
-                p.SizeBytes.ToString(CultureInfo.InvariantCulture),
-                p.UserEdited ? "oui" : "non",
-            ]));
-        }
+        writer.WriteLine(Line(columns.Select(c => c.Label)));
+        foreach (var item in items) writer.WriteLine(Line(columns.Select(c => c.Value(item).Trim())));
     }
 
     private static string Line(IEnumerable<string> fields) => string.Join(Separator, fields.Select(Escape));

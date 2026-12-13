@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.1.0
+
+- **Attributs d'export au choix** : planche-contact, CSV et mini-site HTML partagent une liste d'attributs à cocher et à ordonner (Fichier, Prise de vue, Lightroom, IA, Chat IA, Divers), avec préréglages Standard, Minimal, Complet et Lightroom. Le choix est mémorisé. Un attribut vide n'est pas affiché. Nouveaux attributs : emplacement dans Lightroom et niveau de correspondance, objectif, ouverture, vitesse, ISO, focale, sujet principal, mots-clés, réponses du chat enregistrées, note, collection.
+- **Mini-site HTML** : dossier autonome lisible hors ligne (index.html en grille avec recherche, une page par photo, images réduites), sans aucune ressource externe ; jamais d'écrasement.
+- Planche-contact : les lignes « Sujet principal » et « Mots-clés » ne sont plus mêlées à la description.
+
 ## 1.0.1
 
 - **Export pendant l'indexation** : planche-contact, CSV et copie des photos fonctionnent pendant une indexation ou une analyse, avec leur propre bandeau (progression, Arrêter). Auparavant l'export ne démarrait pas tant qu'une tâche de fond tournait. Un test vérifie qu'un export complet se termine pendant que l'indexation attend le modèle.

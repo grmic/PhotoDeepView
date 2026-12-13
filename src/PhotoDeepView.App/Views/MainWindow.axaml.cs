@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using PhotoDeepView.App.Resources;
 using PhotoDeepView.App.ViewModels;
+using PhotoDeepView.Core.Export;
 using PhotoDeepView.Core.Settings;
 
 namespace PhotoDeepView.App.Views;
@@ -92,9 +93,11 @@ public partial class MainWindow : Window
         exportPdf.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.ContactSheet));
         var exportCsv = new NativeMenuItem(Strings.MenuExportCsv);
         exportCsv.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Csv));
+        var exportHtml = new NativeMenuItem(Strings.MenuExportHtml);
+        exportHtml.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Html));
         var exportCopy = new NativeMenuItem(Strings.MenuExportCopy);
         exportCopy.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Copy));
-        var export = new NativeMenuItem(Strings.MenuExport) { Menu = new NativeMenu { exportPdf, exportCsv, exportCopy } };
+        var export = new NativeMenuItem(Strings.MenuExport) { Menu = new NativeMenu { exportPdf, exportCsv, exportHtml, exportCopy } };
         var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
         quit.Click += (_, _) => Close();
         _recentItem = new NativeMenuItem(Strings.MenuRecentDatabases) { Menu = _recentMenu };
@@ -342,7 +345,10 @@ public partial class MainWindow : Window
             return;
         }
         var title = Vm.SelectedCollection?.Name ?? (string.IsNullOrWhiteSpace(Vm.SearchText) ? "Planche-contact" : Vm.SearchText.Trim());
-        if (await new ExportWindow(kind, selected.Count, listed.Count, title).ShowDialog<ExportRequest?>(this) is not { } request) return;
+        if (await new ExportWindow(kind, selected.Count, listed.Count, title, Vm.Settings.ExportFields, Vm.Settings.ContactSheetLongText)
+                .ShowDialog<ExportRequest?>(this) is not { } request) return;
+        if (kind != ExportKind.Copy) Vm.RememberExportChoice(request.Fields, (int)request.Sheet.Description);
+        var collection = Vm.SelectedCollection?.Name;
         var ids = request.UseSelection ? selected : listed;
         // Même ordre que la liste affichée.
         if (request.UseSelection) ids = [.. listed.Where(ids.Contains).Concat(ids.Where(id => !listed.Contains(id)))];
@@ -355,6 +361,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (kind == ExportKind.Html)
+        {
+            var parents = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Strings.ExportHtmlFolder });
+            if (parents.Count == 0 || parents[0].TryGetLocalPath() is not { } parent) return;
+            await Vm.ExportHtmlAsync(ids, parent, new HtmlExportOptions { Title = request.Title, Fields = request.Fields }, collection);
+            return;
+        }
+
         var pdf = kind == ExportKind.ContactSheet;
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
@@ -364,8 +378,8 @@ public partial class MainWindow : Window
             FileTypeChoices = [pdf ? new FilePickerFileType("PDF") { Patterns = ["*.pdf"] } : new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
         });
         if (file?.TryGetLocalPath() is not { } path) return;
-        if (pdf) await Vm.ExportContactSheetAsync(ids, path, request.Sheet);
-        else await Vm.ExportCsvAsync(ids, path);
+        if (pdf) await Vm.ExportContactSheetAsync(ids, path, request.Sheet, collection);
+        else await Vm.ExportCsvAsync(ids, path, request.Fields, collection);
     }
 
     private void ViewList_Click(object? sender, RoutedEventArgs e) => Vm.IsGridView = false;
@@ -373,6 +387,7 @@ public partial class MainWindow : Window
 
     private void ExportPdf_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.ContactSheet));
     private void ExportCsv_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Csv));
+    private void ExportHtml_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Html));
     private void ExportCopy_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Copy));
 
     private static string SafeFileName(string name)

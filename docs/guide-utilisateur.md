@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.0.1. Ce guide est mis à jour à chaque évolution du logiciel. Pour installer PhotoDeepView sur Mac ou Windows, voir [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md).*
+*Version 1.1.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour installer PhotoDeepView sur Mac ou Windows, voir [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -359,11 +359,41 @@ L'option **Chercher les visages pendant l'indexation** se trouve dans **Paramèt
 
 ## 8 quater. Exporter
 
-Menu **Fichier › Exporter**, ou clic droit dans la liste des photos. Trois formats :
+Menu **Fichier › Exporter**, ou clic droit dans la liste des photos. Quatre formats :
 
-- **Planche-contact PDF…** : les vignettes en grille sur des pages A4, avec le nom du fichier, la date et les personnes. Le **titre** est le premier champ de la fenêtre d'export. Il est prérempli avec le nom de la collection ou la recherche en cours : tapez simplement le vôtre. Vous choisissez aussi le nombre de photos par ligne (2 à 6) et la description sous chaque photo : **Aucune**, **Le début** (4 lignes, cases de même hauteur) ou **Complète** (par défaut). En mode complet, les cases s'allongent et la planche continue sur les pages suivantes. La ligne technique « Sujet principal : », qui sert à la recherche, n'est pas imprimée. Les vignettes sont recalculées depuis les fichiers, en tâche de fond (bandeau, bouton Arrêter). Une photo introuvable garde sa case avec « aperçu indisponible ».
-- **Tableau CSV…** : une ligne par photo avec le fichier, le chemin, la date, l'appareil, la position GPS, la couleur, la description, les éléments visibles, les personnes et les catalogues Lightroom. Le fichier s'ouvre directement dans Excel, Numbers ou LibreOffice (séparateur « ; », accents conservés).
+- **Planche-contact PDF…** : les vignettes en grille sur des pages A4, avec les attributs choisis sous chaque photo. Le **titre** est le premier champ de la fenêtre d'export. Il est prérempli avec le nom de la collection ou la recherche en cours : tapez simplement le vôtre. Vous choisissez aussi le nombre de photos par ligne (2 à 6) et l'affichage des **textes longs** (description, éléments visibles, réponses du chat) : **le début** (4 lignes, cases de même hauteur) ou **en entier** (par défaut ; les cases s'allongent et la planche continue sur les pages suivantes). Les vignettes sont recalculées depuis les fichiers, en tâche de fond (bandeau, bouton Arrêter). Une photo introuvable garde sa case avec « aperçu indisponible ».
+- **Tableau CSV…** : une ligne par photo et une colonne par attribut choisi, dans l'ordre choisi. Le fichier s'ouvre directement dans Excel, Numbers ou LibreOffice (séparateur « ; », accents conservés).
+- **Mini-site HTML…** : un dossier autonome à ouvrir dans n'importe quel navigateur, même sans Internet. Voir plus bas.
 - **Copier les photos dans un dossier…** : copie les fichiers originaux dans le dossier choisi, par exemple pour les envoyer ou les retoucher. Les photos sont **copiées, jamais déplacées**. Un fichier qui existe déjà dans le dossier n'est **jamais remplacé** : la copie prend un autre nom, « (2) », « (3) »… La date de modification est conservée. En option, les fichiers annexes de même nom suivent la photo (`.xmp` de Lightroom, `.aae` d'Apple).
+
+### Choisir les attributs
+
+Pour la planche-contact, le CSV et le mini-site, la fenêtre d'export affiche la liste des **attributs à inclure**. Cochez ceux que vous voulez, puis réglez leur ordre avec **Monter** et **Descendre**. Votre choix est mémorisé et sert aux trois formats.
+
+| Groupe | Attributs |
+|---|---|
+| Fichier | nom, dossier, chemin complet, date de prise de vue, taille |
+| Prise de vue | appareil, objectif, ouverture, vitesse, ISO, focale, position GPS |
+| Lightroom | catalogue, emplacement de la photo dans Lightroom, niveau de correspondance (même fichier, certain, probable) |
+| IA | description, sujet principal, mots-clés, éléments visibles, personnes, modèle d'IA |
+| Chat IA | réponses du chat que vous avez enregistrées, avec le modèle et la date |
+| Divers | rendu (couleur, noir et blanc…), note en étoiles, collection, fiche modifiée à la main |
+
+Le menu **Préréglage** coche d'un coup une sélection courante : **Standard** (nom, date, personnes, description, mots-clés : le choix par défaut), **Minimal** (nom et date), **Complet** (tout sauf le chemin complet) et **Lightroom** (nom, date, catalogue, emplacement, correspondance). Dès que vous modifiez la liste, le préréglage devient « Personnalisé ».
+
+Un attribut vide pour une photo n'est **pas affiché** : une photo qui n'est dans aucun catalogue n'a pas de ligne Lightroom vide. Dans le CSV, la colonne reste, avec une case vide. La description n'imprime plus les lignes « Sujet principal » et « Mots-clés » : ce sont des attributs à part. Les mots-clés viennent de la description de l'IA ; à défaut, des mots-clés IPTC du fichier.
+
+### Le mini-site HTML
+
+Choisissez un dossier : PhotoDeepView y crée un **nouveau dossier** au nom du titre (« Été 2026 », sinon « Été 2026 (2) »… : rien n'est jamais écrasé). Ouvrez le fichier `index.html` qu'il contient :
+
+- la page d'accueil montre les photos en grille, avec une **zone de recherche** : tapez quelques mots, les photos qui les contiennent tous restent affichées (accents et majuscules ignorés) ;
+- un clic ouvre la **page de la photo** : l'image en grand (1600 px) et tous les attributs choisis, avec Précédente et Suivante ;
+- le site fonctionne **hors ligne** et ne charge rien depuis Internet. Il suit le mode clair ou sombre du système.
+
+Les originaux ne sont pas copiés : seulement des vignettes et des images réduites, dans les sous-dossiers `vignettes` et `images`. Vous pouvez envoyer le dossier entier (en ZIP par exemple) ou le copier sur une clé USB.
+
+![Mini-site HTML](images/mini-site.png)
 
 ![Options d'export](images/export.png)
 

@@ -42,6 +42,12 @@ public sealed record AppSettings
     /// <summary>Taille des vignettes en grille (curseur de zoom), en pixels.</summary>
     public int GridThumbnailSize { get; init; } = 160;
 
+    /// <summary>Attributs des exports (planche-contact, CSV, HTML), dans l'ordre choisi. Vide : le choix par défaut.</summary>
+    public List<string> ExportFields { get; init; } = [];
+
+    /// <summary>Textes longs de la planche-contact : 1 = le début, 2 = en entier (valeurs de ContactSheetDescription).</summary>
+    public int ContactSheetLongText { get; init; } = 2;
+
     /// <summary>Précision de la recherche en langage naturel (curseur sous le champ de recherche).</summary>
     public SearchPrecision SearchPrecision { get; init; } = SearchPrecision.Balanced;
 

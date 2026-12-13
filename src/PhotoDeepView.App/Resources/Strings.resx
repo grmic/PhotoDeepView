@@ -175,10 +175,17 @@
   <data name="ExportList" xml:space="preserve"><value>Toute la liste affichée ({0})</value></data>
   <data name="ExportPdfTitle" xml:space="preserve"><value>Titre de la planche-contact</value></data>
   <data name="ExportPdfColumns" xml:space="preserve"><value>Photos par ligne</value></data>
-  <data name="ExportPdfDescriptions" xml:space="preserve"><value>Description sous chaque photo</value></data>
-  <data name="ExportPdfDescriptionNone" xml:space="preserve"><value>Aucune</value></data>
+  <data name="ExportPdfDescriptions" xml:space="preserve"><value>Textes longs (description, éléments, chat)</value></data>
   <data name="ExportPdfDescriptionShort" xml:space="preserve"><value>Le début (4 lignes, cases de même hauteur)</value></data>
   <data name="ExportPdfDescriptionFull" xml:space="preserve"><value>Complète (la planche continue sur plusieurs pages)</value></data>
+  <data name="MenuExportHtml" xml:space="preserve"><value>Mini-site HTML…</value></data>
+  <data name="ExportHtmlTitle" xml:space="preserve"><value>Titre du mini-site</value></data>
+  <data name="ExportHtmlHelp" xml:space="preserve"><value>Crée un nouveau dossier autonome : ouvrez index.html dans n'importe quel navigateur, même hors ligne. Les originaux ne sont pas copiés : seulement des images réduites.</value></data>
+  <data name="ExportHtmlFolder" xml:space="preserve"><value>Dossier où créer le mini-site</value></data>
+  <data name="ExportFields" xml:space="preserve"><value>Attributs à inclure</value></data>
+  <data name="ExportFieldUp" xml:space="preserve"><value>Monter</value></data>
+  <data name="ExportFieldDown" xml:space="preserve"><value>Descendre</value></data>
+  <data name="ExportFieldsHelp" xml:space="preserve"><value>Cochez les attributs et réglez leur ordre. Un attribut vide pour une photo n'est pas affiché. Votre choix est mémorisé et sert aussi aux autres formats.</value></data>
   <data name="ExportCopySidecars" xml:space="preserve"><value>Copier aussi les fichiers annexes (.xmp de Lightroom, .aae)</value></data>
   <data name="ExportCopyHelp" xml:space="preserve"><value>Les photos sont copiées, jamais déplacées. Un fichier déjà présent dans le dossier n'est jamais remplacé : la copie prend un autre nom, « (2) », « (3) »…</value></data>
   <data name="ExportContinue" xml:space="preserve"><value>Continuer…</value></data>

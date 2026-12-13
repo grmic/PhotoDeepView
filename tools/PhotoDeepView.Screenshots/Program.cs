@@ -79,11 +79,25 @@ Pump(30);
 Save(people, "personnes-a-confirmer.png");
 people.Close();
 
-var export = new ExportWindow(ExportKind.ContactSheet, 2, vm.Results.Count, "Été 2026");
+var export = new ExportWindow(ExportKind.ContactSheet, 2, vm.Results.Count, "Été 2026",
+    ["name", "date", "people", "description", "lr-location"], 2);
 export.Show(main);
 Pump(20);
 Save(export, "export.png");
 export.Close();
+
+// Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).
+if (Environment.GetEnvironmentVariable("PDV_HTML_DEMO") is { Length: > 0 } htmlFolder)
+{
+    Directory.CreateDirectory(htmlFolder);
+    using var demoDb = new PhotoDatabase(vm.DatabasePath);
+    var items = PhotoDeepView.Core.Export.ExportItem.Collect(demoDb, vm.Results.Select(r => r.Photo.Id));
+    // Hors du fil d'Avalonia : en mode sans écran, personne ne fait tourner sa file pour reprendre après un await.
+    var site = Task.Run(() => PhotoDeepView.Core.Export.HtmlExporter.CreateAsync(htmlFolder, items,
+        new PhotoDeepView.Core.Export.HtmlExportOptions { Title = "Été 2026", Fields = ["name", "date", "people", "description", "keywords"] }))
+        .GetAwaiter().GetResult();
+    Console.WriteLine($"Mini-site : {site}");
+}
 
 Directory.Delete(work, recursive: true);
 Console.WriteLine($"Captures enregistrées dans {output}");

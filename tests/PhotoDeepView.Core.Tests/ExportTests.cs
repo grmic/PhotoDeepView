@@ -31,14 +31,14 @@ public class ExportTests
         Assert.Equal("b.jpg", items[0].FileName);
 
         using var stream = new MemoryStream();
-        CsvExporter.Write(stream, items);
+        CsvExporter.Write(stream, items, ["name", "path", "date", "camera", "gps", "color", "description", "unknown", "name"]);
         var bytes = stream.ToArray();
         Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]); // BOM : accents lus par Excel
         var text = Encoding.UTF8.GetString(bytes[3..]);
-        Assert.StartsWith("Fichier;Chemin;Date de prise de vue;", text);
+        Assert.StartsWith("Nom du fichier;Chemin complet;Date de prise de vue;Appareil;Position GPS;Rendu;Description\r\n", text);
         Assert.Contains("\"Une femme dit « bonjour ; salut »\nsur la plage.\"", text);
         Assert.Contains("\"'=HYPERLINK(\"\"http://x\"\")\"", text); // pas de formule exécutée par le tableur
-        Assert.Contains("été.jpg;/p/été.jpg;2026-07-14 18:30;X-T5;;;noir et blanc;", text);
+        Assert.Contains("été.jpg;/p/été.jpg;2026-07-14 18:30;X-T5;;noir et blanc;", text);
         Assert.Equal("-12.5", CsvExporter.Escape("-12.5")); // un nombre négatif reste un nombre
     }
 
@@ -71,9 +71,11 @@ public class ExportTests
     [Fact]
     public async Task Full_descriptions_flow_over_several_pages_without_the_subject_line()
     {
-        Assert.Equal("Plan rapproché d'une femme.\nMots-clés : femme, grotte.",
-            ContactSheet.DescriptionText("Sujet principal : femme endormie\r\nPlan rapproché d'une femme.\n\nMots-clés : femme, grotte."));
-        Assert.Equal(string.Empty, ContactSheet.DescriptionText(null));
+        const string described = "Sujet principal : femme endormie\r\nPlan rapproché d'une femme.\n\nMots-clés : femme, grotte.";
+        Assert.Equal("Plan rapproché d'une femme.", ExportFields.Description(described));
+        Assert.Equal("femme endormie", ExportFields.Line(described, "Sujet principal"));
+        Assert.Equal("femme, grotte", ExportFields.Line(described, "Mots-clés"));
+        Assert.Equal(string.Empty, ExportFields.Description(null));
 
         using var tmp = new TempFolder();
         using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
@@ -141,6 +143,125 @@ public class ExportTests
         Assert.False(File.Exists(path + "-wal") && new FileInfo(path + "-wal").Length > 0);
         using var again = new PhotoDatabase(path);
         Assert.Equal(50, again.Search(string.Empty).Count);
+    }
+
+    [Fact]
+    public void Chosen_attributes_come_from_the_record_lightroom_metadata_and_chat()
+    {
+        Assert.Equal(ExportFields.Default, ExportFields.Resolve(null).Select(f => f.Key));
+        Assert.Equal(ExportFields.Default, ExportFields.Resolve(["inconnu"]).Select(f => f.Key));
+        Assert.Equal(["lens", "name"], ExportFields.Resolve(["lens", "x", "name", "lens"]).Select(f => f.Key));
+        Assert.All(ExportFields.Presets.SelectMany(p => p.Keys), k => Assert.NotNull(ExportFields.Find(k)));
+        Assert.Equal(ExportFields.All.Count, ExportFields.All.Select(f => f.Key).Distinct().Count());
+
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var id = Add(db, "/p/plage.nef", "Sujet principal : surfeur\nUn surfeur sur une vague.\nMots-clés : surf, vague, océan.");
+        db.ReplaceLightroomRefs(id, [new Models.LightroomReference("/lr/Voyages.lrcat", "/Volumes/Photos/2026/plage.nef", 7)
+            { Match = Models.LightroomMatch.NameAndDate }]);
+        db.ReplaceMetadata(id, [new Models.MetadataEntry("Exif SubIFD", "Lens Model", "XF 16-55mm"), new Models.MetadataEntry("Exif SubIFD", "F-Number", "f/2.8"),
+            new Models.MetadataEntry("Exif IFD0", "Rating", "4")]);
+        db.AddAnnotation(id, "Lieu probable", "Où est-ce ?", "Probablement Biarritz.", "qwen3-vl");
+        var bare = Add(db, "/p/vide.jpg");
+
+        var items = ExportItem.Collect(db, [id, bare], "Été");
+        string V(string key, int n = 0) => ExportFields.Find(key)!.Value(items[n]);
+        Assert.Equal("/lr/Voyages.lrcat", V("lr-catalog"));
+        Assert.Equal("/Volumes/Photos/2026/plage.nef", V("lr-location"));
+        Assert.StartsWith("même nom et même date", V("lr-match"));
+        Assert.Equal("XF 16-55mm", V("lens"));
+        Assert.Equal("f/2.8", V("aperture"));
+        Assert.Equal("★★★★☆", V("rating"));
+        Assert.Equal("surfeur", V("subject"));
+        Assert.Equal("surf, vague, océan", V("keywords"));
+        Assert.Equal("Un surfeur sur une vague.", V("description"));
+        Assert.StartsWith("Lieu probable (qwen3-vl, ", V("chat"));
+        Assert.EndsWith(") : Probablement Biarritz.", V("chat"));
+        Assert.Equal("Été", V("collection"));
+        Assert.Equal("/p", V("folder"));
+
+        // Un attribut vide n'est pas affiché.
+        var fields = ExportFields.Resolve(["name", "lr-location", "chat", "lens"]);
+        Assert.Equal(["name"], ExportFields.Values(items[1], fields).Select(v => v.Field.Key));
+        Assert.Equal(4, ExportFields.Values(items[0], fields).Count());
+    }
+
+    [Fact]
+    public async Task Html_site_is_self_contained_escaped_and_never_overwrites()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var ids = new List<long>();
+        for (var i = 0; i < 3; i++)
+        {
+            var path = Path.Combine(tmp.Path, $"photo{i}.jpg");
+            using (var image = new MagickImage(MagickColors.Teal, 2400, 1600) { Format = MagickFormat.Jpeg }) image.Write(path);
+            ids.Add(Add(db, path, i == 0 ? "Un <script>alert(1)</script> & « été »" : "Une photo."));
+        }
+        ids.Add(Add(db, Path.Combine(tmp.Path, "disparue.jpg"), "Fichier supprimé."));
+        db.ReplaceLightroomRefs(ids[1], [new Models.LightroomReference("/lr/a.lrcat", "/Volumes/X/photo1.jpg", 3)]);
+        var output = Path.Combine(tmp.Path, "export");
+        Directory.CreateDirectory(output);
+        var options = new HtmlExportOptions { Title = "Été: 2026", Fields = ["name", "date", "description", "lr-location"] };
+        var ct = TestContext.Current.CancellationToken;
+        var done = 0;
+
+        var index = await HtmlExporter.CreateAsync(output, ExportItem.Collect(db, ids), options, new Progress<int>(n => done = n), ct);
+        var again = await HtmlExporter.CreateAsync(output, ExportItem.Collect(db, ids), options, null, ct);
+
+        var root = Path.GetDirectoryName(index)!;
+        Assert.Equal("Été_ 2026", Path.GetFileName(root));
+        Assert.Equal("Été_ 2026 (2)", Path.GetFileName(Path.GetDirectoryName(again)));
+        Assert.Equal(3, Directory.GetFiles(Path.Combine(root, "vignettes")).Length); // la photo disparue n'a pas d'image
+        Assert.Equal(4, Directory.GetFiles(Path.Combine(root, "photos")).Length);
+        using (var large = new MagickImage(Path.Combine(root, "images", "0001.jpg"))) Assert.Equal(1600u, large.Width);
+        using (var thumb = new MagickImage(Path.Combine(root, "vignettes", "0001.jpg"))) Assert.Equal(480u, thumb.Width);
+
+        var html = await File.ReadAllTextAsync(index, ct);
+        var page1 = await File.ReadAllTextAsync(Path.Combine(root, "photos", "0001.html"), ct);
+        var page2 = await File.ReadAllTextAsync(Path.Combine(root, "photos", "0002.html"), ct);
+        var page4 = await File.ReadAllTextAsync(Path.Combine(root, "photos", "0004.html"), ct);
+        Assert.Contains("Content-Security-Policy", html);
+        Assert.Contains("id=\"q\"", html);
+        Assert.DoesNotContain("<script>alert", html + page1);
+        Assert.Contains("Un &lt;script&gt;alert(1)&lt;/script&gt; &amp; « été »", page1);
+        Assert.Contains("Emplacement dans Lightroom", page2);
+        Assert.Contains("/Volumes/X/photo1.jpg", page2);
+        Assert.DoesNotContain("Emplacement dans Lightroom", page1); // vide : pas affiché
+        Assert.Contains("aperçu indisponible", page4);
+        Assert.Contains("href=\"0003.html\"", page4);
+        foreach (var file in Directory.GetFiles(root, "*.html", SearchOption.AllDirectories))
+        {
+            var text = await File.ReadAllTextAsync(file, ct);
+            Assert.DoesNotMatch("(src|href)=\"(https?:)?//", text); // aucune ressource externe
+        }
+    }
+
+    [Fact]
+    public async Task Contact_sheet_and_csv_follow_the_chosen_attributes()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var path = Path.Combine(tmp.Path, "a.jpg");
+        using (var image = new MagickImage(MagickColors.Orange, 300, 200) { Format = MagickFormat.Jpeg }) image.Write(path);
+        var id = Add(db, path, "Une photo.");
+        db.ReplaceLightroomRefs(id, [new Models.LightroomReference("/lr/a.lrcat", "/Volumes/X/a.jpg", 1)]);
+        db.AddAnnotation(id, "Note", "?", new string('x', 600), "m");
+        var items = ExportItem.Collect(db, [id]);
+        var ct = TestContext.Current.CancellationToken;
+
+        var pdf = Path.Combine(tmp.Path, "lr.pdf");
+        await ContactSheet.CreateAsync(pdf, items, new ContactSheetOptions
+        {
+            Fields = ExportFields.Presets.First(p => p.Name == "Lightroom").Keys.Append("chat").ToList(),
+            Description = ContactSheetDescription.Short,
+        }, null, ct);
+        Assert.Equal("%PDF", Encoding.ASCII.GetString((await File.ReadAllBytesAsync(pdf, ct))[..4]));
+
+        using var stream = new MemoryStream();
+        CsvExporter.Write(stream, items);
+        var text = Encoding.UTF8.GetString(stream.ToArray()[3..]);
+        Assert.StartsWith("Nom du fichier;Date de prise de vue;Personnes;Description;Mots-clés\r\n", text);
     }
 
     [Fact]

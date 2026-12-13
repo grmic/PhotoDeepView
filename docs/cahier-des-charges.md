@@ -129,6 +129,8 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Planche-contact PDF (titre, 2 à 6 photos par ligne, description en option), tableau CSV, copie des fichiers dans un dossier.
 - Export des photos sélectionnées ou de toute la liste affichée.
 - Copie sans jamais remplacer ni déplacer un fichier ; fichiers annexes (.xmp, .aae) en option.
+- (1.1) Attributs à inclure, communs au PDF, au CSV et au HTML : cochables, ordonnables, préréglages (Standard, Minimal, Complet, Lightroom), choix mémorisé ; un attribut vide n'est pas affiché. Groupes Fichier, Prise de vue, Lightroom (catalogue, emplacement, correspondance), IA, Chat IA (réponses enregistrées), Divers.
+- (1.1) Mini-site HTML autonome hors ligne : grille avec recherche, une page par photo, images réduites, aucune ressource externe, jamais d'écrasement.
 
 ## 4. Exigences non fonctionnelles
 

@@ -921,19 +921,26 @@ public partial class MainViewModel : ViewModelBase
         ExportDone = ExportTotal = 0;
     }
 
-    private IReadOnlyList<Core.Export.ExportItem> CollectExport(IReadOnlyList<long> ids)
+    private IReadOnlyList<Core.Export.ExportItem> CollectExport(IReadOnlyList<long> ids, string? collection = null)
     {
         using var db = new PhotoDatabase(DatabasePath);
-        return Core.Export.ExportItem.Collect(db, ids);
+        return Core.Export.ExportItem.Collect(db, ids, collection);
+    }
+
+    /// <summary>Mémorise les attributs choisis (communs à tous les exports) et le mode des textes longs de la planche-contact.</summary>
+    public void RememberExportChoice(IReadOnlyList<string> fields, int longText)
+    {
+        if (Settings.ExportFields.SequenceEqual(fields) && Settings.ContactSheetLongText == longText) return;
+        SaveSettings(Settings with { ExportFields = [.. fields], ContactSheetLongText = longText });
     }
 
     /// <summary>Tableau CSV des fiches (rapide : pas de tâche de fond).</summary>
-    public async Task ExportCsvAsync(IReadOnlyList<long> ids, string path)
+    public async Task ExportCsvAsync(IReadOnlyList<long> ids, string path, IReadOnlyList<string>? fields = null, string? collection = null)
     {
         try
         {
-            var items = await Task.Run(() => CollectExport(ids));
-            await Task.Run(() => Core.Export.CsvExporter.Write(path, items));
+            var items = await Task.Run(() => CollectExport(ids, collection));
+            await Task.Run(() => Core.Export.CsvExporter.Write(path, items, fields));
             Status = $"Tableau CSV enregistré : {items.Count} photo(s) dans {path}";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -943,12 +950,12 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Planche-contact PDF, en tâche de fond (les vignettes sont recalculées depuis les fichiers).</summary>
-    public async Task ExportContactSheetAsync(IReadOnlyList<long> ids, string path, Core.Export.ContactSheetOptions options)
+    public async Task ExportContactSheetAsync(IReadOnlyList<long> ids, string path, Core.Export.ContactSheetOptions options, string? collection = null)
     {
         if (BeginExport("Planche-contact PDF", ids.Count) is not { } token) return;
         try
         {
-            var items = await Task.Run(() => CollectExport(ids));
+            var items = await Task.Run(() => CollectExport(ids, collection));
             // Créé ici, sur le fil de l'interface, pour que l'avancement y soit rapporté.
             var progress = new Progress<int>(n => { ExportDone = n; ExportDetail = n <= items.Count && n > 0 ? items[n - 1].FileName : string.Empty; });
             await Task.Run(() => Core.Export.ContactSheet.CreateAsync(path, items, options, progress, token));
@@ -961,6 +968,31 @@ public partial class MainViewModel : ViewModelBase
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             Status = $"Planche-contact impossible : {ex.Message}";
+        }
+        finally
+        {
+            EndExport();
+        }
+    }
+
+    /// <summary>Mini-site HTML hors ligne, en tâche de fond (vignettes et images réduites recalculées depuis les fichiers).</summary>
+    public async Task ExportHtmlAsync(IReadOnlyList<long> ids, string parentFolder, Core.Export.HtmlExportOptions options, string? collection = null)
+    {
+        if (BeginExport("Mini-site HTML", ids.Count) is not { } token) return;
+        try
+        {
+            var items = await Task.Run(() => CollectExport(ids, collection));
+            var progress = new Progress<int>(n => { ExportDone = n; ExportDetail = n <= items.Count && n > 0 ? items[n - 1].FileName : string.Empty; });
+            var index = await Task.Run(() => Core.Export.HtmlExporter.CreateAsync(parentFolder, items, options, progress, token));
+            Status = $"Mini-site HTML créé : {items.Count} photo(s). Ouvrez {index} dans un navigateur.";
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Status = "Mini-site HTML arrêté. Le dossier commencé peut être supprimé.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status = $"Mini-site HTML impossible : {ex.Message}";
         }
         finally
         {

@@ -5,9 +5,10 @@ using QuestPDF.Infrastructure;
 
 namespace PhotoDeepView.Core.Export;
 
-/// <summary>Description sous chaque photo de la planche-contact.</summary>
+/// <summary>Textes longs (description, éléments, chat) sous chaque photo de la planche-contact.</summary>
 public enum ContactSheetDescription
 {
+    /// <summary>Aucun texte long, même s'il est coché dans les attributs.</summary>
     None,
 
     /// <summary>Le début, sur quatre lignes au plus : toutes les cases ont la même hauteur.</summary>
@@ -27,11 +28,14 @@ public sealed record ContactSheetOptions
 
     public ContactSheetDescription Description { get; init; } = ContactSheetDescription.Full;
 
+    /// <summary>Attributs imprimés sous chaque photo, dans l'ordre (clés de <see cref="ExportFields"/>). Vide : le choix par défaut.</summary>
+    public IReadOnlyList<string> Fields { get; init; } = [];
+
     public int EffectiveColumns => Math.Clamp(Columns, 2, 6);
 }
 
 /// <summary>
-/// Planche-contact PDF (A4) : vignettes en grille avec nom, date, personnes et, en option, la description.
+/// Planche-contact PDF (A4) : vignettes en grille avec les attributs choisis (nom, date, personnes, description, Lightroom…).
 /// Les vignettes sont recalculées depuis les fichiers (RAW : aperçu embarqué) ; une photo illisible garde sa case, sans image.
 /// </summary>
 public static class ContactSheet
@@ -72,6 +76,7 @@ public static class ContactSheet
     private static Document Build(IReadOnlyList<ExportItem> items, byte[]?[] images, ContactSheetOptions options)
     {
         var columns = options.EffectiveColumns;
+        var fields = ExportFields.Resolve(options.Fields);
         var imageHeight = 520f / columns; // en points : cases à peu près carrées sur A4
         return Document.Create(document => document.Page(page =>
         {
@@ -101,17 +106,17 @@ public static class ContactSheet
                         var frame = cell.Item().Height(imageHeight).Background(Colors.Grey.Lighten4);
                         if (image is not null) frame.AlignCenter().AlignMiddle().Image(image).FitArea();
                         else frame.AlignCenter().AlignMiddle().Text("aperçu indisponible").FontColor(Colors.Grey.Darken1);
-                        cell.Item().PaddingTop(2).Text(item.FileName).SemiBold().ClampLines(1);
-                        var line = string.Join(" · ", new[] { item.TakenAt, string.Join(", ", item.People) }.Where(s => s.Length > 0));
-                        if (line.Length > 0) cell.Item().Text(line).FontColor(Colors.Grey.Darken2).ClampLines(2);
-                        var description = DescriptionText(item.Photo.Description);
-                        if (description.Length > 0 && options.Description == ContactSheetDescription.Short)
+                        var first = true;
+                        foreach (var (field, value) in ExportFields.Values(item, fields))
                         {
-                            cell.Item().Text(Shorten(description)).FontColor(Colors.Grey.Darken3).ClampLines(4);
-                        }
-                        else if (description.Length > 0 && options.Description == ContactSheetDescription.Full)
-                        {
-                            cell.Item().Text(description).FontColor(Colors.Grey.Darken3);
+                            if (field.LongText && options.Description == ContactSheetDescription.None) continue;
+                            var text = Labelled(field) ? $"{field.Label} : {value}" : value;
+                            var line = cell.Item().PaddingTop(first ? 2 : 0);
+                            first = false;
+                            if (field.Key == "name") line.Text(text).SemiBold().ClampLines(1);
+                            else if (!field.LongText) line.Text(text).FontColor(Colors.Grey.Darken2).ClampLines(3);
+                            else if (options.Description == ContactSheetDescription.Short) line.Text(Shorten(text)).FontColor(Colors.Grey.Darken3).ClampLines(4);
+                            else line.Text(text).FontColor(Colors.Grey.Darken3);
                         }
                     });
                 }
@@ -125,18 +130,8 @@ public static class ContactSheet
         }));
     }
 
-    /// <summary>
-    /// Description à imprimer : sans la ligne technique « Sujet principal : … » (elle sert à la recherche),
-    /// paragraphes gardés séparés.
-    /// </summary>
-    internal static string DescriptionText(string? description)
-    {
-        if (string.IsNullOrWhiteSpace(description)) return string.Empty;
-        var lines = description.ReplaceLineEndings("\n").Split('\n')
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0 && !l.StartsWith("Sujet principal", StringComparison.OrdinalIgnoreCase));
-        return string.Join("\n", lines);
-    }
+    /// <summary>Le nom, la date, les personnes et la description se passent d'intitulé ; les autres attributs l'affichent.</summary>
+    internal static bool Labelled(ExportField field) => field.Key is not ("name" or "date" or "people" or "description");
 
     internal static string Shorten(string text)
     {
