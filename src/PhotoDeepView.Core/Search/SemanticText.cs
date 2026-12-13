@@ -19,7 +19,7 @@ public static class SemanticText
     }
 
     /// <summary>Version du calcul : la changer fait recalculer tous les embeddings.</summary>
-    private const string Version = "v3-subject";
+    private const string Version = "v4-subject-clause";
 
     /// <summary>Empreinte du texte : l'embedding est à refaire quand elle change.</summary>
     public static string Hash(string model, string text) =>
@@ -65,8 +65,32 @@ public static class SemanticText
             return null;
         }
         var end = first.IndexOfAny(['.', '!', '?', '\n']);
-        return (end > 0 ? first[..end] : first).Trim();
+        return MainClause((end > 0 ? first[..end] : first).Trim());
     }
+
+    /// <summary>
+    /// Début de la première phrase, jusqu'à la première virgule ou au premier complément de décor
+    /// (« sous un ciel bleu », « la tête levée vers le ciel », « devant des montagnes ») : c'est là qu'est le sujet.
+    /// </summary>
+    private static string MainClause(string sentence)
+    {
+        var cut = sentence.Length;
+        var comma = sentence.IndexOfAny([',', ';', ':', '(']);
+        if (comma > 0) cut = comma;
+        foreach (var marker in DecorMarkers)
+        {
+            var i = sentence.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (i > 0 && i < cut) cut = i;
+        }
+        return sentence[..cut].Trim();
+    }
+
+    private static readonly string[] DecorMarkers =
+    [
+        " sous ", " vers ", " devant ", " derrière ", " au-dessus ", " au dessus ", " en arrière-plan", " en arrière plan",
+        " sur fond ", " au fond ", " dans un décor", " dans le décor", " avec en fond", " face à ", " contre un ", " contre le ",
+        " under ", " in front of ", " behind ", " against ", " towards ", " in the background",
+    ];
 
     /// <summary>Vrai si la description contient une vraie ligne « Sujet principal » (et pas seulement une première phrase).</summary>
     public static bool HasSubjectLine(string? description) => description is not null && SubjectLine.IsMatch(description);

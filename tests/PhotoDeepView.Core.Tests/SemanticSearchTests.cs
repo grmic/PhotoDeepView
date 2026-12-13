@@ -116,6 +116,15 @@ public class SemanticSearchTests
     private const string Sky2 =
         "Le ciel au coucher du soleil, strié de nuages roses et orangés. Aucun sujet au sol.\n\nMots-clés : ciel, nuages, coucher de soleil";
 
+    // Deuxième cas réel : le ciel est dans la première phrase, mais seulement comme décor.
+    private const string Festival =
+        "Cette photographie en plan moyen montre une scène animée d'un festival médiéval ou renaissance en plein air, sous un ciel "
+        + "bleu ensoleillé. Au premier plan, plusieurs hommes en costume d'époque participent à une démonstration d'escrime.\n"
+        + "Mots-clés : festival médiéval, escrime, costumes, campagne, soleil, tentes, foule";
+    private const string Meditation =
+        "Une femme est assise en position de méditation ou de danse, les bras écartés, la tête levée vers le ciel, dans un espace "
+        + "sombre et texturé. L'ambiance est mystique.\nMots-clés : méditation, danse, lumière, tatouage, mystère, féminin, corps";
+
     [Fact]
     public async Task Sky_photos_rank_before_hikers_with_sky_in_the_background()
     {
@@ -123,6 +132,9 @@ public class SemanticSearchTests
         using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
         var hiker1 = db.UpsertPhoto(Photo("/p/IMG_3551.jpg", Hiker1));
         var hiker2 = db.UpsertPhoto(Photo("/p/IMG_3552.jpg", Hiker2));
+        var festival = db.UpsertPhoto(Photo("/p/_DSF9015.RAF", Festival));
+        var meditation = db.UpsertPhoto(Photo("/p/_DSF0039.jpg", Meditation));
+        long[] decor = [hiker1, hiker2, festival, meditation];
         var sky1 = db.UpsertPhoto(Photo("/p/1.jpg", Sky1));
         var sky2 = db.UpsertPhoto(Photo("/p/2.jpg", Sky2));
         var embedder = new BagOfWordsEmbedder();
@@ -140,8 +152,18 @@ public class SemanticSearchTests
                 var ids = hits.Select(h => h.PhotoId).ToList();
                 Assert.Equal(new[] { sky1, sky2 }.Order(), ids.Take(2).Order());
                 Assert.All(hits.Take(2), h => Assert.True(h.SubjectMatch));
-                Assert.All(hits.Where(h => h.PhotoId == hiker1 || h.PhotoId == hiker2), h => Assert.False(h.SubjectMatch));
+                Assert.All(hits.Where(h => decor.Contains(h.PhotoId)), h => Assert.False(h.SubjectMatch));
                 Assert.True(hits[0].Relevance >= hits[^1].Relevance);
+                if (plan is not null)
+                {
+                    // Le modèle a identifié le sujet « ciel » : les photos où le ciel n'est qu'un décor sont écartées.
+                    Assert.Equal(2, hits.Count);
+                }
+                else
+                {
+                    // Sans le modèle : elles restent, mais nettement pénalisées.
+                    Assert.All(hits.Where(h => decor.Contains(h.PhotoId)), h => Assert.True(h.Relevance <= 60, $"{h.PhotoId}: {h.Relevance}"));
+                }
             }
         }
     }
@@ -167,6 +189,10 @@ public class SemanticSearchTests
     [Theory]
     [InlineData("Un ciel d'orage.\nSujet principal : ciel d'orage\nMots-clés : ciel", "ciel d'orage")]
     [InlineData("Un homme se tient sur un versant. Derrière lui, le ciel.\nMots-clés : montagne", "Un homme se tient sur un versant")]
+    [InlineData("Un randonneur marche sous un ciel d'orage.", "Un randonneur marche")]
+    [InlineData(Festival, "Cette photographie en plan moyen montre une scène animée d'un festival médiéval ou renaissance en plein air")]
+    [InlineData(Meditation, "Une femme est assise en position de méditation ou de danse")]
+    [InlineData("Le ciel au coucher du soleil, strié de nuages roses.", "Le ciel au coucher du soleil")]
     [InlineData("Mots-clés : ciel", null)]
     [InlineData("", null)]
     public void Subject_is_the_subject_line_or_the_first_sentence(string description, string? subject) =>

@@ -32,6 +32,9 @@ public static class SemanticSearch
     /// <summary>Écart toléré pour une photo qui ne remplit pas tous les critères, quand d'autres les remplissent.</summary>
     public const float StrictCutoff = 0.04f;
 
+    /// <summary>Facteur appliqué au score d'une photo dont le sujet ne correspond pas, quand d'autres correspondent.</summary>
+    public const double SubjectPenalty = 0.5;
+
     public static async Task<IReadOnlyList<SearchHit>> SearchAsync(
         PhotoDatabase database, IEmbeddingClient? client, string query, int limit = 50, CancellationToken cancellationToken = default,
         QueryPlan? plan = null)
@@ -121,6 +124,23 @@ public static class SemanticSearch
             if (plan.Exclusions.Any(e => CriteriaCheck.Evaluate(e, essentials).All))
             {
                 excluded.Add(id);
+            }
+        }
+        // Sujet principal : dès qu'une photo a le sujet demandé, celles où il n'est qu'un décor sont écartées
+        // si le modèle d'IA a identifié le sujet, sinon nettement pénalisées.
+        if (subjectMatches.Count > 0)
+        {
+            foreach (var (id, _) in candidates.Where(c => !subjectMatches.Contains(c.Key)).ToList())
+            {
+                if (plan.Subject is not null)
+                {
+                    excluded.Add(id);
+                }
+                else
+                {
+                    var i = candidates.FindIndex(c => c.Key == id);
+                    candidates[i] = new(id, candidates[i].Value * SubjectPenalty);
+                }
             }
         }
         var someMeetAll = verdicts.Values.Any(v => v.All);
