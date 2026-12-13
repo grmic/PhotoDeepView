@@ -84,6 +84,8 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 
 **Le cadrage dans les descriptions.** Depuis cette version, le modèle d'IA précise le cadrage dans chaque nouvelle description : gros plan, plan rapproché, plan moyen, plan large ou plan d'ensemble. Les recherches comme « visage en gros plan » sont donc plus fiables pour les photos décrites à partir de maintenant. Les descriptions existantes ne changent pas.
 
+**Tous les critères comptent.** Les photos qui remplissent tous les critères de la question passent en premier. Dès qu'il y en a, les autres ne sont proposées que si leur sens est presque aussi proche. Une fiche qui dit le contraire d'un critère est écartée : pour « femme nue », une femme « vêtue d'une jupe » ou « habillée » n'apparaît pas. Les tournures trompeuses sont ignorées : « pieds nus », « tête nue » ou « à l'œil nu » ne comptent pas comme « nu ».
+
 **Affiner avec le modèle d'IA (option).** Dans **Paramètres › Recherche**, cochez **Affiner le classement avec le modèle d'IA**. Le modèle de l'onglet « Modèle d'IA » relit alors les 25 meilleurs résultats et place en tête ceux qui correspondent vraiment à votre description, marqués **✓ IA**. Les autres suivent, par pertinence. C'est plus précis, mais chaque recherche prend quelques secondes de plus.
 
 **La qualité dépend du modèle d'embeddings.** Les descriptions sont en français : choisissez un modèle **multilingue**, comme **bge-m3**. Un modèle surtout entraîné sur l'anglais, comme `nomic-embed-text` v1.5, comprend mal le français et classe moins bien. Le bouton **Tester** vous prévient dans ce cas.

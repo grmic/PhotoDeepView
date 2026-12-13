@@ -708,6 +708,40 @@ public sealed class PhotoDatabase : IDisposable
         return map;
     }
 
+    /// <summary>Texte cherchable (description et réponses du chat) de quelques photos, pour vérifier les critères d'une recherche.</summary>
+    public IReadOnlyDictionary<long, string> GetSearchText(IEnumerable<long> photoIds)
+    {
+        var ids = photoIds.Distinct().ToList();
+        var texts = new Dictionary<long, System.Text.StringBuilder>();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<long, string>();
+        }
+        var list = string.Join(',', ids.Select(i => i.ToString(CultureInfo.InvariantCulture)));
+        using (var cmd = _connection.CreateCommand())
+        {
+            cmd.CommandText = $"SELECT id, coalesce(description, '') FROM photos WHERE id IN ({list});";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                texts[r.GetInt64(0)] = new System.Text.StringBuilder(r.GetString(1));
+            }
+        }
+        using (var cmd = _connection.CreateCommand())
+        {
+            cmd.CommandText = $"SELECT photo_id, content FROM annotations WHERE photo_id IN ({list}) ORDER BY id;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                if (texts.TryGetValue(r.GetInt64(0), out var sb))
+                {
+                    sb.Append("\n\n").Append(r.GetString(1));
+                }
+            }
+        }
+        return texts.ToDictionary(p => p.Key, p => p.Value.ToString());
+    }
+
     /// <summary>Description et réponses du chat de chaque photo qui en a, pour calculer les embeddings.</summary>
     public IReadOnlyList<(long PhotoId, string? Description, IReadOnlyList<Annotation> Annotations)> GetSearchableTexts()
     {

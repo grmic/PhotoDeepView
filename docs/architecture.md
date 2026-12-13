@@ -99,6 +99,8 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 7 : la versio
 - `EmbeddingServerProbe.LooksMultilingual` : avertit quand le modèle choisi semble surtout anglophone.
 - Jeu d'évaluation en français dans les tests (`French_evaluation_set_puts_the_expected_photo_first`), dont le cas « une femme nu ».
 
+- `Search/CriteriaCheck` : après la fusion, vérifie dans le texte de chaque candidat (`PhotoDatabase.GetSearchText`) les critères de la question, sans accents, en ignorant les tournures trompeuses (« pieds nus » pour « nu »). Un candidat qui contredit un critère absent (« vêtue » pour « nue ») est écarté. S'il existe des photos qui remplissent tous les critères, elles passent en tête et les autres ne restent que si leur similarité est à moins de 0,04 de la meilleure.
+
 ## 6. Couleur ou noir et blanc
 
 `ColorAnalyzer` réduit l'image à 256 pixels, puis calcule pour chaque pixel sa chrominance (composantes Cb/Cr, c'est-à-dire l'écart à un gris de même luminosité). Les ombres et hautes lumières extrêmes sont ignorées.

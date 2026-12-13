@@ -70,6 +70,51 @@ public class SemanticSearchTests
         Assert.True(hits[0].KeywordMatch); // « femme » et « dos » figurent dans la description
     }
 
+    /// <summary>
+    /// Cas réel : « femme nue » proposait ensuite, à 38 %, des femmes âgées habillées qui dansent « pieds nus ».
+    /// </summary>
+    [Fact]
+    public async Task Barefoot_dressed_women_are_not_results_for_a_nude_woman()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var nue = db.UpsertPhoto(Photo("/p/1.jpg",
+            "Une femme aux cheveux bouclés, vêtue d'un drapé en tissu ocre, pose devant un mur gris-bleu. Mots-clés : femme nue, drapé, portrait, corps humain"));
+        var danse1 = db.UpsertPhoto(Photo("/p/2.jpg",
+            "Une femme âgée, vêtue d'une jupe violette et d'un haut noir, pratique une danse expressive. Elle est pieds nus. Mots-clés : danse, femme, studio, pieds nus"));
+        var danse2 = db.UpsertPhoto(Photo("/p/3.jpg",
+            "Une femme âgée danse pieds nus dans un atelier aux murs blancs. Mots-clés : danse, femme, atelier, pieds nus"));
+        var nu = db.UpsertPhoto(Photo("/p/4.jpg",
+            "Nu artistique en noir et blanc : une femme nue allongée sur un drap. Mots-clés : nu, femme, noir et blanc"));
+        db.UpsertPhoto(Photo("/p/5.jpg", "Un chien noir court sur la plage."));
+        var embedder = new BagOfWordsEmbedder();
+        var ct = TestContext.Current.CancellationToken;
+        await EmbeddingIndexer.UpdateAsync(db, embedder, null, ct);
+
+        foreach (var client in new IEmbeddingClient?[] { embedder, null })
+        {
+            var hits = await SemanticSearch.SearchAsync(db, client, "femme nue", 10, ct);
+            var ids = hits.Select(h => h.PhotoId).ToList();
+
+            Assert.Equal(new[] { nu, nue }.Order(), ids.Take(2).Order());
+            Assert.DoesNotContain(danse1, ids); // habillée : contredit « nue »
+            Assert.DoesNotContain(danse2, ids); // « pieds nus » ne veut pas dire nue
+        }
+    }
+
+    [Theory]
+    [InlineData("femme nue", "Une femme pieds nus, vêtue d'une robe.", 1, true)]
+    [InlineData("femme nue", "Une femme danse pieds-nus.", 1, false)]
+    [InlineData("femme nue", "Une femme nue, à peine vêtue d'un voile.", 2, false)]
+    [InlineData("femme nue", "Nu féminin de dos.", 1, false)]
+    [InlineData("visage en gros plan", "Gros plan sur le visage d'un enfant.", 2, false)]
+    public void Criteria_ignore_misleading_idioms_and_spot_contradictions(string query, string text, int covered, bool contradicted)
+    {
+        var verdict = CriteriaCheck.Evaluate(query, text);
+        Assert.Equal(covered, verdict.Covered);
+        Assert.Equal(contradicted, verdict.Contradicted);
+    }
+
     [Fact]
     public async Task Keywords_alone_work_without_an_embedding_model()
     {

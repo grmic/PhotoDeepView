@@ -27,6 +27,9 @@ public static class SemanticSearch
     /// <summary>Écart de similarité au-delà duquel une photo n'est plus proposée (sauf expression exacte).</summary>
     public const float RelativeCutoff = 0.12f;
 
+    /// <summary>Écart toléré pour une photo qui ne remplit pas tous les critères, quand d'autres les remplissent.</summary>
+    public const float StrictCutoff = 0.04f;
+
     public static async Task<IReadOnlyList<SearchHit>> SearchAsync(
         PhotoDatabase database, IEmbeddingClient? client, string query, int limit = 50, CancellationToken cancellationToken = default)
     {
@@ -74,21 +77,38 @@ public static class SemanticSearch
         var phraseIds = database.KeywordRanking(query, Candidates, nearOnly: true);
         AddRanking(phraseIds, PhraseWeight);
 
-        // « Correspond aux mots-clés » : remplit autant de critères que la meilleure photo (tous, idéalement).
-        var keywordSet = keywordHits.Where(h => h.Covered == bestCoverage).Select(h => h.Id).ToHashSet();
         var phraseSet = phraseIds.ToHashSet();
         var best = similarities.Count > 0 ? similarities.Values.Max() : 0f;
-        return scores
+        var bestKeywordIds = keywordHits.Where(h => h.Covered == bestCoverage).Select(h => h.Id).ToHashSet();
+        var candidates = scores
             .Where(p => phraseSet.Contains(p.Key)
-                || (similarities.TryGetValue(p.Key, out var s) ? s >= best - RelativeCutoff : keywordSet.Contains(p.Key)))
+                || (similarities.TryGetValue(p.Key, out var s) ? s >= best - RelativeCutoff : bestKeywordIds.Contains(p.Key)))
             .OrderByDescending(p => p.Value)
+            .Take(Candidates)
+            .ToList();
+
+        // Vérification des critères dans le texte des fiches : « pieds nus » ne compte pas pour « nue »,
+        // et une fiche qui dit le contraire d'un critère (« vêtue » pour « nue ») est écartée.
+        var texts = database.GetSearchText(candidates.Select(p => p.Key));
+        var verdicts = candidates.ToDictionary(p => p.Key,
+            p => CriteriaCheck.Evaluate(query, texts.GetValueOrDefault(p.Key, string.Empty)));
+        var someMeetAll = verdicts.Values.Any(v => v.All);
+        var mostCovered = verdicts.Values.Where(v => !v.Contradicted).Select(v => v.Covered).DefaultIfEmpty(0).Max();
+        return candidates
+            .Where(p => !verdicts[p.Key].Contradicted)
+            // Dès qu'une photo remplit tous les critères, les autres ne restent que si leur sens est presque aussi proche.
+            .Where(p => !someMeetAll || verdicts[p.Key].All
+                || (similarities.TryGetValue(p.Key, out var s) && s >= best - StrictCutoff))
+            .OrderByDescending(p => verdicts[p.Key].All)
+            .ThenByDescending(p => p.Value)
             .Take(limit)
             .Select(p => new SearchHit(p.Key, p.Value,
                 similarities.TryGetValue(p.Key, out var s) ? s : null,
-                keywordSet.Contains(p.Key), phraseSet.Contains(p.Key)))
+                mostCovered > 0 && verdicts[p.Key].Covered == mostCovered,
+                phraseSet.Contains(p.Key) && verdicts[p.Key].Covered == mostCovered))
             .ToList()
             is var hits && hits.Count > 0
-                ? hits.Select(h => h with { Relevance = (int)Math.Round(100 * h.Score / hits[0].Score) }).ToList()
+                ? hits.Select(h => h with { Relevance = (int)Math.Round(100 * Math.Min(1, h.Score / hits[0].Score)) }).ToList()
                 : hits;
     }
 }
