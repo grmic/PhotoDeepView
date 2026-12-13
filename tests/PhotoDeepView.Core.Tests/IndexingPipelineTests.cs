@@ -76,6 +76,52 @@ public class IndexingPipelineTests
         Assert.Equal(RedescribeOutcome.NotFound, await redescriber.RedescribeAsync(999, false, ct));
     }
 
+    /// <summary>Simule l'utilisateur qui enregistre la fiche pendant que le modèle rédige.</summary>
+    private sealed class EditingVision(Action duringCall) : IVisionClient
+    {
+        public Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken ct = default)
+        {
+            duringCall();
+            return Task.FromResult("Description de l'IA.");
+        }
+    }
+
+    [Fact]
+    public async Task Edits_saved_while_the_model_answers_are_never_overwritten()
+    {
+        using var tmp = new TempFolder();
+        var a = tmp.File("photos/a.png", TempFolder.TinyPng);
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var ct = TestContext.Current.CancellationToken;
+
+        // Indexation : la fiche est consultable et modifiable pendant que le modèle répond.
+        var vision = new EditingVision(() =>
+            db.UpdateByUser(db.GetByPath(a)!.Id, "Ma description.", null, "X100V", null, null, ColorMode.Unknown));
+        await CreatePipeline(db, vision).RunAsync(Path.Combine(tmp.Path, "photos"), new SynchronousProgress(_ => { }), ct);
+        var photo = db.GetByPath(a)!;
+        Assert.Equal("Ma description.", photo.Description);
+        Assert.Equal("X100V", photo.CameraModel);
+        Assert.True(photo.UserEdited);
+
+        // Redécrire en confirmant l'écrasement : une nouvelle modification faite pendant la réponse l'emporte quand même.
+        var again = new EditingVision(() =>
+            db.UpdateByUser(photo.Id, "Corrigée encore.", null, "X100VI", null, null, ColorMode.Unknown));
+        var outcome = await new PhotoRedescriber(db, again, new PngOnlyPreparer(), new VisionSettings())
+            .RedescribeAsync(photo.Id, overwriteUserEdited: true, ct);
+        Assert.Equal(RedescribeOutcome.SkippedUserEdited, outcome);
+        Assert.Equal("Corrigée encore.", db.GetByPath(a)!.Description);
+        Assert.Equal("X100VI", db.GetByPath(a)!.CameraModel);
+
+        // Sans modification concurrente, seuls les champs de description changent.
+        var quiet = new PhotoRedescriber(db, new EditingVision(() => { }), new PngOnlyPreparer(), new VisionSettings { Model = "m" });
+        Assert.Equal(RedescribeOutcome.Described, await quiet.RedescribeAsync(photo.Id, overwriteUserEdited: true, ct));
+        var final = db.GetByPath(a)!;
+        Assert.Equal("Description de l'IA.", final.Description);
+        Assert.Equal("m", final.DescriptionModel);
+        Assert.Equal("X100VI", final.CameraModel);
+        Assert.True(final.UserEdited);
+    }
+
     [Fact]
     public async Task Custom_description_prompt_is_sent_and_stored_in_the_record()
     {

@@ -137,6 +137,7 @@ Tous ces champs sont modifiables : corrigez-les, puis cliquez sur **Enregistrer 
 - Le modèle refait la description. Le nouveau prompt, le modèle et la date sont enregistrés dans la fiche. Les réponses du chat et les autres champs ne changent pas.
 - **Les fiches modifiées à la main sont protégées.** Si la sélection en contient, la fenêtre de confirmation les compte. **Redécrire sauf les fiches modifiées** (le choix par défaut) les laisse telles quelles. **Tout redécrire** remplace aussi leur description ; leurs autres corrections (date, appareil, position, rendu) sont gardées.
 - La ligne d'état suit la progression. **Arrêter** interrompt l'opération : les photos déjà traitées gardent leur nouvelle description.
+- Si vous modifiez et enregistrez une fiche pendant que le modèle la décrit (pendant une indexation ou une nouvelle description), votre modification l'emporte : la réponse du modèle est ignorée pour cette photo.
 
 **Le rendu (couleur ou noir et blanc)** est détecté automatiquement en analysant les couleurs de l'image. Si la détection se trompe, choisissez la bonne valeur dans la liste « Rendu » et enregistrez.
 

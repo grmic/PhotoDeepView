@@ -10,7 +10,10 @@ public enum RedescribeOutcome
 {
     Described,
 
-    /// <summary>Fiche modifiée à la main : laissée telle quelle (l'utilisateur n'a pas confirmé l'écrasement).</summary>
+    /// <summary>
+    /// Fiche modifiée à la main : laissée telle quelle (l'utilisateur n'a pas confirmé l'écrasement,
+    /// ou l'a modifiée pendant que le modèle répondait).
+    /// </summary>
     SkippedUserEdited,
 
     /// <summary>Le fichier n'est plus à son emplacement.</summary>
@@ -33,8 +36,9 @@ public sealed class PhotoRedescriber(PhotoDatabase database, IVisionClient visio
 {
     public async Task<RedescribeOutcome> RedescribeAsync(long photoId, bool overwriteUserEdited, CancellationToken cancellationToken = default)
     {
+        var stamp = database.GetUpdatedStamp(photoId);
         var photo = database.GetById(photoId);
-        if (photo is null)
+        if (photo is null || stamp is null)
         {
             return RedescribeOutcome.NotFound;
         }
@@ -54,15 +58,11 @@ public sealed class PhotoRedescriber(PhotoDatabase database, IVisionClient visio
         var image = await preparer.PrepareAsync(photo.Path, cancellationToken).ConfigureAwait(false);
         var prompt = PromptBuilder.Build(settings.Language, settings.DescriptionPrompt);
         var description = await vision.DescribeAsync(image, prompt, cancellationToken).ConfigureAwait(false);
-        database.UpsertPhoto(photo with
+        // Seuls les champs de description sont écrits, et seulement si la fiche n'a pas changé pendant la réponse du modèle.
+        if (!database.SetAiDescription(photoId, description, settings.Language, settings.Model, prompt, stamp, overwriteUserEdited))
         {
-            Description = description,
-            DescriptionLanguage = settings.Language,
-            DescriptionModel = settings.Model,
-            DescriptionPrompt = prompt,
-            DescribedUtc = DateTimeOffset.UtcNow,
-            Status = PhotoStatus.Described,
-        });
+            return RedescribeOutcome.SkippedUserEdited;
+        }
         return RedescribeOutcome.Described;
     }
 }

@@ -314,6 +314,44 @@ public sealed class PhotoDatabase : IDisposable
 
     public PhotoRecord? GetById(long id) => QueryPhotos("WHERE id = $id", ("$id", id)).FirstOrDefault();
 
+    /// <summary>Repère de la dernière écriture d'une fiche (updated_utc), pour détecter une modification concurrente.</summary>
+    public string? GetUpdatedStamp(long id)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT updated_utc FROM photos WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        return cmd.ExecuteScalar() as string;
+    }
+
+    /// <summary>
+    /// Enregistre une description rédigée par l'IA, sans toucher aux autres champs. Rien n'est écrit si la fiche
+    /// a changé depuis <paramref name="expectedStamp"/> (l'utilisateur l'a modifiée pendant que le modèle répondait),
+    /// ni si elle est modifiée à la main et que <paramref name="overwriteUserEdited"/> est faux.
+    /// </summary>
+    /// <returns>Vrai si la description a été enregistrée.</returns>
+    public bool SetAiDescription(long id, string description, string language, string model, string prompt,
+        string? expectedStamp, bool overwriteUserEdited = false)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            UPDATE photos SET description = $desc, description_language = $lang, description_model = $model,
+                description_prompt = $prompt, described_utc = $now, status = $status, updated_utc = $now
+            WHERE id = $id
+              AND ($stamp IS NULL OR updated_utc = $stamp)
+              AND (user_edited = 0 OR $overwrite = 1);
+            """;
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$desc", description);
+        cmd.Parameters.AddWithValue("$lang", language);
+        cmd.Parameters.AddWithValue("$model", model);
+        cmd.Parameters.AddWithValue("$prompt", prompt);
+        cmd.Parameters.AddWithValue("$status", (int)PhotoStatus.Described);
+        cmd.Parameters.AddWithValue("$stamp", (object?)expectedStamp ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$overwrite", overwriteUserEdited ? 1 : 0);
+        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        return cmd.ExecuteNonQuery() == 1;
+    }
+
     /// <summary>Photos dont le nom de fichier correspond (casse ignorée), ex. « IMG3456.jpg ».</summary>
     public IReadOnlyList<PhotoRecord> FindByFileName(string fileName)
     {

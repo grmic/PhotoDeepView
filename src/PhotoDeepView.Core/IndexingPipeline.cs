@@ -136,18 +136,13 @@ public sealed class IndexingPipeline(
 
         if (record.Status != PhotoStatus.Described && visionClient is not null && imagePreparer.CanPrepare(path))
         {
+            var stamp = database.GetUpdatedStamp(id);
             var image = await imagePreparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
             var prompt = PromptBuilder.Build(visionSettings.Language, visionSettings.DescriptionPrompt);
             var description = await visionClient.DescribeAsync(image, prompt, cancellationToken).ConfigureAwait(false);
-            database.UpsertPhoto(record with
-            {
-                Description = description,
-                DescriptionLanguage = visionSettings.Language,
-                DescriptionModel = visionSettings.Model,
-                DescriptionPrompt = prompt,
-                DescribedUtc = DateTimeOffset.UtcNow,
-                Status = PhotoStatus.Described,
-            });
+            // La fiche est consultable pendant l'indexation : si l'utilisateur la modifie pendant la réponse du modèle,
+            // sa modification l'emporte. Seuls les champs de description sont écrits.
+            database.SetAiDescription(id, description, visionSettings.Language, visionSettings.Model, prompt, stamp);
         }
 
         LinkLightroom(id, path, record.TakenAt, record.CameraModel);
