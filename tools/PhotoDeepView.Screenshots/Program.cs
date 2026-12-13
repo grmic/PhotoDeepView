@@ -78,6 +78,21 @@ foreach (var item in extra) vm.Results.Remove(item);
 vm.IsGridView = false;
 Pump(20);
 
+// Recherche par image : photos semblables au coucher de soleil (aucune attente sur le fil headless : on fait tourner la boucle).
+var sunset = vm.Results.First(r => r.FileName == N("plage-coucher-de-soleil.jpg"));
+var similar = vm.ShowSimilarAsync(sunset.Photo);
+for (var i = 0; i < 200 && !similar.IsCompleted; i++)
+{
+    Thread.Sleep(20);
+    Pump(5);
+}
+vm.SelectedItem = vm.Results.FirstOrDefault();
+Pump(60);
+Save(main, "photos-semblables.png");
+Console.WriteLine("semblables : " + string.Join(", ", vm.Results.Select(r => $"{r.FileName} {r.Score}")));
+vm.CloseSimilarCommand.Execute(null);
+Pump(20);
+
 var duplicates = new DuplicatesWindow(new DuplicatesViewModel(vm));
 duplicates.Show(main);
 Pump(60);

@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 1.3.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 1.4.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -62,6 +62,12 @@ En langage naturel, réglez le curseur de précision sous le champ de recherche.
 
 **Comment retrouver une personne ?**
 Nommez-la d'abord dans **Fichier › Personnes…**. Tapez ensuite son nom, seul ou avec d'autres mots : « Élodie plage » ou « Élodie à la plage ».
+
+**Comment retrouver des photos qui ressemblent à une autre ?**
+Clic droit sur la photo › **Photos semblables**, ou **Fichier › Chercher par image…**, ou glissez une image sur la liste. Choisissez ensuite ce qui compte : ensemble, composition, lumière, couleurs et ambiance, ou sujet. Le calcul se fait sur l'ordinateur, sans IA ni connexion ([guide, section 3 ter](guide-utilisateur.md#3-ter-rechercher-par-image)).
+
+**La recherche par image ne propose pas certaines photos.**
+Elles ont été indexées avant la version 1.4 et n'ont pas encore de signature visuelle : cliquez sur **Calculer maintenant** dans le bandeau violet.
 
 ## Doublons et personnes
 

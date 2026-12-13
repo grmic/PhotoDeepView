@@ -36,6 +36,51 @@ public partial class MainWindow : Window
                 BuildMenu();
             }
         };
+        // Recherche par image : une photo déposée sur la liste (depuis le Finder, l'Explorateur, un navigateur…).
+        ResultsList.AddHandler(DragDrop.DragOverEvent, ResultsList_DragOver);
+        ResultsList.AddHandler(DragDrop.DropEvent, ResultsList_Drop);
+    }
+
+    private static readonly FilePickerFileType ImageFileType = new(L.T("Images"))
+    {
+        Patterns = ["*.jpg", "*.jpeg", "*.png", "*.tif", "*.tiff", "*.heic", "*.heif", "*.webp", "*.bmp", "*.gif",
+            "*.dng", "*.cr2", "*.cr3", "*.nef", "*.arw", "*.raf", "*.orf", "*.rw2", "*.pef", "*.srw"],
+    };
+
+    /// <summary>Fichier › Chercher par image… : choisir une photo, dans la base ou non.</summary>
+    private async Task SearchByImageAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Strings.MenuSearchByImage,
+            FileTypeFilter = [ImageFileType, FilePickerFileTypes.All],
+        });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+        {
+            await Vm.ShowSimilarToFileAsync(path);
+        }
+    }
+
+    /// <summary>Menu contextuel « Photos semblables » : la première photo sélectionnée sert de référence.</summary>
+    private void SimilarPhotos_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().FirstOrDefault() is not { } item) return;
+        RunSafely(() => Vm.ShowSimilarAsync(item.Photo));
+    }
+
+    private static string? DroppedFile(DragEventArgs e) =>
+        e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath()).FirstOrDefault(p => p is not null && File.Exists(p));
+
+    private void ResultsList_DragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = DroppedFile(e) is null ? DragDropEffects.None : DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    private void ResultsList_Drop(object? sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (DroppedFile(e) is { } path) RunSafely(() => Vm.ShowSimilarToFileAsync(path));
     }
 
     private MainViewModel Vm => (MainViewModel)DataContext!;
@@ -92,6 +137,8 @@ public partial class MainWindow : Window
         duplicates.Click += (_, _) => ShowDuplicates();
         var people = new NativeMenuItem(Strings.MenuPeople);
         people.Click += (_, _) => ShowPeople();
+        var searchByImage = new NativeMenuItem(Strings.MenuSearchByImage);
+        searchByImage.Click += (_, _) => RunSafely(SearchByImageAsync);
         var slideshow = new NativeMenuItem(Strings.MenuSlideshow);
         slideshow.Click += (_, _) => ShowViewer(play: true);
         var statistics = new NativeMenuItem(Strings.MenuStatistics);
@@ -117,6 +164,7 @@ public partial class MainWindow : Window
             new NativeMenuItemSeparator(),
             prepare,
             analyzeAll,
+            searchByImage,
             duplicates,
             people,
             slideshow,

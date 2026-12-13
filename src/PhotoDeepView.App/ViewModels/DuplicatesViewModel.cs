@@ -38,7 +38,7 @@ public partial class DuplicatesViewModel(MainViewModel main) : ViewModelBase
         using (var db = new PhotoDatabase(main.DatabasePath))
         {
             rows = db.GetFingerprints();
-            MissingCount = db.IdsWithoutFingerprint().Count;
+            MissingCount = db.CountWithoutHash();
             var groups = DuplicateFinder.Find(rows);
             foreach (var g in groups)
             {

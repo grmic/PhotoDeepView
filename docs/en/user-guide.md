@@ -18,6 +18,7 @@ Nothing leaves your network: no photo is sent to the Internet.
 2. [Indexing a photo folder](#2-indexing-a-photo-folder)
 3. [Browsing and searching](#3-browsing-and-searching)
    - [Full-screen viewer and slideshow](#3a-full-screen-viewer-and-slideshow)
+   - [Searching by image](#3b-searching-by-image)
 4. [A photo's record](#4-a-photos-record)
    - [Detailed content analysis](#4a-detailed-content-analysis)
 5. [Metadata](#5-metadata)
@@ -209,6 +210,32 @@ The viewer only reads: photos are never modified.
 
 ![Viewer](../images/en/visionneuse.png)
 
+## 3b. Searching by image
+
+To find photos that **look like** another one, by composition, light or mood, without having to describe them:
+
+- **Right-click a photo › Similar photos**: the selected photo is the reference.
+- **File › Search by image…**: choose an image file, whether it is in the database or not (a photo someone sent you, a scanned print, an inspiration picture).
+- **Drag an image** from the Finder, Explorer or another program and drop it on the photo list.
+
+The list then shows the 200 most similar photos, closest first, with their resemblance as a percentage. A purple banner recalls the reference photo and lets you choose **what counts**:
+
+| Mode | Mainly compares |
+|---|---|
+| **Overall** (default) | a bit of everything: colours, composition, light, texture and, if natural-language search is ready, the subject described by the AI |
+| **Composition** | where the light and dark masses are, and the format (horizon, subject in the centre or on the side, portrait or landscape) |
+| **Light** | exposure, contrast and the spread of tones (a light, soft photo or a dark, contrasty one) |
+| **Colours and mood** | the palette (hues, saturation, black and white) and the light |
+| **Subject (descriptions)** | only what the AI descriptions say, whatever the picture looks like |
+
+The banner's **✕** button (or the one in the search field) shows the whole database again. A new keyword or natural-language search also leaves search by image. All the usual actions work on the results: record, viewer, export, right-click.
+
+**Everything happens on the computer.** Visual resemblance does not use AI: for each photo, PhotoDeepView computes a **visual signature** (colour distribution, an 8 × 8 map of the picture, tone histogram, direction and density of edges), together with the duplicate fingerprint. An image you choose or drop is only read: it is neither copied nor added to the database. **Subject** mode only works with a photo from the database that has been described, and natural-language search must be prepared (section 3).
+
+**Photos indexed before version 1.4.** They have no visual signature yet and cannot be suggested: the banner shows how many there are and offers **Compute now**. The computation runs in the background, without AI, with the usual banner (Pause, Stop), then the list updates. The **Compute missing fingerprints** button in the duplicates window and a new indexing compute them too.
+
+![Photos similar to a reference photo](../images/en/photos-semblables.png)
+
 ## 4. A photo's record
 
 Click a photo to open its record (**Record** tab). It shows:
@@ -359,6 +386,8 @@ It is only a suggestion. For each group:
 
 - **Show in the list** shows the photos of the group in the main window, to compare them and open their record.
 - **Remove the others from the index…** keeps the suggested photo and removes the others from the database, after confirmation. They are added to the exclusions (section 8), so they do not come back at the next indexing.
+
+To find photos that look alike without being the same picture (same place, same light, same mood), use [search by image](#3b-searching-by-image) instead.
 
 **No file is ever deleted or moved.** To really delete a duplicate from the disk, do it yourself in the Finder, Explorer or Lightroom.
 

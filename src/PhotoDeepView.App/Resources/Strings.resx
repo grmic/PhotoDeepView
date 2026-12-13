@@ -265,4 +265,9 @@
   <data name="UpdateOpenPage" xml:space="preserve"><value>Ouvrir la page de la nouvelle version</value></data>
   <data name="UpdateOpenReleases" xml:space="preserve"><value>Ouvrir la page des versions</value></data>
   <data name="UpdatePrivacy" xml:space="preserve"><value>PhotoDeepView ne se connecte jamais à Internet de lui-même. Cette vérification, lancée par vous, lit seulement la liste publique des versions sur GitHub, sans aucune information sur vous ni sur vos photos. Rien n'est téléchargé ni installé : vous choisissez d'ouvrir la page de la nouvelle version.</value></data>
+  <data name="SimilarPhotosMenu" xml:space="preserve"><value>Photos semblables</value></data>
+  <data name="MenuSearchByImage" xml:space="preserve"><value>Chercher par image…</value></data>
+  <data name="SimilarModeTip" xml:space="preserve"><value>Ce qui compte pour la ressemblance : tout, la composition, la lumière, les couleurs et l'ambiance, ou le sujet décrit par l'IA.</value></data>
+  <data name="SimilarClose" xml:space="preserve"><value>Quitter la recherche par image et réafficher toute la base</value></data>
+  <data name="SimilarComputeMissing" xml:space="preserve"><value>Calculer maintenant</value></data>
 </root>

@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 1.3.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 1.4.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -62,6 +62,12 @@ In natural language, adjust the precision slider under the search field. The not
 
 **How do I find a person?**
 First name them in **File › People…**. Then type their name, alone or with other words: "Élodie beach" or "Élodie on the beach".
+
+**How do I find photos that look like another one?**
+Right-click the photo › **Similar photos**, or **File › Search by image…**, or drag an image onto the list. Then choose what counts: overall, composition, light, colours and mood, or subject. The computation happens on the computer, without AI or connection ([user guide, section 3b](user-guide.md#3b-searching-by-image)).
+
+**Search by image does not suggest some photos.**
+They were indexed before version 1.4 and have no visual signature yet: click **Compute now** in the purple banner.
 
 ## Duplicates and people
 

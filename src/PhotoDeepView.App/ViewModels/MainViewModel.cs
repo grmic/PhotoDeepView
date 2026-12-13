@@ -1243,6 +1243,7 @@ public partial class MainViewModel : ViewModelBase
     private void ShowKeywordResults()
     {
         _lastSearch = null; // le curseur de précision ne concerne plus ces résultats
+        LeaveSimilarMode();
         OnPropertyChanged(nameof(PrecisionLabel));
         SearchWarning = string.Empty;
         SearchSummary = string.Empty;
@@ -1296,6 +1297,7 @@ public partial class MainViewModel : ViewModelBase
     {
         // Toute la recherche (embeddings compris) passe avant les tâches de fond, qui reprennent ensuite seules.
         using var priority = ModelGate.Shared.BeginInteractive();
+        LeaveSimilarMode();
         SearchSummary = string.Empty; // le nombre de résultats est sous le curseur de précision
         if (_searching || !File.Exists(DatabasePath))
         {

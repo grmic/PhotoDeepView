@@ -9,6 +9,9 @@ namespace PhotoDeepView.Core.Duplicates;
 /// </summary>
 public readonly record struct VisualFingerprint(ulong Hash, double Sharpness)
 {
+    /// <summary>Signature visuelle (couleurs, composition, lumière, matière) pour « Photos semblables » ; null si non calculée.</summary>
+    public float[]? Signature { get; init; }
+
     /// <summary>Nombre de bits différents entre deux empreintes : 0 = même image, ≤ 7 = très semblables.</summary>
     public static int Distance(ulong a, ulong b) => BitOperations.PopCount(a ^ b);
 
@@ -100,6 +103,10 @@ public sealed class VisualFingerprinter
         using var magick = new ImageMagick.MagickImage(image.Bytes);
         var width = (int)magick.Width;
         var height = (int)magick.Height;
-        return VisualFingerprint.FromGray(magick.ToByteArray(ImageMagick.MagickFormat.Gray), width, height);
+        var rgb = magick.ToByteArray(ImageMagick.MagickFormat.Rgb);
+        return VisualFingerprint.FromGray(magick.ToByteArray(ImageMagick.MagickFormat.Gray), width, height) with
+        {
+            Signature = Similarity.ImageSignature.FromRgb(rgb, width, height),
+        };
     }
 }

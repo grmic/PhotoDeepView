@@ -16,6 +16,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
 3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
    - [Visionneuse plein écran et diaporama](#3-bis-visionneuse-plein-écran-et-diaporama)
+   - [Rechercher par image](#3-ter-rechercher-par-image)
 4. [La fiche d'une photo](#4-la-fiche-dune-photo)
    - [L'analyse détaillée du contenu](#4-bis-lanalyse-détaillée-du-contenu)
 5. [Les métadonnées](#5-les-métadonnées)
@@ -206,6 +207,32 @@ La visionneuse ne fait que lire : les photos ne sont jamais modifiées.
 
 ![Visionneuse](images/visionneuse.png)
 
+## 3 ter. Rechercher par image
+
+Pour retrouver des photos qui **ressemblent** à une autre, par la composition, la lumière ou l'ambiance, sans avoir à les décrire :
+
+- **Clic droit sur une photo › Photos semblables** : la photo sélectionnée sert de référence.
+- **Fichier › Chercher par image…** : choisissez un fichier image, qu'il soit dans la base ou non (une photo reçue, un tirage scanné, une image d'inspiration).
+- **Glissez une image** depuis le Finder, l'Explorateur ou un autre logiciel et déposez-la sur la liste des photos.
+
+La liste montre alors les 200 photos les plus semblables, de la plus proche à la moins proche, avec leur ressemblance en pourcentage. Un bandeau violet rappelle la photo de référence et propose de choisir **ce qui compte** :
+
+| Mode | Compare surtout |
+|---|---|
+| **Ensemble** (par défaut) | un peu de tout : couleurs, composition, lumière, matière et, si la recherche en langage naturel est prête, le sujet décrit par l'IA |
+| **Composition** | la disposition des masses claires et sombres et le format (horizon, sujet au centre ou sur le côté, portrait ou paysage) |
+| **Lumière** | l'exposition, le contraste et la répartition des tons (photo claire et douce, ou sombre et contrastée) |
+| **Couleurs et ambiance** | la palette (teintes, saturation, noir et blanc) et la lumière |
+| **Sujet (descriptions)** | uniquement ce que racontent les descriptions de l'IA, quel que soit l'aspect de l'image |
+
+Le bouton **✕** du bandeau (ou celui du champ de recherche) réaffiche toute la base. Une nouvelle recherche classique ou en langage naturel quitte aussi la recherche par image. Toutes les actions habituelles restent possibles sur les résultats : fiche, visionneuse, export, clic droit.
+
+**Tout se passe sur l'ordinateur.** La ressemblance visuelle n'utilise pas l'IA : PhotoDeepView calcule pour chaque photo une **signature visuelle** (répartition des couleurs, plan de l'image en 8 × 8 zones, histogramme des tons, orientation et densité des contours), en même temps que l'empreinte des doublons. Une image choisie ou déposée est seulement lue : elle n'est ni copiée, ni ajoutée à la base. Le mode **Sujet** ne marche qu'avec une photo de la base déjà décrite, et il faut que la recherche en langage naturel soit préparée (section 3).
+
+**Photos indexées avant la version 1.4.** Elles n'ont pas encore de signature visuelle et ne peuvent pas être proposées : le bandeau indique leur nombre et propose **Calculer maintenant**. Le calcul tourne en tâche de fond, sans IA, avec le bandeau habituel (Pause, Arrêter), puis la liste se met à jour. Le bouton **Calculer les empreintes manquantes** de la fenêtre des doublons et une nouvelle indexation les calculent aussi.
+
+![Photos semblables à une photo de référence](images/photos-semblables.png)
+
 ## 4. La fiche d'une photo
 
 Cliquez sur une photo pour ouvrir sa fiche (onglet **Fiche**). Elle montre :
@@ -352,6 +379,8 @@ Ce n'est qu'une suggestion. Pour chaque groupe :
 
 - **Afficher dans la liste** montre les photos du groupe dans la fenêtre principale, pour les comparer et ouvrir leur fiche.
 - **Retirer les autres de l'index…** garde la photo suggérée et retire les autres de la base, après confirmation. Elles sont ajoutées aux exclusions (section 8), pour ne pas revenir à la prochaine indexation.
+
+Pour retrouver des photos qui se ressemblent sans être la même image (même lieu, même lumière, même ambiance), utilisez plutôt la [recherche par image](#3-ter-rechercher-par-image).
 
 **Aucun fichier n'est jamais supprimé ni déplacé.** Pour supprimer vraiment un doublon du disque, faites-le vous-même dans le Finder, l'Explorateur ou Lightroom.
 
