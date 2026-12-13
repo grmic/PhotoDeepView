@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 15;
+    public const int SchemaVersion = 16;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -33,7 +33,15 @@ public sealed partial class PhotoDatabase : IDisposable
     private void EnsureSchema()
     {
         var current = Convert.ToInt32(Scalar("PRAGMA user_version;"), CultureInfo.InvariantCulture);
-        if (current >= SchemaVersion)
+        if (current > SchemaVersion)
+        {
+            // Base d'une version plus récente de PhotoDeepView : on refuse de l'ouvrir plutôt que d'y écrire
+            // avec un schéma qu'on ne connaît pas. Le fichier n'est pas modifié et il est libéré.
+            SqliteConnection.ClearPool(_connection);
+            _connection.Dispose();
+            throw new NewerDatabaseException(current);
+        }
+        if (current == SchemaVersion)
         {
             return;
         }
@@ -205,6 +213,11 @@ public sealed partial class PhotoDatabase : IDisposable
         {
             // Empreinte visuelle version 2 (dHash horizontal + vertical) : les anciennes empreintes sont recalculées.
             Execute("UPDATE photos SET phash = NULL, sharpness = NULL;", tx);
+        }
+        if (current < 16)
+        {
+            // Signature visuelle (photos semblables, recherche par image), calculée avec l'empreinte.
+            Execute("ALTER TABLE photos ADD COLUMN visual_signature BLOB;", tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -531,17 +544,44 @@ public sealed partial class PhotoDatabase : IDisposable
 
     /// <summary>Enregistre l'empreinte visuelle d'une photo (doublons et photos semblables).</summary>
     public void SetFingerprint(long id, Duplicates.VisualFingerprint fingerprint) =>
-        Execute("UPDATE photos SET phash = $h, sharpness = $s WHERE id = $id;", null,
-            ("$id", id), ("$h", unchecked((long)fingerprint.Hash)), ("$s", fingerprint.Sharpness));
+        Execute("UPDATE photos SET phash = $h, sharpness = $s, visual_signature = coalesce($v, visual_signature) WHERE id = $id;", null,
+            ("$id", id), ("$h", unchecked((long)fingerprint.Hash)), ("$s", fingerprint.Sharpness),
+            ("$v", fingerprint.Signature is { } v ? Similarity.ImageSignature.ToBytes(v) : DBNull.Value));
 
+    /// <summary>L'empreinte et la signature visuelle sont calculées (sinon, une indexation les complète).</summary>
     public bool HasFingerprint(long id) =>
-        Convert.ToInt64(Scalar2("SELECT count(*) FROM photos WHERE id = $id AND phash IS NOT NULL;", ("$id", id)), CultureInfo.InvariantCulture) > 0;
+        Convert.ToInt64(Scalar2("SELECT count(*) FROM photos WHERE id = $id AND phash IS NOT NULL AND visual_signature IS NOT NULL;", ("$id", id)), CultureInfo.InvariantCulture) > 0;
+
+    /// <summary>Signatures visuelles de toutes les photos qui en ont une.</summary>
+    public IReadOnlyList<(long Id, float[] Signature)> GetVisualSignatures()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id, visual_signature FROM photos WHERE visual_signature IS NOT NULL;";
+        using var r = cmd.ExecuteReader();
+        var rows = new List<(long, float[])>();
+        while (r.Read())
+        {
+            if (Similarity.ImageSignature.FromBytes((byte[])r.GetValue(1)) is { } s) rows.Add((r.GetInt64(0), s));
+        }
+        return rows;
+    }
+
+    public float[]? GetVisualSignature(long id) =>
+        Scalar2("SELECT visual_signature FROM photos WHERE id = $id;", ("$id", id)) is byte[] b ? Similarity.ImageSignature.FromBytes(b) : null;
+
+    /// <summary>Nombre de photos sans empreinte (dHash) : elles ne sont pas comparées dans les doublons.</summary>
+    public int CountWithoutHash() =>
+        Convert.ToInt32(Scalar("SELECT count(*) FROM photos WHERE phash IS NULL;"), CultureInfo.InvariantCulture);
+
+    /// <summary>Nombre de photos sans signature visuelle (indexées avant la 1.4).</summary>
+    public int CountWithoutVisualSignature() =>
+        Convert.ToInt32(Scalar("SELECT count(*) FROM photos WHERE visual_signature IS NULL;"), CultureInfo.InvariantCulture);
 
     /// <summary>Photos sans empreinte visuelle (indexées avant la v0.4, ou format illisible).</summary>
     public IReadOnlyList<long> IdsWithoutFingerprint()
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT id FROM photos WHERE phash IS NULL ORDER BY id;";
+        cmd.CommandText = "SELECT id FROM photos WHERE phash IS NULL OR visual_signature IS NULL ORDER BY id;";
         using var r = cmd.ExecuteReader();
         var ids = new List<long>();
         while (r.Read()) ids.Add(r.GetInt64(0));
@@ -1530,4 +1570,12 @@ public sealed partial class PhotoDatabase : IDisposable
             SqliteConnection.ClearAllPools();
         }
     }
+}
+
+/// <summary>La base a été créée ou mise à jour par une version plus récente de PhotoDeepView.</summary>
+public sealed class NewerDatabaseException(int fileVersion) : IOException(
+    L.F("Cette base vient d'une version plus récente de PhotoDeepView (format {0} ; cette version lit jusqu'au format {1}). Elle n'a pas été ouverte ni modifiée. Mettez PhotoDeepView à jour (Aide › Rechercher une mise à jour).",
+        fileVersion, PhotoDatabase.SchemaVersion))
+{
+    public int FileVersion { get; } = fileVersion;
 }

@@ -220,6 +220,30 @@ public class PhotoDatabaseTests
     }
 
     [Fact]
+    public void A_database_from_a_newer_version_is_refused_and_left_untouched()
+    {
+        using var tmp = new TempFolder();
+        var path = System.IO.Path.Combine(tmp.Path, "pdv.db");
+        using (var db = new PhotoDatabase(path)) db.UpsertPhoto(Sample("/p/a.jpg", "Une église."));
+        SqliteConnection.ClearAllPools();
+        using (var c = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"PRAGMA user_version = {PhotoDatabase.SchemaVersion + 1};";
+            cmd.ExecuteNonQuery();
+        }
+        var before = File.ReadAllBytes(path);
+
+        var ex = Assert.Throws<NewerDatabaseException>(() => new PhotoDatabase(path));
+        Assert.Equal(PhotoDatabase.SchemaVersion + 1, ex.FileVersion);
+        Assert.Contains("version plus récente", ex.Message);
+        Assert.Equal(before, File.ReadAllBytes(path));
+        Assert.Empty(Directory.GetFiles(tmp.Path, "*.bak"));
+        File.Delete(path); // le fichier n'est plus verrouillé
+    }
+
+    [Fact]
     public void Upgrading_a_v5_database_to_the_current_version_backs_it_up_and_keeps_its_data()
     {
         using var tmp = new TempFolder();
@@ -317,6 +341,7 @@ public class PhotoDatabaseTests
             DROP INDEX IF EXISTS ix_photos_sha256;
             ALTER TABLE photos DROP COLUMN phash;
             ALTER TABLE photos DROP COLUMN sharpness;
+            ALTER TABLE photos DROP COLUMN visual_signature;
             DROP TRIGGER photos_ai;
             DROP TRIGGER photos_ad;
             DROP TRIGGER photos_au;

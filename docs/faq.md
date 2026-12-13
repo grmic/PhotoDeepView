@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 1.3.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 1.4.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -63,6 +63,12 @@ En langage naturel, réglez le curseur de précision sous le champ de recherche.
 **Comment retrouver une personne ?**
 Nommez-la d'abord dans **Fichier › Personnes…**. Tapez ensuite son nom, seul ou avec d'autres mots : « Élodie plage » ou « Élodie à la plage ».
 
+**Comment retrouver des photos qui ressemblent à une autre ?**
+Clic droit sur la photo › **Photos semblables**, ou **Fichier › Chercher par image…**, ou glissez une image sur la liste. Choisissez ensuite ce qui compte : ensemble, composition, lumière, couleurs et ambiance, ou sujet. Le calcul se fait sur l'ordinateur, sans IA ni connexion ([guide, section 3 ter](guide-utilisateur.md#3-ter-rechercher-par-image)).
+
+**La recherche par image ne propose pas certaines photos.**
+Elles ont été indexées avant la version 1.4 et n'ont pas encore de signature visuelle : cliquez sur **Calculer maintenant** dans le bandeau violet.
+
 ## Doublons et personnes
 
 **PhotoDeepView supprime-t-il les doublons ?**
@@ -96,6 +102,9 @@ Une seule base suffit pour toute une photothèque, même avec plusieurs dossiers
 
 **J'ai déplacé mes photos.**
 Ajoutez le nouveau dossier et relancez l'indexation. Les photos déjà décrites sont reconnues à leur contenu et ne sont pas redécrites. Les fiches de l'ancien emplacement peuvent ensuite être retirées de l'index.
+
+**« Cette base vient d'une version plus récente de PhotoDeepView ».**
+La base a été mise à jour par une version plus récente (par exemple sur un autre ordinateur). Elle n'a pas été ouverte ni modifiée : mettez PhotoDeepView à jour (**Aide › Rechercher une mise à jour…**).
 
 **Une même base sur Mac et sur Windows ?**
 Ce n'est pas conseillé, car les chemins des photos diffèrent entre les deux systèmes. Utilisez une base par ordinateur. Pour les catalogues Lightroom créés sur l'autre système, il existe des correspondances de disques (guide, section 6).

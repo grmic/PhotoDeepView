@@ -152,6 +152,26 @@
                     <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding SearchSummary}" IsVisible="{Binding HasSearchSummary}"
                                FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </Grid>
+                <!-- Recherche par image : photo de référence, mode de ressemblance, retour à toute la base -->
+                <Border DockPanel.Dock="Top" IsVisible="{Binding IsSimilarMode}" Background="#26A070D0" BorderBrush="#80A070D0"
+                        BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                    <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Text="{Binding SimilarTitle}" FontWeight="SemiBold" VerticalAlignment="Center" ToolTip.Tip="{Binding SimilarTitle}"
+                                       TextTrimming="CharacterEllipsis" />
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding SimilarityModes}" SelectedIndex="{Binding SimilarModeIndex}"
+                                      MinWidth="150" ToolTip.Tip="{x:Static r:Strings.SimilarModeTip}" />
+                            <Button Grid.Column="2" Content="✕" Command="{Binding CloseSimilarCommand}"
+                                    ToolTip.Tip="{x:Static r:Strings.SimilarClose}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasMissingSignatures}">
+                            <TextBlock Text="{Binding MissingSignaturesText}" FontSize="12" Foreground="#E08A00" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="{x:Static r:Strings.SimilarComputeMissing}"
+                                    Command="{Binding ComputeMissingSignaturesCommand}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
                 <!-- Affichage de la liste : liste détaillée ou grille de vignettes avec zoom -->
                 <DockPanel DockPanel.Dock="Top" Margin="0,4,0,4">
                     <StackPanel Orientation="Horizontal" Spacing="2">
@@ -165,11 +185,12 @@
                             Margin="12,0,0,0" ToolTip.Tip="{x:Static r:Strings.ViewZoomTip}" />
                 </DockPanel>
                 <ListBox x:Name="ResultsList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedItem}"
-                         SelectionMode="Multiple" KeyDown="ResultsList_KeyDown" DoubleTapped="ResultsList_DoubleTapped" Classes.grid="{Binding IsGridView}">
+                         SelectionMode="Multiple" KeyDown="ResultsList_KeyDown" DragDrop.AllowDrop="True" DoubleTapped="ResultsList_DoubleTapped" Classes.grid="{Binding IsGridView}">
                     <ListBox.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="{x:Static r:Strings.ViewFullScreen}" Click="ViewFullScreen_Click" />
                             <MenuItem Header="{x:Static r:Strings.StartSlideshow}" Click="StartSlideshow_Click" />
+                            <MenuItem Header="{x:Static r:Strings.SimilarPhotosMenu}" Click="SimilarPhotos_Click" />
                             <Separator />
                             <MenuItem Header="{x:Static r:Strings.RevealInFolder}" Click="RevealInFolder_Click" />
                             <MenuItem Header="{x:Static r:Strings.OpenFile}" Click="OpenFile_Click" />
