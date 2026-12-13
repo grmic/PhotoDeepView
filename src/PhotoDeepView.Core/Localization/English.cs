@@ -438,5 +438,6 @@ internal static class English
         ["Créer une nouvelle base (vous choisissez le fichier) et l'ouvrir."] = "Create a new database (you choose the file) and open it.",
         ["Importer"] = "Import",
         ["Indiquez où se trouvent les photos sur cet ordinateur. Les chemins enregistrés sont adaptés (Mac ↔ Windows compris) ; un champ vide laisse les chemins tels quels. Les photos ne sont ni copiées ni déplacées."] = "Tell PhotoDeepView where the photos are on this computer. The saved paths are adapted (Mac ↔ Windows included); an empty field leaves the paths as they are. The photos are neither copied nor moved.",
+        ["La base à remplacer est encore ouverte ailleurs (une autre fenêtre de PhotoDeepView, un autre ordinateur ou une synchronisation). Fermez-la, puis recommencez : rien n'a été changé."] = "The database to replace is still open elsewhere (another PhotoDeepView window, another computer or a sync). Close it, then try again: nothing was changed.",
     };
 }

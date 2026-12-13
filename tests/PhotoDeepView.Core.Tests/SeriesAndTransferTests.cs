@@ -183,6 +183,39 @@ public class SeriesAndTransferTests
     }
 
     [Fact]
+    public void Import_gives_up_when_the_database_to_replace_is_still_open_elsewhere()
+    {
+        using var tmp = new TempFolder();
+        var source = Path.Combine(tmp.Path, "source.db");
+        using (var db = new PhotoDatabase(source)) Add(db, "/p/nouvelle.jpg");
+        var archive = Path.Combine(tmp.Path, "a" + DatabaseArchive.Extension);
+        DatabaseArchive.Export(source, archive, [], "1.5.0");
+        var destination = Path.Combine(tmp.Path, "dest.db");
+        using (var db = new PhotoDatabase(destination)) Add(db, "/p/ancienne.jpg");
+
+        // Une autre connexion (autre instance) garde la base ouverte, avec son journal WAL.
+        using var other = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={destination};Pooling=False");
+        other.Open();
+        using (var cmd = other.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA journal_mode = WAL; INSERT INTO exclusions (path, added_utc) VALUES ('/p/x.jpg', '2026-01-01');";
+            cmd.ExecuteNonQuery();
+        }
+
+        var ex = Assert.Throws<IOException>(() => DatabaseArchive.Import(archive, destination, []));
+        Assert.Contains("encore ouverte", ex.Message);
+        other.Close();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        using (var db = new PhotoDatabase(destination))
+        {
+            Assert.NotNull(db.GetByPath("/p/ancienne.jpg"));       // rien n'a été remplacé
+            Assert.Null(db.GetByPath("/p/nouvelle.jpg"));
+            Assert.Equal(["/p/x.jpg"], db.GetExclusions());
+        }
+        Assert.Empty(Directory.GetFiles(tmp.Path, ".pdv-import-*"));
+    }
+
+    [Fact]
     public void An_archive_from_a_newer_version_or_another_zip_is_refused()
     {
         using var tmp = new TempFolder();

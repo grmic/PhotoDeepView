@@ -137,9 +137,18 @@ public static class DatabaseArchive
                 }
                 using (var current = new PhotoDatabase(destinationPath)) current.BackupTo(backup);
                 PhotoDatabase.CloseAll(destinationPath);
-                // Le journal de l'ancienne base ne doit pas être rejoué sur la nouvelle.
-                TryDeleteFile(destinationPath + "-wal");
+                // SQLite supprime le journal (-wal) à la fermeture de la dernière connexion. S'il est encore là,
+                // la base est ouverte ailleurs (autre fenêtre de PhotoDeepView, autre ordinateur, synchronisation) :
+                // la remplacer ferait rejouer ce journal sur la nouvelle base. On abandonne sans rien changer.
+                if (File.Exists(destinationPath + "-wal"))
+                {
+                    throw new IOException(L.T("La base à remplacer est encore ouverte ailleurs (une autre fenêtre de PhotoDeepView, un autre ordinateur ou une synchronisation). Fermez-la, puis recommencez : rien n'a été changé."));
+                }
                 TryDeleteFile(destinationPath + "-shm");
+                if (File.Exists(destinationPath + "-shm"))
+                {
+                    throw new IOException(L.T("La base à remplacer est encore ouverte ailleurs (une autre fenêtre de PhotoDeepView, un autre ordinateur ou une synchronisation). Fermez-la, puis recommencez : rien n'a été changé."));
+                }
             }
             File.Move(temp, destinationPath, overwrite: true);
             return new ImportResult(destinationPath, backup, photos, remapped, conflicts, missing);
