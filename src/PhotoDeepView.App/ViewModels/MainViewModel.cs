@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PhotoDeepView.Core;
+using PhotoDeepView.Core.Content;
 using PhotoDeepView.Core.Imaging;
 using PhotoDeepView.Core.Lightroom;
 using PhotoDeepView.Core.Metadata;
@@ -227,8 +228,11 @@ public partial class MainViewModel : ViewModelBase
 
             using var db = new PhotoDatabase(DatabasePath);
             var pipeline = new IndexingPipeline(db, new PhotoScanner(IncludeSubfolders), new PhotoMetadataReader(),
-                new MagickImagePreparer(), DescribeWithAi ? VisionClientFactory.Create(http, settings) : null,
-                settings, lightroom, new ColorAnalyzer());
+                new MagickImagePreparer(settings.EffectiveImageMaxSide), DescribeWithAi ? VisionClientFactory.Create(http, settings) : null,
+                settings, lightroom, new ColorAnalyzer())
+            {
+                AnalyzeContent = DescribeWithAi && Settings.AnalyzeContentDuringIndexing,
+            };
 
             var progress = new Progress<IndexingProgress>(p =>
             {
@@ -340,7 +344,7 @@ public partial class MainViewModel : ViewModelBase
             var settings = Settings.Vision;
             using var http = new HttpClient { Timeout = settings.Timeout };
             using var db = new PhotoDatabase(DatabasePath);
-            var redescriber = new PhotoRedescriber(db, VisionClientFactory.Create(http, settings), new MagickImagePreparer(), settings);
+            var redescriber = new PhotoRedescriber(db, VisionClientFactory.Create(http, settings), new MagickImagePreparer(settings.EffectiveImageMaxSide), settings);
             var selectedId = SelectedItem?.Photo.Id;
             for (var i = 0; i < items.Count; i++)
             {
@@ -394,6 +398,101 @@ public partial class MainViewModel : ViewModelBase
         $"{done} photo(s) décrite(s) à nouveau avec le prompt actuel"
         + (skipped > 0 ? $", {skipped} fiche(s) modifiée(s) à la main laissée(s) telle(s) quelle(s)" : "")
         + (failed > 0 ? $", {failed} impossible(s) (fichier introuvable, format non pris en charge ou erreur du modèle)" : "")
+        + ".";
+
+    /// <summary>Nombre de photos dont l'inventaire des éléments visibles a été corrigé à la main.</summary>
+    public int CountUserEditedElements(IReadOnlyList<long> ids)
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        return ids.Count(id => db.GetElements(id).UserEdited);
+    }
+
+    /// <summary>Photos de la base pas encore analysées en détail (« Analyser le contenu de toute la base »).</summary>
+    public IReadOnlyList<long> IdsWithoutElements()
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        return db.IdsWithoutElements();
+    }
+
+    /// <summary>
+    /// Analyse détaillée du contenu : le modèle vision dresse l'inventaire des éléments visibles de chaque photo.
+    /// En tâche de fond, avec Pause (après la photo en cours) et Arrêter ; les photos déjà analysées restent enregistrées.
+    /// Les inventaires corrigés à la main ne sont remplacés que si <paramref name="overwriteUserEdited"/> est vrai.
+    /// </summary>
+    public async Task AnalyzeContentAsync(IReadOnlyList<long> ids, bool overwriteUserEdited)
+    {
+        if (ids.Count == 0 || IsRunning) return;
+        IsRunning = true;
+        _pause.Resume();
+        IsPaused = false;
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        int done = 0, skipped = 0, failed = 0;
+        try
+        {
+            var settings = Settings.Vision;
+            using var http = new HttpClient { Timeout = settings.Timeout };
+            using var db = new PhotoDatabase(DatabasePath);
+            var analyzer = new ContentAnalyzer(db, VisionClientFactory.Create(http, settings),
+                new MagickImagePreparer(settings.EffectiveImageMaxSide), settings);
+            var selectedId = SelectedItem?.Photo.Id;
+            for (var i = 0; i < ids.Count; i++)
+            {
+                await _pause.WaitIfPausedAsync(token);
+                token.ThrowIfCancellationRequested();
+                var id = ids[i];
+                _lastProgress = $"Analyse du contenu {i + 1}/{ids.Count} : {Path.GetFileName(db.GetById(id)?.Path ?? string.Empty)}…";
+                Status = IsPaused ? "En pause après la photo en cours. " + _lastProgress : _lastProgress;
+                AnalysisOutcome outcome;
+                try
+                {
+                    outcome = await Task.Run(() => analyzer.AnalyzeAsync(id, overwriteUserEdited, token), token);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    failed++;
+                    continue;
+                }
+                switch (outcome)
+                {
+                    case AnalysisOutcome.Analyzed:
+                        done++;
+                        if (id == selectedId) _ = Detail.LoadAsync(id);
+                        break;
+                    case AnalysisOutcome.SkippedUserEdited:
+                        skipped++;
+                        break;
+                    default:
+                        failed++;
+                        break;
+                }
+            }
+            Status = AnalysisSummary(done, skipped, failed);
+            await PrepareSemanticSearchCoreAsync(Status + " ", token);
+        }
+        catch (OperationCanceledException)
+        {
+            Status = "Arrêté. " + AnalysisSummary(done, skipped, failed)
+                + " « Analyser le contenu de toute la base » reprend là où vous vous êtes arrêté.";
+        }
+        catch (Exception ex)
+        {
+            Status = $"Erreur : {ex.Message}";
+        }
+        finally
+        {
+            IsRunning = false;
+            _pause.Resume();
+            IsPaused = false;
+            _cts.Dispose();
+            _cts = null;
+        }
+    }
+
+    private static string AnalysisSummary(int done, int skipped, int failed) =>
+        $"Contenu analysé en détail pour {done} photo(s)"
+        + (skipped > 0 ? $", {skipped} inventaire(s) corrigé(s) à la main laissé(s) tel(s) quel(s)" : "")
+        + (failed > 0 ? $", {failed} impossible(s) (fichier introuvable, format non pris en charge, réponse illisible ou erreur du modèle)" : "")
         + ".";
 
     /// <summary>Met à jour une photo dans la liste après sa nouvelle description, et sa fiche si elle est affichée.</summary>
@@ -858,7 +957,7 @@ public partial class MainViewModel : ViewModelBase
             var client = VisionClientFactory.Create(http, vision);
             var progress = new Progress<int>(n => Status = $"Le modèle {vision.Model} regarde les photos ({n}/{top.Count})…");
             Status = $"Le modèle {vision.Model} regarde les photos (0/{top.Count})…";
-            var verdicts = await Task.Run(() => VisualReranker.CheckAsync(client, new MagickImagePreparer(), query, plan,
+            var verdicts = await Task.Run(() => VisualReranker.CheckAsync(client, new MagickImagePreparer(vision.EffectiveImageMaxSide), query, plan,
                 top.Select(i => (i.Photo.Id, i.Photo.Path)).ToList(), progress));
             var byId = verdicts.ToDictionary(v => v.Id, v => v.Match);
             var yes = items.Where(i => byId.GetValueOrDefault(i.Photo.Id) == true).Select(i => i with { Badge = "✓ image" }).ToList();

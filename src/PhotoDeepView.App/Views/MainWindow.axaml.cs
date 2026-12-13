@@ -58,6 +58,8 @@ public partial class MainWindow : Window
         settings.Click += (_, _) => RunSafely(ShowSettingsAsync);
         var prepare = new NativeMenuItem(Strings.MenuPrepareSemanticSearch);
         prepare.Click += (_, _) => RunSafely(() => Vm.PrepareSemanticSearchCommand.ExecuteAsync(null));
+        var analyzeAll = new NativeMenuItem(Strings.MenuAnalyzeAllContent);
+        analyzeAll.Click += (_, _) => RunSafely(ConfirmAnalyzeAllAsync);
         var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
         quit.Click += (_, _) => Close();
         _recentItem = new NativeMenuItem(Strings.MenuRecentDatabases) { Menu = _recentMenu };
@@ -69,6 +71,7 @@ public partial class MainWindow : Window
             _recentItem,
             new NativeMenuItemSeparator(),
             prepare,
+            analyzeAll,
             settings,
             new NativeMenuItemSeparator(),
             quit,
@@ -213,6 +216,46 @@ public partial class MainWindow : Window
         if (choice != RedescribeChoice.Cancel)
         {
             await Vm.RedescribeAsync(items, overwriteUserEdited: choice == RedescribeChoice.All);
+        }
+    }
+
+    private void AnalyzeContent_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmAnalyzeSelectionAsync);
+
+    /// <summary>Demande confirmation, puis lance l'analyse détaillée du contenu des photos sélectionnées.</summary>
+    private async Task ConfirmAnalyzeSelectionAsync()
+    {
+        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
+        if (items.Count == 0 || Vm.IsRunning) return;
+        var ids = items.Select(i => i.Photo.Id).ToList();
+        var message = items.Count == 1
+            ? string.Format(Strings.AnalyzeContentOne, items[0].FileName)
+            : string.Format(Strings.AnalyzeContentMany, items.Count);
+        await ConfirmAndAnalyzeAsync(ids, message);
+    }
+
+    /// <summary>Analyse détaillée de toutes les photos qui n'ont pas encore d'inventaire (reprend après un arrêt).</summary>
+    private async Task ConfirmAnalyzeAllAsync()
+    {
+        if (Vm.IsRunning) return;
+        var ids = Vm.IdsWithoutElements();
+        if (ids.Count == 0)
+        {
+            Vm.Status = Strings.AnalyzeContentNothingLeft;
+            return;
+        }
+        await ConfirmAndAnalyzeAsync(ids, string.Format(Strings.AnalyzeContentAll, ids.Count));
+    }
+
+    private async Task ConfirmAndAnalyzeAsync(IReadOnlyList<long> ids, string message)
+    {
+        var edited = Vm.CountUserEditedElements(ids);
+        var window = new RedescribeWindow(Strings.AnalyzeContentTitle, message, Strings.AnalyzeContentDetail,
+            string.Format(Strings.AnalyzeContentEditedWarning, edited, ids.Count), edited,
+            Strings.AnalyzeContentAction, Strings.AnalyzeContentKeepEdited, Strings.AnalyzeContentOverwrite);
+        var choice = await window.ShowDialog<RedescribeChoice>(this);
+        if (choice != RedescribeChoice.Cancel)
+        {
+            await Vm.AnalyzeContentAsync(ids, overwriteUserEdited: choice == RedescribeChoice.All);
         }
     }
 

@@ -30,6 +30,9 @@ public sealed record AppSettings
     /// <summary>Le modèle vision regarde les meilleures photos pour valider les résultats (plus lent).</summary>
     public bool RerankVisually { get; init; }
 
+    /// <summary>Pendant l'indexation, analyse détaillée du contenu (inventaire des éléments visibles) après la description.</summary>
+    public bool AnalyzeContentDuringIndexing { get; init; }
+
     /// <summary>Précision de la recherche en langage naturel (curseur sous le champ de recherche).</summary>
     public SearchPrecision SearchPrecision { get; init; } = SearchPrecision.Balanced;
 

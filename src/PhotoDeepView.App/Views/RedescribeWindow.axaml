@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterOwner">
     <StackPanel Margin="20" Spacing="12">
         <TextBlock x:Name="MessageText" TextWrapping="Wrap" FontWeight="SemiBold" />
-        <TextBlock Text="{x:Static r:Strings.RedescribeDetail}" TextWrapping="Wrap" Opacity="0.8" />
+        <TextBlock x:Name="DetailText" Text="{x:Static r:Strings.RedescribeDetail}" TextWrapping="Wrap" Opacity="0.8" />
         <TextBlock x:Name="EditedText" TextWrapping="Wrap" Foreground="#E08A00" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
             <Button Content="{x:Static r:Strings.Cancel}" Click="Cancel_Click" IsCancel="True" />

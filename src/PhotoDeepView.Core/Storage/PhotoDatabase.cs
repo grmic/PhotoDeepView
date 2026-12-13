@@ -8,7 +8,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 9;
+    private const int SchemaVersion = 10;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -109,6 +109,37 @@ public sealed class PhotoDatabase : IDisposable
         {
             // Troisième vecteur, sur le sujet principal seul : distingue le sujet du décor (« ciel » en arrière-plan).
             Execute("ALTER TABLE embeddings ADD COLUMN subject_vector BLOB;", tx);
+        }
+        if (current < 10)
+        {
+            // Analyse détaillée du contenu : inventaire des éléments visibles (« Corps : visage, mains »), indexé en plein texte.
+            Execute("""
+                ALTER TABLE photos ADD COLUMN elements TEXT;
+                ALTER TABLE photos ADD COLUMN elements_model TEXT;
+                ALTER TABLE photos ADD COLUMN elements_utc TEXT;
+                ALTER TABLE photos ADD COLUMN elements_edited INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE photos ADD COLUMN elements_updated TEXT;
+                DROP TRIGGER IF EXISTS photos_ai;
+                DROP TRIGGER IF EXISTS photos_ad;
+                DROP TRIGGER IF EXISTS photos_au;
+                DROP TABLE IF EXISTS photos_fts;
+                CREATE VIRTUAL TABLE photos_fts USING fts5(
+                    description, path, elements, content='photos', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
+                );
+                CREATE TRIGGER photos_ai AFTER INSERT ON photos BEGIN
+                    INSERT INTO photos_fts(rowid, description, path, elements) VALUES (new.id, new.description, new.path, new.elements);
+                END;
+                CREATE TRIGGER photos_ad AFTER DELETE ON photos BEGIN
+                    INSERT INTO photos_fts(photos_fts, rowid, description, path, elements)
+                    VALUES ('delete', old.id, old.description, old.path, old.elements);
+                END;
+                CREATE TRIGGER photos_au AFTER UPDATE ON photos BEGIN
+                    INSERT INTO photos_fts(photos_fts, rowid, description, path, elements)
+                    VALUES ('delete', old.id, old.description, old.path, old.elements);
+                    INSERT INTO photos_fts(rowid, description, path, elements) VALUES (new.id, new.description, new.path, new.elements);
+                END;
+                INSERT INTO photos_fts(photos_fts) VALUES ('rebuild');
+                """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -318,6 +349,88 @@ public sealed class PhotoDatabase : IDisposable
     }
 
     public PhotoRecord? GetById(long id) => QueryPhotos("WHERE id = $id", ("$id", id)).FirstOrDefault();
+
+    /// <summary>Inventaire des éléments visibles d'une photo (vide si elle n'a pas été analysée).</summary>
+    public Content.PhotoElements GetElements(long id)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT elements, elements_model, elements_utc, elements_edited, elements_updated FROM photos WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        using var r = cmd.ExecuteReader();
+        if (!r.Read()) return Content.PhotoElements.None;
+        return new Content.PhotoElements(
+            Content.PhotoElements.Parse(r.IsDBNull(0) ? null : r.GetString(0)),
+            r.IsDBNull(1) ? null : r.GetString(1),
+            r.IsDBNull(2) ? null : DateTimeOffset.Parse(r.GetString(2), CultureInfo.InvariantCulture),
+            r.GetInt32(3) != 0,
+            r.IsDBNull(4) ? null : r.GetString(4));
+    }
+
+    /// <summary>
+    /// Enregistre l'inventaire établi par le modèle. Rien n'est écrit si l'inventaire a changé depuis <paramref name="expectedStamp"/>,
+    /// ni s'il a été corrigé à la main et que <paramref name="overwriteUserEdited"/> est faux.
+    /// </summary>
+    public bool SetAiElements(long id, IReadOnlyList<Content.ElementGroup> groups, string model, string? expectedStamp,
+        bool overwriteUserEdited = false)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            UPDATE photos SET elements = $e, elements_model = $model, elements_utc = $now, elements_edited = 0, elements_updated = $now
+            WHERE id = $id
+              AND coalesce(elements_updated, '') = coalesce($stamp, '')
+              AND (elements_edited = 0 OR $overwrite = 1);
+            """;
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$e", Content.PhotoElements.Format(groups));
+        cmd.Parameters.AddWithValue("$model", model);
+        cmd.Parameters.AddWithValue("$stamp", (object?)expectedStamp ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$overwrite", overwriteUserEdited ? 1 : 0);
+        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        return cmd.ExecuteNonQuery() == 1;
+    }
+
+    /// <summary>Enregistre l'inventaire corrigé par l'utilisateur ; une nouvelle analyse ne l'écrasera pas sans confirmation.</summary>
+    public void SetElementsByUser(long id, IReadOnlyList<Content.ElementGroup> groups) =>
+        Execute("""
+            UPDATE photos SET elements = $e, elements_edited = 1, elements_updated = $now WHERE id = $id;
+            """, null,
+            ("$id", id),
+            ("$e", (object?)(groups.Count == 0 ? null : Content.PhotoElements.Format(groups)) ?? DBNull.Value),
+            ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
+
+    /// <summary>Photos décrites mais pas encore analysées en détail (pour « analyser toute la base »).</summary>
+    public IReadOnlyList<long> IdsWithoutElements()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id FROM photos WHERE elements_utc IS NULL AND elements_edited = 0 ORDER BY id;";
+        using var r = cmd.ExecuteReader();
+        var ids = new List<long>();
+        while (r.Read()) ids.Add(r.GetInt64(0));
+        return ids;
+    }
+
+    /// <summary>
+    /// Photos dont l'inventaire des éléments visibles contient les critères de la question, la plus complète d'abord.
+    /// C'est un signal fort : l'élément a été vu sur l'image, pas seulement cité dans une phrase.
+    /// </summary>
+    public IReadOnlyList<long> ElementRanking(string query, int limit = 100)
+    {
+        var concepts = FrenchLexicon.Concepts(query);
+        var covered = new Dictionary<long, int>();
+        foreach (var concept in concepts)
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = "SELECT rowid FROM photos_fts WHERE photos_fts MATCH $q LIMIT 5000;";
+            cmd.Parameters.AddWithValue("$q", "elements : (" + OrQuery(concept) + ")");
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var id = r.GetInt64(0);
+                covered[id] = covered.GetValueOrDefault(id) + 1;
+            }
+        }
+        return covered.OrderByDescending(p => p.Value).ThenBy(p => p.Key).Take(limit).Select(p => p.Key).ToList();
+    }
 
     /// <summary>Repère de la dernière écriture d'une fiche (updated_utc), pour détecter une modification concurrente.</summary>
     public string? GetUpdatedStamp(long id)
@@ -769,11 +882,12 @@ public sealed class PhotoDatabase : IDisposable
         var list = string.Join(',', ids.Select(i => i.ToString(CultureInfo.InvariantCulture)));
         using (var cmd = _connection.CreateCommand())
         {
-            cmd.CommandText = $"SELECT id, coalesce(description, '') FROM photos WHERE id IN ({list});";
+            cmd.CommandText = $"SELECT id, coalesce(description, ''), elements FROM photos WHERE id IN ({list});";
             using var r = cmd.ExecuteReader();
             while (r.Read())
             {
-                texts[r.GetInt64(0)] = new System.Text.StringBuilder(r.GetString(1));
+                texts[r.GetInt64(0)] = new System.Text.StringBuilder(
+                    WithElements(r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2)) ?? string.Empty);
             }
         }
         using (var cmd = _connection.CreateCommand())
@@ -791,7 +905,11 @@ public sealed class PhotoDatabase : IDisposable
         return texts.ToDictionary(p => p.Key, p => p.Value.ToString());
     }
 
-    /// <summary>Description et réponses du chat de chaque photo qui en a, pour calculer les embeddings.</summary>
+    private static string? WithElements(string? description, string? elements) =>
+        elements is null ? description
+            : SemanticText.WithElements(description, Content.PhotoElements.Parse(elements).SelectMany(g => g.Items));
+
+    /// <summary>Description (suivie des éléments visibles) et réponses du chat de chaque photo qui en a, pour calculer les embeddings.</summary>
     public IReadOnlyList<(long PhotoId, string? Description, IReadOnlyList<Annotation> Annotations)> GetSearchableTexts()
     {
         var annotations = new Dictionary<long, List<Annotation>>();
@@ -814,12 +932,12 @@ public sealed class PhotoDatabase : IDisposable
         var result = new List<(long, string?, IReadOnlyList<Annotation>)>();
         using (var cmd = _connection.CreateCommand())
         {
-            cmd.CommandText = "SELECT id, description FROM photos ORDER BY id;";
+            cmd.CommandText = "SELECT id, description, elements FROM photos ORDER BY id;";
             using var r = cmd.ExecuteReader();
             while (r.Read())
             {
                 var id = r.GetInt64(0);
-                var description = r.IsDBNull(1) ? null : r.GetString(1);
+                var description = WithElements(r.IsDBNull(1) ? null : r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2));
                 var notes = annotations.TryGetValue(id, out var l) ? l : (IReadOnlyList<Annotation>)[];
                 if (!string.IsNullOrWhiteSpace(description) || notes.Count > 0)
                 {

@@ -47,6 +47,8 @@ public partial class SettingsViewModel : ViewModelBase
         RerankWithAi = settings.RerankWithAi;
         InterpretQueryWithAi = settings.InterpretQueryWithAi;
         RerankVisually = settings.RerankVisually;
+        AnalyzeContentDuringIndexing = settings.AnalyzeContentDuringIndexing;
+        ImageMaxSide = settings.Vision.EffectiveImageMaxSide;
         var embedding = settings.Embedding;
         EmbeddingSameServer = embedding.SameServerAsVision;
         EmbeddingProvider = embedding.Provider;
@@ -91,6 +93,15 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] public partial bool RerankWithAi { get; set; }
     [ObservableProperty] public partial bool InterpretQueryWithAi { get; set; }
     [ObservableProperty] public partial bool RerankVisually { get; set; }
+
+    /// <summary>Analyse détaillée du contenu pendant l'indexation.</summary>
+    [ObservableProperty] public partial bool AnalyzeContentDuringIndexing { get; set; }
+
+    /// <summary>Côté long de l'image envoyée au modèle, en pixels.</summary>
+    [ObservableProperty] public partial decimal? ImageMaxSide { get; set; } = VisionSettings.DefaultImageMaxSide;
+
+    public int MinImageMaxSide => VisionSettings.MinImageMaxSide;
+    public int MaxImageMaxSide => VisionSettings.MaxImageMaxSide;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshEmbeddingModelsCommand), nameof(TestEmbeddingCommand))]
@@ -351,6 +362,7 @@ public partial class SettingsViewModel : ViewModelBase
             // Consigne par défaut = null : elle suivra la langue et les améliorations des versions suivantes.
             DescriptionPrompt = IsDefaultDescriptionPrompt(DescriptionPrompt, DescriptionLanguage.Code) ? null : DescriptionPrompt.Trim(),
             ChatPrompt = string.IsNullOrWhiteSpace(ChatPrompt) || ChatPrompt.Trim() == PhotoChatSession.DefaultChatPrompt ? null : ChatPrompt.Trim(),
+            ImageMaxSide = Math.Clamp((int)(ImageMaxSide ?? VisionSettings.DefaultImageMaxSide), VisionSettings.MinImageMaxSide, VisionSettings.MaxImageMaxSide),
         };
         return true;
     }
@@ -402,6 +414,7 @@ public partial class SettingsViewModel : ViewModelBase
             RerankWithAi = RerankWithAi,
             InterpretQueryWithAi = InterpretQueryWithAi,
             RerankVisually = RerankVisually,
+            AnalyzeContentDuringIndexing = AnalyzeContentDuringIndexing,
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),

@@ -42,6 +42,14 @@
                         <TextBlock Text="{x:Static r:Strings.SettingsDescriptionLanguage}" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding DescriptionLanguages}" SelectedItem="{Binding DescriptionLanguage}" Width="240" />
 
+                        <TextBlock Text="{x:Static r:Strings.SettingsImageMaxSide}" FontWeight="SemiBold" />
+                        <NumericUpDown Value="{Binding ImageMaxSide}" Minimum="{Binding MinImageMaxSide}" Maximum="{Binding MaxImageMaxSide}"
+                                       Increment="256" FormatString="0" Width="180" HorizontalAlignment="Left" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsImageMaxSideHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <CheckBox IsChecked="{Binding AnalyzeContentDuringIndexing}" Content="{x:Static r:Strings.SettingsAnalyzeContent}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsAnalyzeContentHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

@@ -47,6 +47,8 @@ public static class SemanticSearch
     private const double SemanticWeight = 1.0;
     private const double KeywordWeight = 0.7;
     private const double PhraseWeight = 2.0;
+    /// <summary>Inventaire des éléments visibles (analyse détaillée) : vu sur l'image, donc fiable.</summary>
+    private const double ElementWeight = 1.5;
 
     /// <summary>Écart de similarité au-delà duquel une photo n'est plus proposée (sauf expression exacte).</summary>
     public const float RelativeCutoff = 0.12f;
@@ -136,7 +138,12 @@ public static class SemanticSearch
         var phraseIds = database.KeywordRanking(query, Candidates, nearOnly: true);
         AddRanking(phraseIds, PhraseWeight);
 
+        // Inventaire des éléments visibles : signal fort, l'élément a été vu sur l'image.
+        var elementIds = database.ElementRanking(query, Candidates);
+        AddRanking(elementIds, ElementWeight);
+
         var phraseSet = phraseIds.ToHashSet();
+        var elementSet = elementIds.ToHashSet();
         var best = similarities.Count > 0 ? similarities.Values.Max() : 0f;
         var bestKeywordIds = keywordHits.Where(h => h.Covered == bestCoverage).Select(h => h.Id).ToHashSet();
         var candidates = scores
@@ -147,7 +154,7 @@ public static class SemanticSearch
             .Take(Candidates)
             .ToList();
         var close = candidates
-            .Where(p => phraseSet.Contains(p.Key) || bestKeywordIds.Contains(p.Key)
+            .Where(p => phraseSet.Contains(p.Key) || bestKeywordIds.Contains(p.Key) || elementSet.Contains(p.Key)
                 || (similarities.TryGetValue(p.Key, out var s) && s >= best - RelativeCutoff))
             .Select(p => p.Key)
             .ToHashSet();
@@ -157,6 +164,7 @@ public static class SemanticSearch
         var texts = database.GetSearchText(candidates.Select(p => p.Key));
         var verdicts = new Dictionary<long, CriteriaCheck.Verdict>();
         var subjectMatches = new HashSet<long>();
+        var elementSubjectMatches = new HashSet<long>();
         var essentialMatches = new HashSet<long>();
         var excluded = new HashSet<long>();
         var offSubject = new HashSet<long>();
@@ -168,6 +176,8 @@ public static class SemanticSearch
             // de la liste (le modèle les range du plus au moins important) ; c'est là que doit figurer ce qu'on cherche.
             var subject = SemanticText.SubjectOf(text) ?? string.Empty;
             var keywords = SemanticText.KeywordsOf(text) ?? string.Empty;
+            // Éléments vus sur l'image (analyse détaillée) : aussi essentiels que les mots-clés.
+            var elements = SemanticText.ElementsOf(text);
             var keywordList = keywords.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var leading = string.Join(", ", keywordList.Take((keywordList.Length + 1) / 2));
             var subjectTerms = plan.Subject ?? query;
@@ -175,8 +185,12 @@ public static class SemanticSearch
             {
                 subjectMatches.Add(id);
             }
+            else if (elements is not null && CriteriaCheck.Evaluate(subjectTerms, subject + " ; " + leading + " ; " + elements).All)
+            {
+                elementSubjectMatches.Add(id);
+            }
             // Essentiel : sujet et mots-clés. Un critère cité seulement au détour d'une phrase (« sous un ciel lumineux ») n'y est pas.
-            var essentials = subject + " ; " + keywords;
+            var essentials = subject + " ; " + keywords + (elements is null ? string.Empty : " ; " + elements);
             if (CriteriaCheck.Evaluate(query, essentials).All)
             {
                 essentialMatches.Add(id);
@@ -186,6 +200,12 @@ public static class SemanticSearch
             {
                 excluded.Add(id);
             }
+        }
+        // Ce qu'on cherche n'est le sujet d'aucune photo (« seins » n'est jamais le sujet d'un nu) : les photos où
+        // l'analyse détaillée l'a vu en tiennent lieu. Sinon, un ciel vu en décor ne fait pas une photo du ciel.
+        if (subjectMatches.Count == 0)
+        {
+            subjectMatches.UnionWith(elementSubjectMatches);
         }
         // Sujet principal : dès qu'une photo a le sujet demandé, celles où il n'est qu'un décor sont écartées
         // si le modèle d'IA a identifié le sujet, sinon nettement pénalisées.

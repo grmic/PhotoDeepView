@@ -16,6 +16,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
 3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
 4. [La fiche d'une photo](#4-la-fiche-dune-photo)
+   - [L'analyse détaillée du contenu](#4-bis-lanalyse-détaillée-du-contenu)
 5. [Les métadonnées](#5-les-métadonnées)
 6. [Le lien avec Lightroom](#6-le-lien-avec-lightroom)
 7. [Discuter avec le modèle (Chat)](#7-discuter-avec-le-modèle-chat)
@@ -55,6 +56,8 @@ La ligne d'état indique la progression, le nombre de photos traitées et d'erre
 Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvelle indexation du même dossier reprend là où vous en étiez : les photos inchangées ne sont pas retraitées.
 
 **Consulter pendant l'indexation.** Les photos apparaissent dans la liste au fur et à mesure. Vous pouvez les ouvrir, les rechercher et les modifier sans attendre la fin.
+
+**Analyse détaillée pendant l'indexation (option).** Si **Paramètres › Modèle d'IA › Analyser le contenu en détail pendant l'indexation** est cochée, le modèle fait aussi l'inventaire des éléments visibles de chaque photo (voir la section 4 bis). L'indexation prend alors environ deux fois plus de temps.
 
 **Réindexer.** Une photo modifiée sur le disque est retraitée. Les corrections que vous avez faites à la main dans une fiche sont conservées.
 
@@ -101,6 +104,8 @@ Changer de cran ne relance pas la recherche (sauf la relecture par l'IA, une seu
 **Le sujet principal compte plus que le décor.** Pour « photographies du ciel », une photo dont le ciel est le sujet passe devant un randonneur photographié devant un ciel nuageux. Chaque nouvelle description se termine par une ligne « Sujet principal : … » (par exemple « Sujet principal : randonneur en montagne »), juste avant les mots-clés. Cette ligne pèse lourd dans la recherche, par le sens comme par les mots. Pour les descriptions faites avant cette version, c'est le début de leur première phrase qui tient lieu de sujet, sans les compléments de décor : dans « Une femme est assise…, la tête levée vers le ciel » ou « une scène de festival…, sous un ciel bleu », le ciel n'est pas le sujet. Quand des photos ont le sujet demandé, les autres sont écartées si le modèle d'IA a compris la demande (option ci-dessous), ou nettement pénalisées sinon. Pour leur ajouter la vraie ligne, utilisez **Redécrire avec le prompt actuel** (section 4). Après la mise à jour, la première recherche prépare à nouveau toutes les fiches : cela peut prendre quelques minutes.
 
 **Comprendre la demande (option, activée par défaut).** Avant de chercher, le modèle d'IA de l'onglet « Modèle d'IA » analyse votre phrase et en tire le sujet principal, les critères, les exclusions (« sans personne ») et le cadrage. La ligne d'état affiche ce qu'il a compris, par exemple : « Compris : sujet « ciel », critères « ciel » ». Il corrige aussi les fautes de frappe (« photgraphies du ciel »). Cela ajoute une à quelques secondes par recherche ; une même recherche n'est analysée qu'une fois par session. Si le modèle ne répond pas, la recherche utilise les règles habituelles et la ligne d'état le signale. Réglage : **Paramètres › Recherche › Comprendre la demande avec le modèle d'IA**.
+
+**Les éléments vus sur l'image comptent beaucoup.** Si vous avez lancé l'analyse détaillée du contenu (section 4 bis), la recherche cherche aussi dans l'inventaire des éléments visibles, avec un poids fort : un élément de l'inventaire a été vu sur l'image, alors qu'une description peut ne pas le citer. Exemple : « seins » trouve un nu artistique dont la description parle seulement d'« une femme allongée ». Quelques synonymes simples sont reconnus : seins, poitrine et buste ; yeux, regard et œil ; passant, piéton et promeneur ; nu, nudité et dénudé. Le sujet principal reste prioritaire : pour « photographies du ciel », un ciel cité seulement dans l'inventaire d'une photo de randonneur ne la fait pas passer devant les photos du ciel.
 
 **Tous les critères comptent.** Les photos qui remplissent tous les critères de la question passent en premier. Dès qu'il y en a, les autres ne sont proposées que si leur sens est presque aussi proche. Une fiche qui dit le contraire d'un critère est écartée : pour « femme nue », une femme « vêtue d'une jupe » ou « habillée » n'apparaît pas. Les tournures trompeuses sont ignorées : « pieds nus », « tête nue » ou « à l'œil nu » ne comptent pas comme « nu ».
 
@@ -160,6 +165,35 @@ Tous ces champs sont modifiables : corrigez-les, puis cliquez sur **Enregistrer 
 - Si vous modifiez et enregistrez une fiche pendant que le modèle la décrit (pendant une indexation ou une nouvelle description), votre modification l'emporte : la réponse du modèle est ignorée pour cette photo.
 
 **Le rendu (couleur ou noir et blanc)** est détecté automatiquement en analysant les couleurs de l'image. Si la détection se trompe, choisissez la bonne valeur dans la liste « Rendu » et enregistrez.
+
+## 4 bis. L'analyse détaillée du contenu
+
+La description raconte la photo en quelques phrases. Elle ne cite pas toujours chaque détail : une description de nu artistique peut parler d'« une femme allongée » sans nommer les parties du corps visibles. L'**analyse détaillée du contenu** demande au modèle vision de faire l'**inventaire de tout ce qui est visible**, rangé par catégorie :
+
+| Catégorie | Exemples |
+|---|---|
+| Personnes | femme, homme, enfant, couple, foule, passants |
+| Corps | visage, yeux, bouche, cheveux, mains, dos, jambes, pieds, seins |
+| Vêtements et accessoires | chapeau, robe, lunettes, bijoux, ou « nu » |
+| Animaux | chat, chien, oiseau |
+| Objets | téléphone, livre, vélo, table |
+| Nature et ciel | ciel, nuages, soleil, lune, montagne, arbres, mer |
+| Lieu et architecture | rue, plage, studio, église, intérieur |
+| Véhicules | voiture, bateau, vélo |
+| Autres | texte, enseigne, reflet, ombre |
+
+**Lancer l'analyse.**
+- **Sur quelques photos** : sélectionnez-les dans la liste, faites un clic droit, puis **Analyser le contenu en détail…**.
+- **Sur toute la base** : **Fichier › Analyser le contenu de toute la base…**. Seules les photos qui n'ont pas encore d'inventaire sont traitées : après un arrêt, la même commande reprend là où elle s'était arrêtée.
+- **Pendant l'indexation** : cochez l'option dans **Paramètres › Modèle d'IA** (section 10).
+
+L'analyse se fait en tâche de fond. Comptez à peu près le temps d'une description par photo. **Pause** (après la photo en cours) et **Arrêter** fonctionnent comme pour l'indexation, et les photos déjà analysées restent enregistrées. Vous pouvez continuer à parcourir et à rechercher pendant ce temps. À la fin, la recherche en langage naturel est mise à jour automatiquement.
+
+**Quelle image est envoyée au modèle ?** Jamais la vignette de la liste. PhotoDeepView part de la photo d'origine, la remet à l'endroit, et la réduit à **1536 pixels de côté long** par défaut (réglable dans **Paramètres › Modèle d'IA**, de 512 à 4096). Pour un RAW, c'est le plus grand aperçu JPEG enregistré par l'appareil, en pleine taille. C'est la même image que pour la description et le chat.
+
+**Dans la fiche.** L'inventaire s'affiche sous la description, dans le champ **Éléments visibles**, une ligne par catégorie : « Corps : visage, mains, seins ». Le modèle et la date de l'analyse sont indiqués dessous. Vous pouvez le corriger : ajoutez, retirez ou renommez des éléments en gardant une ligne par catégorie et des virgules entre les éléments (une ligne sans « : » va dans « Autres »), puis cliquez sur **Enregistrer la fiche**. La mention « corrigé à la main » apparaît alors.
+
+**Vos corrections sont protégées.** Une nouvelle analyse ne remplace pas un inventaire corrigé à la main : la fenêtre de confirmation compte ces photos et propose par défaut **Analyser sauf les inventaires corrigés**. **Tout analyser** les remplace aussi. Si vous corrigez un inventaire pendant que le modèle l'analyse, votre correction l'emporte toujours. L'analyse ne change jamais la description.
 
 ## 5. Les métadonnées
 
@@ -249,6 +283,8 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
 - **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur. Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
 - **Langue des descriptions** : français par défaut.
+- **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire.
+- **Analyser le contenu en détail pendant l'indexation** : après la description, le modèle fait l'inventaire des éléments visibles des photos qui n'en ont pas encore (section 4 bis). Désactivée par défaut, car l'indexation prend alors environ deux fois plus de temps.
 
 **Prompts**
 
@@ -290,7 +326,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 | HEIC et TIFF | `.heic`, `.heif`, `.tif`, `.tiff` |
 | RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.srw` |
 
-Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dans le fichier : c'est rapide et fidèle au rendu de l'appareil. S'il n'y en a pas, le RAW est développé. Avant l'envoi au modèle, les images sont réduites et remises à l'endroit selon leur orientation EXIF.
+Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dans le fichier : c'est rapide et fidèle au rendu de l'appareil. S'il n'y en a pas, le RAW est développé. Avant l'envoi au modèle, les images sont remises à l'endroit selon leur orientation EXIF et réduites à la taille choisie dans les paramètres (1536 pixels de côté long par défaut). La vignette affichée dans la liste n'est jamais envoyée au modèle.
 
 ## 12. En cas de problème
 

@@ -41,6 +41,16 @@ public static class FrenchLexicon
         ["fleur"] = ["fleurs", "bouquet"],
         ["coucher de soleil"] = ["crépuscule", "soleil couchant"],
         ["lever de soleil"] = ["aube", "aurore", "soleil levant"],
+        // Corps et personnes (analyse détaillée du contenu) : mots du quotidien et mots du modèle.
+        ["sein"] = ["poitrine", "buste"],
+        ["poitrine"] = ["sein", "buste"],
+        ["buste"] = ["poitrine", "sein"],
+        ["yeux"] = ["regard", "œil", "oeil"],
+        ["œil"] = ["yeux", "regard"],
+        ["passant"] = ["piéton", "promeneur"],
+        ["piéton"] = ["passant"],
+        ["nu"] = ["nudité", "dénudé"],
+        ["nudité"] = ["nu", "nue"],
     };
 
     /// <summary>

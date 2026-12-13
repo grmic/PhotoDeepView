@@ -19,11 +19,44 @@ public static class SemanticText
     }
 
     /// <summary>Version du calcul : la changer fait recalculer tous les embeddings.</summary>
-    private const string Version = "v4-subject-clause";
+    private const string Version = "v5-elements";
 
     /// <summary>Empreinte du texte : l'embedding est à refaire quand elle change.</summary>
     public static string Hash(string model, string text) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Version + "\n" + model + "\n" + text)));
+
+    /// <summary>Intitulé de la ligne qui ajoute l'inventaire des éléments visibles au texte cherchable.</summary>
+    public const string ElementsLabel = "Éléments visibles";
+
+    /// <summary>
+    /// Description suivie d'une ligne « Éléments visibles : a, b, c » (analyse détaillée du contenu), pour que la
+    /// recherche et les embeddings tiennent compte de l'inventaire. Sans éléments, la description telle quelle.
+    /// </summary>
+    public static string? WithElements(string? description, IEnumerable<string> elements)
+    {
+        var items = elements.Where(e => !string.IsNullOrWhiteSpace(e)).Select(e => e.Trim()).ToList();
+        if (items.Count == 0)
+        {
+            return description;
+        }
+        var line = ElementsLabel + " : " + string.Join(", ", items);
+        return string.IsNullOrWhiteSpace(description) ? line : description.TrimEnd() + "\n\n" + line;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex ElementsLine = new(
+        @"^\s*[ée]l[ée]ments visibles\s*:\s*(?<e>.+)$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Multiline);
+
+    /// <summary>Ligne « Éléments visibles : … » ajoutée par <see cref="WithElements"/>, ou null.</summary>
+    public static string? ElementsOf(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+        var m = ElementsLine.Match(text);
+        return m.Success ? m.Groups["e"].Value.Trim() : null;
+    }
 
     private static readonly System.Text.RegularExpressions.Regex KeywordsLine = new(
         @"^\s*(mots[- ]cl[ée]s|keywords|schlagw[öo]rter|palabras clave|parole chiave)\s*:\s*(?<k>.+)$",

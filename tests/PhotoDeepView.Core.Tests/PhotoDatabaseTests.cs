@@ -270,7 +270,7 @@ public class PhotoDatabaseTests
         Assert.True(File.Exists(path + ".v5.bak"));
     }
 
-    /// <summary>Ramène une base à la version 5 (avant description_prompt / described_utc et la table embeddings).</summary>
+    /// <summary>Ramène une base à la version 5 (avant description_prompt / described_utc, la table embeddings et les éléments visibles).</summary>
     private static void DowngradeToV5(string path)
     {
         SqliteConnection.ClearAllPools(); // la connexion de PhotoDatabase ne doit pas garder l'ancien schéma en cache
@@ -279,6 +279,28 @@ public class PhotoDatabaseTests
         using var cmd = c.CreateCommand();
         cmd.CommandText = """
             DROP TABLE embeddings;
+            DROP TRIGGER photos_ai;
+            DROP TRIGGER photos_ad;
+            DROP TRIGGER photos_au;
+            DROP TABLE photos_fts;
+            ALTER TABLE photos DROP COLUMN elements;
+            ALTER TABLE photos DROP COLUMN elements_model;
+            ALTER TABLE photos DROP COLUMN elements_utc;
+            ALTER TABLE photos DROP COLUMN elements_edited;
+            ALTER TABLE photos DROP COLUMN elements_updated;
+            CREATE VIRTUAL TABLE photos_fts USING fts5(
+                description, path, content='photos', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
+            CREATE TRIGGER photos_ai AFTER INSERT ON photos BEGIN
+                INSERT INTO photos_fts(rowid, description, path) VALUES (new.id, new.description, new.path);
+            END;
+            CREATE TRIGGER photos_ad AFTER DELETE ON photos BEGIN
+                INSERT INTO photos_fts(photos_fts, rowid, description, path) VALUES ('delete', old.id, old.description, old.path);
+            END;
+            CREATE TRIGGER photos_au AFTER UPDATE ON photos BEGIN
+                INSERT INTO photos_fts(photos_fts, rowid, description, path) VALUES ('delete', old.id, old.description, old.path);
+                INSERT INTO photos_fts(rowid, description, path) VALUES (new.id, new.description, new.path);
+            END;
+            INSERT INTO photos_fts(photos_fts) VALUES ('rebuild');
             ALTER TABLE photos DROP COLUMN description_prompt;
             ALTER TABLE photos DROP COLUMN described_utc;
             PRAGMA user_version = 5;

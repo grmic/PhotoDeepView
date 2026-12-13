@@ -33,5 +33,18 @@ public sealed record VisionSettings
     /// <summary>Clé d'API facultative, pour les serveurs qui en demandent une.</summary>
     public string? ApiKey { get; init; }
 
+    /// <summary>
+    /// Taille (côté long, en pixels) de l'image envoyée au modèle pour la description, le chat et l'analyse détaillée.
+    /// Jamais la vignette : la photo d'origine (ou le plus grand aperçu d'un RAW) est réduite à cette taille.
+    /// </summary>
+    public int ImageMaxSide { get; init; } = DefaultImageMaxSide;
+
+    public const int DefaultImageMaxSide = 1536;
+    public const int MinImageMaxSide = 512;
+    public const int MaxImageMaxSide = 4096;
+
+    /// <summary><see cref="ImageMaxSide"/> ramené dans les bornes (un réglage absent ou aberrant donne la valeur par défaut).</summary>
+    public int EffectiveImageMaxSide => ImageMaxSide <= 0 ? DefaultImageMaxSide : Math.Clamp(ImageMaxSide, MinImageMaxSide, MaxImageMaxSide);
+
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(3);
 }

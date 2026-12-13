@@ -28,6 +28,12 @@ public sealed class IndexingPipeline(
     IColorAnalyzer? colorAnalyzer = null)
 {
     /// <summary>
+    /// Analyse détaillée du contenu pendant l'indexation (Paramètres) : après la description, le modèle fait l'inventaire
+    /// des éléments visibles des photos qui n'en ont pas encore, avec la même image.
+    /// </summary>
+    public bool AnalyzeContent { get; init; }
+
+    /// <summary>
     /// Traite toutes les photos du dossier. Chaque photo est enregistrée dès qu'elle est terminée :
     /// un arrêt (annulation) ne fait perdre que la photo en cours, reprise au prochain lancement.
     /// </summary>
@@ -143,10 +149,33 @@ public sealed class IndexingPipeline(
             // La fiche est consultable pendant l'indexation : si l'utilisateur la modifie pendant la réponse du modèle,
             // sa modification l'emporte. Seuls les champs de description sont écrits.
             database.SetAiDescription(id, description, visionSettings.Language, visionSettings.Model, prompt, stamp);
+            await AnalyzeContentAsync(id, image, cancellationToken).ConfigureAwait(false);
+        }
+        else if (AnalyzeContent && visionClient is not null && imagePreparer.CanPrepare(path) && NeedsElements(id))
+        {
+            var image = await imagePreparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
+            await AnalyzeContentAsync(id, image, cancellationToken).ConfigureAwait(false);
         }
 
         LinkLightroom(id, path, record.TakenAt, record.CameraModel);
         return id;
+    }
+
+    private bool NeedsElements(long id)
+    {
+        var elements = database.GetElements(id);
+        return elements.AnalyzedUtc is null && !elements.UserEdited;
+    }
+
+    private async Task AnalyzeContentAsync(long id, Imaging.PreparedImage image, CancellationToken cancellationToken)
+    {
+        if (!AnalyzeContent || visionClient is null || !NeedsElements(id))
+        {
+            return;
+        }
+        var stamp = database.GetElements(id).Stamp;
+        await new Content.ContentAnalyzer(database, visionClient, imagePreparer, visionSettings)
+            .AnalyzeImageAsync(id, image, stamp, overwriteUserEdited: false, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Un format illisible ne doit pas bloquer l'indexation : la couleur reste « non analysée ».</summary>

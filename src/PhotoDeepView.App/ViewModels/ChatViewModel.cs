@@ -21,7 +21,6 @@ public partial class ChatViewModel(
     Action onAnnotationSaved) : ViewModelBase
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(5) };
-    private readonly MagickImagePreparer _preparer = new();
     private PhotoChatSession? _session;
     private VisionSettings? _sessionSettings;
     private CancellationTokenSource? _cts;
@@ -98,7 +97,7 @@ public partial class ChatViewModel(
         var settings = settingsProvider();
         if (_session is null || settings != _sessionSettings)
         {
-            _session = new PhotoChatSession(VisionClientFactory.Create(Http, settings), _preparer, _photo, settings.ChatPrompt);
+            _session = new PhotoChatSession(VisionClientFactory.Create(Http, settings), new MagickImagePreparer(settings.EffectiveImageMaxSide), _photo, settings.ChatPrompt);
             _sessionSettings = settings;
         }
 

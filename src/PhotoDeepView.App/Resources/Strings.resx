@@ -129,4 +129,23 @@
   <data name="SearchPrecisionLarge" xml:space="preserve"><value>Large</value></data>
   <data name="SearchPrecisionAiVerified" xml:space="preserve"><value>Validé IA</value></data>
   <data name="SearchPrecisionTip" xml:space="preserve"><value>Large : toutes les photos proches par le sens. Équilibrée : réglage par défaut. Précise : tous les critères figurent dans le sujet ou les mots-clés de la fiche. Très précise : le sujet principal correspond. Validée par l'IA : le modèle d'IA relit toutes les photos de « Précise » et ne garde que celles qu'il valide (quelques secondes par lot de 25). Changer de cran ne relance pas la recherche.</value></data>
+  <data name="AnalyzeContentMenu" xml:space="preserve"><value>Analyser le contenu en détail…</value></data>
+  <data name="MenuAnalyzeAllContent" xml:space="preserve"><value>Analyser le contenu de toute la base…</value></data>
+  <data name="AnalyzeContentTitle" xml:space="preserve"><value>Analyse détaillée du contenu</value></data>
+  <data name="AnalyzeContentOne" xml:space="preserve"><value>Analyser en détail le contenu de « {0} » ?</value></data>
+  <data name="AnalyzeContentMany" xml:space="preserve"><value>Analyser en détail le contenu de {0} photos ?</value></data>
+  <data name="AnalyzeContentAll" xml:space="preserve"><value>Analyser en détail le contenu des {0} photo(s) qui n'ont pas encore d'inventaire ?</value></data>
+  <data name="AnalyzeContentNothingLeft" xml:space="preserve"><value>Toutes les photos de la base ont déjà un inventaire des éléments visibles.</value></data>
+  <data name="AnalyzeContentDetail" xml:space="preserve"><value>Le modèle d'IA regarde chaque photo (en grande taille, jamais la vignette) et fait l'inventaire des éléments visibles par catégorie : personnes, corps, vêtements, animaux, objets, nature et ciel, lieu, véhicules, autres. L'inventaire s'affiche dans la fiche, où vous pouvez le corriger, et la recherche en tient compte. La description ne change pas. Comptez le temps d'une description par photo ; « Pause » et « Arrêter » restent disponibles.</value></data>
+  <data name="AnalyzeContentEditedWarning" xml:space="preserve"><value>Inventaires corrigés à la main : {0} sur {1}. Par défaut, ils sont laissés tels quels. « Tout analyser » les remplace aussi.</value></data>
+  <data name="AnalyzeContentAction" xml:space="preserve"><value>Analyser</value></data>
+  <data name="AnalyzeContentKeepEdited" xml:space="preserve"><value>Analyser sauf les inventaires corrigés</value></data>
+  <data name="AnalyzeContentOverwrite" xml:space="preserve"><value>Tout analyser</value></data>
+  <data name="DetailElements" xml:space="preserve"><value>Éléments visibles (analyse détaillée)</value></data>
+  <data name="DetailElementsPlaceholder" xml:space="preserve"><value>Pas encore analysé. Clic droit sur la photo › Analyser le contenu en détail… ou une ligne par catégorie, par exemple « Corps : visage, mains ».</value></data>
+  <data name="SettingsAnalyzeContent" xml:space="preserve"><value>Analyser le contenu en détail pendant l'indexation</value></data>
+  <data name="SettingsAnalyzeContentHelp" xml:space="preserve"><value>Après la description, le modèle fait l'inventaire des éléments visibles (personnes, corps, vêtements, objets, nature…) des photos qui n'en ont pas encore. Recherche plus précise, mais l'indexation prend environ deux fois plus de temps.</value></data>
+  <data name="SettingsImageMaxSide" xml:space="preserve"><value>Taille de l'image envoyée au modèle (côté long, en pixels)</value></data>
+  <data name="SettingsImageMaxSideHelp" xml:space="preserve"><value>Pour la description, le chat et l'analyse détaillée. La photo d'origine (ou le plus grand aperçu d'un RAW) est réduite à cette taille ; la vignette n'est jamais utilisée. 1536 par défaut ; plus grand = plus de détails, mais plus lent. Entre 512 et 4096.</value></data>
+  <data name="ElementsEditedByUser" xml:space="preserve"><value>corrigé à la main</value></data>
 </root>

@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PhotoDeepView.App.Resources;
+using PhotoDeepView.Core.Content;
 using PhotoDeepView.Core.Imaging;
 using PhotoDeepView.Core.Metadata;
 using PhotoDeepView.Core.Models;
@@ -45,6 +46,18 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
     [ObservableProperty] public partial bool DescriptionEditedByUser { get; private set; }
 
     public bool HasDescriptionOrigin => DescriptionOrigin.Length > 0;
+
+    /// <summary>Inventaire des éléments visibles (analyse détaillée), une ligne par catégorie : « Corps : visage, mains ».</summary>
+    [ObservableProperty] public partial string Elements { get; set; } = string.Empty;
+
+    /// <summary>Modèle et date de l'analyse détaillée, et mention « corrigé à la main » (vide si jamais analysé).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasElementsOrigin))]
+    public partial string ElementsOrigin { get; private set; } = string.Empty;
+
+    public bool HasElementsOrigin => ElementsOrigin.Length > 0;
+
+    private string _loadedElements = string.Empty;
 
     private List<MetadataEntry> _allMetadata = [];
 
@@ -131,6 +144,8 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         DescriptionOrigin = string.Empty;
         DescriptionPromptText = string.Empty;
         DescriptionEditedByUser = false;
+        Elements = _loadedElements = string.Empty;
+        ElementsOrigin = string.Empty;
         if (photoId is null)
         {
             return;
@@ -156,6 +171,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
                 DescriptionPromptText = Photo.DescriptionPrompt ?? Strings.PromptNotRecorded;
                 DescriptionEditedByUser = Photo.UserEdited;
             }
+            LoadElements(db);
             SetMetadata(db.GetMetadata(_photoId));
             foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
             ReloadAnnotations(db);
@@ -174,6 +190,16 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         {
             Message = $"Aperçu indisponible : {ex.Message}";
         }
+    }
+
+    private void LoadElements(PhotoDatabase db)
+    {
+        var elements = db.GetElements(_photoId);
+        Elements = _loadedElements = PhotoElements.Format(elements.Groups);
+        var origin = elements.AnalyzedUtc is null && elements.Model is null ? string.Empty : AiOrigin.Format(elements.Model, elements.AnalyzedUtc);
+        ElementsOrigin = elements.UserEdited
+            ? (origin.Length == 0 ? Strings.ElementsEditedByUser : origin + " — " + Strings.ElementsEditedByUser)
+            : origin;
     }
 
     /// <summary>Recharge les réponses enregistrées (appelé aussi après un enregistrement depuis le chat).</summary>
@@ -218,6 +244,12 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
 
         using var db = new PhotoDatabase(databasePath());
         db.UpdateByUser(_photoId, NullIfEmpty(Description), taken, NullIfEmpty(CameraModel), lat, lon, ColorMode.Mode);
+        // Inventaire : enregistré seulement s'il a changé, pour qu'une fiche juste consultée reste « analysée par l'IA ».
+        if (PhotoElements.Format(PhotoElements.Parse(Elements)) != _loadedElements)
+        {
+            db.SetElementsByUser(_photoId, PhotoElements.Parse(Elements));
+        }
+        LoadElements(db);
         Photo = db.GetById(_photoId);
         Message = "Fiche enregistrée. Une réindexation ne remplacera pas vos modifications.";
     }

@@ -54,7 +54,10 @@ public static class EmbeddingIndexer
             var hash = SemanticText.Hash(model, text);
             if (!existing.TryGetValue(id, out var h) || h != hash)
             {
-                list.Add((id, text, SemanticText.KeywordsOf(description), SemanticText.SubjectOf(description), hash));
+                // Les éléments vus sur l'image rejoignent les mots-clés : une question courte (« seins ») y ressemble.
+                var keywords = string.Join(", ", new[] { SemanticText.KeywordsOf(description), SemanticText.ElementsOf(description) }
+                    .Where(k => !string.IsNullOrWhiteSpace(k)));
+                list.Add((id, text, keywords.Length == 0 ? null : keywords, SemanticText.SubjectOf(description), hash));
             }
         }
         return list;

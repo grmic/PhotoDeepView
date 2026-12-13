@@ -66,14 +66,14 @@ Chaque base porte une signature dans son en-tête SQLite (`PRAGMA application_id
 
 | Table | Contenu |
 |---|---|
-| `photos` | Une ligne par fichier : chemin (unique), SHA-256, taille, date de modification, date de prise de vue, appareil, GPS, description, langue, modèle, statut, `user_edited` (fiche modifiée à la main), `color_mode` (0 non analysée, 1 couleur, 2 noir et blanc, 3 viré). |
+| `photos` | Une ligne par fichier : chemin (unique), SHA-256, taille, date de modification, date de prise de vue, appareil, GPS, description, langue, modèle, statut, `user_edited` (fiche modifiée à la main), `color_mode` (0 non analysée, 1 couleur, 2 noir et blanc, 3 viré), et l'inventaire des éléments visibles : `elements` (texte « Catégorie : a, b », une ligne par catégorie), `elements_model`, `elements_utc`, `elements_edited` (corrigé à la main), `elements_updated` (repère d'écriture). |
 | `metadata` | Toutes les balises brutes : groupe, nom, valeur. |
 | `lightroom_refs` | Lien photo ↔ catalogue : chemin du `.lrcat`, identifiant Lightroom, chemin vu par Lightroom, `match_kind` (0 même fichier, 1 même nom + même date, 2 même nom seulement). |
 | `exclusions` | Fichiers à ne plus indexer (chemin, sans tenir compte de la casse), ignorés par l'indexation. |
 | `annotations` | Réponses du chat validées par l'utilisateur : photo, intitulé, consigne, réponse, modèle, date. |
-| `photos_fts`, `annotations_fts` | Index plein texte FTS5, accents ignorés, tenus à jour par des déclencheurs. La recherche interroge les deux. |
+| `photos_fts`, `annotations_fts` | Index plein texte FTS5, accents ignorés, tenus à jour par des déclencheurs. `photos_fts` a trois colonnes : `description`, `path`, `elements` (filtre de colonne `elements : (…)` pour l'inventaire seul). La recherche interroge les deux tables. |
 
-La version du schéma est dans `PRAGMA user_version` (actuellement 7 : la version 6 ajoute `description_prompt` et `described_utc` à `photos`, la version 7 la table `embeddings`, la version 8 `embeddings.keywords_vector`). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base. Avant toute migration d'une base existante, une copie complète est faite à côté d'elle (`<base>.v<ancienne version>.bak`, API de sauvegarde SQLite, jamais écrasée).
+La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la version 6 ajoute `description_prompt` et `described_utc` à `photos`, la version 7 la table `embeddings`, la version 8 `embeddings.keywords_vector`, la version 9 `embeddings.subject_vector`, la version 10 les colonnes `elements*` et recrée `photos_fts` avec la colonne `elements`). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base. Avant toute migration d'une base existante, une copie complète est faite à côté d'elle (`<base>.v<ancienne version>.bak`, API de sauvegarde SQLite, jamais écrasée).
 
 ## 5. Modèle vision
 
@@ -82,7 +82,7 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 7 : la versio
 - La consigne demande 3 à 5 phrases (sujet, personnes, lieu, moment, ambiance) puis une ligne de mots-clés, sans rien inventer. Elle est écrite en français pour le français, et en anglais avec la langue cible pour les autres langues.
 - Ports par défaut : Ollama `11434`, LM Studio `1234`. Pour un serveur sur un autre ordinateur, il doit écouter sur le réseau (pour Ollama : `OLLAMA_HOST=0.0.0.0`).
 
-**Préparation de l'image** (`MagickImagePreparer`) : tout part en JPEG de 1 536 pixels de côté au plus, orientation EXIF appliquée.
+**Préparation de l'image** (`MagickImagePreparer`) : tout part en JPEG qualité 85, orientation EXIF appliquée, réduit à `VisionSettings.ImageMaxSide` pixels de côté long (1 536 par défaut, borné de 512 à 4 096 par `EffectiveImageMaxSide`). La vignette de la liste n'est jamais envoyée.
 
 - **RAW** (`EmbeddedJpegExtractor`) : presque tous les boîtiers (Canon CR2/CR3, Nikon NEF, Sony ARW, Fujifilm RAF, DNG…) enregistrent un aperçu JPEG pleine taille dans le fichier. On parcourt le fichier à la recherche des débuts de JPEG, on suit leur structure jusqu'à la fin, et on garde le plus grand. Les données RAW compressées en « JPEG sans perte » sont écartées. Si aucun aperçu d'au moins 1 000 pixels n'existe, Magick.NET développe le RAW avec LibRaw (plus lent). Comme l'aperçu n'a souvent pas sa propre orientation, on reprend celle du RAW.
 - **HEIC/HEIF, TIFF** : décodés par Magick.NET.
@@ -105,6 +105,14 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 7 : la versio
 - `QueryInterpreter` (option, par défaut) : le modèle vision, en texte seul, transforme la demande en `QueryPlan` JSON (sujet, critères, exclusions, cadrage, reformulation). Repli sur `QueryPlan.FromRules`. Plans gardés en mémoire pendant la session. Exclusions cherchées dans le sujet et les mots-clés.
 - `VisualReranker` (option) : une question OUI/NON au modèle vision, avec l'image, pour chacune des 12 meilleures photos ; validées en tête (✓ image), écartées en fin (✗ image).
 - Curseur de précision (5 crans) : `SemanticSearch.SearchAllAsync` renvoie tous les candidats (jusqu'à 100, sans coupure de similarité), chacun avec `MaxPrecision`. Large ; Équilibrée ; Précise = tous les critères dans le sujet (ligne Sujet ou début de la 1re phrase) ou la ligne de mots-clés ; Très précise = critères dans le sujet ou la première moitié des mots-clés ; Validée par l'IA = photos de Précise relues par `AiReranker` par lots de 25, seules les validées restent. `Filter` filtre sans recalcul ; l'app garde la dernière recherche et l'avis de l'IA (`LastSearch`). `AppSettings.SearchPrecision` mémorise le cran.
+
+## 5 ter. Analyse détaillée du contenu
+
+- `Content/ContentAnalyzer` : consigne JSON (clés `personnes`, `corps`, `vetements`, `animaux`, `objets`, `nature`, `lieu`, `vehicules`, `autres` ; listes de mots courts, nudité nommée de façon neutre). `ParseAnswer` ignore les blocs `<think>` et les clôtures Markdown, accepte une chaîne seule et les clés inconnues, met en minuscules, dédoublonne, 30 éléments au plus par catégorie.
+- `Content/PhotoElements` : `Format` / `Parse` du texte modifiable (une ligne par catégorie ; ligne sans « : » → « Autres »).
+- Concurrence : `PhotoDatabase.SetAiElements` n'écrit que si `elements_updated` n'a pas changé depuis la lecture et si l'inventaire n'est pas corrigé à la main (sauf confirmation). `SetElementsByUser` pose `elements_edited = 1`.
+- Lancement : sélection (menu contextuel), toute la base (`IdsWithoutElements`, donc reprise après arrêt), ou pendant l'indexation (`IndexingPipeline.AnalyzeContent`, réglage `AnalyzeContentDuringIndexing`, avec l'image déjà préparée pour la description). Tâche de fond avec `PauseController` et annulation.
+- Recherche : `GetSearchText` et `GetSearchableTexts` ajoutent une ligne « Éléments visibles : … » (`SemanticText.WithElements`), donc les embeddings sont recalculés quand l'inventaire change (`SemanticText` v5) ; `ElementsOf` rejoint la ligne de mots-clés pour le vecteur `keywords_vector` et les « essentiels » du curseur de précision. `PhotoDatabase.ElementRanking` (FTS5 sur la seule colonne `elements`, classé par nombre de critères) entre dans la fusion RRF avec le poids 1,5. Un élément de l'inventaire ne compte comme sujet que si aucune photo n'a le critère dans son sujet ou ses premiers mots-clés (« seins » oui, « ciel » non quand il existe des photos du ciel). Synonymes `FrenchLexicon` : sein/poitrine/buste, yeux/regard/œil, passant/piéton/promeneur, nu/nudité/dénudé.
 
 ## 6. Couleur ou noir et blanc
 

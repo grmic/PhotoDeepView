@@ -43,7 +43,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
   - **toute API compatible OpenAI** : LM Studio, llama.cpp server, vLLM, LocalAI…
 - Réglages : adresse du serveur, modèle (choisi dans une liste déroulante des modèles installés sur le serveur, avec un bouton pour l'actualiser), clé d'API facultative, langue des descriptions.
 - La description est rédigée **en français par défaut**, ou dans la langue choisie. Elle se termine par une liste de mots-clés.
-- Les images sont converties en JPEG et réduites (1 536 pixels de côté au plus) avant l'envoi :
+- Les images sont converties en JPEG et réduites avant l'envoi (1 536 pixels de côté long par défaut, réglable de 512 à 4 096 ; jamais la vignette) :
   - **RAW** : on utilise l'aperçu JPEG pleine taille que le boîtier enregistre dans le fichier. C'est rapide et fidèle au rendu de l'appareil. S'il n'y en a pas, le RAW est développé par Magick.NET (LibRaw).
   - **HEIC/HEIF et TIFF** : décodés par Magick.NET, de la même façon sur macOS et Windows.
   - L'orientation EXIF est appliquée, pour que le modèle voie l'image à l'endroit.
@@ -67,6 +67,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Le logiciel refuse d'ouvrir un fichier qui n'est pas une base PhotoDeepView (un catalogue Lightroom, par exemple), sans le modifier.
 - Recherche plein texte dans les descriptions, les chemins et les réponses enregistrées depuis le chat, insensible aux accents.
 - **Recherche en langage naturel** : l'utilisateur décrit la photo avec ses mots (« une femme aux cheveux roux, de dos ») et le logiciel propose les photos les plus ressemblantes, classées, avec un pourcentage de ressemblance. Recherche hybride : sens (embeddings d'un modèle local choisi par l'utilisateur dans la liste des modèles du serveur, par exemple bge-m3 ; même serveur que le modèle vision ou serveur distinct ; bouton « Tester » ; le modèle est servi par Ollama ou LM Studio, jamais chargé par le logiciel) et mots-clés (FTS5, BM25), fusionnés par rang. Les embeddings sont calculés après chaque indexation et avant chaque recherche pour les fiches nouvelles ou modifiées. Sans modèle d'embeddings, la recherche se fait par mots-clés.
+- **Analyse détaillée du contenu** : sur demande (sélection ou toute la base, en tâche de fond avec Pause et Arrêter) ou en option pendant l'indexation, le modèle vision dresse l'inventaire des éléments visibles par catégorie (personnes, corps, vêtements, animaux, objets, nature et ciel, lieu, véhicules, autres). L'inventaire est enregistré dans la base, affiché et modifiable dans la fiche ; une correction à la main n'est jamais remplacée sans confirmation. La recherche l'utilise avec un poids fort et des synonymes simples (seins/poitrine), sans que le décor passe devant le sujet.
 - Filtres à venir : date, appareil, lieu, catalogue Lightroom.
 
 ### F6. Chat avec le modèle

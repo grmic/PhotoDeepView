@@ -36,6 +36,23 @@ public partial class RedescribeWindow : Window
         KeepButton.Content = userEdited > 0 ? Strings.RedescribeKeepEdited : Strings.Redescribe;
     }
 
+    /// <summary>
+    /// Même confirmation pour une autre opération de l'IA qui protège les modifications faites à la main
+    /// (analyse détaillée du contenu) : titre, explication et libellés propres à l'opération.
+    /// </summary>
+    public RedescribeWindow(string title, string message, string detail, string editedWarning, int userEdited,
+        string actionLabel, string keepLabel, string allLabel) : this()
+    {
+        Title = title;
+        MessageText.Text = message;
+        DetailText.Text = detail;
+        EditedText.IsVisible = userEdited > 0;
+        EditedText.Text = userEdited == 0 ? string.Empty : editedWarning;
+        AllButton.IsVisible = userEdited > 0;
+        AllButton.Content = allLabel;
+        KeepButton.Content = userEdited > 0 ? keepLabel : actionLabel;
+    }
+
     private void Keep_Click(object? sender, RoutedEventArgs e) => Close(RedescribeChoice.KeepUserEdited);
     private void All_Click(object? sender, RoutedEventArgs e) => Close(RedescribeChoice.All);
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(RedescribeChoice.Cancel);

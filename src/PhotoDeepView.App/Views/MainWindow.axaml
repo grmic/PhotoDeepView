@@ -80,6 +80,7 @@
                     <ListBox.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="{x:Static r:Strings.RedescribeMenu}" Click="Redescribe_Click" />
+                            <MenuItem Header="{x:Static r:Strings.AnalyzeContentMenu}" Click="AnalyzeContent_Click" />
                             <Separator />
                             <MenuItem Header="{x:Static r:Strings.DeleteFromIndex}" Click="DeleteFromIndex_Click" />
                             <MenuItem Header="{x:Static r:Strings.DeleteAndExcludeMenu}" Click="DeleteAndExclude_Click" />
@@ -137,6 +138,15 @@
                                 <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DescriptionPromptText}" FontSize="12" TextWrapping="Wrap" />
                                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Static r:Strings.DescriptionEditedByUser}" FontSize="12"
                                            FontStyle="Italic" IsVisible="{Binding DescriptionEditedByUser}" />
+                            </Grid>
+
+                            <!-- Analyse détaillée du contenu : inventaire modifiable des éléments visibles -->
+                            <TextBlock Text="{x:Static r:Strings.DetailElements}" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding Elements}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60"
+                                     PlaceholderText="{x:Static r:Strings.DetailElementsPlaceholder}" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasElementsOrigin}" Opacity="0.75">
+                                <TextBlock Text="{x:Static r:Strings.AiModelLabel}" FontSize="12" FontWeight="SemiBold" />
+                                <SelectableTextBlock Grid.Column="1" Text="{Binding ElementsOrigin}" FontSize="12" TextWrapping="Wrap" />
                             </Grid>
 
                             <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
