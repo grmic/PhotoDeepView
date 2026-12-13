@@ -128,7 +128,7 @@ dotnet publish src/PhotoDeepView.App -c Release -r win-x64 --self-contained -p:P
 
 Then start `publish/mac/PhotoDeepView` (Mac) or `publish\windows\PhotoDeepView.exe` (Windows). The self-test runs with `PhotoDeepView --self-test`.
 
-These versions are not signed with a paid certificate: at first start, macOS and Windows (SmartScreen) show a warning. [Getting started](getting-started.md) explains how to accept it.
+These versions are not signed with a paid certificate: at first start, macOS and Windows (SmartScreen) show a warning. [Getting started](getting-started.md#on-mac-allowing-the-app-at-first-start) explains how to accept it (Mac and [Windows](getting-started.md#on-windows-allowing-the-program-at-first-start)).
 
 ## 7. Uninstalling
 
