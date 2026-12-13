@@ -45,6 +45,8 @@ public partial class SettingsViewModel : ViewModelBase
         LightroomFolder = settings.LightroomFolder;
         AvailableModels.Add(Model);
         RerankWithAi = settings.RerankWithAi;
+        InterpretQueryWithAi = settings.InterpretQueryWithAi;
+        RerankVisually = settings.RerankVisually;
         var embedding = settings.Embedding;
         EmbeddingSameServer = embedding.SameServerAsVision;
         EmbeddingProvider = embedding.Provider;
@@ -87,6 +89,8 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] public partial string EmbeddingApiKey { get; set; } = string.Empty;
     [ObservableProperty] public partial string EmbeddingStatus { get; set; } = string.Empty;
     [ObservableProperty] public partial bool RerankWithAi { get; set; }
+    [ObservableProperty] public partial bool InterpretQueryWithAi { get; set; }
+    [ObservableProperty] public partial bool RerankVisually { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshEmbeddingModelsCommand), nameof(TestEmbeddingCommand))]
@@ -396,6 +400,8 @@ public partial class SettingsViewModel : ViewModelBase
             Vision = vision,
             Embedding = embedding,
             RerankWithAi = RerankWithAi,
+            InterpretQueryWithAi = InterpretQueryWithAi,
+            RerankVisually = RerankVisually,
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),

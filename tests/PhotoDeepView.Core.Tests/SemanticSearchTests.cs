@@ -102,6 +102,149 @@ public class SemanticSearchTests
         }
     }
 
+    // Cas réel : « photographies du ciel » plaçait en tête des randonneurs dont le ciel n'est que le décor.
+    private const string Hiker1 =
+        "Un homme, les bras levés en signe de joie, se tient sur un versant herbeux au milieu d'un paysage alpin spectaculaire. "
+        + "Derrière lui, des montagnes rocheuses et des glaciers dominent la scène. Le ciel est partiellement nuageux, avec des bleus "
+        + "profonds contrastant avec les blancs des nuages.\n\nMots-clés : montagne, randonnée, glacier, cairn, ciel nuageux, joie, paysage";
+    private const string Hiker2 =
+        "Un homme souriant, vêtu d'un t-shirt clair, pose joyeusement avec les bras écartés sur un sentier rocailleux en montagne. "
+        + "Derrière lui s'étend un paysage alpin avec des sommets enneigés sous un ciel nuageux.\n\nMots-clés : montagne, glacier, randonnée, nuageux, homme";
+    private const string Sky1 =
+        "Un ciel d'orage aux nuages sombres et tourmentés occupe presque toute l'image, au-dessus d'une étroite bande de plaine. "
+        + "La lumière est dramatique.\nSujet principal : ciel d'orage\nMots-clés : ciel, nuages, orage, dramatique";
+    private const string Sky2 =
+        "Le ciel au coucher du soleil, strié de nuages roses et orangés. Aucun sujet au sol.\n\nMots-clés : ciel, nuages, coucher de soleil";
+
+    [Fact]
+    public async Task Sky_photos_rank_before_hikers_with_sky_in_the_background()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var hiker1 = db.UpsertPhoto(Photo("/p/IMG_3551.jpg", Hiker1));
+        var hiker2 = db.UpsertPhoto(Photo("/p/IMG_3552.jpg", Hiker2));
+        var sky1 = db.UpsertPhoto(Photo("/p/1.jpg", Sky1));
+        var sky2 = db.UpsertPhoto(Photo("/p/2.jpg", Sky2));
+        var embedder = new BagOfWordsEmbedder();
+        var ct = TestContext.Current.CancellationToken;
+        await EmbeddingIndexer.UpdateAsync(db, embedder, null, ct);
+        var aiPlan = QueryInterpreter.ParseAnswer(
+            """{"sujet":"ciel","criteres":["ciel"],"exclusions":[],"cadrage":null,"reformulation":"le ciel, sujet principal de la photo"}""",
+            "photographies du ciel");
+
+        foreach (var client in new IEmbeddingClient?[] { embedder, null })
+        {
+            foreach (var plan in new[] { null, aiPlan })
+            {
+                var hits = await SemanticSearch.SearchAsync(db, client, "photographies du ciel", 10, ct, plan);
+                var ids = hits.Select(h => h.PhotoId).ToList();
+                Assert.Equal(new[] { sky1, sky2 }.Order(), ids.Take(2).Order());
+                Assert.All(hits.Take(2), h => Assert.True(h.SubjectMatch));
+                Assert.All(hits.Where(h => h.PhotoId == hiker1 || h.PhotoId == hiker2), h => Assert.False(h.SubjectMatch));
+                Assert.True(hits[0].Relevance >= hits[^1].Relevance);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Exclusions_from_the_plan_remove_photos_showing_them()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var hiker = db.UpsertPhoto(Photo("/p/IMG_3552.jpg", Hiker2));
+        var sky = db.UpsertPhoto(Photo("/p/1.jpg", Sky1));
+        var plan = new QueryPlan("paysage de montagne sans personne", null, ["montagne"], ["homme"], null, FromAi: true);
+        db.UpsertPhoto(Photo("/p/3.jpg", "Un massif de montagne enneigé au lever du jour.\nMots-clés : montagne, neige, aube"));
+
+        var hits = await SemanticSearch.SearchAsync(db, null, "paysage de montagne sans personne", 10,
+            TestContext.Current.CancellationToken, plan);
+
+        Assert.DoesNotContain(hiker, hits.Select(h => h.PhotoId));
+        Assert.DoesNotContain(sky, hits.Select(h => h.PhotoId));
+        Assert.Single(hits);
+    }
+
+    [Theory]
+    [InlineData("Un ciel d'orage.\nSujet principal : ciel d'orage\nMots-clés : ciel", "ciel d'orage")]
+    [InlineData("Un homme se tient sur un versant. Derrière lui, le ciel.\nMots-clés : montagne", "Un homme se tient sur un versant")]
+    [InlineData("Mots-clés : ciel", null)]
+    [InlineData("", null)]
+    public void Subject_is_the_subject_line_or_the_first_sentence(string description, string? subject) =>
+        Assert.Equal(subject, SemanticText.SubjectOf(description));
+
+    [Fact]
+    public void Query_interpreter_reads_the_model_answer_or_gives_up()
+    {
+        var plan = QueryInterpreter.ParseAnswer("""
+            <think>L'utilisateur veut le ciel.</think>
+            ```json
+            {"sujet": "ciel", "criteres": ["ciel", "nuages"], "exclusions": ["personne"], "cadrage": "plan large",
+             "reformulation": "un ciel nuageux"}
+            ```
+            """, "photographies du ciel sans personne");
+        Assert.NotNull(plan);
+        Assert.True(plan.FromAi);
+        Assert.Equal("ciel", plan.Subject);
+        Assert.Equal(["ciel", "nuages"], plan.Criteria);
+        Assert.Equal(["personne"], plan.Exclusions);
+        Assert.Equal("plan large", plan.Framing);
+        Assert.Equal("ciel nuages plan large", plan.CriteriaText);
+        Assert.Equal("un ciel nuageux", plan.SearchText);
+
+        var subjectOnly = QueryInterpreter.ParseAnswer("""{"sujet":"chien","criteres":[],"cadrage":"null"}""", "un chien");
+        Assert.Equal(["chien"], subjectOnly!.Criteria);
+        Assert.Null(subjectOnly.Framing);
+        Assert.Equal("un chien", subjectOnly.SearchText);
+
+        Assert.Null(QueryInterpreter.ParseAnswer("Je ne sais pas.", "x"));
+        Assert.Null(QueryInterpreter.ParseAnswer("{ pas du json }", "x"));
+        Assert.Null(QueryInterpreter.ParseAnswer("""{"sujet":null,"criteres":[]}""", "x"));
+        Assert.Contains("photographies du ciel", QueryInterpreter.BuildPrompt("photographies du ciel"));
+    }
+
+    private sealed class YesNoVision(params string[] answers) : IVisionClient
+    {
+        public int Calls { get; private set; }
+        public List<PreparedImageMarker> Seen { get; } = [];
+
+        public Task<string> ChatAsync(Imaging.PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken ct = default)
+        {
+            Seen.Add(new PreparedImageMarker(image is not null, turns[^1].Content));
+            return Task.FromResult(answers[Calls++ % answers.Length]);
+        }
+    }
+
+    public sealed record PreparedImageMarker(bool HasImage, string Prompt);
+
+    private sealed class AnyPreparer : Imaging.IImagePreparer
+    {
+        public bool CanPrepare(string path) => true;
+        public Task<Imaging.PreparedImage> PrepareAsync(string path, CancellationToken ct = default) =>
+            Task.FromResult(new Imaging.PreparedImage([0xFF, 0xD8], "image/jpeg"));
+    }
+
+    [Fact]
+    public async Task Visual_check_looks_at_each_image_and_reads_yes_or_no()
+    {
+        using var tmp = new TempFolder();
+        var a = tmp.File("a.jpg", [1]);
+        var b = tmp.File("b.jpg", [1]);
+        var c = tmp.File("c.jpg", [1]);
+        var vision = new YesNoVision("OUI", "<think>Le ciel est en décor.</think>Non.", "Peut-être");
+        var plan = new QueryPlan("le ciel", "ciel", ["ciel"], [], null, true);
+
+        var verdicts = await VisualReranker.CheckAsync(vision, new AnyPreparer(), "photographies du ciel", plan,
+            [(1, a), (2, b), (3, c), (4, Path.Combine(tmp.Path, "absente.jpg"))], null, TestContext.Current.CancellationToken);
+
+        Assert.Equal([(1L, (bool?)true), (2L, false), (3L, null), (4L, null)], verdicts);
+        Assert.Equal(3, vision.Calls); // pas d'appel pour un fichier introuvable
+        Assert.All(vision.Seen, s => Assert.True(s.HasImage));
+        Assert.Contains("« ciel »", vision.Seen[0].Prompt);
+        Assert.Contains("décor", vision.Seen[0].Prompt);
+        Assert.Equal(true, VisualReranker.ParseAnswer("**Oui**, c'est bien un ciel."));
+        Assert.Equal(false, VisualReranker.ParseAnswer("No."));
+    }
+
     [Theory]
     [InlineData("femme nue", "Une femme pieds nus, vêtue d'une robe.", 1, true)]
     [InlineData("femme nue", "Une femme danse pieds-nus.", 1, false)]

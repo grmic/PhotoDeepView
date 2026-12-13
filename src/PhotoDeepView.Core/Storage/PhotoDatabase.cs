@@ -8,7 +8,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 8;
+    private const int SchemaVersion = 9;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -104,6 +104,11 @@ public sealed class PhotoDatabase : IDisposable
         {
             // Second vecteur, calculé sur la seule ligne « Mots-clés » : plus net pour les questions courtes.
             Execute("ALTER TABLE embeddings ADD COLUMN keywords_vector BLOB;", tx);
+        }
+        if (current < 9)
+        {
+            // Troisième vecteur, sur le sujet principal seul : distingue le sujet du décor (« ciel » en arrière-plan).
+            Execute("ALTER TABLE embeddings ADD COLUMN subject_vector BLOB;", tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -707,27 +712,33 @@ public sealed class PhotoDatabase : IDisposable
     }
 
     /// <summary>Enregistre l'embedding (normalisé) d'une photo pour un modèle donné.</summary>
-    public void UpsertEmbedding(long photoId, string model, string textHash, float[] vector, float[]? keywordsVector = null) =>
+    public void UpsertEmbedding(long photoId, string model, string textHash, float[] vector, float[]? keywordsVector = null,
+        float[]? subjectVector = null) =>
         Execute("""
-            INSERT INTO embeddings (photo_id, model, text_hash, vector, keywords_vector, updated_utc) VALUES ($id, $m, $h, $v, $k, $now)
+            INSERT INTO embeddings (photo_id, model, text_hash, vector, keywords_vector, subject_vector, updated_utc)
+            VALUES ($id, $m, $h, $v, $k, $s, $now)
             ON CONFLICT(photo_id) DO UPDATE SET model = excluded.model, text_hash = excluded.text_hash,
-                vector = excluded.vector, keywords_vector = excluded.keywords_vector, updated_utc = excluded.updated_utc;
+                vector = excluded.vector, keywords_vector = excluded.keywords_vector, subject_vector = excluded.subject_vector,
+                updated_utc = excluded.updated_utc;
             """, null,
             ("$id", photoId), ("$m", model), ("$h", textHash), ("$v", VectorMath.ToBytes(vector)),
             ("$k", keywordsVector is null ? DBNull.Value : VectorMath.ToBytes(keywordsVector)),
+            ("$s", subjectVector is null ? DBNull.Value : VectorMath.ToBytes(subjectVector)),
             ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
 
-    /// <summary>Embeddings calculés avec ce modèle.</summary>
-    public IReadOnlyList<(long PhotoId, float[] Vector, float[]? KeywordsVector)> GetEmbeddings(string model)
+    /// <summary>Embeddings calculés avec ce modèle : texte entier, mots-clés et sujet principal.</summary>
+    public IReadOnlyList<(long PhotoId, float[] Vector, float[]? KeywordsVector, float[]? SubjectVector)> GetEmbeddings(string model)
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT photo_id, vector, keywords_vector FROM embeddings WHERE model = $m;";
+        cmd.CommandText = "SELECT photo_id, vector, keywords_vector, subject_vector FROM embeddings WHERE model = $m;";
         cmd.Parameters.AddWithValue("$m", model);
         using var r = cmd.ExecuteReader();
-        var list = new List<(long, float[], float[]?)>();
+        var list = new List<(long, float[], float[]?, float[]?)>();
         while (r.Read())
         {
-            list.Add((r.GetInt64(0), VectorMath.FromBytes((byte[])r[1]), r.IsDBNull(2) ? null : VectorMath.FromBytes((byte[])r[2])));
+            list.Add((r.GetInt64(0), VectorMath.FromBytes((byte[])r[1]),
+                r.IsDBNull(2) ? null : VectorMath.FromBytes((byte[])r[2]),
+                r.IsDBNull(3) ? null : VectorMath.FromBytes((byte[])r[3])));
         }
         return list;
     }

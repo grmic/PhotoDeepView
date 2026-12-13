@@ -101,6 +101,10 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 7 : la versio
 
 - `Search/CriteriaCheck` : après la fusion, vérifie dans le texte de chaque candidat (`PhotoDatabase.GetSearchText`) les critères de la question, sans accents, en ignorant les tournures trompeuses (« pieds nus » pour « nu »). Un candidat qui contredit un critère absent (« vêtue » pour « nue ») est écarté. S'il existe des photos qui remplissent tous les critères, elles passent en tête et les autres ne restent que si leur similarité est à moins de 0,04 de la meilleure.
 
+- Sujet principal : les descriptions ont une ligne « Sujet principal : » (prompt par défaut, ajoutée aux prompts personnalisés). `SemanticText.SubjectOf` la lit, ou prend la première phrase. Troisième vecteur `subject_vector` (schéma v9) ; similarité = moitié texte (texte entier + mots-clés), moitié sujet. Côté mots, `SubjectMatch` (tous les critères dans le sujet) classe après « tous les critères » et avant le score.
+- `QueryInterpreter` (option, par défaut) : le modèle vision, en texte seul, transforme la demande en `QueryPlan` JSON (sujet, critères, exclusions, cadrage, reformulation). Repli sur `QueryPlan.FromRules`. Plans gardés en mémoire pendant la session. Exclusions cherchées dans le sujet et les mots-clés.
+- `VisualReranker` (option) : une question OUI/NON au modèle vision, avec l'image, pour chacune des 12 meilleures photos ; validées en tête (✓ image), écartées en fin (✗ image).
+
 ## 6. Couleur ou noir et blanc
 
 `ColorAnalyzer` réduit l'image à 256 pixels, puis calcule pour chaque pixel sa chrominance (composantes Cb/Cr, c'est-à-dire l'écart à un gris de même luminosité). Les ombres et hautes lumières extrêmes sont ignorées.

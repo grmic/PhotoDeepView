@@ -122,4 +122,8 @@
   <data name="RedescribeKeepEdited" xml:space="preserve"><value>Redécrire sauf les fiches modifiées</value></data>
   <data name="RedescribeAll" xml:space="preserve"><value>Tout redécrire</value></data>
   <data name="Redescribe" xml:space="preserve"><value>Redécrire</value></data>
+  <data name="SettingsInterpretQuery" xml:space="preserve"><value>Comprendre la demande avec le modèle d'IA</value></data>
+  <data name="SettingsInterpretQueryHelp" xml:space="preserve"><value>Avant de chercher, le modèle d'IA de l'onglet « Modèle d'IA » analyse votre phrase : sujet principal, critères exigés, exclusions (« sans personne ») et cadrage. Une photo dont le sujet correspond passe devant une photo où il n'est que dans le décor. Ajoute une à quelques secondes par recherche. Si le modèle ne répond pas, la recherche utilise les règles habituelles.</value></data>
+  <data name="SettingsRerankVisually" xml:space="preserve"><value>Vérifier les meilleurs résultats en regardant les images</value></data>
+  <data name="SettingsRerankVisuallyHelp" xml:space="preserve"><value>Le modèle vision regarde les 12 meilleures photos et dit si chacune correspond vraiment à la recherche. Celles qu'il valide passent en tête (✓ image), celles qu'il écarte passent en fin de liste (✗ image). C'est le plus fiable, mais compte quelques secondes par photo.</value></data>
 </root>

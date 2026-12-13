@@ -84,9 +84,15 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 
 **Le cadrage dans les descriptions.** Depuis cette version, le modèle d'IA précise le cadrage dans chaque nouvelle description : gros plan, plan rapproché, plan moyen, plan large ou plan d'ensemble. Les recherches comme « visage en gros plan » sont donc plus fiables pour les photos décrites à partir de maintenant. Les descriptions existantes ne changent pas.
 
+**Le sujet principal compte plus que le décor.** Pour « photographies du ciel », une photo dont le ciel est le sujet passe devant un randonneur photographié devant un ciel nuageux. Chaque nouvelle description se termine par une ligne « Sujet principal : … » (par exemple « Sujet principal : randonneur en montagne »), juste avant les mots-clés. Cette ligne pèse lourd dans la recherche, par le sens comme par les mots. Pour les descriptions faites avant cette version, c'est leur première phrase qui tient lieu de sujet. Pour leur ajouter la vraie ligne, utilisez **Redécrire avec le prompt actuel** (section 4). Après la mise à jour, la première recherche prépare à nouveau toutes les fiches : cela peut prendre quelques minutes.
+
+**Comprendre la demande (option, activée par défaut).** Avant de chercher, le modèle d'IA de l'onglet « Modèle d'IA » analyse votre phrase et en tire le sujet principal, les critères, les exclusions (« sans personne ») et le cadrage. La ligne d'état affiche ce qu'il a compris, par exemple : « Compris : sujet « ciel », critères « ciel » ». Il corrige aussi les fautes de frappe (« photgraphies du ciel »). Cela ajoute une à quelques secondes par recherche ; une même recherche n'est analysée qu'une fois par session. Si le modèle ne répond pas, la recherche utilise les règles habituelles et la ligne d'état le signale. Réglage : **Paramètres › Recherche › Comprendre la demande avec le modèle d'IA**.
+
 **Tous les critères comptent.** Les photos qui remplissent tous les critères de la question passent en premier. Dès qu'il y en a, les autres ne sont proposées que si leur sens est presque aussi proche. Une fiche qui dit le contraire d'un critère est écartée : pour « femme nue », une femme « vêtue d'une jupe » ou « habillée » n'apparaît pas. Les tournures trompeuses sont ignorées : « pieds nus », « tête nue » ou « à l'œil nu » ne comptent pas comme « nu ».
 
 **Affiner avec le modèle d'IA (option).** Dans **Paramètres › Recherche**, cochez **Affiner le classement avec le modèle d'IA**. Le modèle de l'onglet « Modèle d'IA » relit alors les 25 meilleurs résultats et place en tête ceux qui correspondent vraiment à votre description, marqués **✓ IA**. Les autres suivent, par pertinence. C'est plus précis, mais chaque recherche prend quelques secondes de plus.
+
+**Vérifier en regardant les images (option).** Dans **Paramètres › Recherche**, cochez **Vérifier les meilleurs résultats en regardant les images**. Le modèle vision regarde alors chacune des 12 meilleures photos, et pas seulement leur description, et dit si elle correspond vraiment à la recherche. Celles qu'il valide passent en tête, marquées **✓ image**. Celles qu'il écarte passent en fin de liste, marquées **✗ image**. C'est le plus fiable, mais compte quelques secondes par photo.
 
 **La qualité dépend du modèle d'embeddings.** Les descriptions sont en français : choisissez un modèle **multilingue**, comme **bge-m3**. Un modèle surtout entraîné sur l'anglais, comme `nomic-embed-text` v1.5, comprend mal le français et classe moins bien. Le bouton **Tester** vous prévient dans ce cas.
 
@@ -244,7 +250,9 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 
 **Recherche**
 - Le serveur et le **modèle d'embeddings** de la recherche en langage naturel, avec les boutons **Actualiser la liste** et **Tester** (voir la section 3).
+- **Comprendre la demande avec le modèle d'IA** : activé par défaut (voir la section 3).
 - **Affiner le classement avec le modèle d'IA** : option plus précise et plus lente (voir la section 3).
+- **Vérifier les meilleurs résultats en regardant les images** : option la plus fiable et la plus lente (voir la section 3).
 
 **Interface**
 - **Langue de l'interface** : français pour le moment. D'autres langues viendront.

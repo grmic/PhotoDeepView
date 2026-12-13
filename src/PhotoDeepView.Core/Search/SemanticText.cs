@@ -19,7 +19,7 @@ public static class SemanticText
     }
 
     /// <summary>Version du calcul : la changer fait recalculer tous les embeddings.</summary>
-    private const string Version = "v2-keywords";
+    private const string Version = "v3-subject";
 
     /// <summary>Empreinte du texte : l'embedding est à refaire quand elle change.</summary>
     public static string Hash(string model, string text) =>
@@ -39,6 +39,37 @@ public static class SemanticText
         var m = KeywordsLine.Match(description);
         return m.Success ? m.Groups["k"].Value.Trim() : null;
     }
+
+    private static readonly System.Text.RegularExpressions.Regex SubjectLine = new(
+        @"^\s*(sujet principal|main subject|hauptmotiv|sujeto principal|soggetto principale|assunto principal|hoofdonderwerp)\s*:\s*(?<s>.+)$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Multiline);
+
+    /// <summary>
+    /// Sujet principal de la photo : la ligne « Sujet principal : … » de la description, ou à défaut sa première
+    /// phrase (les descriptions commencent par le sujet), ou null. Sert à distinguer le sujet du décor.
+    /// </summary>
+    public static string? SubjectOf(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return null;
+        }
+        var m = SubjectLine.Match(description);
+        if (m.Success)
+        {
+            return m.Groups["s"].Value.Trim();
+        }
+        var first = description.Trim();
+        if (KeywordsLine.Match(first) is { Success: true, Index: 0 })
+        {
+            return null;
+        }
+        var end = first.IndexOfAny(['.', '!', '?', '\n']);
+        return (end > 0 ? first[..end] : first).Trim();
+    }
+
+    /// <summary>Vrai si la description contient une vraie ligne « Sujet principal » (et pas seulement une première phrase).</summary>
+    public static bool HasSubjectLine(string? description) => description is not null && SubjectLine.IsMatch(description);
 
     /// <summary>Certains modèles attendent un préfixe différent pour la question et pour les documents.</summary>
     public static string AsDocument(string model, string text) => Prefixes(model).Document + text;

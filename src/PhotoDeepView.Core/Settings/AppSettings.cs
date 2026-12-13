@@ -24,6 +24,12 @@ public sealed record AppSettings
     /// <summary>Faire reclasser les meilleurs résultats de la recherche en langage naturel par le modèle d'IA (plus lent).</summary>
     public bool RerankWithAi { get; init; }
 
+    /// <summary>Le modèle d'IA analyse d'abord la demande (sujet, critères, exclusions, cadrage). Repli sur les règles s'il échoue.</summary>
+    public bool InterpretQueryWithAi { get; init; } = true;
+
+    /// <summary>Le modèle vision regarde les meilleures photos pour valider les résultats (plus lent).</summary>
+    public bool RerankVisually { get; init; }
+
     /// <summary>Réglages d'embeddings effectifs (serveur du modèle vision si demandé).</summary>
     public EmbeddingSettings EffectiveEmbedding => Embedding.Resolve(Vision);
 

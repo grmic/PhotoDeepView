@@ -21,12 +21,13 @@ public static class EmbeddingIndexer
         foreach (var batch in pending.Chunk(BatchSize))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            // Pour chaque fiche : le texte entier, puis (s'il existe) la ligne de mots-clés seule.
+            // Pour chaque fiche : le texte entier, puis (s'ils existent) la ligne de mots-clés et le sujet principal seuls.
             var inputs = new List<string>();
             foreach (var p in batch)
             {
                 inputs.Add(SemanticText.AsDocument(client.Model, p.Text));
                 if (p.Keywords is not null) inputs.Add(SemanticText.AsDocument(client.Model, p.Keywords));
+                if (p.Subject is not null) inputs.Add(SemanticText.AsDocument(client.Model, p.Subject));
             }
             var vectors = await client.EmbedAsync(inputs, cancellationToken).ConfigureAwait(false);
             var v = 0;
@@ -34,7 +35,8 @@ public static class EmbeddingIndexer
             {
                 var full = VectorMath.Normalize(vectors[v++]);
                 var keywords = p.Keywords is null ? null : VectorMath.Normalize(vectors[v++]);
-                database.UpsertEmbedding(p.PhotoId, client.Model, p.Hash, full, keywords);
+                var subject = p.Subject is null ? null : VectorMath.Normalize(vectors[v++]);
+                database.UpsertEmbedding(p.PhotoId, client.Model, p.Hash, full, keywords, subject);
             }
             done += batch.Length;
             progress?.Report((done, pending.Count));
@@ -42,17 +44,17 @@ public static class EmbeddingIndexer
         return done;
     }
 
-    private static List<(long PhotoId, string Text, string? Keywords, string Hash)> Pending(PhotoDatabase database, string model)
+    private static List<(long PhotoId, string Text, string? Keywords, string? Subject, string Hash)> Pending(PhotoDatabase database, string model)
     {
         var existing = database.GetEmbeddingHashes();
-        var list = new List<(long, string, string?, string)>();
+        var list = new List<(long, string, string?, string?, string)>();
         foreach (var (id, description, annotations) in database.GetSearchableTexts())
         {
             var text = SemanticText.ForPhoto(description, annotations);
             var hash = SemanticText.Hash(model, text);
             if (!existing.TryGetValue(id, out var h) || h != hash)
             {
-                list.Add((id, text, SemanticText.KeywordsOf(description), hash));
+                list.Add((id, text, SemanticText.KeywordsOf(description), SemanticText.SubjectOf(description), hash));
             }
         }
         return list;

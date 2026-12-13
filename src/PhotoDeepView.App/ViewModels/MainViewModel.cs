@@ -558,6 +558,15 @@ public partial class MainViewModel : ViewModelBase
                 client = null; // serveur ou modèle indisponible : mots-clés seulement
             }
 
+            // Le modèle d'IA analyse d'abord la demande ; en cas d'échec, les règles de l'application prennent le relais.
+            QueryPlan? plan = null;
+            string? planNote = null;
+            if (Settings.InterpretQueryWithAi)
+            {
+                Status = $"Le modèle {Settings.Vision.Model} analyse la demande…";
+                (plan, planNote) = await InterpretQueryAsync(query);
+            }
+
             Status = "Recherche…";
             var path = DatabasePath;
             var (hits, photos) = await Task.Run(async () =>
@@ -566,19 +575,19 @@ public partial class MainViewModel : ViewModelBase
                 IReadOnlyList<SearchHit> found;
                 try
                 {
-                    found = await SemanticSearch.SearchAsync(db, client, query);
+                    found = await SemanticSearch.SearchAsync(db, client, query, plan: plan);
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
                 {
-                    found = await SemanticSearch.SearchAsync(db, null, query);
+                    found = await SemanticSearch.SearchAsync(db, null, query, plan: plan);
                 }
                 return (found, found.Select(h => db.GetById(h.PhotoId)).ToList());
             });
 
-            var items = new List<(PhotoRecord Photo, SearchHit Hit, bool Confirmed)>();
+            var items = new List<(PhotoRecord Photo, SearchHit Hit, string? Badge)>();
             for (var i = 0; i < hits.Count; i++)
             {
-                if (photos[i] is { } photo) items.Add((photo, hits[i], false));
+                if (photos[i] is { } photo) items.Add((photo, hits[i], null));
             }
 
             string? rerankNote = null;
@@ -587,18 +596,23 @@ public partial class MainViewModel : ViewModelBase
                 Status = $"Le modèle {Settings.Vision.Model} affine le classement…";
                 (items, rerankNote) = await RerankAsync(query, items);
             }
+            if (Settings.RerankVisually && items.Count > 0)
+            {
+                (items, rerankNote) = await RerankVisuallyAsync(query, plan, items);
+            }
 
             ResetResults();
-            foreach (var (photo, hit, confirmed) in items)
+            foreach (var (photo, hit, badge) in items)
             {
-                Results.Add(new PhotoItemViewModel(photo) { Score = confirmed ? "✓ IA" : ScoreLabel(hit) });
+                Results.Add(new PhotoItemViewModel(photo) { Score = badge ?? ScoreLabel(hit) });
             }
             if (ShowThumbnails) LoadThumbnails();
             SearchWarning = warning is null ? string.Empty
                 : "⚠ Recherche par le sens inactive : résultats par mots-clés seulement. Vérifiez le modèle dans Paramètres › Recherche (bouton « Tester »).";
-            Status = warning ?? rerankNote ?? (items.Count == 0
+            var summary = rerankNote ?? (items.Count == 0
                 ? "Aucune photo ne ressemble à cette description."
                 : $"{items.Count} photo(s), de la plus ressemblante à la moins ressemblante.");
+            Status = warning ?? (planNote is null ? summary : $"{planNote} {summary}");
         }
         finally
         {
@@ -606,9 +620,49 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    private readonly Dictionary<string, QueryPlan> _plans = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Demande au modèle d'IA de transformer la phrase en critères (sujet, critères, exclusions, cadrage).
+    /// Renvoie null et une explication si le modèle ne répond pas ou pas lisiblement. Les plans sont gardés pendant la session.
+    /// </summary>
+    private async Task<(QueryPlan? Plan, string? Note)> InterpretQueryAsync(string query)
+    {
+        var vision = Settings.Vision;
+        var key = vision.Model + "\n" + query.Trim();
+        if (_plans.TryGetValue(key, out var cached))
+        {
+            return (cached, Describe(cached));
+        }
+        try
+        {
+            using var http = new HttpClient { Timeout = vision.Timeout };
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            var client = VisionClientFactory.Create(http, vision);
+            var plan = await Task.Run(() => QueryInterpreter.InterpretAsync(client, query, cts.Token));
+            if (plan is null)
+            {
+                return (null, "Demande analysée par les règles (réponse du modèle illisible).");
+            }
+            _plans[key] = plan;
+            return (plan, Describe(plan));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException)
+        {
+            return (null, "Demande analysée par les règles (modèle d'IA indisponible).");
+        }
+
+        static string Describe(QueryPlan p) =>
+            "Compris : " + (p.Subject is null ? "" : $"sujet « {p.Subject} »")
+            + (p.Criteria.Count > 0 ? (p.Subject is null ? "" : ", ") + "critères « " + string.Join(" », « ", p.Criteria) + " »" : "")
+            + (p.Framing is null ? "" : $", cadrage « {p.Framing} »")
+            + (p.Exclusions.Count > 0 ? ", sans « " + string.Join(" », « ", p.Exclusions) + " »" : "")
+            + ".";
+    }
+
     /// <summary>Le modèle d'IA relit les meilleurs résultats ; ceux qu'il retient passent en tête, dans son ordre.</summary>
-    private async Task<(List<(PhotoRecord Photo, SearchHit Hit, bool Confirmed)> Items, string Note)> RerankAsync(
-        string query, List<(PhotoRecord Photo, SearchHit Hit, bool Confirmed)> items)
+    private async Task<(List<(PhotoRecord Photo, SearchHit Hit, string? Badge)> Items, string Note)> RerankAsync(
+        string query, List<(PhotoRecord Photo, SearchHit Hit, string? Badge)> items)
     {
         var top = items.Take(AiReranker.MaxCandidates).ToList();
         try
@@ -619,7 +673,7 @@ public partial class MainViewModel : ViewModelBase
             var candidates = top.Select(i => (i.Photo.Id, i.Photo.Description ?? i.Photo.FileName)).ToList();
             var relevant = await Task.Run(() => AiReranker.RerankAsync(client, query, candidates));
             var byId = items.ToDictionary(i => i.Photo.Id);
-            var ordered = relevant.Select(id => byId[id] with { Confirmed = true }).ToList();
+            var ordered = relevant.Select(id => byId[id] with { Badge = "✓ IA" }).ToList();
             ordered.AddRange(items.Where(i => !relevant.Contains(i.Photo.Id)));
             return (ordered, relevant.Count == 0
                 ? $"Le modèle {vision.Model} n'a trouvé aucune photo qui corresponde vraiment ; voici les plus proches."
@@ -628,6 +682,38 @@ public partial class MainViewModel : ViewModelBase
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
         {
             return (items, $"Classement non affiné ({ex.Message}). Résultats de la recherche en langage naturel seule.");
+        }
+    }
+
+    /// <summary>
+    /// Le modèle vision regarde les meilleures photos : celles qu'il valide passent en tête (✓ image),
+    /// celles qu'il écarte en fin de liste (✗ image) ; les autres gardent leur place.
+    /// </summary>
+    private async Task<(List<(PhotoRecord Photo, SearchHit Hit, string? Badge)> Items, string Note)> RerankVisuallyAsync(
+        string query, QueryPlan? plan, List<(PhotoRecord Photo, SearchHit Hit, string? Badge)> items)
+    {
+        var vision = Settings.Vision;
+        var top = items.Take(VisualReranker.MaxCandidates).ToList();
+        try
+        {
+            using var http = new HttpClient { Timeout = vision.Timeout };
+            var client = VisionClientFactory.Create(http, vision);
+            var progress = new Progress<int>(n => Status = $"Le modèle {vision.Model} regarde les photos ({n}/{top.Count})…");
+            Status = $"Le modèle {vision.Model} regarde les photos (0/{top.Count})…";
+            var verdicts = await Task.Run(() => VisualReranker.CheckAsync(client, new MagickImagePreparer(), query, plan,
+                top.Select(i => (i.Photo.Id, i.Photo.Path)).ToList(), progress));
+            var byId = verdicts.ToDictionary(v => v.Id, v => v.Match);
+            var yes = items.Where(i => byId.GetValueOrDefault(i.Photo.Id) == true).Select(i => i with { Badge = "✓ image" }).ToList();
+            var no = items.Where(i => byId.GetValueOrDefault(i.Photo.Id) == false).Select(i => i with { Badge = "✗ image" }).ToList();
+            var rest = items.Where(i => byId.GetValueOrDefault(i.Photo.Id) is null).ToList();
+            return ([.. yes, .. rest, .. no], yes.Count == 0
+                ? $"Le modèle {vision.Model} n'a validé aucune des {top.Count} premières photos en les regardant ; voici les plus proches."
+                : $"{yes.Count} photo(s) validée(s) par le modèle {vision.Model} en regardant l'image (✓ image), "
+                  + $"{no.Count} écartée(s) en fin de liste (✗ image).");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+            return (items, $"Vérification par l'image impossible ({ex.Message}). Résultats sans vérification.");
         }
     }
 

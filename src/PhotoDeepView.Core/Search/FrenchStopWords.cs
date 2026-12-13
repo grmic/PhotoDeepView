@@ -10,7 +10,7 @@ public static class FrenchStopWords
         "il", "elle", "ils", "elles", "on", "je", "j", "tu", "nous", "vous", "me", "te", "se", "s", "y", "en", "ne", "pas", "plus",
         "qui", "que", "qu", "quoi", "dont", "où", "avec", "sans", "sur", "sous", "dans", "par", "pour", "vers", "chez", "entre",
         "son", "sa", "ses", "mon", "ma", "mes", "ton", "ta", "tes", "leur", "leurs", "très", "trop", "peu", "tout", "tous",
-        "toute", "toutes", "photo", "photos", "image", "images", "voit", "vois", "on", "il", "y", "the", "a", "an", "of", "with",
+        "toute", "toutes", "photo", "photos", "photographie", "photographies", "cliché", "clichés", "image", "images", "voit", "vois", "on", "il", "y", "the", "a", "an", "of", "with",
         // Mots de la demande elle-même, pas de la photo cherchée.
         "cherche", "cherches", "chercher", "recherche", "rechercher", "trouve", "trouver", "retrouve", "retrouver",
         "montre", "montrer", "affiche", "afficher", "veux", "voudrais", "aimerais", "moi", "quelque", "chose", "genre",
@@ -19,7 +19,7 @@ public static class FrenchStopWords
 
     private static readonly System.Text.RegularExpressions.Regex RequestPrefix = new(
         @"^\s*(?:(?:je|j')\s*)?(?:cherche|recherche|veux|voudrais|aimerais(?:\s+voir)?|trouve(?:-moi)?|retrouve(?:-moi)?|montre(?:-moi)?|affiche(?:-moi)?)\b\s*"
-        + @"(?:(?:une?|des|la|le|les|l')\s*)?(?:(?:photos?|images?|clichés?)\s*)?(?:(?:de|d'|du|des|avec|où|qui|montrant|représentant)\s*)?",
+        + @"(?:(?:une?|des|la|le|les|l')\s*)?(?:(?:photos?|photographies?|images?|clichés?)\s*)?(?:(?:de|d'|du|des|avec|où|qui|montrant|représentant)\s*)?",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>

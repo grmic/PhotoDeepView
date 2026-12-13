@@ -85,8 +85,12 @@
                         </Grid>
                         <TextBlock Text="{Binding EmbeddingStatus}" TextWrapping="Wrap" />
 
+                        <CheckBox IsChecked="{Binding InterpretQueryWithAi}" Content="{x:Static r:Strings.SettingsInterpretQuery}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsInterpretQueryHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
                         <CheckBox IsChecked="{Binding RerankWithAi}" Content="{x:Static r:Strings.SettingsRerank}" Margin="0,8,0,0" />
                         <TextBlock Text="{x:Static r:Strings.SettingsRerankHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                        <CheckBox IsChecked="{Binding RerankVisually}" Content="{x:Static r:Strings.SettingsRerankVisually}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsRerankVisuallyHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

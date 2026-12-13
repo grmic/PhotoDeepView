@@ -6,7 +6,9 @@ namespace PhotoDeepView.Core.Search;
 /// <param name="Similarity">Proximité de sens entre la question et la fiche (0 à 1), si l'embedding existe.</param>
 /// <param name="KeywordMatch">La fiche contient aussi des mots de la question.</param>
 /// <param name="PhraseMatch">Les mots de la question s'y suivent (« femme nue »).</param>
-public sealed record SearchHit(long PhotoId, double Score, float? Similarity, bool KeywordMatch, bool PhraseMatch = false)
+/// <param name="SubjectMatch">Le sujet principal de la photo correspond à la demande (pas seulement le décor).</param>
+public sealed record SearchHit(long PhotoId, double Score, float? Similarity, bool KeywordMatch, bool PhraseMatch = false,
+    bool SubjectMatch = false)
 {
     /// <summary>Pertinence affichée (0 à 100), dans l'ordre du classement : 100 pour le meilleur résultat.</summary>
     public int Relevance { get; init; }
@@ -31,7 +33,8 @@ public static class SemanticSearch
     public const float StrictCutoff = 0.04f;
 
     public static async Task<IReadOnlyList<SearchHit>> SearchAsync(
-        PhotoDatabase database, IEmbeddingClient? client, string query, int limit = 50, CancellationToken cancellationToken = default)
+        PhotoDatabase database, IEmbeddingClient? client, string query, int limit = 50, CancellationToken cancellationToken = default,
+        QueryPlan? plan = null)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
@@ -39,21 +42,29 @@ public static class SemanticSearch
         }
 
         // « Je cherche une photo de… » ne décrit pas la photo : on ne garde que la description.
-        query = FrenchStopWords.StripRequest(query);
+        // Le plan (critères, sujet, exclusions) vient du modèle d'IA s'il a compris la demande, sinon des règles.
+        plan ??= QueryPlan.FromRules(query);
+        var semanticText = string.IsNullOrWhiteSpace(plan.SearchText) ? FrenchStopWords.StripRequest(query) : plan.SearchText;
+        query = plan.CriteriaText.Trim().Length > 0 ? plan.CriteriaText : FrenchStopWords.StripRequest(query);
         var similarities = new Dictionary<long, float>();
         if (client is not null)
         {
             var stored = database.GetEmbeddings(client.Model);
             if (stored.Count > 0)
             {
-                var q = (await client.EmbedAsync([SemanticText.AsQuery(client.Model, query.Trim())], cancellationToken)
-                    .ConfigureAwait(false))[0];
-                q = VectorMath.Normalize(q);
-                foreach (var (id, vector, keywords) in stored)
+                string[] inputs = plan.Subject is null
+                    ? [SemanticText.AsQuery(client.Model, semanticText.Trim())]
+                    : [SemanticText.AsQuery(client.Model, semanticText.Trim()), SemanticText.AsQuery(client.Model, plan.Subject)];
+                var vectors = await client.EmbedAsync(inputs, cancellationToken).ConfigureAwait(false);
+                var q = VectorMath.Normalize(vectors[0]);
+                var qSubject = vectors.Length > 1 ? VectorMath.Normalize(vectors[1]) : q;
+                foreach (var (id, vector, keywords, subject) in stored)
                 {
                     var full = VectorMath.Similarity(q, vector);
                     // Moyenne avec la ligne de mots-clés : une question courte y ressemble davantage qu'à un long texte.
-                    similarities[id] = keywords is null ? full : (full + VectorMath.Similarity(q, keywords)) / 2;
+                    var text = keywords is null ? full : (full + VectorMath.Similarity(q, keywords)) / 2;
+                    // Le sujet principal compte pour moitié : un ciel en décor ne fait pas une photo du ciel.
+                    similarities[id] = subject is null ? text : (text + VectorMath.Similarity(qSubject, subject)) / 2;
                 }
             }
         }
@@ -81,8 +92,10 @@ public static class SemanticSearch
         var best = similarities.Count > 0 ? similarities.Values.Max() : 0f;
         var bestKeywordIds = keywordHits.Where(h => h.Covered == bestCoverage).Select(h => h.Id).ToHashSet();
         var candidates = scores
-            .Where(p => phraseSet.Contains(p.Key)
-                || (similarities.TryGetValue(p.Key, out var s) ? s >= best - RelativeCutoff : bestKeywordIds.Contains(p.Key)))
+            // Candidats : sens proche, expression exacte, ou tous les critères présents dans le texte
+            // (vérifiés ensuite : « pieds nus » ne compte pas pour « nue »).
+            .Where(p => phraseSet.Contains(p.Key) || bestKeywordIds.Contains(p.Key)
+                || (similarities.TryGetValue(p.Key, out var s) && s >= best - RelativeCutoff))
             .OrderByDescending(p => p.Value)
             .Take(Candidates)
             .ToList();
@@ -90,25 +103,59 @@ public static class SemanticSearch
         // Vérification des critères dans le texte des fiches : « pieds nus » ne compte pas pour « nue »,
         // et une fiche qui dit le contraire d'un critère (« vêtue » pour « nue ») est écartée.
         var texts = database.GetSearchText(candidates.Select(p => p.Key));
-        var verdicts = candidates.ToDictionary(p => p.Key,
-            p => CriteriaCheck.Evaluate(query, texts.GetValueOrDefault(p.Key, string.Empty)));
+        var verdicts = new Dictionary<long, CriteriaCheck.Verdict>();
+        var subjectMatches = new HashSet<long>();
+        var excluded = new HashSet<long>();
+        foreach (var (id, _) in candidates)
+        {
+            var text = texts.GetValueOrDefault(id, string.Empty);
+            verdicts[id] = CriteriaCheck.Evaluate(query, text);
+            // Sujet : ligne « Sujet principal » (ou première phrase) ; c'est là que doit figurer ce qu'on cherche.
+            var subject = SemanticText.SubjectOf(text) ?? string.Empty;
+            if (CriteriaCheck.Evaluate(plan.Subject ?? query, subject).All)
+            {
+                subjectMatches.Add(id);
+            }
+            // Exclusions (« sans personne ») : cherchées dans le sujet et les mots-clés, pas dans tout le texte.
+            var essentials = subject + " " + SemanticText.KeywordsOf(text);
+            if (plan.Exclusions.Any(e => CriteriaCheck.Evaluate(e, essentials).All))
+            {
+                excluded.Add(id);
+            }
+        }
         var someMeetAll = verdicts.Values.Any(v => v.All);
         var mostCovered = verdicts.Values.Where(v => !v.Contradicted).Select(v => v.Covered).DefaultIfEmpty(0).Max();
         return candidates
-            .Where(p => !verdicts[p.Key].Contradicted)
+            .Where(p => !verdicts[p.Key].Contradicted && !excluded.Contains(p.Key))
             // Dès qu'une photo remplit tous les critères, les autres ne restent que si leur sens est presque aussi proche.
             .Where(p => !someMeetAll || verdicts[p.Key].All
                 || (similarities.TryGetValue(p.Key, out var s) && s >= best - StrictCutoff))
             .OrderByDescending(p => verdicts[p.Key].All)
+            .ThenByDescending(p => subjectMatches.Contains(p.Key))
             .ThenByDescending(p => p.Value)
             .Take(limit)
             .Select(p => new SearchHit(p.Key, p.Value,
                 similarities.TryGetValue(p.Key, out var s) ? s : null,
                 mostCovered > 0 && verdicts[p.Key].Covered == mostCovered,
-                phraseSet.Contains(p.Key) && verdicts[p.Key].Covered == mostCovered))
+                phraseSet.Contains(p.Key) && verdicts[p.Key].Covered == mostCovered,
+                subjectMatches.Contains(p.Key)))
             .ToList()
-            is var hits && hits.Count > 0
-                ? hits.Select(h => h with { Relevance = (int)Math.Round(100 * Math.Min(1, h.Score / hits[0].Score)) }).ToList()
-                : hits;
+            is var hits ? WithRelevance(hits) : [];
+    }
+
+    /// <summary>Pertinence affichée : 100 pour le premier, puis jamais croissante, dans l'ordre du classement.</summary>
+    private static List<SearchHit> WithRelevance(List<SearchHit> hits)
+    {
+        if (hits.Count == 0)
+        {
+            return hits;
+        }
+        var top = hits[0].Score;
+        var previous = 100;
+        return hits.Select(h =>
+        {
+            previous = Math.Min(previous, (int)Math.Round(100 * h.Score / top));
+            return h with { Relevance = previous };
+        }).ToList();
     }
 }

@@ -164,12 +164,18 @@ public class VisionClientTests
         Assert.Contains("cadrage", bare);
         Assert.Contains("« Mots-clés : »", bare);
 
-        const string complete = "Décris la photo, son cadrage, et termine par « Mots-clés : » puis 5 mots.";
+        Assert.Contains("« Sujet principal : »", bare);
+        Assert.True(bare.IndexOf("Sujet principal", StringComparison.Ordinal) < bare.IndexOf("Mots-clés", StringComparison.Ordinal));
+
+        const string complete = "Décris la photo, son cadrage, son sujet principal, et termine par « Mots-clés : » puis 5 mots.";
         Assert.Equal(complete, PromptBuilder.Build("fr", complete));
 
         var english = PromptBuilder.Build("en", "Describe the photo briefly.");
         Assert.Contains("framing", english);
         Assert.Contains("Keywords:", english);
+        Assert.Contains("Main subject:", english);
+        Assert.Contains("Sujet principal", PromptBuilder.Default("fr"));
+        Assert.Contains("Main subject", PromptBuilder.Default("de"));
     }
 
     [Fact]
