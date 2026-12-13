@@ -30,6 +30,9 @@ public sealed record AppSettings
     /// <summary>Le modèle vision regarde les meilleures photos pour valider les résultats (plus lent).</summary>
     public bool RerankVisually { get; init; }
 
+    /// <summary>Précision de la recherche en langage naturel (curseur sous le champ de recherche).</summary>
+    public SearchPrecision SearchPrecision { get; init; } = SearchPrecision.Balanced;
+
     /// <summary>Réglages d'embeddings effectifs (serveur du modèle vision si demandé).</summary>
     public EmbeddingSettings EffectiveEmbedding => Embedding.Resolve(Vision);
 

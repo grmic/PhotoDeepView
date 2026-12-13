@@ -46,6 +46,7 @@ public partial class MainViewModel : ViewModelBase
         Detail = new PhotoDetailViewModel(() => DatabasePath);
         Chat = new ChatViewModel(() => DatabasePath, () => Settings.Vision, SelectPhotoAsync, () => Detail.ReloadAnnotations());
         NaturalLanguageSearch = Settings.NaturalLanguageSearch;
+        SearchPrecisionLevel = (int)Settings.SearchPrecision;
         ShowKeywordResults(); // affiche les photos déjà indexées
     }
 
@@ -53,7 +54,7 @@ public partial class MainViewModel : ViewModelBase
     public ChatViewModel Chat { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ModelSummary), nameof(SemanticSearchAvailable), nameof(SearchPlaceholder), nameof(ShowThumbnails), nameof(ThumbnailSize), nameof(DatabasePath), nameof(WindowTitle))]
+    [NotifyPropertyChangedFor(nameof(ModelSummary), nameof(SemanticSearchAvailable), nameof(SearchPlaceholder), nameof(ShowPrecision), nameof(ShowThumbnails), nameof(ThumbnailSize), nameof(DatabasePath), nameof(WindowTitle))]
     public partial AppSettings Settings { get; private set; }
 
     public bool ShowThumbnails => Settings.ShowThumbnails;
@@ -108,7 +109,7 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>La saisie est une description en langage naturel (sinon : mots-clés exacts).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SearchPlaceholder))]
+    [NotifyPropertyChangedFor(nameof(SearchPlaceholder), nameof(ShowPrecision))]
     public partial bool NaturalLanguageSearch { get; set; }
 
     public string SearchPlaceholder => NaturalLanguageSearch && SemanticSearchAvailable
@@ -117,6 +118,9 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Un modèle d'embeddings est choisi dans les paramètres.</summary>
     public bool SemanticSearchAvailable => Settings.Embedding.Enabled;
+
+    /// <summary>Le curseur de précision ne sert qu'à la recherche en langage naturel.</summary>
+    public bool ShowPrecision => NaturalLanguageSearch && SemanticSearchAvailable;
 
     partial void OnNaturalLanguageSearchChanged(bool value)
     {
@@ -499,6 +503,8 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Recherche classique : toutes les photos qui contiennent tous les mots saisis.</summary>
     private void ShowKeywordResults()
     {
+        _lastSearch = null; // le curseur de précision ne concerne plus ces résultats
+        OnPropertyChanged(nameof(PrecisionLabel));
         SearchWarning = string.Empty;
         ResetResults();
         if (!File.Exists(DatabasePath))
@@ -569,55 +575,141 @@ public partial class MainViewModel : ViewModelBase
 
             Status = "Recherche…";
             var path = DatabasePath;
-            var (hits, photos) = await Task.Run(async () =>
+            var (all, photos) = await Task.Run(async () =>
             {
                 using var db = new PhotoDatabase(path);
                 IReadOnlyList<SearchHit> found;
                 try
                 {
-                    found = await SemanticSearch.SearchAsync(db, client, query, plan: plan);
+                    found = await SemanticSearch.SearchAllAsync(db, client, query, plan: plan);
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
                 {
-                    found = await SemanticSearch.SearchAsync(db, null, query, plan: plan);
+                    found = await SemanticSearch.SearchAllAsync(db, null, query, plan: plan);
                 }
-                return (found, found.Select(h => db.GetById(h.PhotoId)).ToList());
+                var records = found.Where(h => h.MaxPrecision is not null)
+                    .Select(h => db.GetById(h.PhotoId)).OfType<PhotoRecord>().ToDictionary(r => r.Id);
+                return (found, records);
             });
+            _lastSearch = new LastSearch(all, photos);
 
-            var items = new List<(PhotoRecord Photo, SearchHit Hit, string? Badge)>();
-            for (var i = 0; i < hits.Count; i++)
-            {
-                if (photos[i] is { } photo) items.Add((photo, hits[i], null));
-            }
-
+            // Les options de l'IA travaillent sur les résultats de la précision choisie ; leur avis est gardé
+            // pour que le curseur puisse ensuite filtrer sans rien recalculer.
+            var items = Visible(SemanticSearch.Filter(all, SearchPrecisionValue, 50, null));
             string? rerankNote = null;
             if (Settings.RerankWithAi && items.Count > 1)
             {
                 Status = $"Le modèle {Settings.Vision.Model} affine le classement…";
                 (items, rerankNote) = await RerankAsync(query, items);
+                _lastSearch.RememberVerdicts(items);
             }
             if (Settings.RerankVisually && items.Count > 0)
             {
                 (items, rerankNote) = await RerankVisuallyAsync(query, plan, items);
+                _lastSearch.RememberVerdicts(items);
             }
 
-            ResetResults();
-            foreach (var (photo, hit, badge) in items)
-            {
-                Results.Add(new PhotoItemViewModel(photo) { Score = badge ?? ScoreLabel(hit) });
-            }
-            if (ShowThumbnails) LoadThumbnails();
             SearchWarning = warning is null ? string.Empty
                 : "⚠ Recherche par le sens inactive : résultats par mots-clés seulement. Vérifiez le modèle dans Paramètres › Recherche (bouton « Tester »).";
-            var summary = rerankNote ?? (items.Count == 0
-                ? "Aucune photo ne ressemble à cette description."
-                : $"{items.Count} photo(s), de la plus ressemblante à la moins ressemblante.");
+            var count = ShowLastSearch();
+            var summary = rerankNote ?? (count == 0
+                ? "Aucune photo à ce niveau de précision. Essayez une précision plus large avec le curseur."
+                : $"{count} photo(s), de la plus ressemblante à la moins ressemblante.");
             Status = warning ?? (planNote is null ? summary : $"{planNote} {summary}");
         }
         finally
         {
             _searching = false;
         }
+    }
+
+    /// <summary>Dernière recherche en langage naturel : tous les candidats et l'avis de l'IA, pour le curseur de précision.</summary>
+    private sealed class LastSearch(IReadOnlyList<SearchHit> all, IReadOnlyDictionary<long, PhotoRecord> photos)
+    {
+        public IReadOnlyList<SearchHit> All { get; } = all;
+        public IReadOnlyDictionary<long, PhotoRecord> Photos { get; } = photos;
+
+        /// <summary>Étiquette (✓ IA, ✓ image, ✗ image) et rang donnés par l'IA ; vide si elle n'a rien relu.</summary>
+        public Dictionary<long, (string Badge, int Rank)> Verdicts { get; } = [];
+        public bool Reviewed { get; private set; }
+
+        public void RememberVerdicts(IReadOnlyList<(PhotoRecord Photo, SearchHit Hit, string? Badge)> items)
+        {
+            Reviewed = true;
+            Verdicts.Clear();
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (items[i].Badge is { } badge) Verdicts[items[i].Photo.Id] = (badge, i);
+            }
+        }
+
+        /// <summary>Photos validées par l'IA ou l'image, ou null si aucune vérification n'a eu lieu.</summary>
+        public IReadOnlySet<long>? Confirmed =>
+            Reviewed ? Verdicts.Where(v => v.Value.Badge.StartsWith('✓')).Select(v => v.Key).ToHashSet() : null;
+    }
+
+    private LastSearch? _lastSearch;
+
+    private List<(PhotoRecord Photo, SearchHit Hit, string? Badge)> Visible(IReadOnlyList<SearchHit> hits) =>
+        hits.Where(h => _lastSearch!.Photos.ContainsKey(h.PhotoId))
+            .Select(h => (_lastSearch!.Photos[h.PhotoId], h, (string?)null))
+            .ToList();
+
+    /// <summary>
+    /// Affiche la dernière recherche à la précision choisie, sans rien recalculer : les photos validées par l'IA
+    /// en tête, dans son ordre, puis les autres par pertinence, et celles écartées par l'image en fin de liste.
+    /// </summary>
+    private int ShowLastSearch()
+    {
+        if (_lastSearch is null) return 0;
+        var hits = SemanticSearch.Filter(_lastSearch.All, SearchPrecisionValue, 50, _lastSearch.Confirmed);
+        var items = Visible(hits)
+            .Select((i, position) => (Item: i, Position: position,
+                Verdict: _lastSearch.Verdicts.TryGetValue(i.Photo.Id, out var v) ? v : ((string Badge, int Rank)?)null))
+            .OrderBy(x => x.Verdict is null ? 1 : x.Verdict.Value.Badge.StartsWith('✓') ? 0 : 2)
+            .ThenBy(x => x.Verdict?.Badge.StartsWith('✓') == true ? x.Verdict.Value.Rank : x.Position)
+            .ToList();
+        ResetResults();
+        foreach (var x in items)
+        {
+            Results.Add(new PhotoItemViewModel(x.Item.Photo) { Score = x.Verdict?.Badge ?? ScoreLabel(x.Item.Hit) });
+        }
+        if (ShowThumbnails) LoadThumbnails();
+        ResultCount = items.Count;
+        return items.Count;
+    }
+
+    /// <summary>Précision de la recherche en langage naturel : 0 Large, 1 Équilibrée, 2 Précise, 3 Très précise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PrecisionLabel))]
+    public partial int SearchPrecisionLevel { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PrecisionLabel))]
+    public partial int ResultCount { get; set; }
+
+    private SearchPrecision SearchPrecisionValue => (SearchPrecision)Math.Clamp(SearchPrecisionLevel, 0, 3);
+
+    public string PrecisionLabel =>
+        $"Précision : {PrecisionName(SearchPrecisionValue)}" + (_lastSearch is null ? "" : $" · {ResultCount} photo(s)");
+
+    private static string PrecisionName(SearchPrecision p) => p switch
+    {
+        SearchPrecision.Large => "large",
+        SearchPrecision.Precise => "précise",
+        SearchPrecision.VeryPrecise => "très précise",
+        _ => "équilibrée",
+    };
+
+    partial void OnSearchPrecisionLevelChanged(int value)
+    {
+        if (Settings.SearchPrecision != SearchPrecisionValue) SaveSettings(Settings with { SearchPrecision = SearchPrecisionValue });
+        if (_lastSearch is null || _searching) return;
+        var count = ShowLastSearch();
+        Status = SearchPrecisionValue == SearchPrecision.VeryPrecise && _lastSearch.Confirmed is null
+            ? $"{count} photo(s). « Très précise » ne garde que les photos validées par l'IA quand l'option « Affiner le classement » "
+              + "ou « Vérifier en regardant les images » est active ; sans elles, c'est comme « Précise »."
+            : $"{count} photo(s) en précision {PrecisionName(SearchPrecisionValue)}.";
     }
 
     private readonly Dictionary<string, QueryPlan> _plans = new(StringComparer.OrdinalIgnoreCase);

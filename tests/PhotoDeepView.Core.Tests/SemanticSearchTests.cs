@@ -169,6 +169,39 @@ public class SemanticSearchTests
     }
 
     [Fact]
+    public async Task Precision_slider_filters_the_same_results_without_searching_again()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var hiker = db.UpsertPhoto(Photo("/p/IMG_3551.jpg", Hiker1));
+        var festival = db.UpsertPhoto(Photo("/p/_DSF9015.RAF", Festival));
+        var sky1 = db.UpsertPhoto(Photo("/p/1.jpg", Sky1));
+        var sky2 = db.UpsertPhoto(Photo("/p/2.jpg", Sky2));
+        db.UpsertPhoto(Photo("/p/3.jpg", "Un chien noir court sur la plage.\nMots-clés : chien, plage"));
+        var embedder = new BagOfWordsEmbedder();
+        var ct = TestContext.Current.CancellationToken;
+        await EmbeddingIndexer.UpdateAsync(db, embedder, null, ct);
+
+        var all = await SemanticSearch.SearchAllAsync(db, embedder, "photographies du ciel", ct);
+        var calls = embedder.Calls;
+        IReadOnlyList<long> Ids(SearchPrecision p, IReadOnlySet<long>? confirmed = null) =>
+            SemanticSearch.Filter(all, p, 50, confirmed).Select(h => h.PhotoId).ToList();
+
+        var large = Ids(SearchPrecision.Large);
+        var balanced = Ids(SearchPrecision.Balanced);
+        var precise = Ids(SearchPrecision.Precise);
+        Assert.Equal(calls, embedder.Calls); // aucun nouveau calcul
+        Assert.Contains(hiker, large);
+        Assert.Contains(festival, large);
+        Assert.Equal(large.Count, all.Count(h => h.MaxPrecision is not null));
+        Assert.True(large.Count >= balanced.Count && balanced.Count >= precise.Count);
+        Assert.Equal(new[] { sky1, sky2 }.Order(), precise.Order()); // sujet « ciel » et tous les critères
+        Assert.Equal(precise, Ids(SearchPrecision.VeryPrecise)); // sans validation par l'IA : comme « Précis »
+        Assert.Equal([sky2], Ids(SearchPrecision.VeryPrecise, new HashSet<long> { sky2, hiker }));
+        Assert.Equal(100, SemanticSearch.Filter(all, SearchPrecision.Precise)[0].Relevance);
+    }
+
+    [Fact]
     public async Task Exclusions_from_the_plan_remove_photos_showing_them()
     {
         using var tmp = new TempFolder();

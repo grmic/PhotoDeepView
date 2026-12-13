@@ -12,6 +12,25 @@ public sealed record SearchHit(long PhotoId, double Score, float? Similarity, bo
 {
     /// <summary>Pertinence affichée (0 à 100), dans l'ordre du classement : 100 pour le meilleur résultat.</summary>
     public int Relevance { get; init; }
+
+    /// <summary>Précision la plus élevée à laquelle la photo reste proposée (null : jamais, exclusion demandée).</summary>
+    public SearchPrecision? MaxPrecision { get; init; } = SearchPrecision.VeryPrecise;
+}
+
+/// <summary>Précision de la recherche en langage naturel, choisie avec le curseur sous le champ de recherche.</summary>
+public enum SearchPrecision
+{
+    /// <summary>Toutes les photos proches par le sens, même partiellement.</summary>
+    Large = 0,
+
+    /// <summary>Réglage par défaut : critères vérifiés, sujet en décor écarté ou pénalisé.</summary>
+    Balanced = 1,
+
+    /// <summary>Tous les critères remplis, et le sujet principal doit correspondre.</summary>
+    Precise = 2,
+
+    /// <summary>Comme « Précis », et seulement les photos validées par l'IA ou par l'image (si ces options sont actives).</summary>
+    VeryPrecise = 3,
 }
 
 /// <summary>
@@ -35,8 +54,29 @@ public static class SemanticSearch
     /// <summary>Facteur appliqué au score d'une photo dont le sujet ne correspond pas, quand d'autres correspondent.</summary>
     public const double SubjectPenalty = 0.5;
 
+    /// <summary>Recherche à une précision donnée (par défaut « Équilibrée »).</summary>
     public static async Task<IReadOnlyList<SearchHit>> SearchAsync(
         PhotoDatabase database, IEmbeddingClient? client, string query, int limit = 50, CancellationToken cancellationToken = default,
+        QueryPlan? plan = null, SearchPrecision precision = SearchPrecision.Balanced) =>
+        Filter(await SearchAllAsync(database, client, query, cancellationToken, plan).ConfigureAwait(false), precision, limit);
+
+    /// <summary>
+    /// Garde les résultats d'une précision donnée, sans rien recalculer (le curseur de précision s'en sert).
+    /// Pour « Très précis », <paramref name="confirmed"/> donne les photos validées par l'IA ou l'image ; null si ces options sont inactives.
+    /// </summary>
+    public static IReadOnlyList<SearchHit> Filter(IReadOnlyList<SearchHit> all, SearchPrecision precision, int limit = 50,
+        IReadOnlySet<long>? confirmed = null) =>
+        WithRelevance(all
+            .Where(h => h.MaxPrecision is { } max && max >= precision)
+            .Where(h => precision < SearchPrecision.VeryPrecise || confirmed is null || confirmed.Contains(h.PhotoId))
+            .Take(limit)
+            .ToList());
+
+    /// <summary>
+    /// Tous les candidats, du plus au moins pertinent, chacun avec la précision la plus élevée à laquelle il reste proposé.
+    /// </summary>
+    public static async Task<IReadOnlyList<SearchHit>> SearchAllAsync(
+        PhotoDatabase database, IEmbeddingClient? client, string query, CancellationToken cancellationToken = default,
         QueryPlan? plan = null)
     {
         if (string.IsNullOrWhiteSpace(query))
@@ -97,11 +137,15 @@ public static class SemanticSearch
         var candidates = scores
             // Candidats : sens proche, expression exacte, ou tous les critères présents dans le texte
             // (vérifiés ensuite : « pieds nus » ne compte pas pour « nue »).
-            .Where(p => phraseSet.Contains(p.Key) || bestKeywordIds.Contains(p.Key)
-                || (similarities.TryGetValue(p.Key, out var s) && s >= best - RelativeCutoff))
+            // « Large » garde aussi les photos un peu plus éloignées par le sens.
             .OrderByDescending(p => p.Value)
             .Take(Candidates)
             .ToList();
+        var close = candidates
+            .Where(p => phraseSet.Contains(p.Key) || bestKeywordIds.Contains(p.Key)
+                || (similarities.TryGetValue(p.Key, out var s) && s >= best - RelativeCutoff))
+            .Select(p => p.Key)
+            .ToHashSet();
 
         // Vérification des critères dans le texte des fiches : « pieds nus » ne compte pas pour « nue »,
         // et une fiche qui dit le contraire d'un critère (« vêtue » pour « nue ») est écartée.
@@ -109,6 +153,7 @@ public static class SemanticSearch
         var verdicts = new Dictionary<long, CriteriaCheck.Verdict>();
         var subjectMatches = new HashSet<long>();
         var excluded = new HashSet<long>();
+        var offSubject = new HashSet<long>();
         foreach (var (id, _) in candidates)
         {
             var text = texts.GetValueOrDefault(id, string.Empty);
@@ -134,7 +179,7 @@ public static class SemanticSearch
             {
                 if (plan.Subject is not null)
                 {
-                    excluded.Add(id);
+                    offSubject.Add(id);
                 }
                 else
                 {
@@ -143,28 +188,40 @@ public static class SemanticSearch
                 }
             }
         }
-        var someMeetAll = verdicts.Values.Any(v => v.All);
+        var someMeetAll = close.Any(id => verdicts[id].All);
         var mostCovered = verdicts.Values.Where(v => !v.Contradicted).Select(v => v.Covered).DefaultIfEmpty(0).Max();
+        SearchPrecision? Level(long id, double _)
+        {
+            var v = verdicts[id];
+            if (excluded.Contains(id))
+            {
+                return null; // exclusion demandée (« sans personne ») : jamais proposée
+            }
+            // Équilibrée : proche par le sens, sans contradiction, sujet pas seulement en décor ; et dès qu'une photo
+            // remplit tous les critères, les autres seulement si leur sens est presque aussi proche.
+            var balanced = close.Contains(id) && !v.Contradicted && !offSubject.Contains(id)
+                && (!someMeetAll || v.All || (similarities.TryGetValue(id, out var s) && s >= best - StrictCutoff));
+            if (!balanced)
+            {
+                return SearchPrecision.Large;
+            }
+            var precise = v.All && (subjectMatches.Count == 0 || subjectMatches.Contains(id));
+            return precise ? SearchPrecision.VeryPrecise : SearchPrecision.Balanced;
+        }
         return candidates
-            .Where(p => !verdicts[p.Key].Contradicted && !excluded.Contains(p.Key))
-            // Dès qu'une photo remplit tous les critères, les autres ne restent que si leur sens est presque aussi proche.
-            .Where(p => !someMeetAll || verdicts[p.Key].All
-                || (similarities.TryGetValue(p.Key, out var s) && s >= best - StrictCutoff))
-            .OrderByDescending(p => verdicts[p.Key].All)
+            .OrderByDescending(p => verdicts[p.Key].All && !verdicts[p.Key].Contradicted)
             .ThenByDescending(p => subjectMatches.Contains(p.Key))
             .ThenByDescending(p => p.Value)
-            .Take(limit)
             .Select(p => new SearchHit(p.Key, p.Value,
                 similarities.TryGetValue(p.Key, out var s) ? s : null,
                 mostCovered > 0 && verdicts[p.Key].Covered == mostCovered,
                 phraseSet.Contains(p.Key) && verdicts[p.Key].Covered == mostCovered,
-                subjectMatches.Contains(p.Key)))
-            .ToList()
-            is var hits ? WithRelevance(hits) : [];
+                subjectMatches.Contains(p.Key)) { MaxPrecision = Level(p.Key, p.Value) })
+            .ToList();
     }
 
     /// <summary>Pertinence affichée : 100 pour le premier, puis jamais croissante, dans l'ordre du classement.</summary>
-    private static List<SearchHit> WithRelevance(List<SearchHit> hits)
+    private static IReadOnlyList<SearchHit> WithRelevance(List<SearchHit> hits)
     {
         if (hits.Count == 0)
         {

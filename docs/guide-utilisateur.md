@@ -82,6 +82,19 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 - Une étiquette **mots-clés** signale une photo trouvée uniquement grâce aux mots, sans comparaison de sens.
 - Si la recherche par le sens ne fonctionne pas (modèle d'embeddings arrêté ou introuvable), un avertissement orange s'affiche sous le champ de recherche. Les résultats viennent alors des mots-clés seuls.
 
+**Curseur de précision.** À côté de l'interrupteur **Langage naturel**, un curseur règle la précision, de **Large** à **Très précis** :
+
+![Curseur de précision](images/curseur-precision.png)
+
+| Cran | Photos proposées |
+|---|---|
+| **Large** | Toutes les photos proches par le sens, même celles qui ne remplissent qu'une partie des critères ou où le sujet n'est qu'un décor. |
+| **Équilibrée** (par défaut) | Le réglage habituel décrit ci-dessous : critères vérifiés, sujet en décor écarté ou pénalisé. |
+| **Précise** | Seulement les photos qui remplissent tous les critères et dont le sujet principal correspond. |
+| **Très précise** | Comme « Précise », mais seulement les photos validées par le modèle d'IA (**✓ IA** ou **✓ image**), si l'option « Affiner le classement » ou « Vérifier en regardant les images » est active. Sans ces options, c'est comme « Précise ». |
+
+Changer de cran ne relance pas la recherche : le résultat change aussitôt, et le nombre de photos s'affiche sous le curseur. Le cran choisi est mémorisé.
+
 **Le cadrage dans les descriptions.** Depuis cette version, le modèle d'IA précise le cadrage dans chaque nouvelle description : gros plan, plan rapproché, plan moyen, plan large ou plan d'ensemble. Les recherches comme « visage en gros plan » sont donc plus fiables pour les photos décrites à partir de maintenant. Les descriptions existantes ne changent pas.
 
 **Le sujet principal compte plus que le décor.** Pour « photographies du ciel », une photo dont le ciel est le sujet passe devant un randonneur photographié devant un ciel nuageux. Chaque nouvelle description se termine par une ligne « Sujet principal : … » (par exemple « Sujet principal : randonneur en montagne »), juste avant les mots-clés. Cette ligne pèse lourd dans la recherche, par le sens comme par les mots. Pour les descriptions faites avant cette version, c'est le début de leur première phrase qui tient lieu de sujet, sans les compléments de décor : dans « Une femme est assise…, la tête levée vers le ciel » ou « une scène de festival…, sous un ciel bleu », le ciel n'est pas le sujet. Quand des photos ont le sujet demandé, les autres sont écartées si le modèle d'IA a compris la demande (option ci-dessous), ou nettement pénalisées sinon. Pour leur ajouter la vraie ligne, utilisez **Redécrire avec le prompt actuel** (section 4). Après la mise à jour, la première recherche prépare à nouveau toutes les fiches : cela peut prendre quelques minutes.
