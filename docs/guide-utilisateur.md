@@ -82,7 +82,7 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 - Une étiquette **mots-clés** signale une photo trouvée uniquement grâce aux mots, sans comparaison de sens.
 - Si la recherche par le sens ne fonctionne pas (modèle d'embeddings arrêté ou introuvable), un avertissement orange s'affiche sous le champ de recherche. Les résultats viennent alors des mots-clés seuls.
 
-**Curseur de précision.** À côté de l'interrupteur **Langage naturel**, un curseur règle la précision, de **Large** à **Très précis** :
+**Curseur de précision.** À côté de l'interrupteur **Langage naturel**, un curseur à cinq crans règle la précision, de **Large** à **Validé IA** :
 
 ![Curseur de précision](images/curseur-precision.png)
 
@@ -90,10 +90,11 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 |---|---|
 | **Large** | Toutes les photos proches par le sens, même celles qui ne remplissent qu'une partie des critères ou où le sujet n'est qu'un décor. |
 | **Équilibrée** (par défaut) | Le réglage habituel décrit ci-dessous : critères vérifiés, sujet en décor écarté ou pénalisé. |
-| **Précise** | Seulement les photos qui remplissent tous les critères et dont le sujet principal correspond. |
-| **Très précise** | Comme « Précise », mais seulement les photos validées par le modèle d'IA (**✓ IA** ou **✓ image**), si l'option « Affiner le classement » ou « Vérifier en regardant les images » est active. Sans ces options, c'est comme « Précise ». |
+| **Précise** | Tous les critères figurent dans l'essentiel de la fiche : son sujet ou ses mots-clés. Un critère cité seulement au détour d'une phrase ne suffit pas : pour « photographies du ciel », une femme « sous un ciel lumineux » ou un randonneur « suggérant un ciel couvert » ne sont pas retenus. |
+| **Très précise** | En plus, le sujet principal correspond : ligne « Sujet principal », début de la description ou premiers mots-clés. Un ciel cité en 5e mot-clé après « montagne, randonnée, glacier, cairn » ne compte pas. |
+| **Validé IA** | Le modèle d'IA relit **toutes** les photos du cran « Précise », par lots de 25, et ne garde que celles qu'il valide (**✓ IA**). Cela prend quelques secondes par lot, la première fois seulement. Les photos écartées en regardant l'image (**✗ image**) sont retirées. |
 
-Changer de cran ne relance pas la recherche : le résultat change aussitôt, et le nombre de photos s'affiche sous le curseur. Le cran choisi est mémorisé.
+Changer de cran ne relance pas la recherche (sauf la relecture par l'IA, une seule fois) : le résultat change aussitôt, et le nombre de photos s'affiche sous le curseur. Le cran choisi est mémorisé.
 
 **Le cadrage dans les descriptions.** Depuis cette version, le modèle d'IA précise le cadrage dans chaque nouvelle description : gros plan, plan rapproché, plan moyen, plan large ou plan d'ensemble. Les recherches comme « visage en gros plan » sont donc plus fiables pour les photos décrites à partir de maintenant. Les descriptions existantes ne changent pas.
 

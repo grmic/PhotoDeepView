@@ -168,6 +168,19 @@ public class SemanticSearchTests
         }
     }
 
+    private const string HatWoman =
+        "Une femme souriante, portant un grand chapeau de paille, pose joyeusement près d'un arbre aux branches noueuses. Elle se tient "
+        + "au bord d'un lac calme, avec un paysage montagneux flou en arrière-plan, sous un ciel lumineux.\n"
+        + "Mots-clés : femme, lac, narcisse, printemps, chapeau, montagne, nature, sourire, arbre, fleurs";
+    private const string Hiker3530 =
+        "Un homme souriant, équipé d'un sac à dos jaune et de bâtons de randonnée, pose sur un terrain rocailleux en pleine montagne. "
+        + "La lumière est diffuse, suggérant un ciel couvert, sans ombres marquées.\n\n"
+        + "Mots-clés : randonnée, glacier, montagne, cascade, randonnée alpine, équipement, nature sauvage, sourire";
+    private const string Eclipse =
+        "Cette photographie montre une éclipse partielle de la Lune, visible en tant que croissant rougeâtre dans un ciel nocturne "
+        + "profondément noir. Aucune personne n'apparaît dans l'image.\n"
+        + "Mots-clés : éclipse, lune, nuit, ciel, rouge, astronomie, phénomène, céleste, noir, croissant";
+
     [Fact]
     public async Task Precision_slider_filters_the_same_results_without_searching_again()
     {
@@ -177,6 +190,10 @@ public class SemanticSearchTests
         var festival = db.UpsertPhoto(Photo("/p/_DSF9015.RAF", Festival));
         var sky1 = db.UpsertPhoto(Photo("/p/1.jpg", Sky1));
         var sky2 = db.UpsertPhoto(Photo("/p/2.jpg", Sky2));
+        // Cas réels du curseur : le ciel n'est qu'au détour d'une phrase, ou loin dans les mots-clés.
+        var hat = db.UpsertPhoto(Photo("/p/_DSF3815.jpg", HatWoman));
+        var hiker3530 = db.UpsertPhoto(Photo("/p/IMG_3530.jpg", Hiker3530));
+        var eclipse = db.UpsertPhoto(Photo("/p/_DSF6700.RAF", Eclipse));
         db.UpsertPhoto(Photo("/p/3.jpg", "Un chien noir court sur la plage.\nMots-clés : chien, plage"));
         var embedder = new BagOfWordsEmbedder();
         var ct = TestContext.Current.CancellationToken;
@@ -190,14 +207,21 @@ public class SemanticSearchTests
         var large = Ids(SearchPrecision.Large);
         var balanced = Ids(SearchPrecision.Balanced);
         var precise = Ids(SearchPrecision.Precise);
+        var veryPrecise = Ids(SearchPrecision.VeryPrecise);
         Assert.Equal(calls, embedder.Calls); // aucun nouveau calcul
         Assert.Contains(hiker, large);
         Assert.Contains(festival, large);
         Assert.Equal(large.Count, all.Count(h => h.MaxPrecision is not null));
-        Assert.True(large.Count >= balanced.Count && balanced.Count >= precise.Count);
-        Assert.Equal(new[] { sky1, sky2 }.Order(), precise.Order()); // sujet « ciel » et tous les critères
-        Assert.Equal(precise, Ids(SearchPrecision.VeryPrecise)); // sans validation par l'IA : comme « Précis »
-        Assert.Equal([sky2], Ids(SearchPrecision.VeryPrecise, new HashSet<long> { sky2, hiker }));
+        Assert.True(large.Count >= balanced.Count && balanced.Count >= precise.Count && precise.Count >= veryPrecise.Count);
+        // Précise : « ciel » dans le sujet ou les mots-clés ; pas « sous un ciel lumineux » ni « suggérant un ciel couvert ».
+        Assert.Equal(new[] { sky1, sky2, hiker, eclipse }.Order(), precise.Order());
+        Assert.DoesNotContain(hat, precise);
+        Assert.DoesNotContain(hiker3530, precise);
+        // Très précise : le ciel est le sujet (début de la description ou premiers mots-clés), pas un mot-clé parmi d'autres.
+        Assert.Equal(new[] { sky1, sky2, eclipse }.Order(), veryPrecise.Order());
+        // Validée par l'IA : toutes les photos de « Précise » relues ; avant la relecture, la liste « Précise ».
+        Assert.Equal(precise, Ids(SearchPrecision.AiVerified));
+        Assert.Equal(new[] { sky2, hiker }.Order(), Ids(SearchPrecision.AiVerified, new HashSet<long> { sky2, hiker, festival }).Order());
         Assert.Equal(100, SemanticSearch.Filter(all, SearchPrecision.Precise)[0].Relevance);
     }
 

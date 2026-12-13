@@ -65,9 +65,9 @@
                                     ToolTip.Tip="{x:Static r:Strings.SearchPrecisionTip}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                                 <TextBlock Text="{x:Static r:Strings.SearchPrecisionLarge}" FontSize="11" Opacity="0.7" VerticalAlignment="Center" />
-                                <Slider Grid.Column="1" Minimum="0" Maximum="3" TickFrequency="1" IsSnapToTickEnabled="True"
+                                <Slider Grid.Column="1" Minimum="0" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True"
                                         TickPlacement="BottomRight" Value="{Binding SearchPrecisionLevel}" />
-                                <TextBlock Grid.Column="2" Text="{x:Static r:Strings.SearchPrecisionVeryPrecise}" FontSize="11" Opacity="0.7" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{x:Static r:Strings.SearchPrecisionAiVerified}" FontSize="11" Opacity="0.7" VerticalAlignment="Center" />
                             </Grid>
                             <TextBlock Text="{Binding PrecisionLabel}" FontSize="12" HorizontalAlignment="Center" />
                         </StackPanel>

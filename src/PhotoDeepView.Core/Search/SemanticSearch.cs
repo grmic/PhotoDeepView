@@ -14,7 +14,7 @@ public sealed record SearchHit(long PhotoId, double Score, float? Similarity, bo
     public int Relevance { get; init; }
 
     /// <summary>Précision la plus élevée à laquelle la photo reste proposée (null : jamais, exclusion demandée).</summary>
-    public SearchPrecision? MaxPrecision { get; init; } = SearchPrecision.VeryPrecise;
+    public SearchPrecision? MaxPrecision { get; init; } = SearchPrecision.AiVerified;
 }
 
 /// <summary>Précision de la recherche en langage naturel, choisie avec le curseur sous le champ de recherche.</summary>
@@ -26,11 +26,14 @@ public enum SearchPrecision
     /// <summary>Réglage par défaut : critères vérifiés, sujet en décor écarté ou pénalisé.</summary>
     Balanced = 1,
 
-    /// <summary>Tous les critères remplis, et le sujet principal doit correspondre.</summary>
+    /// <summary>Tous les critères figurent dans l'essentiel de la fiche : sujet ou mots-clés, pas seulement au détour d'une phrase.</summary>
     Precise = 2,
 
-    /// <summary>Comme « Précis », et seulement les photos validées par l'IA ou par l'image (si ces options sont actives).</summary>
+    /// <summary>Le sujet principal correspond : ligne « Sujet principal », début de la description ou premiers mots-clés.</summary>
     VeryPrecise = 3,
+
+    /// <summary>Photos de « Précise » que le modèle d'IA a toutes relues et validées.</summary>
+    AiVerified = 4,
 }
 
 /// <summary>
@@ -62,13 +65,15 @@ public static class SemanticSearch
 
     /// <summary>
     /// Garde les résultats d'une précision donnée, sans rien recalculer (le curseur de précision s'en sert).
-    /// Pour « Très précis », <paramref name="confirmed"/> donne les photos validées par l'IA ou l'image ; null si ces options sont inactives.
+    /// Pour « Validée par l'IA », <paramref name="confirmed"/> donne les photos que le modèle a validées parmi celles de
+    /// « Précise » ; null tant qu'il ne les a pas relues (la liste « Précise » est alors affichée).
     /// </summary>
     public static IReadOnlyList<SearchHit> Filter(IReadOnlyList<SearchHit> all, SearchPrecision precision, int limit = 50,
         IReadOnlySet<long>? confirmed = null) =>
         WithRelevance(all
-            .Where(h => h.MaxPrecision is { } max && max >= precision)
-            .Where(h => precision < SearchPrecision.VeryPrecise || confirmed is null || confirmed.Contains(h.PhotoId))
+            .Where(h => h.MaxPrecision is { } max
+                && max >= (precision == SearchPrecision.AiVerified ? SearchPrecision.Precise : precision))
+            .Where(h => precision < SearchPrecision.AiVerified || confirmed is null || confirmed.Contains(h.PhotoId))
             .Take(limit)
             .ToList());
 
@@ -152,20 +157,31 @@ public static class SemanticSearch
         var texts = database.GetSearchText(candidates.Select(p => p.Key));
         var verdicts = new Dictionary<long, CriteriaCheck.Verdict>();
         var subjectMatches = new HashSet<long>();
+        var essentialMatches = new HashSet<long>();
         var excluded = new HashSet<long>();
         var offSubject = new HashSet<long>();
         foreach (var (id, _) in candidates)
         {
             var text = texts.GetValueOrDefault(id, string.Empty);
             verdicts[id] = CriteriaCheck.Evaluate(query, text);
-            // Sujet : ligne « Sujet principal » (ou première phrase) ; c'est là que doit figurer ce qu'on cherche.
+            // Sujet : ligne « Sujet principal » (ou début de la première phrase), ou mots-clés placés en tête
+            // de la liste (le modèle les range du plus au moins important) ; c'est là que doit figurer ce qu'on cherche.
             var subject = SemanticText.SubjectOf(text) ?? string.Empty;
-            if (CriteriaCheck.Evaluate(plan.Subject ?? query, subject).All)
+            var keywords = SemanticText.KeywordsOf(text) ?? string.Empty;
+            var keywordList = keywords.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var leading = string.Join(", ", keywordList.Take((keywordList.Length + 1) / 2));
+            var subjectTerms = plan.Subject ?? query;
+            if (CriteriaCheck.Evaluate(subjectTerms, subject + " ; " + leading).All)
             {
                 subjectMatches.Add(id);
             }
+            // Essentiel : sujet et mots-clés. Un critère cité seulement au détour d'une phrase (« sous un ciel lumineux ») n'y est pas.
+            var essentials = subject + " ; " + keywords;
+            if (CriteriaCheck.Evaluate(query, essentials).All)
+            {
+                essentialMatches.Add(id);
+            }
             // Exclusions (« sans personne ») : cherchées dans le sujet et les mots-clés, pas dans tout le texte.
-            var essentials = subject + " " + SemanticText.KeywordsOf(text);
             if (plan.Exclusions.Any(e => CriteriaCheck.Evaluate(e, essentials).All))
             {
                 excluded.Add(id);
@@ -205,8 +221,12 @@ public static class SemanticSearch
             {
                 return SearchPrecision.Large;
             }
-            var precise = v.All && (subjectMatches.Count == 0 || subjectMatches.Contains(id));
-            return precise ? SearchPrecision.VeryPrecise : SearchPrecision.Balanced;
+            // Précise : tous les critères dans l'essentiel (sujet, mots-clés). Très précise : et le sujet correspond.
+            if (!v.All || !essentialMatches.Contains(id))
+            {
+                return SearchPrecision.Balanced;
+            }
+            return subjectMatches.Contains(id) ? SearchPrecision.AiVerified : SearchPrecision.Precise;
         }
         return candidates
             .OrderByDescending(p => verdicts[p.Key].All && !verdicts[p.Key].Contradicted)

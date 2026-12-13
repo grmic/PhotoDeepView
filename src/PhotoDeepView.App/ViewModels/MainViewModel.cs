@@ -591,7 +591,7 @@ public partial class MainViewModel : ViewModelBase
                     .Select(h => db.GetById(h.PhotoId)).OfType<PhotoRecord>().ToDictionary(r => r.Id);
                 return (found, records);
             });
-            _lastSearch = new LastSearch(all, photos);
+            _lastSearch = new LastSearch(query, all, photos);
 
             // Les options de l'IA travaillent sur les résultats de la précision choisie ; leur avis est gardé
             // pour que le curseur puisse ensuite filtrer sans rien recalculer.
@@ -612,6 +612,12 @@ public partial class MainViewModel : ViewModelBase
             SearchWarning = warning is null ? string.Empty
                 : "⚠ Recherche par le sens inactive : résultats par mots-clés seulement. Vérifiez le modèle dans Paramètres › Recherche (bouton « Tester »).";
             var count = ShowLastSearch();
+            if (SearchPrecisionValue == SearchPrecision.AiVerified)
+            {
+                _searching = false;
+                await VerifyAllWithAiAsync();
+                return;
+            }
             var summary = rerankNote ?? (count == 0
                 ? "Aucune photo à ce niveau de précision. Essayez une précision plus large avec le curseur."
                 : $"{count} photo(s), de la plus ressemblante à la moins ressemblante.");
@@ -624,8 +630,13 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Dernière recherche en langage naturel : tous les candidats et l'avis de l'IA, pour le curseur de précision.</summary>
-    private sealed class LastSearch(IReadOnlyList<SearchHit> all, IReadOnlyDictionary<long, PhotoRecord> photos)
+    private sealed class LastSearch(string query, IReadOnlyList<SearchHit> all, IReadOnlyDictionary<long, PhotoRecord> photos)
     {
+        public string Query { get; } = query;
+
+        /// <summary>Photos de « Précise » validées par le modèle après relecture de toutes ; null tant qu'il ne les a pas relues.</summary>
+        public HashSet<long>? AiConfirmed { get; set; }
+
         public IReadOnlyList<SearchHit> All { get; } = all;
         public IReadOnlyDictionary<long, PhotoRecord> Photos { get; } = photos;
 
@@ -643,9 +654,12 @@ public partial class MainViewModel : ViewModelBase
             }
         }
 
-        /// <summary>Photos validées par l'IA ou l'image, ou null si aucune vérification n'a eu lieu.</summary>
+        /// <summary>
+        /// Photos validées pour « Validée par l'IA » : celles que le modèle a retenues en relisant toutes les photos de « Précise »,
+        /// sans celles qu'il a écartées en regardant l'image. Null tant que la relecture n'a pas eu lieu.
+        /// </summary>
         public IReadOnlySet<long>? Confirmed =>
-            Reviewed ? Verdicts.Where(v => v.Value.Badge.StartsWith('✓')).Select(v => v.Key).ToHashSet() : null;
+            AiConfirmed?.Where(id => !(Verdicts.TryGetValue(id, out var v) && v.Badge.StartsWith('✗'))).ToHashSet();
     }
 
     private LastSearch? _lastSearch;
@@ -679,7 +693,7 @@ public partial class MainViewModel : ViewModelBase
         return items.Count;
     }
 
-    /// <summary>Précision de la recherche en langage naturel : 0 Large, 1 Équilibrée, 2 Précise, 3 Très précise.</summary>
+    /// <summary>Précision de la recherche en langage naturel : 0 Large, 1 Équilibrée, 2 Précise, 3 Très précise, 4 Validée par l'IA.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PrecisionLabel))]
     public partial int SearchPrecisionLevel { get; set; }
@@ -688,7 +702,7 @@ public partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(PrecisionLabel))]
     public partial int ResultCount { get; set; }
 
-    private SearchPrecision SearchPrecisionValue => (SearchPrecision)Math.Clamp(SearchPrecisionLevel, 0, 3);
+    private SearchPrecision SearchPrecisionValue => (SearchPrecision)Math.Clamp(SearchPrecisionLevel, 0, 4);
 
     public string PrecisionLabel =>
         $"Précision : {PrecisionName(SearchPrecisionValue)}" + (_lastSearch is null ? "" : $" · {ResultCount} photo(s)");
@@ -698,6 +712,7 @@ public partial class MainViewModel : ViewModelBase
         SearchPrecision.Large => "large",
         SearchPrecision.Precise => "précise",
         SearchPrecision.VeryPrecise => "très précise",
+        SearchPrecision.AiVerified => "validée par l'IA",
         _ => "équilibrée",
     };
 
@@ -705,11 +720,62 @@ public partial class MainViewModel : ViewModelBase
     {
         if (Settings.SearchPrecision != SearchPrecisionValue) SaveSettings(Settings with { SearchPrecision = SearchPrecisionValue });
         if (_lastSearch is null || _searching) return;
+        if (SearchPrecisionValue == SearchPrecision.AiVerified && _lastSearch.AiConfirmed is null)
+        {
+            _ = VerifyAllWithAiAsync();
+            return;
+        }
         var count = ShowLastSearch();
-        Status = SearchPrecisionValue == SearchPrecision.VeryPrecise && _lastSearch.Confirmed is null
-            ? $"{count} photo(s). « Très précise » ne garde que les photos validées par l'IA quand l'option « Affiner le classement » "
-              + "ou « Vérifier en regardant les images » est active ; sans elles, c'est comme « Précise »."
-            : $"{count} photo(s) en précision {PrecisionName(SearchPrecisionValue)}.";
+        Status = $"{count} photo(s) en précision {PrecisionName(SearchPrecisionValue)}.";
+    }
+
+    private bool _verifying;
+
+    /// <summary>
+    /// « Validée par l'IA » : le modèle relit toutes les photos de « Précise », par lots de 25, et seules celles
+    /// qu'il valide restent. L'avis est gardé : revenir à ce cran ne relance rien.
+    /// </summary>
+    private async Task VerifyAllWithAiAsync()
+    {
+        var search = _lastSearch;
+        if (search is null || _verifying) return;
+        _verifying = true;
+        try
+        {
+            var candidates = SemanticSearch.Filter(search.All, SearchPrecision.Precise, 100)
+                .Where(h => search.Photos.ContainsKey(h.PhotoId))
+                .Select(h => (Id: h.PhotoId, Text: search.Photos[h.PhotoId].Description ?? search.Photos[h.PhotoId].FileName))
+                .ToList();
+            var vision = Settings.Vision;
+            using var http = new HttpClient { Timeout = vision.Timeout };
+            var client = VisionClientFactory.Create(http, vision);
+            var confirmed = new HashSet<long>();
+            var batches = candidates.Chunk(AiReranker.MaxCandidates).ToList();
+            for (var i = 0; i < batches.Count; i++)
+            {
+                Status = $"Le modèle {vision.Model} relit les {candidates.Count} photo(s) de « précise » (lot {i + 1}/{batches.Count})…";
+                var batch = batches[i];
+                confirmed.UnionWith(await Task.Run(() => AiReranker.RerankAsync(client, search.Query, batch)));
+            }
+            if (!ReferenceEquals(search, _lastSearch)) return; // une autre recherche a été lancée entre-temps
+            search.AiConfirmed = confirmed;
+            foreach (var id in confirmed.Where(id => !search.Verdicts.ContainsKey(id)))
+            {
+                search.Verdicts[id] = ("✓ IA", int.MaxValue / 2);
+            }
+            if (SearchPrecisionValue != SearchPrecision.AiVerified) return;
+            var count = ShowLastSearch();
+            Status = $"{count} photo(s) validée(s) par le modèle {vision.Model} sur les {candidates.Count} de « précise ».";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            Status = $"Relecture par l'IA impossible ({ex.Message}). Liste « précise » affichée.";
+            ShowLastSearch();
+        }
+        finally
+        {
+            _verifying = false;
+        }
     }
 
     private readonly Dictionary<string, QueryPlan> _plans = new(StringComparer.OrdinalIgnoreCase);
