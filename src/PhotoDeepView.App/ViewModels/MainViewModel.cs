@@ -494,6 +494,7 @@ public partial class MainViewModel : ViewModelBase
                     settings, lightroom, new ColorAnalyzer())
                 {
                     AnalyzeContent = DescribeWithAi && Settings.AnalyzeContentDuringIndexing,
+                    Fingerprinter = new Core.Duplicates.VisualFingerprinter(),
                 });
             }
             TaskTitle = title + servers.Summary;
@@ -771,6 +772,91 @@ public partial class MainViewModel : ViewModelBase
         var item = new PhotoItemViewModel(photo);
         Results[index] = item;
         if (ShowThumbnails) _ = item.LoadThumbnailAsync(Thumbnails, _thumbnailsCts.Token);
+    }
+
+    /// <summary>Affiche dans la liste principale les photos choisies (un groupe de doublons…).</summary>
+    public void ShowPhotos(IReadOnlyList<long> ids, string note)
+    {
+        _lastSearch = null;
+        OnPropertyChanged(nameof(PrecisionLabel));
+        SearchWarning = string.Empty;
+        ResetResults();
+        using (var db = new PhotoDatabase(DatabasePath))
+        {
+            foreach (var id in ids)
+            {
+                if (db.GetById(id) is { } photo) Results.Add(new PhotoItemViewModel(photo));
+            }
+        }
+        if (ShowThumbnails) LoadThumbnails();
+        SearchSummary = $"{Results.Count} photo(s) : {note}";
+        if (Results.Count > 0) SelectedItem = Results[0];
+    }
+
+    /// <summary>
+    /// Retire de l'index des photos par leur identifiant et les exclut des prochaines indexations.
+    /// La base seulement : les fichiers ne sont jamais touchés.
+    /// </summary>
+    public int RemoveFromIndex(IReadOnlyList<long> ids)
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        var paths = ids.Select(id => db.GetById(id)?.Path).Where(p => p is not null).Select(p => p!).ToList();
+        db.AddExclusions(paths);
+        var deleted = db.DeletePhotos(ids);
+        foreach (var item in Results.Where(r => ids.Contains(r.Photo.Id)).ToList()) Results.Remove(item);
+        if (SelectedItem is not null && ids.Contains(SelectedItem.Photo.Id)) SelectedItem = null;
+        Status = $"{deleted} photo(s) retirée(s) de l'index et exclue(s) des prochaines indexations. Les fichiers n'ont pas été touchés.";
+        return deleted;
+    }
+
+    /// <summary>Calcule en local (sans IA) les empreintes visuelles manquantes, en tâche de fond.</summary>
+    public async Task ComputeFingerprintsAsync()
+    {
+        if (IsRunning) return;
+        IReadOnlyList<long> ids;
+        IReadOnlyDictionary<long, string> names;
+        using (var db = new PhotoDatabase(DatabasePath))
+        {
+            ids = db.IdsWithoutFingerprint();
+            names = db.GetFileNames(ids);
+        }
+        if (ids.Count == 0) return;
+        var token = BeginTask("Empreintes visuelles (doublons et photos semblables)", ids.Count);
+        var databases = new List<PhotoDatabase>();
+        try
+        {
+            // Calcul local : un travailleur par moitié de cœur, chacun avec sa connexion à la base.
+            var workers = Enumerable.Range(0, Math.Clamp(Environment.ProcessorCount / 2, 1, 6)).Select(_ =>
+            {
+                var db = new PhotoDatabase(DatabasePath);
+                databases.Add(db);
+                var fingerprinter = new Core.Duplicates.VisualFingerprinter();
+                return (Func<long, CancellationToken, Task<bool>>)(async (id, ct) =>
+                {
+                    if (db.GetById(id) is not { } photo || !File.Exists(photo.Path) || !fingerprinter.CanCompute(photo.Path)) return false;
+                    db.SetFingerprint(id, await fingerprinter.ComputeAsync(photo.Path, ct));
+                    return true;
+                });
+            }).ToList();
+            var result = await Task.Run(() => BatchRunner.RunAsync(ids, workers, _pause,
+                new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token,
+                delay: (_, _) => Task.CompletedTask, isFailure: ok => !ok));
+            Status = $"Empreintes visuelles calculées pour {result.Outcomes.Values.Count(ok => ok)} photo(s)"
+                + (result.Failed > 0 ? $", {result.Failed} impossible(s) (fichier introuvable ou illisible)." : ".");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Status = "Calcul des empreintes arrêté. Relancez-le pour continuer.";
+        }
+        catch (Exception ex)
+        {
+            Status = $"Erreur : {ex.Message}";
+        }
+        finally
+        {
+            foreach (var db in databases) db.Dispose();
+            EndTask();
+        }
     }
 
     /// <summary>Supprime des photos de l'index (base seulement : les fichiers ne sont pas touchés).</summary>

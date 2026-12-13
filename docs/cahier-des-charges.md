@@ -113,6 +113,12 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Un traitement interrompu reprend là où il s'est arrêté. Une photo inchangée et déjà décrite est sautée.
 - Une erreur sur une photo (fichier corrompu, serveur IA indisponible) n'arrête pas le lot. Elle est comptée et visible.
 
+### F11. Doublons et photos similaires (v0.4)
+- Empreinte visuelle (hachage perceptuel) et netteté calculées en local, sans IA, pendant l'indexation.
+- Groupes : fichiers identiques, même image dans plusieurs fichiers, rafales (même appareil, ≤ 3 s).
+- Une photo suggérée par groupe (la plus nette, ou la fiche la plus complète pour des fichiers identiques) ; l'utilisateur décide.
+- Jamais de suppression de fichier : on peut seulement retirer des photos de l'index, après confirmation.
+
 ## 4. Exigences non fonctionnelles
 
 - **Confidentialité** : aucune donnée envoyée sur Internet. Pas de télémétrie.

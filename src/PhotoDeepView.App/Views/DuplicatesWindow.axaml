@@ -1,0 +1,67 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="using:PhotoDeepView.App.Resources"
+        xmlns:vm="using:PhotoDeepView.App.ViewModels"
+        x:Class="PhotoDeepView.App.Views.DuplicatesWindow"
+        x:DataType="vm:DuplicatesViewModel"
+        Title="{x:Static r:Strings.DuplicatesTitle}"
+        Width="980" Height="720" MinWidth="600" MinHeight="400"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+            <TextBlock Text="{x:Static r:Strings.DuplicatesIntro}" TextWrapping="Wrap" Opacity="0.8" />
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Content="{x:Static r:Strings.DuplicatesCompute}" Click="Compute_Click"
+                            IsVisible="{Binding HasMissing}" IsEnabled="{Binding !Main.IsRunning}" />
+                    <Button Content="{x:Static r:Strings.DuplicatesRefresh}" Click="Refresh_Click" />
+                </StackPanel>
+                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Text="{Binding MissingText}" IsVisible="{Binding HasMissing}" TextWrapping="Wrap" Opacity="0.8" />
+            <TextBlock Text="{Binding Main.TaskHeader}" IsVisible="{Binding Main.IsRunning}" TextWrapping="Wrap" Opacity="0.8" />
+        </StackPanel>
+        <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DuplicateGroupViewModel">
+                        <Border BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="0,8,0,12">
+                            <StackPanel Spacing="6">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                                        <Button Content="{x:Static r:Strings.DuplicatesShow}" Click="Show_Click" Tag="{Binding}" />
+                                        <Button Content="{x:Static r:Strings.DuplicatesRemoveOthers}" Click="RemoveOthers_Click" Tag="{Binding}" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Reason}" Opacity="0.7" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding Members}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DuplicateMemberViewModel">
+                                            <StackPanel Width="200" Margin="0,0,12,6" Spacing="2" ToolTip.Tip="{Binding Path}">
+                                                <Border Width="200" Height="150" Background="#20808080" ClipToBounds="True">
+                                                    <Image Source="{Binding Item.Thumbnail}" Stretch="Uniform" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Badge}" IsVisible="{Binding IsBest}" Foreground="Goldenrod" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="11" Opacity="0.8" />
+                                                <TextBlock Text="{Binding Path}" TextTrimming="PathSegmentEllipsis" FontSize="11" Opacity="0.6" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

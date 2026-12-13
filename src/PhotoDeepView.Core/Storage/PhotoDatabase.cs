@@ -8,7 +8,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 12;
+    private const int SchemaVersion = 13;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -160,6 +160,15 @@ public sealed class PhotoDatabase : IDisposable
                     precision   INTEGER NOT NULL DEFAULT 1,
                     created_utc TEXT NOT NULL
                 );
+                """, tx);
+        }
+        if (current < 13)
+        {
+            // Doublons et photos semblables : empreinte visuelle (dHash 64 bits) et netteté.
+            Execute("""
+                ALTER TABLE photos ADD COLUMN phash INTEGER;
+                ALTER TABLE photos ADD COLUMN sharpness REAL;
+                CREATE INDEX IF NOT EXISTS ix_photos_sha256 ON photos(sha256);
                 """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
@@ -483,6 +492,54 @@ public sealed class PhotoDatabase : IDisposable
             if (wanted.Contains(id)) names[id] = System.IO.Path.GetFileName(r.GetString(1).Replace('\\', '/'));
         }
         return names;
+    }
+
+    /// <summary>Enregistre l'empreinte visuelle d'une photo (doublons et photos semblables).</summary>
+    public void SetFingerprint(long id, Duplicates.VisualFingerprint fingerprint) =>
+        Execute("UPDATE photos SET phash = $h, sharpness = $s WHERE id = $id;", null,
+            ("$id", id), ("$h", unchecked((long)fingerprint.Hash)), ("$s", fingerprint.Sharpness));
+
+    public bool HasFingerprint(long id) =>
+        Convert.ToInt64(Scalar2("SELECT count(*) FROM photos WHERE id = $id AND phash IS NOT NULL;", ("$id", id)), CultureInfo.InvariantCulture) > 0;
+
+    /// <summary>Photos sans empreinte visuelle (indexées avant la v0.4, ou format illisible).</summary>
+    public IReadOnlyList<long> IdsWithoutFingerprint()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id FROM photos WHERE phash IS NULL ORDER BY id;";
+        using var r = cmd.ExecuteReader();
+        var ids = new List<long>();
+        while (r.Read()) ids.Add(r.GetInt64(0));
+        return ids;
+    }
+
+    /// <summary>Toutes les photos qui ont une empreinte visuelle, pour chercher les doublons.</summary>
+    public IReadOnlyList<Duplicates.FingerprintRow> GetFingerprints()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT id, path, sha256, phash, coalesce(sharpness, 0), size_bytes, taken_at, camera_model,
+                   description IS NOT NULL AND description <> '', user_edited
+            FROM photos WHERE phash IS NOT NULL;
+            """;
+        using var r = cmd.ExecuteReader();
+        var rows = new List<Duplicates.FingerprintRow>();
+        while (r.Read())
+        {
+            rows.Add(new Duplicates.FingerprintRow(r.GetInt64(0), r.GetString(1), r.GetString(2), unchecked((ulong)r.GetInt64(3)),
+                r.GetDouble(4), r.GetInt64(5),
+                r.IsDBNull(6) ? null : DateTimeOffset.Parse(r.GetString(6), CultureInfo.InvariantCulture),
+                r.IsDBNull(7) ? null : r.GetString(7), r.GetInt64(8) != 0, r.GetInt64(9) != 0));
+        }
+        return rows;
+    }
+
+    private object? Scalar2(string sql, params (string Name, object Value)[] parameters)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = sql;
+        foreach (var (name, value) in parameters) cmd.Parameters.AddWithValue(name, value);
+        return cmd.ExecuteScalar();
     }
 
     /// <summary>Collections intelligentes de la base, par nom.</summary>

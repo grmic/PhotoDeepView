@@ -128,6 +128,13 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la versi
 - Table `collections` (schéma v12) : nom unique sans casse, texte, langage naturel, cran de précision. Ouvrir une collection refait la recherche.
 - `Scanning/FolderWatcher` : un `FileSystemWatcher` par dossier (sous-dossiers selon l'option), formats pris en charge seulement, fichiers cachés ignorés ; lots signalés après 10 s de calme. L'app les indexe avec `RunIndexingAsync`, ou après la tâche en cours.
 
+## 5 sexies. Doublons et photos similaires (v0.4)
+
+- `Duplicates/VisualFingerprint` : dHash 64 bits (image réduite à 9 × 8 par moyenne de zones, 1 bit si une case est plus claire que sa voisine de droite) et netteté (variance du laplacien), à partir d'une version en niveaux de gris de 256 px (`VisualFingerprinter`, Magick.NET ; RAW : aperçu embarqué). Colonnes `phash` (INTEGER, bits du `ulong`) et `sharpness` (schéma v13), index sur `sha256`.
+- `IndexingPipeline.Fingerprinter` : calcul pendant l'indexation (aussi pour les photos déjà indexées qui n'en ont pas). `MainViewModel.ComputeFingerprintsAsync` rattrape les photos plus anciennes, plusieurs travailleurs CPU avec `BatchRunner`.
+- `Duplicates/DuplicateFinder` : union-find sur même SHA-256 ; distance de Hamming ≤ 6 (comparaison limitée aux photos qui partagent un octet au même rang : deux empreintes à 6 bits près en ont forcément un, principe des tiroirs) ; rafales = même appareil, prises consécutives à ≤ 3 s, distance ≤ 16. Photo suggérée : fiche la plus complète pour des identiques, sinon netteté puis taille.
+- Aucune suppression de fichier : `MainViewModel.RemoveFromIndex` efface les fiches et ajoute les chemins aux exclusions.
+
 ## 6. Couleur ou noir et blanc
 
 `ColorAnalyzer` réduit l'image à 256 pixels, puis calcule pour chaque pixel sa chrominance (composantes Cb/Cr, c'est-à-dire l'écart à un gris de même luminosité). Les ombres et hautes lumières extrêmes sont ignorées.

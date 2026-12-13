@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 0.4.0
+
+- **Doublons et photos similaires** (Fichier › Doublons et photos similaires…) : fichiers identiques, même image dans plusieurs fichiers (export, autre taille, retouche légère) et rafales. La photo la plus nette (ou la fiche la plus complète) est suggérée. Retirer les autres de l'index après confirmation ; aucun fichier n'est jamais supprimé.
+- Empreinte visuelle calculée en local pendant l'indexation (schéma v13) ; bouton pour la calculer sur les photos indexées avant cette version.
+
 ## 0.3.0
 
 - **Collections intelligentes** : la recherche affichée s'enregistre sous un nom (texte, langage naturel ou non, précision) et se refait à chaque ouverture, avec les photos indexées depuis. Chaque base a ses collections (schéma v12).

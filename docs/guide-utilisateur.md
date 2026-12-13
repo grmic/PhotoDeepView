@@ -21,6 +21,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 6. [Le lien avec Lightroom](#6-le-lien-avec-lightroom)
 7. [Discuter avec le modèle (Chat)](#7-discuter-avec-le-modèle-chat)
 8. [Supprimer des photos de l'index](#8-supprimer-des-photos-de-lindex)
+   - [Doublons et photos similaires](#8-bis-doublons-et-photos-similaires)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
 10. [Paramètres](#10-paramètres)
 11. [Formats pris en charge](#11-formats-pris-en-charge)
@@ -290,6 +291,32 @@ Deux choix :
 **Les fichiers photo ne sont jamais supprimés du disque.** Seules les fiches de la base sont effacées : description, réponses du chat et liens Lightroom.
 
 La liste des exclusions se consulte et se modifie dans **Paramètres › Exclusions** (section 10).
+
+## 8 bis. Doublons et photos similaires
+
+Menu **Fichier › Doublons et photos similaires…**. La fenêtre reste ouverte à côté de la fenêtre principale.
+
+PhotoDeepView calcule pour chaque photo une **empreinte visuelle**, en local et sans IA : un résumé de l'image qui ne change presque pas quand la photo est redimensionnée, recompressée ou légèrement retouchée, et une mesure de **netteté**. L'empreinte est calculée pendant l'indexation, en quelques millisecondes par photo.
+
+La fenêtre présente trois sortes de groupes :
+
+- **Fichiers identiques** : le même fichier, octet pour octet, à plusieurs endroits.
+- **Photos semblables** : la même image dans des fichiers différents (un export JPEG d'un RAW, une version réduite pour le web, une retouche légère).
+- **Rafales** : des photos prises par le même appareil à moins de 3 secondes d'intervalle, presque identiques.
+
+Dans chaque groupe, la photo **★ Suggérée** est en tête :
+
+- pour des fichiers identiques, celle dont la fiche est la plus complète (modifiée à la main, puis décrite) ;
+- sinon la plus nette, puis la plus lourde (la meilleure définition).
+
+Ce n'est qu'une suggestion. Pour chaque groupe :
+
+- **Afficher dans la liste** montre les photos du groupe dans la fenêtre principale, pour les comparer et ouvrir leur fiche.
+- **Retirer les autres de l'index…** garde la photo suggérée et retire les autres de la base, après confirmation. Elles sont ajoutées aux exclusions (section 8), pour ne pas revenir à la prochaine indexation.
+
+**Aucun fichier n'est jamais supprimé ni déplacé.** Pour supprimer vraiment un doublon du disque, faites-le vous-même dans le Finder, l'Explorateur ou Lightroom.
+
+**Photos indexées avant la version 0.4.** Elles n'ont pas encore d'empreinte et ne sont pas comparées : la fenêtre indique leur nombre et propose **Calculer les empreintes manquantes**. Le calcul tourne en tâche de fond, sans IA, avec le bandeau habituel (Pause, Arrêter). Réindexer le dossier les calcule aussi.
 
 ## 9. Les bases d'indexation
 

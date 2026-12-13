@@ -130,6 +130,17 @@
   <data name="SearchPrecisionAiVerified" xml:space="preserve"><value>Validé IA</value></data>
   <data name="SearchPrecisionTip" xml:space="preserve"><value>Large : toutes les photos proches par le sens. Équilibrée : réglage par défaut. Précise : tous les critères figurent dans le sujet ou les mots-clés de la fiche. Très précise : le sujet principal correspond. Validée par l'IA : le modèle d'IA relit toutes les photos de « Précise » et ne garde que celles qu'il valide (quelques secondes par lot de 25). Changer de cran ne relance pas la recherche.</value></data>
   <data name="AnalyzeContentMenu" xml:space="preserve"><value>Analyser le contenu en détail…</value></data>
+  <data name="MenuDuplicates" xml:space="preserve"><value>Doublons et photos similaires…</value></data>
+  <data name="DuplicatesTitle" xml:space="preserve"><value>Doublons et photos similaires</value></data>
+  <data name="DuplicatesIntro" xml:space="preserve"><value>Les groupes sont calculés à partir de l'empreinte visuelle de chaque photo. La photo suggérée (★) est la plus nette, puis la plus lourde ; pour des fichiers identiques, celle dont la fiche est la plus complète. Aucun fichier n'est jamais supprimé : « Retirer de l'index » ne touche que la base.</value></data>
+  <data name="DuplicatesCompute" xml:space="preserve"><value>Calculer les empreintes manquantes</value></data>
+  <data name="DuplicatesRefresh" xml:space="preserve"><value>Rafraîchir</value></data>
+  <data name="DuplicatesShow" xml:space="preserve"><value>Afficher dans la liste</value></data>
+  <data name="DuplicatesRemoveOthers" xml:space="preserve"><value>Retirer les autres de l'index…</value></data>
+  <data name="DuplicatesRemoveTitle" xml:space="preserve"><value>Retirer de l'index</value></data>
+  <data name="DuplicatesRemoveMessage" xml:space="preserve"><value>Retirer de l'index {0} photo(s) et garder « {1} » ?</value></data>
+  <data name="DuplicatesRemoveDetail" xml:space="preserve"><value>Les fichiers restent sur le disque, intacts. Les photos retirées sont exclues des prochaines indexations (Paramètres › Exclusions pour les réintégrer).</value></data>
+  <data name="DuplicatesRemoveOk" xml:space="preserve"><value>Retirer de l'index</value></data>
   <data name="MenuAnalyzeAllContent" xml:space="preserve"><value>Analyser le contenu de toute la base…</value></data>
   <data name="AnalyzeContentTitle" xml:space="preserve"><value>Analyse détaillée du contenu</value></data>
   <data name="AnalyzeContentOne" xml:space="preserve"><value>Analyser en détail le contenu de « {0} » ?</value></data>

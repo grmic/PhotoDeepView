@@ -35,6 +35,23 @@ public sealed class IndexingPipeline(
 
     private PhotoDatabase Database => database;
 
+    /// <summary>Empreinte visuelle (doublons et photos semblables), calculée en local pendant l'indexation.</summary>
+    public Duplicates.VisualFingerprinter? Fingerprinter { get; init; }
+
+    /// <summary>Calcule l'empreinte visuelle ; un format illisible ne bloque pas l'indexation.</summary>
+    private async Task FingerprintAsync(long id, string path, bool onlyIfMissing, CancellationToken cancellationToken)
+    {
+        if (Fingerprinter is null || !Fingerprinter.CanCompute(path) || (onlyIfMissing && database.HasFingerprint(id))) return;
+        try
+        {
+            database.SetFingerprint(id, await Fingerprinter.ComputeAsync(path, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is ImageMagick.MagickException or NotSupportedException or IOException or ArgumentException)
+        {
+            // Empreinte manquante : la photo n'apparaîtra simplement pas dans les doublons.
+        }
+    }
+
     /// <summary>
     /// Traite toutes les photos du dossier. Chaque photo est enregistrée dès qu'elle est terminée :
     /// un arrêt (annulation) ne fait perdre que la photo en cours, reprise au prochain lancement.
@@ -146,6 +163,7 @@ public sealed class IndexingPipeline(
             {
                 database.SetColorMode(existing.Id, await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false));
             }
+            await FingerprintAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
             LinkLightroom(existing.Id, path, existing.TakenAt, existing.CameraModel);
             return existing.Id;
         }
@@ -222,6 +240,8 @@ public sealed class IndexingPipeline(
             await AnalyzeContentAsync(id, image, cancellationToken).ConfigureAwait(false);
         }
 
+        // Photo nouvelle ou modifiée : empreinte (re)calculée.
+        await FingerprintAsync(id, path, onlyIfMissing: false, cancellationToken).ConfigureAwait(false);
         LinkLightroom(id, path, record.TakenAt, record.CameraModel);
         return id;
     }

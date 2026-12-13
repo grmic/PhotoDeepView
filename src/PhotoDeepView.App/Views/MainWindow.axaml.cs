@@ -60,6 +60,8 @@ public partial class MainWindow : Window
         prepare.Click += (_, _) => RunSafely(() => Vm.PrepareSemanticSearchCommand.ExecuteAsync(null));
         var analyzeAll = new NativeMenuItem(Strings.MenuAnalyzeAllContent);
         analyzeAll.Click += (_, _) => RunSafely(ConfirmAnalyzeAllAsync);
+        var duplicates = new NativeMenuItem(Strings.MenuDuplicates);
+        duplicates.Click += (_, _) => ShowDuplicates();
         var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
         quit.Click += (_, _) => Close();
         _recentItem = new NativeMenuItem(Strings.MenuRecentDatabases) { Menu = _recentMenu };
@@ -72,6 +74,7 @@ public partial class MainWindow : Window
             new NativeMenuItemSeparator(),
             prepare,
             analyzeAll,
+            duplicates,
             settings,
             new NativeMenuItemSeparator(),
             quit,
@@ -260,6 +263,22 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Fenêtre « À propos » (menu Aide, et menu de l'application sur macOS).</summary>
+    private DuplicatesWindow? _duplicatesWindow;
+
+    /// <summary>Ouvre (ou ramène au premier plan) la fenêtre des doublons.</summary>
+    private void ShowDuplicates()
+    {
+        if (_duplicatesWindow is { } open)
+        {
+            open.Activate();
+            ((DuplicatesViewModel)open.DataContext!).Refresh();
+            return;
+        }
+        _duplicatesWindow = new DuplicatesWindow(new DuplicatesViewModel(Vm));
+        _duplicatesWindow.Closed += (_, _) => _duplicatesWindow = null;
+        _duplicatesWindow.Show(this);
+    }
+
     public async Task ShowAboutAsync() => await new AboutWindow().ShowDialog(this);
 
     /// <summary>Entrée envoie le message du chat.</summary>
