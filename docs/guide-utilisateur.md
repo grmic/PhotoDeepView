@@ -95,12 +95,14 @@ Vous ne vous souvenez plus du nom du fichier ni de la date ? Décrivez simplemen
 
 **Modèle non chargé dans LM Studio.** Si LM Studio répond « No models loaded », c'est que le modèle est téléchargé mais pas chargé en mémoire, et que le chargement automatique de LM Studio (« Just-In-Time model loading », dans les réglages du serveur) est désactivé. PhotoDeepView demande alors lui-même à LM Studio de charger le modèle, puis réessaie : le bouton **Tester** l'indique. Cela demande **LM Studio 0.4 ou plus récent**, et le nom du modèle doit être **exactement** celui que LM Studio connaît : choisissez-le avec **Actualiser la liste** plutôt que de le taper. Sinon, chargez le modèle dans LM Studio (onglet Developer, ou `lms load <modèle>`), ou activez le chargement « Just-In-Time ».
 
+**« Failed to load LLM ».** LM Studio essaie de charger le modèle comme un modèle de chat, pas comme un modèle d'embeddings. C'est le cas de certaines versions MLX de bge-m3. Téléchargez dans LM Studio une version **GGUF** d'un modèle d'embeddings, ou utilisez Ollama (`ollama pull bge-m3`), puis choisissez dans la liste un modèle placé en tête. Le bouton **Tester** donne ce conseil.
+
 Ensuite, choisissez le modèle dans **Paramètres › Recherche** :
 
 ![Paramètres de la recherche](images/parametres-recherche.png)
 
 1. Laissez cochée **Utiliser le même serveur que le modèle d'IA**, ou décochez-la pour indiquer un autre serveur. Par exemple, le modèle vision peut tourner sur Ollama et le modèle d'embeddings sur LM Studio.
-2. Cliquez sur **Actualiser la liste**. Tous les modèles du serveur sont proposés. Ceux qui sont reconnus comme modèles d'embeddings (type indiqué par LM Studio, ou nom comme « bge », « embed », « e5 ») sont placés en tête. Certains modèles d'embeddings, par exemple des versions MLX de bge-m3 comme `bge-m3-8bit`, ne sont pas signalés comme tels par LM Studio : ils restent dans la liste.
+2. Cliquez sur **Actualiser la liste**. Tous les modèles du serveur sont proposés. Ceux qui sont reconnus comme modèles d'embeddings sont placés en tête : avec LM Studio, ce sont ceux que LM Studio marque comme tels ; avec les autres serveurs, ceux dont le nom l'évoque (« bge », « embed », « e5 »…). Les autres modèles restent dans la liste. Attention : un modèle que LM Studio ne marque pas comme modèle d'embeddings, par exemple une version MLX de bge-m3 comme `bge-m3-8bit`, est chargé comme un modèle de chat et échoue en général (« Failed to load LLM »).
 3. Choisissez le modèle, ou tapez son nom exact dans la case, puis cliquez sur **Tester**. Un message confirme qu'il fonctionne, ou explique pourquoi il ne fonctionne pas (modèle introuvable, modèle de chat au lieu d'un modèle d'embeddings…).
 4. Cliquez sur **Enregistrer**.
 

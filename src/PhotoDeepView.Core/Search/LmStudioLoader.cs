@@ -19,6 +19,30 @@ public static class LmStudioLoader
             || body.Contains("lms load", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
+    /// Explication à ajouter quand LM Studio n'a pas pu charger le modèle (« model_load_failed »).
+    /// « Failed to load LLM » signifie que LM Studio le traite comme un modèle de chat : c'est le cas
+    /// de certaines versions MLX de bge-m3, qui ne calculent pas d'embeddings.
+    /// </summary>
+    public static string LoadFailureHint(string? body)
+    {
+        if (body is null)
+        {
+            return string.Empty;
+        }
+        if (body.Contains("Failed to load LLM", StringComparison.OrdinalIgnoreCase))
+        {
+            return ". LM Studio essaie de charger ce modèle comme un modèle de chat (LLM), pas comme un modèle d'embeddings :"
+                   + " c'est le cas de certaines versions MLX de bge-m3. Téléchargez dans LM Studio une version GGUF d'embeddings"
+                   + " (par exemple « bge-m3 » GGUF, ou text-embedding-nomic-embed-text), ou utilisez Ollama (ollama pull bge-m3),"
+                   + " puis choisissez dans la liste un modèle marqué comme modèle d'embeddings";
+        }
+        return body.Contains("model_load_failed", StringComparison.OrdinalIgnoreCase)
+            ? ". LM Studio n'a pas pu charger ce modèle (mémoire insuffisante, fichier incomplet ou format non pris en charge) :"
+              + " essayez de le charger dans LM Studio pour voir le détail, ou prenez une version GGUF d'embeddings"
+            : string.Empty;
+    }
+
+    /// <summary>
     /// Charge le modèle. Renvoie null si c'est fait, sinon la raison de l'échec (version trop ancienne,
     /// identifiant inconnu…), sans lever d'exception.
     /// </summary>
@@ -44,7 +68,9 @@ public static class LmStudioLoader
             var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             return response.StatusCode == System.Net.HttpStatusCode.NotFound && !body.Contains(model, StringComparison.Ordinal)
                 ? "cette version de LM Studio ne permet pas de charger un modèle à distance (LM Studio 0.4 ou plus récent est nécessaire)"
-                : $"LM Studio n'a pas pu charger « {model} » ({(int)response.StatusCode} : {Shorten(body)}). Vérifiez que ce nom est exactement celui de la liste";
+                : body.Contains("Failed to load", StringComparison.OrdinalIgnoreCase)
+                    ? $"LM Studio n'a pas pu charger « {model} » ({(int)response.StatusCode} : {Shorten(body)}){LoadFailureHint(body)}"
+                    : $"LM Studio n'a pas pu charger « {model} » ({(int)response.StatusCode} : {Shorten(body)}). Vérifiez que ce nom est exactement celui de la liste";
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {

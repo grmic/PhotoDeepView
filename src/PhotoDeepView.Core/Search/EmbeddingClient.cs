@@ -54,7 +54,7 @@ public sealed class EmbeddingClient(HttpClient http, EmbeddingSettings settings)
         }
         if (response is null)
         {
-            throw new HttpRequestException(error);
+            throw new HttpRequestException(error + LmStudioLoader.LoadFailureHint(error));
         }
         using var _ = response;
 

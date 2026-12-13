@@ -48,10 +48,13 @@ public static class EmbeddingServerProbe
                 cancellationToken).ConfigureAwait(false))
             .Select(m => (m, (string?)null)).ToList();
 
+        // Quand LM Studio indique le type, seul ce type compte : un bge-m3 MLX typé « llm » serait chargé
+        // comme modèle de chat et échouerait (« Failed to load LLM »). Il reste dans la liste, mais pas en tête.
         var recognized = models
-            .Where(m => string.Equals(m.Type, "embeddings", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(m.Type, "embedding", StringComparison.OrdinalIgnoreCase)
-                        || LooksLikeEmbeddingModel(m.Id))
+            .Where(m => typed
+                ? string.Equals(m.Type, "embeddings", StringComparison.OrdinalIgnoreCase)
+                  || string.Equals(m.Type, "embedding", StringComparison.OrdinalIgnoreCase)
+                : LooksLikeEmbeddingModel(m.Id))
             .Select(m => m.Id)
             .ToHashSet(StringComparer.Ordinal);
         var ordered = models.Select(m => m.Id).Distinct(StringComparer.Ordinal)

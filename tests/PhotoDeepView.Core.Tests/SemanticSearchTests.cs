@@ -184,9 +184,10 @@ public class SemanticSearchTests
         var list = await EmbeddingServerProbe.ListModelsAsync(http, settings, TestContext.Current.CancellationToken);
 
         Assert.True(list.TypedByServer);
-        // Une version MLX de bge-m3 que LM Studio type « llm » reste proposée, en tête grâce à son nom.
-        Assert.Equal(["bge-m3-8bit", "text-embedding-nomic-embed-text-v1.5", "a-mystery-model", "qwen2.5-vl-7b"], list.Models);
-        Assert.Equal(2, list.Recognized.Count);
+        // Une version MLX de bge-m3 que LM Studio type « llm » reste proposée, mais pas en tête :
+        // LM Studio la chargerait comme modèle de chat (« Failed to load LLM »).
+        Assert.Equal(["text-embedding-nomic-embed-text-v1.5", "a-mystery-model", "bge-m3-8bit", "qwen2.5-vl-7b"], list.Models);
+        Assert.Equal(["text-embedding-nomic-embed-text-v1.5"], list.Recognized);
     }
 
     [Fact]
@@ -278,6 +279,22 @@ public class SemanticSearchTests
         ex = await Assert.ThrowsAsync<HttpRequestException>(() =>
             EmbeddingServerProbe.TestAsync(new HttpClient(unknown), settings, TestContext.Current.CancellationToken));
         Assert.Contains("exactement celui de la liste", ex.Message);
+    }
+
+    [Fact]
+    public async Task Lm_studio_loading_an_embedding_model_as_a_chat_model_gives_advice()
+    {
+        // Cas réel : JIT activé, bge-m3 MLX typé « llm ».
+        var handler = new ScriptedHandler((_, _) => (HttpStatusCode.BadRequest,
+            """{"error":{"type":"model_load_failed","message":"Failed to load LLM 'bge-m3': Error: Failed to load model."}}"""));
+        var settings = new EmbeddingSettings { SameServerAsVision = false, Endpoint = new Uri("http://mac:1234"), Model = "bge-m3" };
+
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            EmbeddingServerProbe.TestAsync(new HttpClient(handler), settings, TestContext.Current.CancellationToken));
+
+        Assert.Contains("modèle de chat", ex.Message);
+        Assert.Contains("GGUF", ex.Message);
+        Assert.Single(handler.Calls); // pas de demande de chargement : le modèle a déjà été essayé
     }
 
     [Fact]
