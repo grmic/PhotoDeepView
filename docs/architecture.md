@@ -123,6 +123,7 @@ Limite connue : une photo couleur presque d'une seule teinte (coucher de soleil 
 - `PhotoChatSession` garde l'historique d'une conversation au sujet d'une photo. L'image est préparée une seule fois et jointe au premier message ; les messages suivants ne renvoient que le texte, et le modèle reçoit tout l'historique à chaque question.
 - Un nom de fichier cité dans le message (« IMG3456.jpg ») est reconnu et la photo correspondante est cherchée dans la base (`FindByFileName`, casse ignorée). S'il y en a plusieurs, l'utilisateur choisit.
 - La réponse n'est écrite dans la base (`annotations`) que lorsque l'utilisateur clique « Enregistrer dans la base », après avoir pu la corriger et lui donner un intitulé.
+- Questions hors sujet : un message système (`PhotoChatSession.SystemPrompt`) présente le modèle comme l'assistant photo et lui demande de commencer par `[HORS_SUJET]` une réponse à une question sans rapport avec la photo ni la photographie. Pas d'appel préalable. `ChatAnswer.Parse` repère le marqueur en tête (gras, `<think>` et variantes tolérés) ; la question et la réponse sont alors retirées de l'historique et jamais proposées à l'enregistrement.
 
 ## 9. Lightroom Classic
 

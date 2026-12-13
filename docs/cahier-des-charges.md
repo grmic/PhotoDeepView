@@ -73,6 +73,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Une fenêtre de chat permet d'envoyer des instructions libres au modèle au sujet d'une photo, par exemple : « J'aimerais que tu me donnes une critique artistique de l'image IMG3456.jpg ».
 - La photo est celle sélectionnée dans la liste, ou celle dont le nom de fichier est cité dans le message. Si plusieurs photos portent ce nom, l'utilisateur choisit la bonne dans la liste.
 - La conversation peut continuer sur plusieurs messages (le modèle garde le fil).
+- Les questions sans rapport avec la photo ni avec la photographie (« Quelle est la capitale de la Suisse ? ») reçoivent une courte réponse marquée hors sujet, qui ne peut pas être enregistrée. Les questions légitimes (« Dans quel pays a été prise cette photo ? ») ne sont pas refusées.
 - **Rien n'est écrit dans la base sans validation.** Après chaque réponse, l'utilisateur peut la corriger, lui donner un intitulé (« Critique artistique ») puis l'enregistrer, ou l'ignorer.
 - Les réponses enregistrées apparaissent dans la fiche de la photo, avec le modèle utilisé, la date et le prompt, et sont trouvées par la recherche.
 - De même, la fiche indique pour la description automatique le modèle, la date de rédaction et le prompt envoyé (base v6 : `description_prompt`, `described_utc`).

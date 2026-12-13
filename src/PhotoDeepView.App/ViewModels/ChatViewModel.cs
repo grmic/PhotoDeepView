@@ -110,10 +110,16 @@ public partial class ChatViewModel(
         try
         {
             var answer = await _session.SendAsync(message, _cts.Token);
-            Lines.Add(new ChatLine(settings.Model, answer, false));
+            if (answer.OffTopic)
+            {
+                // Hors sujet : réponse affichée, jamais proposée à l'enregistrement.
+                Lines.Add(new ChatLine($"{settings.Model} · hors sujet", answer.Text, false));
+                return;
+            }
+            Lines.Add(new ChatLine(settings.Model, answer.Text, false));
             _pendingPrompt = message;
             PendingTitle = SuggestTitle(message);
-            PendingAnswer = answer;
+            PendingAnswer = answer.Text;
         }
         catch (OperationCanceledException)
         {

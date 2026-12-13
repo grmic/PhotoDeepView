@@ -173,7 +173,7 @@ Si la date ou l'appareil diffère, aucun lien n'est créé.
 
 ## 7. Discuter avec le modèle (Chat)
 
-L'onglet **Chat** permet de poser au modèle n'importe quelle question sur une photo, par exemple : « Donne-moi une critique artistique de l'image IMG3456.jpg ».
+L'onglet **Chat** permet de poser au modèle toutes sortes de questions sur une photo, par exemple : « Donne-moi une critique artistique de l'image IMG3456.jpg » ou « Dans quel pays a été prise cette photo ? ».
 
 ![Chat](images/chat.png)
 
@@ -182,6 +182,8 @@ L'onglet **Chat** permet de poser au modèle n'importe quelle question sur une p
 - **Arrêter** interrompt une réponse en cours.
 
 **Rien n'est enregistré sans votre accord.** Après chaque réponse, vous pouvez la corriger, lui donner un intitulé (par exemple « Critique artistique »), puis cliquer sur **Enregistrer dans la base**, ou sur **Ignorer**. Les réponses enregistrées apparaissent dans la fiche, avec le modèle utilisé, la date et votre message (le prompt). Elles sont trouvées par la recherche.
+
+**Questions hors sujet.** Le modèle sait qu'il est l'assistant photo de PhotoDeepView. Il répond à tout ce qui touche la photo ou la photographie : contenu, lieu, pays, personnes, composition, lumière, technique, critique, titre, légende, mots-clés, retouche, histoire ou culture liées à l'image. Une question sans aucun rapport, comme « Quelle est la capitale de la Suisse ? » au sujet d'une photo de plage, reçoit une courte réponse marquée **hors sujet**. Cette réponse ne peut pas être enregistrée et ne reste pas dans la conversation. En cas de doute, le modèle répond normalement. Ce tri dépend du modèle : un petit modèle peut se tromper dans un sens ou dans l'autre.
 
 ## 8. Supprimer des photos de l'index
 

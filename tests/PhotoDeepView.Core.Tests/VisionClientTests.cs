@@ -99,8 +99,50 @@ public class VisionClientTests
         Assert.Equal(1, preparer.Calls); // l'image n'est préparée qu'une fois
         Assert.Equal(("Donne une critique artistique", "Belle lumière rasante."), session.LastExchange);
         var messages = handler.Body!["messages"]!.AsArray();
-        Assert.Equal(3, messages.Count);
-        Assert.Equal("Donne une critique artistique", (string?)messages[2]!["content"]);
+        Assert.Equal(4, messages.Count);
+        Assert.Equal("system", (string?)messages[0]!["role"]);
+        Assert.Contains(PhotoChatSession.OffTopicMarker, (string?)messages[0]!["content"]);
+        Assert.NotNull(messages[1]!["content"]![1]!["image_url"]); // l'image va au premier message de l'utilisateur
+        Assert.Equal("Donne une critique artistique", (string?)messages[3]!["content"]);
+    }
+
+    [Fact]
+    public async Task Off_topic_questions_are_flagged_and_left_out_of_the_conversation()
+    {
+        var handler = new FakeHandler("""{"choices":[{"message":{"content":"[HORS_SUJET] Je ne réponds qu'aux questions sur la photo."}}]}""");
+        var settings = new VisionSettings { Provider = VisionProvider.OpenAiCompatible, Endpoint = new Uri("http://localhost:1234") };
+        var session = new PhotoChatSession(VisionClientFactory.Create(new HttpClient(handler), settings), new StubPreparer(),
+            new Models.PhotoRecord { Id = 1, Path = "/p/IMG3456.jpg", Sha256 = "x" });
+
+        var answer = await session.SendAsync("Quelle est la capitale de la Suisse ?", TestContext.Current.CancellationToken);
+
+        Assert.True(answer.OffTopic);
+        Assert.Equal("Je ne réponds qu'aux questions sur la photo.", answer.Text);
+        Assert.Empty(session.Turns);
+        Assert.Null(session.LastExchange);
+    }
+
+    [Theory]
+    [InlineData("[HORS_SUJET] Question sans rapport avec la photo.", true, "Question sans rapport avec la photo.")]
+    [InlineData("**[HORS_SUJET]** Question sans rapport.", true, "Question sans rapport.")]
+    [InlineData("<think>La question porte sur la géographie.</think>\n[hors sujet] : Désolé.", true, "Désolé.")]
+    [InlineData("[HORS_SUJET]", true, ChatAnswer.DefaultOffTopicText)]
+    [InlineData("Cette photo a probablement été prise en Suisse, près du lac Léman.", false, "Cette photo a probablement été prise en Suisse, près du lac Léman.")]
+    [InlineData("Le sujet est hors champ à gauche.", false, "Le sujet est hors champ à gauche.")]
+    public void Off_topic_marker_is_recognized_only_at_the_start(string raw, bool offTopic, string text)
+    {
+        var answer = ChatAnswer.Parse(raw);
+        Assert.Equal(offTopic, answer.OffTopic);
+        Assert.Equal(text, answer.Text);
+    }
+
+    [Fact]
+    public void System_prompt_keeps_legitimate_photo_questions()
+    {
+        // Le pays ou le lieu d'une photo, ou la photographie en général, sont des questions légitimes.
+        Assert.Contains("le pays", PhotoChatSession.SystemPrompt);
+        Assert.Contains("la photographie en général", PhotoChatSession.SystemPrompt);
+        Assert.Contains("En cas de doute, réponds normalement", PhotoChatSession.SystemPrompt);
     }
 
     [Fact]

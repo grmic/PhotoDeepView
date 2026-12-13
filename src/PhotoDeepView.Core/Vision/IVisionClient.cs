@@ -3,11 +3,12 @@ using PhotoDeepView.Core.Imaging;
 namespace PhotoDeepView.Core.Vision;
 
 /// <summary>Un message d'une conversation avec le modèle.</summary>
-/// <param name="Role">« user » ou « assistant ».</param>
+/// <param name="Role">« system », « user » ou « assistant ».</param>
 public sealed record ChatTurn(string Role, string Content)
 {
     public static ChatTurn User(string content) => new("user", content);
     public static ChatTurn Assistant(string content) => new("assistant", content);
+    public static ChatTurn System(string content) => new("system", content);
 }
 
 /// <summary>Converse avec un modèle vision au sujet d'une image.</summary>
