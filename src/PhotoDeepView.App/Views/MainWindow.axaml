@@ -147,6 +147,10 @@
                             <MenuItem Header="{x:Static r:Strings.RedescribeMenu}" Click="Redescribe_Click" />
                             <MenuItem Header="{x:Static r:Strings.AnalyzeContentMenu}" Click="AnalyzeContent_Click" />
                             <Separator />
+                            <MenuItem Header="{x:Static r:Strings.MenuExportPdf}" Click="ExportPdf_Click" />
+                            <MenuItem Header="{x:Static r:Strings.MenuExportCsv}" Click="ExportCsv_Click" />
+                            <MenuItem Header="{x:Static r:Strings.MenuExportCopy}" Click="ExportCopy_Click" />
+                            <Separator />
                             <MenuItem Header="{x:Static r:Strings.DeleteFromIndex}" Click="DeleteFromIndex_Click" />
                             <MenuItem Header="{x:Static r:Strings.DeleteAndExcludeMenu}" Click="DeleteAndExclude_Click" />
                         </ContextMenu>

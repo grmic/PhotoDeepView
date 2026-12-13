@@ -125,6 +125,11 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Recherche par nom (classique et langage naturel) ; noms affichés dans la fiche.
 - Aucun nom n'est donné automatiquement ; fichiers et catalogues Lightroom jamais modifiés.
 
+### F13. Export (v0.6)
+- Planche-contact PDF (titre, 2 à 6 photos par ligne, description en option), tableau CSV, copie des fichiers dans un dossier.
+- Export des photos sélectionnées ou de toute la liste affichée.
+- Copie sans jamais remplacer ni déplacer un fichier ; fichiers annexes (.xmp, .aae) en option.
+
 ## 4. Exigences non fonctionnelles
 
 - **Confidentialité** : aucune donnée envoyée sur Internet. Pas de télémétrie.

@@ -166,6 +166,20 @@
   <data name="PeopleNamePrompt" xml:space="preserve"><value>Nom de la personne (un nom déjà utilisé ajoute ces visages à cette personne) :</value></data>
   <data name="PeopleNameOk" xml:space="preserve"><value>Nommer</value></data>
   <data name="PeopleForgetMessage" xml:space="preserve"><value>Oublier le nom « {0} » ? Ses visages redeviennent anonymes. Les photos et leurs fiches ne sont pas touchées.</value></data>
+  <data name="MenuExport" xml:space="preserve"><value>Exporter</value></data>
+  <data name="MenuExportPdf" xml:space="preserve"><value>Planche-contact PDF…</value></data>
+  <data name="MenuExportCsv" xml:space="preserve"><value>Tableau CSV…</value></data>
+  <data name="MenuExportCopy" xml:space="preserve"><value>Copier les photos dans un dossier…</value></data>
+  <data name="ExportWhich" xml:space="preserve"><value>Quelles photos exporter ?</value></data>
+  <data name="ExportSelection" xml:space="preserve"><value>Les photos sélectionnées ({0})</value></data>
+  <data name="ExportList" xml:space="preserve"><value>Toute la liste affichée ({0})</value></data>
+  <data name="ExportPdfTitle" xml:space="preserve"><value>Titre de la planche</value></data>
+  <data name="ExportPdfColumns" xml:space="preserve"><value>Photos par ligne</value></data>
+  <data name="ExportPdfDescriptions" xml:space="preserve"><value>Ajouter le début de la description sous chaque photo</value></data>
+  <data name="ExportCopySidecars" xml:space="preserve"><value>Copier aussi les fichiers annexes (.xmp de Lightroom, .aae)</value></data>
+  <data name="ExportCopyHelp" xml:space="preserve"><value>Les photos sont copiées, jamais déplacées. Un fichier déjà présent dans le dossier n'est jamais remplacé : la copie prend un autre nom, « (2) », « (3) »…</value></data>
+  <data name="ExportContinue" xml:space="preserve"><value>Continuer…</value></data>
+  <data name="ExportNothing" xml:space="preserve"><value>Aucune photo à exporter : faites d'abord une recherche ou sélectionnez des photos.</value></data>
   <data name="MenuAnalyzeAllContent" xml:space="preserve"><value>Analyser le contenu de toute la base…</value></data>
   <data name="AnalyzeContentTitle" xml:space="preserve"><value>Analyse détaillée du contenu</value></data>
   <data name="AnalyzeContentOne" xml:space="preserve"><value>Analyser en détail le contenu de « {0} » ?</value></data>

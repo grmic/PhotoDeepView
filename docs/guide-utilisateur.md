@@ -23,6 +23,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 8. [Supprimer des photos de l'index](#8-supprimer-des-photos-de-lindex)
    - [Doublons et photos similaires](#8-bis-doublons-et-photos-similaires)
    - [Personnes](#8-ter-personnes)
+   - [Exporter](#8-quater-exporter)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
 10. [Paramètres](#10-paramètres)
 11. [Formats pris en charge](#11-formats-pris-en-charge)
@@ -346,6 +347,16 @@ L'option **Chercher les visages pendant l'indexation** se trouve dans **Paramèt
 
 > Les modèles de visages (SCRFD et ArcFace, du projet InsightFace) sont publiés pour un usage non commercial. Cela convient à une photothèque personnelle.
 
+## 8 quater. Exporter
+
+Menu **Fichier › Exporter**, ou clic droit dans la liste des photos. Trois formats :
+
+- **Planche-contact PDF…** : les vignettes en grille sur des pages A4, avec le nom du fichier, la date, les personnes et, si vous le voulez, le début de la description. Vous choisissez le titre et le nombre de photos par ligne (2 à 6). Les vignettes sont recalculées depuis les fichiers, en tâche de fond (bandeau, bouton Arrêter). Une photo introuvable garde sa case avec « aperçu indisponible ».
+- **Tableau CSV…** : une ligne par photo avec le fichier, le chemin, la date, l'appareil, la position GPS, la couleur, la description, les éléments visibles, les personnes et les catalogues Lightroom. Le fichier s'ouvre directement dans Excel, Numbers ou LibreOffice (séparateur « ; », accents conservés).
+- **Copier les photos dans un dossier…** : copie les fichiers originaux dans le dossier choisi, par exemple pour les envoyer ou les retoucher. Les photos sont **copiées, jamais déplacées**. Un fichier qui existe déjà dans le dossier n'est **jamais remplacé** : la copie prend un autre nom, « (2) », « (3) »… La date de modification est conservée. En option, les fichiers annexes de même nom suivent la photo (`.xmp` de Lightroom, `.aae` d'Apple).
+
+Avant chaque export, PhotoDeepView demande quelles photos exporter : **les photos sélectionnées** (Maj ou Cmd/Ctrl + clic) ou **toute la liste affichée** (le résultat de la recherche ou de la collection en cours). Puis vous choisissez le fichier ou le dossier de destination.
+
 ## 9. Les bases d'indexation
 
 Toutes vos photothèques peuvent tenir dans une seule base. Vous pouvez aussi en créer plusieurs, par exemple une par disque ou par projet. Le menu **Fichier** propose :
@@ -423,6 +434,9 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dans le fichier : c'est rapide et fidèle au rendu de l'appareil. S'il n'y en a pas, le RAW est développé. Avant l'envoi au modèle, les images sont remises à l'endroit selon leur orientation EXIF et réduites à la taille choisie dans les paramètres (1536 pixels de côté long par défaut). La vignette affichée dans la liste n'est jamais envoyée au modèle.
 
 ## 12. En cas de problème
+
+**Quitter pendant une tâche.** Vous pouvez fermer PhotoDeepView à tout moment, même pendant une indexation ou un export. La tâche en cours est arrêtée (la photo en cours sera refaite la prochaine fois), puis la base est refermée proprement. La fermeture peut prendre quelques secondes.
+
 
 - **« Échec de la connexion » dans les paramètres** : vérifiez que le serveur d'IA est démarré, que l'adresse et le port sont justes, et qu'aucun pare-feu ne bloque l'accès depuis un autre ordinateur.
 - **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas téléchargé dans le serveur, ou le serveur ne répond pas. Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique le problème. La recherche par mots-clés fonctionne en attendant. Si le message parle d'un modèle non chargé, voyez « Modèle non chargé dans LM Studio » à la section sur la recherche.

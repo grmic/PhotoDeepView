@@ -36,6 +36,30 @@ public partial class MainWindow : Window
 
     private MainViewModel Vm => (MainViewModel)DataContext!;
 
+    private bool _closing;
+
+    /// <summary>
+    /// Fermeture : la fenêtre attend que la tâche de fond s'arrête et que la base soit refermée proprement
+    /// (Cmd+Q sur macOS passe aussi par ici), puis se ferme pour de bon.
+    /// </summary>
+    protected override async void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_closing || e.Cancel || DataContext is not MainViewModel vm) return;
+        e.Cancel = true;
+        _closing = true;
+        IsEnabled = false;
+        vm.Status = "Fermeture : arrêt de la tâche en cours et fermeture de la base…";
+        try
+        {
+            await vm.ShutdownAsync(TimeSpan.FromSeconds(20));
+        }
+        finally
+        {
+            Close();
+        }
+    }
+
     private readonly NativeMenu _recentMenu = new();
     private NativeMenuItem? _recentItem;
     private List<string> _shownRecent = [];
@@ -64,6 +88,13 @@ public partial class MainWindow : Window
         duplicates.Click += (_, _) => ShowDuplicates();
         var people = new NativeMenuItem(Strings.MenuPeople);
         people.Click += (_, _) => ShowPeople();
+        var exportPdf = new NativeMenuItem(Strings.MenuExportPdf);
+        exportPdf.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.ContactSheet));
+        var exportCsv = new NativeMenuItem(Strings.MenuExportCsv);
+        exportCsv.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Csv));
+        var exportCopy = new NativeMenuItem(Strings.MenuExportCopy);
+        exportCopy.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Copy));
+        var export = new NativeMenuItem(Strings.MenuExport) { Menu = new NativeMenu { exportPdf, exportCsv, exportCopy } };
         var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
         quit.Click += (_, _) => Close();
         _recentItem = new NativeMenuItem(Strings.MenuRecentDatabases) { Menu = _recentMenu };
@@ -78,6 +109,7 @@ public partial class MainWindow : Window
             analyzeAll,
             duplicates,
             people,
+            export,
             settings,
             new NativeMenuItemSeparator(),
             quit,
@@ -280,6 +312,57 @@ public partial class MainWindow : Window
         _duplicatesWindow = new DuplicatesWindow(new DuplicatesViewModel(Vm));
         _duplicatesWindow.Closed += (_, _) => _duplicatesWindow = null;
         _duplicatesWindow.Show(this);
+    }
+
+    /// <summary>
+    /// Export (planche-contact PDF, CSV, copie) des photos sélectionnées ou de toute la liste affichée.
+    /// Seul le fichier ou le dossier choisi par l'utilisateur est écrit ; les photos ne sont jamais modifiées.
+    /// </summary>
+    private async Task ExportAsync(ExportKind kind)
+    {
+        var selected = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? [];
+        var listed = Vm.Results.Select(i => i.Photo.Id).ToList();
+        if (selected.Count == 0 && listed.Count == 0)
+        {
+            Vm.Status = Strings.ExportNothing;
+            return;
+        }
+        var title = Vm.SelectedCollection?.Name ?? (string.IsNullOrWhiteSpace(Vm.SearchText) ? "Planche-contact" : Vm.SearchText.Trim());
+        if (await new ExportWindow(kind, selected.Count, listed.Count, title).ShowDialog<ExportRequest?>(this) is not { } request) return;
+        var ids = request.UseSelection ? selected : listed;
+        // Même ordre que la liste affichée.
+        if (request.UseSelection) ids = [.. listed.Where(ids.Contains).Concat(ids.Where(id => !listed.Contains(id)))];
+
+        if (kind == ExportKind.Copy)
+        {
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Strings.MenuExportCopy });
+            if (folders.Count == 0 || folders[0].TryGetLocalPath() is not { } folder) return;
+            await Vm.CopyPhotosAsync(ids, folder, request.IncludeSidecars);
+            return;
+        }
+
+        var pdf = kind == ExportKind.ContactSheet;
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = pdf ? Strings.MenuExportPdf : Strings.MenuExportCsv,
+            SuggestedFileName = SafeFileName(pdf ? request.Sheet.Title : title) + (pdf ? ".pdf" : ".csv"),
+            DefaultExtension = pdf ? "pdf" : "csv",
+            FileTypeChoices = [pdf ? new FilePickerFileType("PDF") { Patterns = ["*.pdf"] } : new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
+        });
+        if (file?.TryGetLocalPath() is not { } path) return;
+        if (pdf) await Vm.ExportContactSheetAsync(ids, path, request.Sheet);
+        else await Vm.ExportCsvAsync(ids, path);
+    }
+
+    private void ExportPdf_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.ContactSheet));
+    private void ExportCsv_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Csv));
+    private void ExportCopy_Click(object? sender, RoutedEventArgs e) => RunSafely(() => ExportAsync(ExportKind.Copy));
+
+    private static string SafeFileName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars().Concat(['/', '\\', ':', '*', '?', '"', '<', '>', '|']).ToHashSet();
+        var clean = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
+        return clean.Length == 0 ? "export" : clean[..Math.Min(clean.Length, 80)];
     }
 
     private PeopleWindow? _peopleWindow;

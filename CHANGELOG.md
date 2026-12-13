@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 0.6.0
+
+- **Exporter** (Fichier › Exporter, ou clic droit) : planche-contact PDF, tableau CSV pour Excel/Numbers, copie des photos dans un dossier (jamais d'écrasement ni de déplacement, fichiers .xmp/.aae en option). Photos sélectionnées ou toute la liste affichée.
+- Fermeture propre : quitter pendant une tâche l'arrête, puis la base est refermée et son journal (-wal) vidé.
+- Aucune connexion sortante : télémétrie d'ONNX Runtime coupée, télémétrie des tests désactivée ; variables pour couper celle de la compilation dans le README.
+- Dossier `bin` allégé (190 Mo au lieu de 1,3 Go) : seules les bibliothèques natives de la machine sont copiées.
+
 ## 0.5.0
 
 - **Personnes** (Fichier › Personnes…) : les visages sont trouvés et comparés sur l'ordinateur, sans aucun envoi d'image. Les visages qui se ressemblent sont regroupés ; vous les nommez, confirmez ou refusez les suggestions, ignorez les inconnus. Rien n'est nommé sans vous.

@@ -1489,4 +1489,39 @@ public sealed class PhotoDatabase : IDisposable
     }
 
     public void Dispose() => _connection.Dispose();
+
+    /// <summary>
+    /// À la fermeture de l'application : ferme toutes les connexions gardées en réserve, reporte le journal WAL
+    /// dans la base et le vide, pour laisser un fichier propre (sans gros « -wal ») même après une tâche de fond.
+    /// </summary>
+    public static void CloseAll(string databasePath)
+    {
+        SqliteConnection.ClearAllPools();
+        if (!File.Exists(databasePath)) return;
+        try
+        {
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = databasePath,
+                Mode = SqliteOpenMode.ReadWrite,
+                Pooling = false,
+            }.ToString());
+            connection.Open();
+            using var check = connection.CreateCommand();
+            check.CommandText = "PRAGMA application_id;";
+            // Seulement une base PhotoDeepView : on ne touche à aucun autre fichier SQLite.
+            if (Convert.ToInt64(check.ExecuteScalar(), CultureInfo.InvariantCulture) != ApplicationId) return;
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            cmd.ExecuteNonQuery();
+        }
+        catch (SqliteException)
+        {
+            // Base occupée ou illisible : SQLite reprendra le journal à la prochaine ouverture.
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+        }
+    }
 }

@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="using:PhotoDeepView.App.Resources"
+        x:Class="PhotoDeepView.App.Views.ExportWindow"
+        Width="480" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20" Spacing="10">
+        <TextBlock x:Name="Intro" TextWrapping="Wrap" />
+        <RadioButton x:Name="SelectionChoice" GroupName="scope" />
+        <RadioButton x:Name="ListChoice" GroupName="scope" />
+
+        <StackPanel x:Name="PdfOptions" Spacing="8" IsVisible="False">
+            <TextBlock Text="{x:Static r:Strings.ExportPdfTitle}" FontWeight="SemiBold" />
+            <TextBox x:Name="TitleBox" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{x:Static r:Strings.ExportPdfColumns}" VerticalAlignment="Center" />
+                <NumericUpDown x:Name="ColumnsBox" Minimum="2" Maximum="6" Increment="1" Value="4" FormatString="0" Width="120" />
+            </StackPanel>
+            <CheckBox x:Name="DescriptionBox" IsChecked="True" Content="{x:Static r:Strings.ExportPdfDescriptions}" />
+        </StackPanel>
+
+        <StackPanel x:Name="CopyOptions" Spacing="6" IsVisible="False">
+            <CheckBox x:Name="SidecarsBox" IsChecked="True" Content="{x:Static r:Strings.ExportCopySidecars}" />
+            <TextBlock Text="{x:Static r:Strings.ExportCopyHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+            <Button Content="{x:Static r:Strings.Cancel}" Click="Cancel_Click" IsCancel="True" />
+            <Button x:Name="OkButton" Click="Ok_Click" Classes="accent" IsDefault="True" Content="{x:Static r:Strings.ExportContinue}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

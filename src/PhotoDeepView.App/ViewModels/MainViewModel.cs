@@ -272,9 +272,28 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Indexe les photos signalées par la surveillance, dès qu'aucune autre tâche ne tourne.</summary>
+    private bool _shuttingDown;
+
+    /// <summary>
+    /// Fermeture de l'application : surveillance coupée, tâche de fond arrêtée (la photo en cours est abandonnée,
+    /// tout ce qui est fini est déjà enregistré), puis base refermée proprement (journal WAL vidé).
+    /// </summary>
+    public async Task ShutdownAsync(TimeSpan timeout)
+    {
+        _shuttingDown = true;
+        _watcher?.Dispose();
+        _watcher = null;
+        _watchQueue.Clear();
+        _cts?.Cancel();
+        _pause.Resume();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        while (IsRunning && clock.Elapsed < timeout) await Task.Delay(100);
+        await Task.Run(() => PhotoDatabase.CloseAll(DatabasePath));
+    }
+
     private void StartWatchedIndexing()
     {
-        if (IsRunning || _watchQueue.Count == 0) return;
+        if (_shuttingDown || IsRunning || _watchQueue.Count == 0) return;
         var batch = _watchQueue.ToList();
         _watchQueue.Clear();
         _ = RunIndexingAsync($"Surveillance : {batch.Count} photo(s) nouvelle(s) ou modifiée(s)", _ => batch, []);
@@ -808,6 +827,88 @@ public partial class MainViewModel : ViewModelBase
         if (SelectedItem is not null && ids.Contains(SelectedItem.Photo.Id)) SelectedItem = null;
         Status = $"{deleted} photo(s) retirée(s) de l'index et exclue(s) des prochaines indexations. Les fichiers n'ont pas été touchés.";
         return deleted;
+    }
+
+    // ---------- Export (v0.6) ----------
+
+    private IReadOnlyList<Core.Export.ExportItem> CollectExport(IReadOnlyList<long> ids)
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        return Core.Export.ExportItem.Collect(db, ids);
+    }
+
+    /// <summary>Tableau CSV des fiches (rapide : pas de tâche de fond).</summary>
+    public async Task ExportCsvAsync(IReadOnlyList<long> ids, string path)
+    {
+        try
+        {
+            var items = await Task.Run(() => CollectExport(ids));
+            await Task.Run(() => Core.Export.CsvExporter.Write(path, items));
+            Status = $"Tableau CSV enregistré : {items.Count} photo(s) dans {path}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status = $"Export CSV impossible : {ex.Message}";
+        }
+    }
+
+    /// <summary>Planche-contact PDF, en tâche de fond (les vignettes sont recalculées depuis les fichiers).</summary>
+    public async Task ExportContactSheetAsync(IReadOnlyList<long> ids, string path, Core.Export.ContactSheetOptions options)
+    {
+        if (IsRunning) return;
+        var token = BeginTask("Planche-contact PDF", ids.Count);
+        try
+        {
+            var items = await Task.Run(() => CollectExport(ids));
+            // Créé ici, sur le fil de l'interface, pour que l'avancement y soit rapporté.
+            var progress = new Progress<int>(n => { TaskDone = n; TaskDetail = n <= items.Count && n > 0 ? items[n - 1].FileName : string.Empty; });
+            await Task.Run(() => Core.Export.ContactSheet.CreateAsync(path, items, options, progress, token));
+            Status = $"Planche-contact enregistrée : {items.Count} photo(s) dans {path}";
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Status = "Planche-contact annulée.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Status = $"Planche-contact impossible : {ex.Message}";
+        }
+        finally
+        {
+            EndTask();
+        }
+    }
+
+    /// <summary>Copie les fichiers des photos dans un dossier : jamais d'écrasement, jamais de déplacement ni de suppression.</summary>
+    public async Task CopyPhotosAsync(IReadOnlyList<long> ids, string folder, bool includeSidecars)
+    {
+        if (IsRunning) return;
+        var token = BeginTask("Copie des photos", ids.Count);
+        try
+        {
+            var items = await Task.Run(() => CollectExport(ids));
+            var progress = new Progress<int>(n => TaskDone = n);
+            var result = await Task.Run(() => Core.Export.PhotoCopier.CopyAsync(items.Select(i => i.Photo.Path).ToList(), folder,
+                includeSidecars, progress, token));
+            var parts = new List<string> { $"{result.Copied} photo(s) copiée(s) dans {folder}" };
+            if (result.Renamed > 0) parts.Add($"{result.Renamed} renommée(s) pour ne rien écraser");
+            if (result.Sidecars > 0) parts.Add($"{result.Sidecars} fichier(s) annexe(s)");
+            if (result.Missing > 0) parts.Add($"{result.Missing} introuvable(s)");
+            if (result.Errors.Count > 0) parts.Add($"{result.Errors.Count} erreur(s) : {result.Errors[0]}");
+            Status = string.Join(", ", parts) + ".";
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Status = "Copie arrêtée. Les photos déjà copiées restent dans le dossier.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status = $"Copie impossible : {ex.Message}";
+        }
+        finally
+        {
+            EndTask();
+        }
     }
 
     /// <summary>Cherche en local (sans IA) les visages des photos qui n'ont pas encore été analysées, en tâche de fond.</summary>

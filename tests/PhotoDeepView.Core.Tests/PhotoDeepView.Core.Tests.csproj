@@ -10,6 +10,11 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
 
+  <!-- Pas de télémétrie de Microsoft.Testing.Platform pendant les tests (aucune connexion sortante). -->
+  <ItemGroup>
+    <TestingPlatformBuilderHook Remove="98058041-B5B6-4A75-9834-58E6DF796A22" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Include="Assets\*.jpg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

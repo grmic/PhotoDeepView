@@ -13,6 +13,7 @@ _Version 0.3, 12 décembre 2026._
 | Métadonnées | **MetadataExtractor** | Lit EXIF, IPTC, XMP, GPS, ICC et les notes des fabricants dans JPEG, HEIC, PNG, TIFF et la plupart des RAW. |
 | IA vision | Client HTTP maison pour **Ollama** et l'**API compatible OpenAI** | Deux formats d'appel couvrent Ollama, LM Studio, llama.cpp, vLLM, LocalAI. |
 | Visages | **FaceAiSharp** (MIT) avec **ONNX Runtime** : détection SCRFD 2.5G, signature ArcFace ResNet100 (int8) | Modèles livrés en paquets NuGet, exécutés en local sur macOS arm64 et Windows x64. Modèles InsightFace : usage non commercial. |
+| PDF | **QuestPDF** (licence Community : gratuite pour un particulier ou une entreprise de moins d'un million de dollars de chiffre d'affaires) | Mise en page déclarative, polices intégrées, binaires natifs macOS et Windows. PDFsharp est passé sous AGPL. |
 | Lightroom | Lecture SQLite directe du `.lrcat` | Un catalogue Lightroom Classic est une base SQLite. |
 | Tests | xUnit v3, Microsoft Testing Platform | Standard actuel de .NET 10. |
 
@@ -143,6 +144,16 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la versi
 - `Faces/FaceClustering` : union-find sur les visages sans nom (cosinus ≥ 0,45) ; suggestions = meilleure ressemblance (≥ 0,40) avec un visage d'une personne nommée, sauf refus. Rien n'est nommé automatiquement.
 - Recherche : `SearchCondition` inclut les photos dont une personne a un nom qui contient le mot (`pdv_fold`). `Faces/PersonQuery` repère les noms dans une recherche en langage naturel ; les résultats sont limités à leurs photos et le reste de la phrase est cherché normalement.
 - Noms comparés aux accents et à la casse près (`pdv_fold`), car `COLLATE NOCASE` ne replie que l'ASCII.
+
+## 5 octies. Export (v0.6) et fermeture
+
+- `Export/ExportItem.Collect` : fiche, inventaire, personnes et catalogues de chaque photo, dans l'ordre de la liste.
+- `Export/CsvExporter` : « ; », UTF-8 avec BOM, CRLF, guillemets RFC 4180 ; une cellule qui commence par `= + - @` (hors nombre) est préfixée d'une apostrophe pour qu'un tableur ne l'exécute pas comme une formule.
+- `Export/ContactSheet` : vignettes Magick.NET 600 px, grille QuestPDF (A4, 2 à 6 colonnes), pied de page avec numéros.
+- `Export/PhotoCopier` : `FileMode.CreateNew` (jamais d'écrasement), nom libre « (n) », date de modification conservée, annexes `.xmp`/`.aae` renommées comme la photo copiée.
+- Fermeture : `MainWindow.OnClosing` (et `ShutdownRequested` pour Cmd+Q) appelle `MainViewModel.ShutdownAsync` : surveillance coupée, tâche annulée et attendue (20 s au plus), puis `PhotoDatabase.CloseAll` vide la réserve de connexions et fait `PRAGMA wal_checkpoint(TRUNCATE)` sur la seule base PhotoDeepView (application_id vérifié).
+- Aucune connexion sortante à l'exécution : `OrtEnv.DisableTelemetryEvents()` avant de charger les modèles ; crochet de télémétrie de Microsoft.Testing.Platform retiré du projet de tests. Vérifié avec `strace -e connect` sur les tests de visages et d'export.
+- `Directory.Build.targets` : `RuntimeIdentifier` = celui du SDK de la machine (bibliothèques natives d'une seule plateforme, `bin` passe de 1,3 Go à 190 Mo).
 
 ## 6. Couleur ou noir et blanc
 

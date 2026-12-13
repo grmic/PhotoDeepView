@@ -50,6 +50,16 @@ public partial class App : Application
             {
                 DataContext = new MainViewModel(),
             };
+            // Quitter (Cmd+Q, menu de l'application) : on passe par la fermeture de la fenêtre, qui arrête la tâche
+            // en cours et referme la base proprement avant de laisser l'application s'arrêter.
+            desktop.ShutdownRequested += (_, e) =>
+            {
+                if (desktop.MainWindow is { IsVisible: true } window)
+                {
+                    e.Cancel = true;
+                    window.Close();
+                }
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
