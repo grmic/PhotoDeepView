@@ -139,7 +139,16 @@ Choisissez « Désactivée » pour ne garder que la recherche par mots-clés. Si
 
 ### Recherche par mots-clés
 
-Désactivez l'interrupteur **Langage naturel** pour retrouver la recherche classique. Elle affiche toutes les photos qui contiennent **tous** les mots tapés, y compris dans le chemin du fichier. Exemple : `plage coucher soleil`.
+Désactivez l'interrupteur **Langage naturel** pour retrouver la recherche classique. Elle filtre la liste **pendant que vous tapez** : inutile d'appuyer sur Entrée.
+
+- **Nom de fichier et chemin** : tapez n'importe quelle partie du nom ou du dossier. `3548` trouve `_DSF3548.RAF`, `DSF35` aussi, et `Été 2024` trouve les photos de ce dossier. L'appareil photo est aussi cherché.
+- **Description, mots-clés, éléments visibles et réponses du chat** : tapez le début d'un mot. `eglis` trouve « église », `sein` trouve un inventaire qui contient « seins ».
+- **Plusieurs mots** : chaque mot doit se retrouver dans la photo. Exemple : `plage coucher`, ou `2024 chien`.
+- Les accents et les majuscules ne comptent pas.
+- Le nombre de photos trouvées s'affiche sous le champ. La liste montre au plus 2 000 photos, les plus récemment indexées d'abord. S'il y en a plus, le message vous invite à préciser la recherche.
+- Le bouton **✕** dans le champ efface la recherche et réaffiche toute la base. Un champ vide affiche aussi toute la base.
+
+En langage naturel, la recherche ne part qu'avec **Entrée** ou le bouton **Rechercher**, car elle fait travailler les modèles d'IA. Vider le champ réaffiche toute la base.
 
 ## 4. La fiche d'une photo
 

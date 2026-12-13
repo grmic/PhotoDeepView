@@ -23,6 +23,8 @@ public sealed class PhotoDatabase : IDisposable
             ForeignKeys = true,
         }.ToString());
         _connection.Open();
+        // Minuscules sans accents, pour chercher une partie du nom de fichier ou du chemin (« dsf35 », « eté »).
+        _connection.CreateFunction("pdv_fold", (string? text) => Fold(text), isDeterministic: true);
         EnsureSchema(); // d'abord : vérifie que le fichier est bien à nous avant toute écriture
         Execute("PRAGMA journal_mode = WAL;");
     }
@@ -672,20 +674,73 @@ public sealed class PhotoDatabase : IDisposable
     }
 
     /// <summary>Recherche plein texte dans les descriptions et les chemins (syntaxe FTS5, accents ignorés).</summary>
-    public IReadOnlyList<PhotoRecord> Search(string query, int limit = 200)
+    /// <summary>Nombre maximal de photos affichées par la recherche classique.</summary>
+    public const int SearchLimit = 2000;
+
+    /// <summary>
+    /// Recherche classique, pensée pour la saisie en temps réel. Chaque mot saisi doit se retrouver dans la photo :
+    /// n'importe où dans le chemin, le nom de fichier ou l'appareil (« 3548 » trouve _DSF3548.RAF), ou en début de mot
+    /// dans la description (mots-clés compris), les éléments visibles et les réponses du chat (« eglis » trouve « église »).
+    /// Sans tenir compte des accents ni de la casse. Les plus récemment indexées d'abord. Champ vide : toute la base.
+    /// </summary>
+    public IReadOnlyList<PhotoRecord> Search(string query, int limit = SearchLimit)
     {
-        if (string.IsNullOrWhiteSpace(query))
+        var (where, parameters) = SearchCondition(query);
+        return QueryPhotos($"{where} ORDER BY id DESC LIMIT {limit}", parameters);
+    }
+
+    /// <summary>Nombre total de photos qui correspondent à la recherche classique (sans la limite d'affichage).</summary>
+    public int CountSearch(string query)
+    {
+        var (where, parameters) = SearchCondition(query);
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = $"SELECT count(*) FROM photos {where};";
+        foreach (var (name, value) in parameters) cmd.Parameters.AddWithValue(name, value);
+        return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    private static (string Where, (string Name, object Value)[] Parameters) SearchCondition(string? query, long? id = null)
+    {
+        var conditions = new List<string>();
+        var parameters = new List<(string, object)>();
+        if (id is not null)
         {
-            return QueryPhotos($"ORDER BY id DESC LIMIT {limit}");
+            conditions.Add("id = $id");
+            parameters.Add(("$id", id.Value));
         }
-        return QueryPhotos($"""
-            WHERE id IN (
-                SELECT rowid FROM photos_fts WHERE photos_fts MATCH $q
-                UNION
-                SELECT a.photo_id FROM annotations_fts JOIN annotations a ON a.id = annotations_fts.rowid
-                WHERE annotations_fts MATCH $q)
-            ORDER BY id DESC LIMIT {limit}
-            """, ("$q", ToFtsQuery(query)));
+        var words = (query ?? string.Empty).Split((char[])[' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < words.Length; i++)
+        {
+            var folded = Fold(words[i]);
+            var like = "%" + folded.Replace("\\", "\\\\", StringComparison.Ordinal)
+                .Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+            parameters.Add(($"$l{i}", like));
+            var condition = $"pdv_fold(path) LIKE $l{i} ESCAPE '\\' OR pdv_fold(coalesce(camera_model, '')) LIKE $l{i} ESCAPE '\\'";
+            // Plein texte seulement si le mot contient une lettre ou un chiffre (« - » seul ferait une requête FTS5 invalide).
+            if (words[i].Any(char.IsLetterOrDigit))
+            {
+                parameters.Add(($"$f{i}", ToFtsQuery(words[i])));
+                condition += $"""
+                     OR id IN (SELECT rowid FROM photos_fts WHERE photos_fts MATCH $f{i})
+                     OR id IN (SELECT a.photo_id FROM annotations_fts JOIN annotations a ON a.id = annotations_fts.rowid
+                               WHERE annotations_fts MATCH $f{i})
+                    """;
+            }
+            conditions.Add("(" + condition + ")");
+        }
+        return (conditions.Count == 0 ? string.Empty : "WHERE " + string.Join(" AND ", conditions), parameters.ToArray());
+    }
+
+    /// <summary>Minuscules sans accents (« Été » → « ete »).</summary>
+    internal static string Fold(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        var sb = new System.Text.StringBuilder(text.Length);
+        foreach (var c in text.Normalize(System.Text.NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) sb.Append(char.ToLowerInvariant(c));
+        }
+        return sb.ToString().Normalize(System.Text.NormalizationForm.FormC);
     }
 
     /// <summary>
@@ -948,20 +1003,11 @@ public sealed class PhotoDatabase : IDisposable
         return result;
     }
 
-    /// <summary>Vrai si la photo fait partie des résultats de la recherche (toujours vrai pour une recherche vide).</summary>
+    /// <summary>Vrai si la photo fait partie des résultats de la recherche classique (toujours vrai pour une recherche vide).</summary>
     public bool Matches(long id, string query)
     {
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            return true;
-        }
-        return QueryPhotos("""
-            WHERE id = $id AND id IN (
-                SELECT rowid FROM photos_fts WHERE photos_fts MATCH $q
-                UNION
-                SELECT a.photo_id FROM annotations_fts JOIN annotations a ON a.id = annotations_fts.rowid
-                WHERE annotations_fts MATCH $q)
-            """, ("$id", id), ("$q", ToFtsQuery(query))).Count > 0;
+        var (where, parameters) = SearchCondition(query, id);
+        return QueryPhotos(where, parameters).Count > 0;
     }
 
     /// <summary>Transforme une saisie libre en requête FTS5 sûre : chaque mot devient un préfixe entre guillemets.</summary>

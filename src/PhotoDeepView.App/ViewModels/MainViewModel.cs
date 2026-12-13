@@ -126,6 +126,61 @@ public partial class MainViewModel : ViewModelBase
     partial void OnNaturalLanguageSearchChanged(bool value)
     {
         if (Settings.NaturalLanguageSearch != value) SaveSettings(Settings with { NaturalLanguageSearch = value });
+        // Retour à la recherche classique : la liste suit tout de suite le texte saisi.
+        if (!IsNaturalLanguageMode) ShowKeywordResults();
+    }
+
+    /// <summary>La recherche se fait en langage naturel (lancée par Entrée ou le bouton, car elle coûte plus cher).</summary>
+    private bool IsNaturalLanguageMode => NaturalLanguageSearch && SemanticSearchAvailable;
+
+    private CancellationTokenSource? _typingCts;
+
+    /// <summary>Délai après la dernière frappe avant de filtrer la liste.</summary>
+    private static readonly TimeSpan TypingDelay = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
+    /// Recherche classique en temps réel : la liste se met à jour 250 ms après la dernière frappe.
+    /// En langage naturel, seul un champ vidé réaffiche toute la base ; la recherche part avec Entrée ou le bouton.
+    /// </summary>
+    partial void OnSearchTextChanged(string value)
+    {
+        _typingCts?.Cancel();
+        if (_suppressLiveSearch || (IsNaturalLanguageMode && !string.IsNullOrWhiteSpace(value))) return;
+        var cts = _typingCts = new CancellationTokenSource();
+        _ = FilterAfterTypingAsync(cts.Token);
+    }
+
+    private bool _suppressLiveSearch;
+
+    private async Task FilterAfterTypingAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(TypingDelay, token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        if (!token.IsCancellationRequested) ShowKeywordResults();
+    }
+
+    /// <summary>Résumé sous le champ de recherche classique : nombre de photos trouvées.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSearchSummary))]
+    public partial string SearchSummary { get; private set; } = string.Empty;
+
+    public bool HasSearchSummary => SearchSummary.Length > 0;
+
+    /// <summary>Bouton ✕ du champ de recherche : vide le champ et réaffiche toute la base.</summary>
+    [RelayCommand]
+    private void ClearSearch()
+    {
+        _typingCts?.Cancel();
+        _suppressLiveSearch = true;
+        SearchText = string.Empty;
+        _suppressLiveSearch = false;
+        ShowKeywordResults();
     }
 
     /// <summary>Applique et enregistre de nouveaux réglages (fenêtre « Paramètres »).</summary>
@@ -605,6 +660,7 @@ public partial class MainViewModel : ViewModelBase
         _lastSearch = null; // le curseur de précision ne concerne plus ces résultats
         OnPropertyChanged(nameof(PrecisionLabel));
         SearchWarning = string.Empty;
+        SearchSummary = string.Empty;
         ResetResults();
         if (!File.Exists(DatabasePath))
         {
@@ -617,6 +673,13 @@ public partial class MainViewModel : ViewModelBase
             {
                 Results.Add(new PhotoItemViewModel(photo));
             }
+            var total = Results.Count < PhotoDatabase.SearchLimit ? Results.Count : db.CountSearch(SearchText);
+            var empty = string.IsNullOrWhiteSpace(SearchText);
+            SearchSummary = total == 0
+                ? (empty ? "La base est vide : lancez une indexation." : "Aucune photo ne correspond.")
+                : total > Results.Count
+                    ? $"{Results.Count} photos affichées sur {total} (les plus récemment indexées) : précisez la recherche."
+                    : empty ? $"{total} photo(s) dans la base." : $"{total} photo(s) trouvée(s).";
         }
         if (ShowThumbnails)
         {
@@ -646,6 +709,7 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private async Task NaturalLanguageSearchAsync(string query)
     {
+        SearchSummary = string.Empty; // le nombre de résultats est sous le curseur de précision
         if (_searching || !File.Exists(DatabasePath))
         {
             return;

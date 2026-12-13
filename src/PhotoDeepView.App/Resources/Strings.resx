@@ -14,7 +14,7 @@
   <data name="DescribeWithAi" xml:space="preserve"><value>Décrire avec l'IA</value></data>
   <data name="StartIndexing" xml:space="preserve"><value>Lancer l'indexation</value></data>
   <data name="Stop" xml:space="preserve"><value>Arrêter</value></data>
-  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher (ex. : plage coucher soleil)</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Rechercher : nom de fichier, mots de la description… (ex. : DSF35, plage coucher)</value></data>
   <data name="Search" xml:space="preserve"><value>Rechercher</value></data>
   <data name="TabRecord" xml:space="preserve"><value>Fiche</value></data>
   <data name="TabMetadata" xml:space="preserve"><value>Métadonnées</value></data>
@@ -148,4 +148,5 @@
   <data name="SettingsImageMaxSide" xml:space="preserve"><value>Taille de l'image envoyée au modèle (côté long, en pixels)</value></data>
   <data name="SettingsImageMaxSideHelp" xml:space="preserve"><value>Pour la description, le chat et l'analyse détaillée. La photo d'origine (ou le plus grand aperçu d'un RAW) est réduite à cette taille ; la vignette n'est jamais utilisée. 1536 par défaut ; plus grand = plus de détails, mais plus lent. Entre 512 et 4096.</value></data>
   <data name="ElementsEditedByUser" xml:space="preserve"><value>corrigé à la main</value></data>
+  <data name="ClearSearch" xml:space="preserve"><value>Effacer la recherche et afficher toute la base</value></data>
 </root>

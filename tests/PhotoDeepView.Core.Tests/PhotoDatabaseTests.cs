@@ -270,6 +270,36 @@ public class PhotoDatabaseTests
         Assert.True(File.Exists(path + ".v5.bak"));
     }
 
+    [Fact]
+    public void Classic_search_finds_parts_of_file_names_and_word_beginnings_while_typing()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(System.IO.Path.Combine(tmp.Path, "pdv.db"));
+        var raf = db.UpsertPhoto(Sample("/Volumes/Photos/Été 2024/_DSF3548.RAF", "Une église romane au coucher du soleil.\nMots-clés : église, roman"));
+        var img = db.UpsertPhoto(Sample(@"D:\Archives\IMG_3552.jpg", "Un chien noir court sur la plage."));
+        var other = db.UpsertPhoto(Sample("/p/a.jpg", "Une femme allongée."));
+        db.SetAiElements(other, [new Content.ElementGroup("Corps", ["seins", "mains"])], "m", null);
+        IReadOnlyList<long> Ids(string q) => db.Search(q).Select(p => p.Id).ToList();
+
+        Assert.Equal([raf], Ids("3548"));        // milieu du nom de fichier
+        Assert.Equal([raf], Ids("dsf35"));       // début, sans tenir compte de la casse
+        Assert.Equal([raf], Ids("_DSF"));        // le « _ » n'est pas un joker
+        Assert.Equal([img], Ids("img_35"));
+        Assert.Equal([img], Ids(@"archives\img"));
+        Assert.Equal([raf], Ids("ete 2024"));    // dossier, sans accents
+        Assert.Equal([raf], Ids("eglis"));       // début de mot de la description
+        Assert.Equal([raf], Ids("ÉGLISE coucher"));
+        Assert.Equal([other], Ids("sein"));      // éléments visibles
+        Assert.Empty(Ids("3548 chien"));         // tous les mots doivent correspondre
+        Assert.Empty(Ids("%"));
+        Assert.Equal(3, db.Search("").Count);
+        Assert.Equal(3, db.CountSearch("  "));
+        Assert.Equal(2, db.CountSearch("jpg"));
+        Assert.True(db.Matches(img, "3552"));
+        Assert.False(db.Matches(img, "3548"));
+        Assert.Single(db.Search("jpg", limit: 1));
+    }
+
     /// <summary>Ramène une base à la version 5 (avant description_prompt / described_utc, la table embeddings et les éléments visibles).</summary>
     private static void DowngradeToV5(string path)
     {
