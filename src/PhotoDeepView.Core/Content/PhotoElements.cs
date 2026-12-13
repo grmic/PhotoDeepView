@@ -31,6 +31,9 @@ public sealed record PhotoElements(IReadOnlyList<ElementGroup> Groups, string? M
         ("autres", "Autres"),
     ];
 
+    /// <summary>Raison du dernier échec de l'analyse détaillée (réponse illisible…), ou null.</summary>
+    public string? Error { get; init; }
+
     public bool IsEmpty => Groups.All(g => g.Items.Count == 0);
 
     /// <summary>Tous les éléments, sans les catégories.</summary>

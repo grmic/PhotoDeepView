@@ -200,6 +200,11 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         ElementsOrigin = elements.UserEdited
             ? (origin.Length == 0 ? Strings.ElementsEditedByUser : origin + " — " + Strings.ElementsEditedByUser)
             : origin;
+        if (elements.Error is not null)
+        {
+            ElementsOrigin = (ElementsOrigin.Length == 0 ? string.Empty : ElementsOrigin + " — ")
+                + string.Format(Strings.ElementsAnalysisFailed, elements.Error);
+        }
     }
 
     /// <summary>Recharge les réponses enregistrées (appelé aussi après un enregistrement depuis le chat).</summary>

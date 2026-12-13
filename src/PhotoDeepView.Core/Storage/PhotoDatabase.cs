@@ -8,7 +8,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed class PhotoDatabase : IDisposable
 {
-    private const int SchemaVersion = 10;
+    private const int SchemaVersion = 11;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -142,6 +142,11 @@ public sealed class PhotoDatabase : IDisposable
                 END;
                 INSERT INTO photos_fts(photos_fts) VALUES ('rebuild');
                 """, tx);
+        }
+        if (current < 11)
+        {
+            // Analyse détaillée impossible (réponse illisible, modèle muet) : la photo est passée, avec la raison.
+            Execute("ALTER TABLE photos ADD COLUMN elements_error TEXT;", tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -356,7 +361,7 @@ public sealed class PhotoDatabase : IDisposable
     public Content.PhotoElements GetElements(long id)
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT elements, elements_model, elements_utc, elements_edited, elements_updated FROM photos WHERE id = $id;";
+        cmd.CommandText = "SELECT elements, elements_model, elements_utc, elements_edited, elements_updated, elements_error FROM photos WHERE id = $id;";
         cmd.Parameters.AddWithValue("$id", id);
         using var r = cmd.ExecuteReader();
         if (!r.Read()) return Content.PhotoElements.None;
@@ -365,7 +370,10 @@ public sealed class PhotoDatabase : IDisposable
             r.IsDBNull(1) ? null : r.GetString(1),
             r.IsDBNull(2) ? null : DateTimeOffset.Parse(r.GetString(2), CultureInfo.InvariantCulture),
             r.GetInt32(3) != 0,
-            r.IsDBNull(4) ? null : r.GetString(4));
+            r.IsDBNull(4) ? null : r.GetString(4))
+        {
+            Error = r.IsDBNull(5) ? null : r.GetString(5),
+        };
     }
 
     /// <summary>
@@ -377,7 +385,8 @@ public sealed class PhotoDatabase : IDisposable
     {
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """
-            UPDATE photos SET elements = $e, elements_model = $model, elements_utc = $now, elements_edited = 0, elements_updated = $now
+            UPDATE photos SET elements = $e, elements_model = $model, elements_utc = $now, elements_edited = 0, elements_updated = $now,
+                elements_error = NULL
             WHERE id = $id
               AND coalesce(elements_updated, '') = coalesce($stamp, '')
               AND (elements_edited = 0 OR $overwrite = 1);
@@ -400,11 +409,23 @@ public sealed class PhotoDatabase : IDisposable
             ("$e", (object?)(groups.Count == 0 ? null : Content.PhotoElements.Format(groups)) ?? DBNull.Value),
             ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
 
-    /// <summary>Photos décrites mais pas encore analysées en détail (pour « analyser toute la base »).</summary>
-    public IReadOnlyList<long> IdsWithoutElements()
+    /// <summary>
+    /// Enregistre l'échec de l'analyse détaillée d'une photo, pour la passer sans boucler. L'inventaire existant
+    /// n'est pas touché ; une analyse réussie plus tard efface l'échec.
+    /// </summary>
+    public void SetElementsError(long id, string error, string model) =>
+        Execute("UPDATE photos SET elements_error = $err, elements_model = coalesce(elements_model, $model) WHERE id = $id;", null,
+            ("$id", id), ("$err", error), ("$model", model));
+
+    /// <summary>
+    /// Photos pas encore analysées en détail (pour « analyser toute la base »). Celles dont l'analyse a échoué
+    /// ne sont reprises que si <paramref name="includeFailed"/> est vrai.
+    /// </summary>
+    public IReadOnlyList<long> IdsWithoutElements(bool includeFailed = false)
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT id FROM photos WHERE elements_utc IS NULL AND elements_edited = 0 ORDER BY id;";
+        cmd.CommandText = "SELECT id FROM photos WHERE elements_utc IS NULL AND elements_edited = 0"
+            + (includeFailed ? "" : " AND elements_error IS NULL") + " ORDER BY id;";
         using var r = cmd.ExecuteReader();
         var ids = new List<long>();
         while (r.Read()) ids.Add(r.GetInt64(0));

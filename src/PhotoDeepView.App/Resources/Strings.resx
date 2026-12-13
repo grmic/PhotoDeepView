@@ -149,4 +149,5 @@
   <data name="SettingsImageMaxSideHelp" xml:space="preserve"><value>Pour la description, le chat et l'analyse détaillée. La photo d'origine (ou le plus grand aperçu d'un RAW) est réduite à cette taille ; la vignette n'est jamais utilisée. 1536 par défaut ; plus grand = plus de détails, mais plus lent. Entre 512 et 4096.</value></data>
   <data name="ElementsEditedByUser" xml:space="preserve"><value>corrigé à la main</value></data>
   <data name="ClearSearch" xml:space="preserve"><value>Effacer la recherche et afficher toute la base</value></data>
+  <data name="ElementsAnalysisFailed" xml:space="preserve"><value>échec de la dernière analyse : {0} Clic droit › Analyser le contenu en détail… pour réessayer.</value></data>
 </root>

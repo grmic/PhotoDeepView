@@ -3,7 +3,9 @@ namespace PhotoDeepView.Core.Background;
 /// <summary>Avancement d'une tâche de fond photo par photo.</summary>
 /// <param name="Done">Photos terminées (réussies ou non).</param>
 /// <param name="Waiting">Le serveur ne répond pas : la tâche attend avant de réessayer (texte affiché), sinon null.</param>
-public sealed record BatchProgress(int Done, int Total, long CurrentId, string? Waiting = null);
+/// <param name="Attempt">Essai en cours pour cette photo (1 à <see cref="BatchRunner.Attempts"/>).</param>
+/// <param name="Failed">Photos passées en échec jusqu'ici.</param>
+public sealed record BatchProgress(int Done, int Total, long CurrentId, string? Waiting = null, int Attempt = 1, int Failed = 0);
 
 /// <summary>Bilan d'une tâche de fond.</summary>
 public sealed record BatchResult<TOutcome>(IReadOnlyDictionary<long, TOutcome> Outcomes, int Failed);
@@ -35,7 +37,9 @@ public static class BatchRunner
         PauseController? pause,
         IProgress<BatchProgress>? progress,
         CancellationToken cancellationToken,
-        Func<TimeSpan, CancellationToken, Task>? delay = null)
+        Func<TimeSpan, CancellationToken, Task>? delay = null,
+        Action<long, Exception>? onGiveUp = null,
+        Func<TOutcome, bool>? isFailure = null)
     {
         delay ??= Task.Delay;
         var outcomes = new Dictionary<long, TOutcome>();
@@ -48,10 +52,13 @@ public static class BatchRunner
             {
                 if (pause is not null) await pause.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
-                progress?.Report(new BatchProgress(i, ids.Count, id));
+                progress?.Report(new BatchProgress(i, ids.Count, id, Attempt: attempt, Failed: failed));
                 try
                 {
-                    outcomes[id] = await work(id, cancellationToken).ConfigureAwait(false);
+                    var outcome = await work(id, cancellationToken).ConfigureAwait(false);
+                    outcomes[id] = outcome;
+                    // Échec définitif signalé par le travail lui-même (réponse illisible…) : compté, sans nouvel essai.
+                    if (isFailure?.Invoke(outcome) == true) failed++;
                     consecutive = 0;
                     break;
                 }
@@ -66,22 +73,25 @@ public static class BatchRunner
                     consecutive++;
                     var wait = RetryDelay(consecutive);
                     var last = attempt >= Attempts;
-                    progress?.Report(new BatchProgress(i, ids.Count, id,
-                        $"{Describe(ex)} {(last ? "Photo passée" : "Nouvel essai")} dans {Format(wait)}."));
-                    await delay(wait, cancellationToken).ConfigureAwait(false);
                     if (last)
                     {
                         failed++;
-                        break;
+                        onGiveUp?.Invoke(id, ex);
                     }
+                    progress?.Report(new BatchProgress(i, ids.Count, id,
+                        $"{Describe(ex)} {(last ? "Photo passée en échec ; suite" : $"Essai {attempt + 1}/{Attempts}")} dans {Format(wait)}.",
+                        attempt, failed));
+                    await delay(wait, cancellationToken).ConfigureAwait(false);
+                    if (last) break;
                 }
             }
         }
-        progress?.Report(new BatchProgress(ids.Count, ids.Count, 0));
+        progress?.Report(new BatchProgress(ids.Count, ids.Count, 0, Failed: failed));
         return new BatchResult<TOutcome>(outcomes, failed);
     }
 
-    private static string Describe(Exception ex) => ex switch
+    /// <summary>Texte court d'une erreur pour la fiche ou le bandeau.</summary>
+    public static string Describe(Exception ex) => ex switch
     {
         OperationCanceledException => "Le modèle n'a pas répondu à temps.",
         HttpRequestException => "Le serveur du modèle ne répond pas.",

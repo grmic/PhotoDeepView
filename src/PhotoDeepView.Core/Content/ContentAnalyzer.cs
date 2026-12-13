@@ -43,15 +43,53 @@ public sealed partial class ContentAnalyzer(PhotoDatabase database, IVisionClien
         + "- \"vehicules\" : véhicules visibles ;\n"
         + "- \"autres\" : tout autre élément remarquable (texte, enseigne, reflet, ombre…).\n"
         + "Nomme les éléments de façon factuelle et neutre, y compris la nudité dans un contexte artistique. "
-        + "Ne cite que ce que l'on voit réellement sur l'image.";
+        + $"Ne cite que ce que l'on voit réellement sur l'image. Au plus {MaxItemsPerCategory} éléments par catégorie, "
+        + "chacun une seule fois : ne répète jamais un élément. Réponse courte.";
 
-    /// <summary>Lit la réponse du modèle ; null si elle ne contient pas d'objet JSON exploitable.</summary>
+    /// <summary>Éléments au plus par catégorie, demandés au modèle et gardés à la lecture.</summary>
+    public const int MaxItemsPerCategory = 12;
+
+    /// <summary>
+    /// Contraintes envoyées au serveur : réponse courte (un modèle qui se met à répéter une liste s'arrête vite),
+    /// température basse, pénalité de répétition et schéma JSON imposé quand le serveur sait le faire.
+    /// </summary>
+    public static ChatOptions Options { get; } = new(MaxTokens: 700, Temperature: 0.1, RepeatPenalty: 1.15,
+        JsonSchema: BuildSchema(), SchemaName: "inventaire");
+
+    private static JsonObject BuildSchema()
+    {
+        var properties = new JsonObject();
+        var required = new JsonArray();
+        foreach (var (key, _) in PhotoElements.Categories)
+        {
+            properties[key] = new JsonObject
+            {
+                ["type"] = "array",
+                ["items"] = new JsonObject { ["type"] = "string" },
+                ["maxItems"] = MaxItemsPerCategory,
+            };
+            required.Add(key);
+        }
+        return new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = properties,
+            ["required"] = required,
+            ["additionalProperties"] = false,
+        };
+    }
+
+    /// <summary>
+    /// Lit la réponse du modèle ; null si elle ne contient rien d'exploitable. Une réponse coupée (longueur maximale
+    /// atteinte, JSON non fermé) est lue quand même : on garde les listes déjà écrites.
+    /// </summary>
     public static IReadOnlyList<ElementGroup>? ParseAnswer(string answer)
     {
         var text = ThinkBlock().Replace(answer, string.Empty);
         var start = text.IndexOf('{', StringComparison.Ordinal);
         var end = text.LastIndexOf('}');
-        if (start < 0 || end <= start) return null;
+        if (start < 0) return null;
+        if (end <= start) return ParseTruncated(text[start..]);
         try
         {
             if (JsonNode.Parse(text[start..(end + 1)]) is not JsonObject json) return null;
@@ -69,9 +107,47 @@ public sealed partial class ContentAnalyzer(PhotoDatabase database, IVisionClien
         }
         catch (JsonException)
         {
-            return null;
+            return ParseTruncated(text[start..]);
         }
     }
+
+    /// <summary>Lecture de secours d'un JSON incomplet : chaque « "clé": [ "a", "b" … » trouvée, même non fermée.</summary>
+    private static IReadOnlyList<ElementGroup>? ParseTruncated(string text)
+    {
+        var groups = new List<ElementGroup>();
+        var found = false;
+        foreach (Match m in TruncatedList().Matches(text))
+        {
+            found = true;
+            var key = m.Groups["key"].Value;
+            var items = QuotedString().Matches(m.Groups["body"].Value)
+                .Select(q => Clean(q.Groups["s"].Value))
+                .Where(i => i is not null)
+                .Select(i => i!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(MaxItemsPerCategory)
+                .ToList();
+            var label = PhotoElements.LabelOf(key);
+            var existing = groups.FindIndex(g => g.Category == label);
+            if (items.Count > 0 && existing < 0) groups.Add(new ElementGroup(label, items));
+        }
+        if (!found) return null;
+        // Ordre des catégories prévu, puis les autres.
+        var order = PhotoElements.Categories.Select(c => c.Label).ToList();
+        return groups.OrderBy(g => order.IndexOf(g.Category) is var i && i >= 0 ? i : int.MaxValue).ToList();
+    }
+
+    private static string? Clean(string raw)
+    {
+        var s = raw.Replace("\\\"", "\"", StringComparison.Ordinal).Trim().Trim('.', '"', ' ');
+        return s.Length is > 0 and <= 60 ? s.ToLowerInvariant() : null;
+    }
+
+    [GeneratedRegex("\"(?<key>[A-Za-zéèêà_]+)\"\\s*:\\s*\\[(?<body>[^\\]]*)")]
+    private static partial Regex TruncatedList();
+
+    [GeneratedRegex("\"(?<s>(?:[^\"\\\\]|\\\\.){1,80})\"")]
+    private static partial Regex QuotedString();
 
     private static List<string> Items(JsonNode? node)
     {
@@ -84,11 +160,11 @@ public sealed partial class ContentAnalyzer(PhotoDatabase database, IVisionClien
             _ => new List<JsonNode?>(),
         };
         return values
-            .Select(v => v is JsonValue jv && jv.TryGetValue<string>(out var s) ? s.Trim().Trim('.', '"', ' ') : null)
-            .Where(s => !string.IsNullOrEmpty(s) && s.Length <= 60)
-            .Select(s => s!.ToLowerInvariant())
+            .Select(v => v is JsonValue jv && jv.TryGetValue<string>(out var s) ? Clean(s) : null)
+            .Where(s => s is not null)
+            .Select(s => s!)
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Take(30)
+            .Take(MaxItemsPerCategory)
             .ToList();
     }
 
@@ -113,9 +189,14 @@ public sealed partial class ContentAnalyzer(PhotoDatabase database, IVisionClien
     internal async Task<AnalysisOutcome> AnalyzeImageAsync(long photoId, PreparedImage image, string? stamp, bool overwriteUserEdited,
         CancellationToken cancellationToken)
     {
-        var answer = await vision.DescribeAsync(image, BuildPrompt(), cancellationToken).ConfigureAwait(false);
+        var answer = await vision.DescribeAsync(image, BuildPrompt(), Options, cancellationToken).ConfigureAwait(false);
         var groups = ParseAnswer(answer);
-        if (groups is null) return AnalysisOutcome.Unreadable;
+        if (groups is null)
+        {
+            // Photo marquée en échec et passée : « Analyser toute la base » ne la reprend pas en boucle.
+            database.SetElementsError(photoId, "Réponse du modèle illisible (pas d'inventaire JSON).", settings.Model);
+            return AnalysisOutcome.Unreadable;
+        }
         return database.SetAiElements(photoId, groups, settings.Model, stamp, overwriteUserEdited)
             ? AnalysisOutcome.Analyzed
             : AnalysisOutcome.SkippedUserEdited;

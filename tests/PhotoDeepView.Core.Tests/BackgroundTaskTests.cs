@@ -42,6 +42,34 @@ public class BackgroundTaskTests
     }
 
     [Fact]
+    public async Task Progress_shows_attempts_and_failures_and_never_loops_on_one_photo()
+    {
+        var reports = new List<BatchProgress>();
+        var givenUp = new List<long>();
+        var calls = 0;
+        var result = await BatchRunner.RunAsync<string>([1, 2, 3],
+            (id, _) =>
+            {
+                calls++;
+                return id switch
+                {
+                    1 => throw new TaskCanceledException("HttpClient.Timeout"), // toujours trop long
+                    2 => Task.FromResult("illisible"),                          // échec signalé par le travail
+                    _ => Task.FromResult("ok"),
+                };
+            },
+            pause: null, new SyncProgress(reports.Add), TestContext.Current.CancellationToken, NoWait,
+            onGiveUp: (id, _) => givenUp.Add(id), isFailure: o => o == "illisible");
+
+        Assert.Equal(BatchRunner.Attempts + 2, calls);           // 3 essais pour la photo 1, puis une fois chacune
+        Assert.Equal([1L], givenUp);
+        Assert.Equal(2, result.Failed);
+        Assert.Contains(reports, r => r.CurrentId == 1 && r.Attempt == BatchRunner.Attempts);
+        Assert.Contains(reports, r => r.CurrentId == 3 && r.Done == 2 && r.Failed == 2);
+        Assert.Equal(3, reports[^1].Done);                       // le compteur arrive au bout
+    }
+
+    [Fact]
     public async Task Only_the_user_stop_cancels_the_batch_and_pause_waits()
     {
         using var stop = new CancellationTokenSource();

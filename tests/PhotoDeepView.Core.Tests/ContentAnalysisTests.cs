@@ -226,6 +226,60 @@ public class ContentAnalysisTests
     }
 
     [Fact]
+    public void A_truncated_or_repetitive_answer_is_still_read_and_capped()
+    {
+        // Réponse coupée par la longueur maximale, au milieu d'une liste et d'un mot.
+        var cut = ContentAnalyzer.ParseAnswer("""{"personnes": ["femme"], "corps": ["visage", "yeux", "Yeux", "bouche", "chev""")!;
+        Assert.Equal(["Personnes", "Corps"], cut.Select(g => g.Category));
+        Assert.Equal(["visage", "yeux", "bouche"], cut[1].Items);
+
+        // Modèle parti en boucle : la même liste répétée des centaines de fois.
+        var loop = "{\"corps\": [" + string.Join(", ", Enumerable.Repeat("\"mains\", \"bras\", \"dos\"", 300)) + "]}";
+        Assert.Equal(["mains", "bras", "dos"], ContentAnalyzer.ParseAnswer(loop)!.Single().Items);
+        var many = "{\"objets\": [" + string.Join(", ", Enumerable.Range(1, 50).Select(n => $"\"objet {n}\"")) + "]}";
+        Assert.Equal(ContentAnalyzer.MaxItemsPerCategory, ContentAnalyzer.ParseAnswer(many)!.Single().Items.Count);
+
+        Assert.Null(ContentAnalyzer.ParseAnswer("{ rien d'utile"));
+    }
+
+    [Fact]
+    public void Analysis_options_keep_the_answer_short_and_structured()
+    {
+        var o = ContentAnalyzer.Options;
+        Assert.InRange(o.MaxTokens!.Value, 400, 1000);
+        Assert.True(o.Temperature <= 0.2);
+        Assert.True(o.RepeatPenalty > 1);
+        var properties = o.JsonSchema!["properties"]!.AsObject();
+        Assert.Equal(PhotoElements.Categories.Select(c => c.Key), properties.Select(p => p.Key));
+        Assert.Equal(ContentAnalyzer.MaxItemsPerCategory, (int)properties["corps"]!["maxItems"]!);
+        Assert.Contains("une seule fois", ContentAnalyzer.BuildPrompt(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_unreadable_answer_marks_the_photo_as_failed_so_the_whole_base_run_skips_it()
+    {
+        using var tmp = new TempFolder();
+        var png = tmp.File("photos/a.png", TempFolder.TinyPng);
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var id = db.UpsertPhoto(Photo(png, "Une femme."));
+        var settings = new VisionSettings { Model = "qwen3-vl" };
+        var ct = TestContext.Current.CancellationToken;
+
+        var outcome = await new ContentAnalyzer(db, new InventoryVision("Je vois une femme, des mains, des mains, des mains"),
+            new PngPreparer(), settings).AnalyzeAsync(id, false, ct);
+
+        Assert.Equal(AnalysisOutcome.Unreadable, outcome);
+        Assert.NotNull(db.GetElements(id).Error);
+        Assert.Empty(db.IdsWithoutElements());                    // « toute la base » ne la reprend pas en boucle
+        Assert.Equal([id], db.IdsWithoutElements(includeFailed: true));
+
+        // Réessayée à la main (clic droit), une analyse réussie efface l'échec.
+        Assert.Equal(AnalysisOutcome.Analyzed,
+            await new ContentAnalyzer(db, new InventoryVision(NudeAnswer), new PngPreparer(), settings).AnalyzeAsync(id, false, ct));
+        Assert.Null(db.GetElements(id).Error);
+    }
+
+    [Fact]
     public void Image_size_sent_to_the_model_is_bounded()
     {
         Assert.Equal(1536, new VisionSettings().EffectiveImageMaxSide);

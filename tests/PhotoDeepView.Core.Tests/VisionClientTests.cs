@@ -26,6 +26,64 @@ public class VisionClientTests
 
     private static readonly PreparedImage Image = new([0xFF, 0xD8, 0xFF], "image/jpeg");
 
+    /// <summary>Refuse d'abord le schéma JSON (400), comme un serveur qui ne sait pas l'imposer, puis répond.</summary>
+    private sealed class SchemaRefusingHandler : HttpMessageHandler
+    {
+        public List<JsonNode> Bodies { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var body = JsonNode.Parse(await request.Content!.ReadAsStringAsync(ct))!;
+            Bodies.Add(body);
+            return body["response_format"] is not null
+                ? new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("{\"error\":\"response_format\"}") }
+                : new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"choices":[{"message":{"content":"{}"}}]}""", Encoding.UTF8, "application/json"),
+                };
+        }
+    }
+
+    private static readonly ChatOptions ShortJson = new(MaxTokens: 700, Temperature: 0.1, RepeatPenalty: 1.15,
+        JsonSchema: new JsonObject { ["type"] = "object" }, SchemaName: "inventaire");
+
+    [Fact]
+    public async Task OpenAi_compatible_sends_length_limit_and_schema_and_falls_back_without_schema()
+    {
+        var handler = new SchemaRefusingHandler();
+        var settings = new VisionSettings { Provider = VisionProvider.OpenAiCompatible, Endpoint = new Uri("http://localhost:1234") };
+        var client = VisionClientFactory.Create(new HttpClient(handler), settings);
+
+        Assert.Equal("{}", await client.DescribeAsync(Image, "Inventaire", ShortJson, TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, handler.Bodies.Count);
+        var first = handler.Bodies[0];
+        Assert.Equal(700, (int)first["max_tokens"]!);
+        Assert.Equal(0.1, (double)first["temperature"]!);
+        Assert.Equal(1.15, (double)first["repeat_penalty"]!);
+        Assert.Equal("json_schema", (string?)first["response_format"]!["type"]);
+        Assert.Equal("inventaire", (string?)first["response_format"]!["json_schema"]!["name"]);
+        Assert.Null(handler.Bodies[1]["response_format"]);
+        Assert.Equal(700, (int)handler.Bodies[1]["max_tokens"]!);
+    }
+
+    [Fact]
+    public async Task Ollama_sends_options_and_format_schema()
+    {
+        var handler = new FakeHandler("""{"message":{"role":"assistant","content":"{}"}}""");
+        var client = new OllamaVisionClient(new HttpClient(handler), new VisionSettings());
+
+        await client.DescribeAsync(Image, "Inventaire", ShortJson, TestContext.Current.CancellationToken);
+
+        Assert.Equal(700, (int)handler.Body!["options"]!["num_predict"]!);
+        Assert.Equal(1.15, (double)handler.Body["options"]!["repeat_penalty"]!);
+        Assert.Equal("object", (string?)handler.Body["format"]!["type"]);
+
+        await client.DescribeAsync(Image, "Décris", TestContext.Current.CancellationToken);
+        Assert.Null(handler.Body!["options"]);
+        Assert.Null(handler.Body["format"]);
+    }
+
     [Fact]
     public async Task Ollama_sends_base64_image_and_reads_message_content()
     {

@@ -202,6 +202,12 @@ L'analyse se fait en tâche de fond, suivie dans le bandeau bleu en haut de la f
 
 **Quelle image est envoyée au modèle ?** Jamais la vignette de la liste. PhotoDeepView part de la photo d'origine, la remet à l'endroit, et la réduit à **1536 pixels de côté long** par défaut (réglable dans **Paramètres › Modèle d'IA**, de 512 à 4096). Pour un RAW, c'est le plus grand aperçu JPEG enregistré par l'appareil, en pleine taille. C'est la même image que pour la description et le chat.
 
+**Si une photo échoue.** Le modèle doit répondre par une liste courte : au plus 12 éléments par catégorie, sans répétition. PhotoDeepView limite aussi la longueur de sa réponse, pour qu'un modèle qui se met à répéter la même liste s'arrête vite. Une réponse coupée est lue quand même, en gardant les éléments déjà écrits. Une photo n'est jamais analysée en boucle :
+- si le modèle ne répond pas à temps, elle est réessayée au plus trois fois ;
+- si sa réponse est illisible ou si les trois essais échouent, elle est marquée « échec d'analyse » et la tâche passe à la suivante.
+
+Le bandeau indique la photo en cours (« Photo 12 sur 227 »), le numéro d'essai et le nombre d'échecs. La fiche donne la raison de l'échec. **Analyser le contenu de toute la base** ne reprend pas les photos en échec. Pour réessayer, sélectionnez-les, faites un clic droit, puis **Analyser le contenu en détail…**.
+
 **Dans la fiche.** L'inventaire s'affiche sous la description, dans le champ **Éléments visibles**, une ligne par catégorie : « Corps : visage, mains, seins ». Le modèle et la date de l'analyse sont indiqués dessous. Vous pouvez le corriger : ajoutez, retirez ou renommez des éléments en gardant une ligne par catégorie et des virgules entre les éléments (une ligne sans « : » va dans « Autres »), puis cliquez sur **Enregistrer la fiche**. La mention « corrigé à la main » apparaît alors.
 
 **Vos corrections sont protégées.** Une nouvelle analyse ne remplace pas un inventaire corrigé à la main : la fenêtre de confirmation compte ces photos et propose par défaut **Analyser sauf les inventaires corrigés**. **Tout analyser** les remplace aussi. Si vous corrigez un inventaire pendant que le modèle l'analyse, votre correction l'emporte toujours. L'analyse ne change jamais la description.

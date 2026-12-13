@@ -78,16 +78,20 @@ public sealed class ModelGate
 /// <summary>Client du modèle qui respecte la priorité de <see cref="ModelGate"/>.</summary>
 public sealed class PrioritizedVisionClient(IVisionClient inner, ModelGate gate, bool interactive) : IVisionClient
 {
-    public async Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default)
+    public Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default) =>
+        ChatAsync(image, turns, null, cancellationToken);
+
+    public async Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, ChatOptions? options,
+        CancellationToken cancellationToken = default)
     {
         if (interactive)
         {
             using (gate.BeginInteractive())
             {
-                return await inner.ChatAsync(image, turns, cancellationToken).ConfigureAwait(false);
+                return await inner.ChatAsync(image, turns, options, cancellationToken).ConfigureAwait(false);
             }
         }
         await gate.WaitForInteractiveAsync(cancellationToken).ConfigureAwait(false);
-        return await inner.ChatAsync(image, turns, cancellationToken).ConfigureAwait(false);
+        return await inner.ChatAsync(image, turns, options, cancellationToken).ConfigureAwait(false);
     }
 }

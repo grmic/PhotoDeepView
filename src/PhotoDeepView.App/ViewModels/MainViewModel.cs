@@ -451,7 +451,8 @@ public partial class MainViewModel : ViewModelBase
                     }
                     return outcome;
                 },
-                _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token));
+                _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token,
+                isFailure: o => o is not (RedescribeOutcome.Described or RedescribeOutcome.SkippedUserEdited)));
             done = result.Outcomes.Values.Count(o => o == RedescribeOutcome.Described);
             skipped = result.Outcomes.Values.Count(o => o == RedescribeOutcome.SkippedUserEdited);
             failed = items.Count - done - skipped;
@@ -476,8 +477,16 @@ public partial class MainViewModel : ViewModelBase
     private void ShowBatchProgress(BatchProgress p, IReadOnlyDictionary<long, string> names)
     {
         TaskDone = p.Done;
+        if (p.Done >= p.Total)
+        {
+            TaskDetail = p.Failed > 0 ? $"Terminé, {p.Failed} échec(s)." : "Terminé.";
+            return;
+        }
         var name = names.TryGetValue(p.CurrentId, out var n) ? n : string.Empty;
-        TaskDetail = p.Waiting is not null ? $"{name} : {p.Waiting}" : name;
+        var parts = new List<string> { $"Photo {p.Done + 1} sur {p.Total} : {name}" };
+        if (p.Attempt > 1 || p.Waiting is not null) parts.Add($"essai {p.Attempt}/{BatchRunner.Attempts}");
+        if (p.Failed > 0) parts.Add($"{p.Failed} échec(s)");
+        TaskDetail = string.Join(" — ", parts) + (p.Waiting is null ? string.Empty : $". {p.Waiting}");
     }
 
     private static string RedescribeSummary(int done, int skipped, int failed) =>
@@ -530,7 +539,10 @@ public partial class MainViewModel : ViewModelBase
                     }
                     return outcome;
                 },
-                _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token));
+                _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token,
+                // Au bout des essais : photo marquée « échec d'analyse » (raison dans la fiche), puis la suivante.
+                onGiveUp: (id, ex) => db.SetElementsError(id, BatchRunner.Describe(ex), settings.Model),
+                isFailure: o => o is not (AnalysisOutcome.Analyzed or AnalysisOutcome.SkippedUserEdited)));
             var done = result.Outcomes.Values.Count(o => o == AnalysisOutcome.Analyzed);
             var skipped = result.Outcomes.Values.Count(o => o == AnalysisOutcome.SkippedUserEdited);
             Status = AnalysisSummary(done, skipped, ids.Count - done - skipped);
