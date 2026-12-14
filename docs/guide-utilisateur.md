@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.9.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 1.9.1. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -481,9 +481,9 @@ Pour la planche-contact, le CSV et le mini-site, la fenêtre d'export affiche la
 | IA | description, traductions de la description (voir [Traductions](#8-decies-traductions-des-descriptions)), sujet principal, mots-clés, éléments visibles, personnes, modèle d'IA |
 | Chat IA | réponses du chat que vous avez enregistrées, avec le modèle et la date |
 | Publication | légende, légende pour les réseaux, texte alternatif (ceux que vous avez enregistrés, voir [Textes de publication](#8-octies-textes-de-publication)) |
-| Divers | rendu (couleur, noir et blanc…), note en étoiles, collection, fiche modifiée à la main, tirages et ventes (voir [Tirages et ventes](#8-nonies-tirages-et-ventes)) |
+| Divers | rendu (couleur, noir et blanc…), note en étoiles, collection, fiche modifiée à la main, tirages et ventes sans prix ni acheteur, prix et acheteurs des ventes (confidentiel) (voir [Tirages et ventes](#8-nonies-tirages-et-ventes)) |
 
-Le menu **Préréglage** coche d'un coup une sélection courante : **Standard** (nom, date, personnes, description, mots-clés : le choix par défaut), **Minimal** (nom et date), **Complet** (tout sauf le chemin complet) et **Lightroom** (nom, date, catalogue, emplacement, correspondance). Dès que vous modifiez la liste, le préréglage devient « Personnalisé ».
+Le menu **Préréglage** coche d'un coup une sélection courante : **Standard** (nom, date, personnes, description, mots-clés : le choix par défaut), **Minimal** (nom et date), **Complet** (tout sauf le chemin complet et les tirages et ventes) et **Lightroom** (nom, date, catalogue, emplacement, correspondance). Dès que vous modifiez la liste, le préréglage devient « Personnalisé ».
 
 Un attribut vide pour une photo n'est **pas affiché** : une photo qui n'est dans aucun catalogue n'a pas de ligne Lightroom vide. Dans le CSV, la colonne reste, avec une case vide. La description n'imprime plus les lignes « Sujet principal » et « Mots-clés » : ce sont des attributs à part. Les mots-clés viennent de la description de l'IA ; à défaut, des mots-clés IPTC du fichier.
 
@@ -641,7 +641,7 @@ Boutons : **Ajouter** (ou **Enregistrer les modifications** pour une ligne séle
 - une zone **Filtrer** (nom de fichier, lieu, acheteur, format…) ;
 - **Afficher toutes les photos tirées ou vendues** montre ces photos dans la fenêtre principale ; **Afficher la photo** affiche celle de la ligne sélectionnée.
 
-**Export.** L'attribut **Tirages et ventes** (groupe Divers) est disponible dans la planche-contact PDF, le CSV et le mini-site HTML.
+**Export.** L'attribut **Tirages et ventes** (groupe Divers) exporte les lignes **sans prix ni acheteur**. Les prix et les noms des acheteurs ne sortent que si vous cochez exprès l'attribut **Prix et acheteurs des ventes (confidentiel)**. Le préréglage **Complet** ne coche aucun des deux.
 
 ## 8 decies. Traductions des descriptions
 

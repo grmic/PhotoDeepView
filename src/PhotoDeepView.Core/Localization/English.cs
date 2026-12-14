@@ -668,6 +668,7 @@ internal static class English
         ["Ligne supprimée."] = "Line deleted.",
         ["Filtrer (nom de fichier, lieu, acheteur, format…)"] = "Filter (file name, place, buyer, format…)",
         ["Tirages et ventes"] = "Prints and sales",
+        ["Prix et acheteurs des ventes (confidentiel)"] = "Sale prices and buyers (confidential)",
         ["Afficher la photo"] = "Show photo",
         ["Afficher toutes les photos tirées ou vendues"] = "Show all printed or sold photos",
         ["tirages et ventes"] = "prints and sales",

@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 1.9.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 1.9.1. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -490,9 +490,9 @@ For the contact sheet, the CSV and the mini-site, the export window shows the li
 | AI | description, description translations (see [Translations](#8i-description-translations)), main subject, keywords, visible elements, people, AI model |
 | AI chat | chat answers you saved, with the model and the date |
 | Publication | caption, social media caption, alt text (the ones you saved, see [Publishing texts](#8g-publishing-texts)) |
-| Other | rendering (colour, black and white…), star rating, collection, record edited by hand, prints and sales (see [Prints and sales](#8h-prints-and-sales)) |
+| Other | rendering (colour, black and white…), star rating, collection, record edited by hand, prints and sales without price or buyer, sale prices and buyers (confidential) (see [Prints and sales](#8h-prints-and-sales)) |
 
-The **Preset** menu ticks a common selection at once: **Standard** (name, date, people, description, keywords: the default), **Minimal** (name and date), **Complete** (everything except the full path) and **Lightroom** (name, date, catalog, location, match). As soon as you change the list, the preset becomes "Custom".
+The **Preset** menu ticks a common selection at once: **Standard** (name, date, people, description, keywords: the default), **Minimal** (name and date), **Complete** (everything except the full path and prints and sales) and **Lightroom** (name, date, catalog, location, match). As soon as you change the list, the preset becomes "Custom".
 
 An attribute that is empty for a photo is **not shown**: a photo that is in no catalog has no empty Lightroom line. In the CSV, the column stays, with an empty cell. The description no longer prints the "Main subject" and "Keywords" lines: they are separate attributes. Keywords come from the AI description; failing that, from the file's IPTC keywords.
 
@@ -650,7 +650,7 @@ Buttons: **Add** (or **Save changes** for a selected line), **New line** (clears
 - a **Filter** box (file name, place, buyer, format…);
 - **Show all printed or sold photos** displays those photos in the main window; **Show photo** shows the one of the selected line.
 
-**Export.** The **Prints and sales** attribute (Other group) is available in the PDF contact sheet, the CSV and the HTML mini-site.
+**Export.** The **Prints and sales** attribute (Other group) exports the lines **without price or buyer**. Prices and buyer names are only exported if you deliberately tick the **Sale prices and buyers (confidential)** attribute. The **Complete** preset ticks neither.
 
 ## 8i. Description translations
 
