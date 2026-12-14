@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.6.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 1.7.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -29,6 +29,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
    - [Séries et projets](#8-quinquies-séries-et-projets)
    - [Mots-clés hiérarchiques](#8-sexies-mots-clés-hiérarchiques)
    - [Disques externes et fichiers introuvables](#8-septies-disques-externes-et-fichiers-introuvables)
+   - [Textes de publication](#8-octies-textes-de-publication)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
    - [Sauvegarder et transférer la base](#sauvegarder-et-transférer-la-base)
    - [Statistiques](#statistiques-de-la-base)
@@ -441,6 +442,7 @@ Pour la planche-contact, le CSV et le mini-site, la fenêtre d'export affiche la
 | Lightroom | catalogue, emplacement de la photo dans Lightroom, niveau de correspondance (même fichier, certain, probable) |
 | IA | description, sujet principal, mots-clés, éléments visibles, personnes, modèle d'IA |
 | Chat IA | réponses du chat que vous avez enregistrées, avec le modèle et la date |
+| Publication | légende, légende pour les réseaux, texte alternatif (ceux que vous avez enregistrés, voir [Textes de publication](#8-octies-textes-de-publication)) |
 | Divers | rendu (couleur, noir et blanc…), note en étoiles, collection, fiche modifiée à la main |
 
 Le menu **Préréglage** coche d'un coup une sélection courante : **Standard** (nom, date, personnes, description, mots-clés : le choix par défaut), **Minimal** (nom et date), **Complet** (tout sauf le chemin complet) et **Lightroom** (nom, date, catalogue, emplacement, correspondance). Dès que vous modifiez la liste, le préréglage devient « Personnalisé ».
@@ -452,7 +454,7 @@ Un attribut vide pour une photo n'est **pas affiché** : une photo qui n'est dan
 Choisissez un dossier : PhotoDeepView y crée un **nouveau dossier** au nom du titre (« Été 2026 », sinon « Été 2026 (2) »… : rien n'est jamais écrasé). Ouvrez le fichier `index.html` qu'il contient :
 
 - la page d'accueil montre les photos en grille, avec une **zone de recherche** : tapez quelques mots, les photos qui les contiennent tous restent affichées (accents et majuscules ignorés) ;
-- un clic ouvre la **page de la photo** : l'image en grand (1600 px) et tous les attributs choisis, avec Précédente et Suivante ;
+- un clic ouvre la **page de la photo** : l'image en grand (1600 px) et tous les attributs choisis, avec Précédente et Suivante. Si vous avez enregistré un **texte alternatif** pour la photo, il devient l'attribut `alt` de l'image (à défaut, le nom du fichier), ce qui aide les lecteurs d'écran ;
 - le site fonctionne **hors ligne** et ne charge rien depuis Internet. Il suit le mode clair ou sombre du système.
 
 Les originaux ne sont pas copiés : seulement des vignettes et des images réduites, dans les sous-dossiers `vignettes` et `images`. Vous pouvez envoyer le dossier entier (en ZIP par exemple) ou le copier sur une clé USB.
@@ -476,6 +478,15 @@ Une **série** (ou un projet) rassemble des photos choisies par vous, dans l'ord
 **Ajouter des photos.** Sélectionnez-les dans la liste (Cmd/Ctrl ou Maj + clic pour en prendre plusieurs), puis clic droit › **Ajouter à une série…** : choisissez une série existante ou nommez-en une nouvelle. Une photo peut être dans plusieurs séries.
 
 **Quand une série est affichée**, le clic droit propose aussi **Retirer de la série** (la photo reste dans la base), **Avancer dans la série** et **Reculer dans la série** pour changer l'ordre. Les exports (planche-contact, CSV, mini-site, copie) suivent l'ordre de la liste : c'est le moyen le plus simple de préparer les fichiers d'une exposition.
+
+**Proposer un ordre d'accrochage.** Dans l'onglet **Mes séries**, **Proposer un ordre…** ouvre la fenêtre « Ordre de la série « nom » » (elle reste ouverte à côté de la fenêtre principale). Deux façons de procéder :
+
+- **Demander à l'IA** envoie au modèle uniquement du texte : les descriptions (sans la ligne de mots-clés), les mots-clés, les dates et la note de la série, **pas les images**. La série ne peut pas dépasser 60 photos. Le modèle propose un ordre de commissaire d'exposition : ouverture forte, fil conducteur, transitions qui se répondent, rythme alternant plans larges et gros plans, deux images quasi identiques jamais côte à côte, fin. Il l'explique en 3 à 6 phrases, affichées sous les vignettes. La case **Consignes** (mémorisée) permet de le guider : commencer par…, finir sur…, alterner couleur et noir et blanc…
+- **Transitions visuelles** est calculé sur l'ordinateur, sans IA : à partir de la photo actuellement en tête, chaque photo est suivie de la plus ressemblante parmi les restantes (couleurs, lumière, composition ; la même signature visuelle que la recherche par image).
+
+L'ordre proposé s'affiche en vignettes numérotées. **Il n'est appliqué que si vous cliquez sur « Appliquer cet ordre »** ; **Rétablir l'ordre précédent** l'annule ensuite. Les exports suivent l'ordre de la série. Vos photos ne sont jamais modifiées.
+
+![Ordre de la série](images/ordre-exposition.png)
 
 **Séances proposées.** Le second onglet regroupe les photos prises lors d'une même sortie : photos du même jour sans long écart entre elles (2 heures par défaut), au même endroit si elles ont une position GPS (à moins de 3 km). Le nom proposé reprend la date, le nom du dossier s'il dit quelque chose, ou les personnes reconnues. Chaque proposition indique le nombre de photos, la durée, les heures, le lieu, les appareils et les personnes.
 
@@ -532,6 +543,36 @@ Vos photos peuvent être sur un disque externe ou un partage réseau (NAS). Quan
 ![Vérifier les fichiers](images/verifier-fichiers.png)
 
 **Aucun fichier n'est déplacé, renommé ni supprimé** : seuls les chemins enregistrés dans la base changent, et seulement si vous le confirmez.
+
+## 8 octies. Textes de publication
+
+Pour une exposition, un site, un livre ou Instagram, il faut des textes : une légende, un texte pour les réseaux, un texte alternatif pour les personnes malvoyantes. PhotoDeepView les fait rédiger par le modèle de vision local (le même serveur que pour les descriptions) et vous les laisse relire. Sélectionnez une ou plusieurs photos, puis clic droit › **Textes de publication…**. La fenêtre reste ouverte à côté de la fenêtre principale.
+
+![Textes de publication](images/textes-publication.png)
+
+**Les trois textes.**
+
+- **Légende** : une ou deux phrases pour un site, un livre ou un cartel d'exposition, sans mot-dièse ;
+- **Légende pour les réseaux** : style Instagram, 2 à 4 phrases puis 5 à 10 mots-dièse. Un compteur indique la longueur, jusqu'à 2 200 caractères ;
+- **Texte alternatif** : ce que montre l'image, pour les personnes malvoyantes (attribut alt d'une page web). 250 caractères au plus, sans mot-dièse ni « photo de ».
+
+Le modèle voit l'image, mais aussi la description, les mots-clés, les personnes reconnues, la date et le lieu (ville et pays IPTC) de la photo.
+
+**Les réglages de la fenêtre.**
+
+- **Langue des textes** : français, English, Deutsch, Español, Italiano, Português ou Nederlands. Par défaut, la langue des descriptions ; votre choix est mémorisé ;
+- **Consignes** : une zone libre pour le modèle (ton, exposition à citer, mots-dièse à inclure…). Elle est aussi mémorisée.
+
+**Rédiger et enregistrer.**
+
+- **Rédiger avec l'IA** écrit les trois textes de la photo affichée ; **Rédiger pour les N photos** s'applique à toute la sélection, en sautant les photos dont les textes sont déjà rédigés ou modifiés. **Arrêter** interrompt la rédaction ;
+- vous pouvez corriger chaque texte à la main ; **Copier**, à côté de chacun, le place dans le presse-papiers ;
+- les flèches **◀ ▶** passent d'une photo à l'autre ;
+- **Enregistrer** garde les textes de la photo affichée, **Enregistrer les N photos** ceux de toute la sélection. **Rien n'est enregistré avant ce clic**, et **rien n'est écrit dans vos fichiers photo** : les textes sont conservés dans la base, par langue. Vider un texte puis enregistrer le supprime.
+
+Si le fichier de la photo est hors ligne ou introuvable, le modèle ne peut pas rédiger : il a besoin de l'image.
+
+**Les exports.** Les textes enregistrés forment le groupe d'attributs **Publication** (Légende, Légende pour les réseaux, Texte alternatif) du CSV, du mini-site HTML et de la planche-contact PDF, dans la langue de l'interface lorsqu'ils existent dans cette langue. Le mini-site s'en sert aussi comme texte alternatif des images.
 
 ## 9. Les bases d'indexation
 

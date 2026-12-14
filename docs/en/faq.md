@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 1.6.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 1.7.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -116,9 +116,15 @@ The database was updated by a newer version (on another computer, for example). 
 On the first computer, **Export a database archive…**; copy the archive and the photos to the second one, then **Import an archive…** and tell PhotoDeepView where the photos are: paths are adapted to the other system. Do not use the same `.db` file on two computers at once. For Lightroom catalogs created on the other system, there are drive mappings (user guide, section 6).
 
 **How do I prepare an exhibition or a book?**
-Create a series (**File › Series and projects…**, or right-click › **Add to a series…**), put the photos in the order you want, then export it. The **Suggested sessions** tab groups the photos of one outing to get started faster.
+Create a series (**File › Series and projects…**, or right-click › **Add to a series…**), put the photos in the order you want, then export it. The **Suggested sessions** tab groups the photos of one outing to get started faster. For the hanging order, **Suggest an order…** (My series tab) proposes one, either by the AI (from the texts only) or by visual transitions computed on your computer; nothing is applied before "Apply this order".
 
 ## Export
+
+**How do I get a caption or alt text for Instagram or a website?**
+Select the photos, then right-click › **Publishing texts…**. The local model writes a caption, a social media caption (with hashtags) and an alt text, in the language of your choice; review, correct, then **Save**. Nothing is written into your files. Saved texts can be exported (CSV, mini-site, contact sheet), and the mini-site uses them as the images' alt text.
+
+**How do I choose the order of photos for an exhibition?**
+Put them in a series, then **File › Series and projects…**, **My series** tab › **Suggest an order…**. Choose **Ask the AI** or **Visual transitions**, look at the proposed order, then **Apply this order** (or **Restore the previous order** to undo it).
 
 **The contact sheet has the wrong title.**
 The title is the first field of the export window. It is filled in with the current collection or search: simply type your own.

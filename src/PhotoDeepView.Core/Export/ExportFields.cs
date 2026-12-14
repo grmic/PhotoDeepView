@@ -26,9 +26,10 @@ public static class ExportFields
     public const string LightroomGroup = "Lightroom";
     public const string AiGroup = "IA";
     public const string ChatGroup = "Chat IA";
+    public const string PublishGroup = "Publication";
     public const string OtherGroup = "Divers";
 
-    public static IReadOnlyList<string> Groups { get; } = [FileGroup, ShotGroup, LightroomGroup, AiGroup, ChatGroup, OtherGroup];
+    public static IReadOnlyList<string> Groups { get; } = [FileGroup, ShotGroup, LightroomGroup, AiGroup, ChatGroup, PublishGroup, OtherGroup];
 
     public static IReadOnlyList<ExportField> All { get; } =
     [
@@ -60,6 +61,10 @@ public static class ExportFields
         new("model", AiGroup, "Modèle d'IA", i => i.Photo.DescriptionModel ?? string.Empty),
 
         new("chat", ChatGroup, "Réponses du chat IA", Chat, LongText: true),
+
+        new("pub-caption", PublishGroup, "Légende", i => i.PublishText(Publishing.PublishKinds.Caption), LongText: true),
+        new("pub-social", PublishGroup, "Légende pour les réseaux", i => i.PublishText(Publishing.PublishKinds.Social), LongText: true),
+        new("pub-alt", PublishGroup, "Texte alternatif", i => i.PublishText(Publishing.PublishKinds.AltText)),
 
         new("color", OtherGroup, "Rendu", i => i.ColorLabel),
         new("rating", OtherGroup, "Note", Rating),

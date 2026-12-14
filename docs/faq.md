@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 1.6.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 1.7.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -116,9 +116,15 @@ La base a été mise à jour par une version plus récente (par exemple sur un a
 Sur le premier ordinateur, **Exporter une archive de la base…** ; copiez l'archive et les photos sur le second, puis **Importer une archive…** en indiquant où sont les photos : les chemins sont adaptés à l'autre système. N'utilisez pas le même fichier `.db` en même temps sur deux ordinateurs. Pour les catalogues Lightroom créés sur l'autre système, il existe des correspondances de disques (guide, section 6).
 
 **Comment préparer une exposition ou un livre ?**
-Créez une série (**Fichier › Séries et projets…**, ou clic droit › **Ajouter à une série…**), rangez les photos dans l'ordre voulu, puis exportez-la. L'onglet **Séances proposées** regroupe les photos d'une même sortie pour démarrer plus vite.
+Créez une série (**Fichier › Séries et projets…**, ou clic droit › **Ajouter à une série…**), rangez les photos dans l'ordre voulu, puis exportez-la. L'onglet **Séances proposées** regroupe les photos d'une même sortie pour démarrer plus vite. Pour l'ordre d'accrochage, **Proposer un ordre…** (onglet Mes séries) le suggère, soit par l'IA (à partir des textes seulement), soit par transitions visuelles calculées sur l'ordinateur ; rien n'est appliqué avant « Appliquer cet ordre ».
 
 ## Export
+
+**Comment obtenir une légende ou un texte alternatif pour Instagram ou un site web ?**
+Sélectionnez les photos, puis clic droit › **Textes de publication…**. Le modèle local rédige une légende, une légende pour les réseaux (avec mots-dièse) et un texte alternatif, dans la langue de votre choix ; relisez, corrigez, puis **Enregistrer**. Rien n'est écrit dans vos fichiers. Les textes enregistrés peuvent être exportés (CSV, mini-site, planche-contact) et le mini-site s'en sert comme texte alternatif des images.
+
+**Comment choisir l'ordre des photos pour une exposition ?**
+Mettez-les dans une série, puis **Fichier › Séries et projets…**, onglet **Mes séries** › **Proposer un ordre…**. Choisissez **Demander à l'IA** ou **Transitions visuelles**, regardez l'ordre proposé, puis **Appliquer cet ordre** (ou **Rétablir l'ordre précédent** pour l'annuler).
 
 **La planche-contact n'a pas le bon titre.**
 Le titre est le premier champ de la fenêtre d'export. Il est prérempli avec la collection ou la recherche en cours : tapez simplement le vôtre.

@@ -121,6 +121,13 @@ public sealed partial class PhotoDatabase
     public void DeleteSeries(long seriesId) => Execute("DELETE FROM series WHERE id = $id;", null, ("$id", seriesId));
 
     /// <summary>Photos d'une série, dans son ordre.</summary>
+    /// <summary>Photos d'une série, dans leur ordre, avec ce qu'il faut pour proposer un ordre d'accrochage.</summary>
+    public IReadOnlyList<Series.OrderPhoto> GetOrderPhotos(long seriesId) =>
+        GetSeriesPhotoIds(seriesId).Select(GetById).OfType<Models.PhotoRecord>()
+            .Select(p => new Series.OrderPhoto(p.Id, System.IO.Path.GetFileName(p.Path), p.Description, GetKeywordNamesOfPhoto(p.Id),
+                GetVisualSignature(p.Id), p.TakenAt))
+            .ToList();
+
     public IReadOnlyList<long> GetSeriesPhotoIds(long seriesId)
     {
         using var cmd = _connection.CreateCommand();
