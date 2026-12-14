@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.3.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 1.6.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -27,6 +27,8 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
    - [Personnes](#8-ter-personnes)
    - [Exporter](#8-quater-exporter)
    - [Séries et projets](#8-quinquies-séries-et-projets)
+   - [Mots-clés hiérarchiques](#8-sexies-mots-clés-hiérarchiques)
+   - [Disques externes et fichiers introuvables](#8-septies-disques-externes-et-fichiers-introuvables)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
    - [Sauvegarder et transférer la base](#sauvegarder-et-transférer-la-base)
    - [Statistiques](#statistiques-de-la-base)
@@ -484,6 +486,52 @@ Une **série** (ou un projet) rassemble des photos choisies par vous, dans l'ord
 L'écart entre deux séances et le nombre minimal de photos se règlent en haut de l'onglet, puis **Recalculer**. Le calcul se fait sur l'ordinateur, sans IA et sans connexion. **Rien n'est créé sans vous**, et les photos déjà rangées dans une série ne sont plus proposées.
 
 ![Séances proposées](images/seances.png)
+
+## 8 sexies. Mots-clés hiérarchiques
+
+PhotoDeepView range tous les mots-clés de vos photos dans un **thésaurus** : une arborescence, par exemple *Lieux › Suisse › Lavaux*. Menu **Fichier › Mots-clés…**. La fenêtre reste ouverte à côté de la fenêtre principale.
+
+**D'où viennent les mots-clés.**
+
+- la ligne **Mots-clés** des descriptions de l'IA (ou de vos descriptions modifiées à la main) ;
+- les mots-clés écrits dans les fichiers : IPTC, XMP, et la hiérarchie enregistrée par Lightroom (`lr:hierarchicalSubject`) ;
+- sur demande, les **catalogues Lightroom** des photos : bouton **Lire les mots-clés de Lightroom**. Les catalogues sont seulement lus, jamais modifiés ; un catalogue ouvert dans Lightroom est lu à partir d'une copie.
+
+Un mot-clé simple qui existe déjà dans l'arborescence la rejoint : si une photo porte *Lieux › Suisse › Lavaux* et qu'une description dit seulement « Lavaux », c'est le même mot-clé. Le thésaurus se met à jour tout seul après chaque indexation et quand vous modifiez une description.
+
+![Mots-clés](images/mots-cles.png)
+
+**La fenêtre.** Chaque mot-clé affiche son nombre de photos, sous-mots-clés compris ; le nombre entre parenthèses compte celles qui portent le mot-clé lui-même. La case du haut filtre la liste.
+
+- **Afficher les photos** (ou un double-clic) : les photos du mot-clé et de ses sous-mots-clés ;
+- **Renommer…** : toutes ses photos suivent ; si le nouveau nom existe déjà au même niveau, les deux sont fusionnés ;
+- **Fusionner dans…** : réunit deux mots-clés (par exemple « chat » et « chats ») ;
+- **Ranger sous…** : déplace un mot-clé, avec ses sous-mots-clés, sous un autre (ou à la racine, ou sous un mot-clé créé pour l'occasion) ;
+- **Nouveau mot-clé…** : crée un mot-clé, rangé sous celui qui est sélectionné ;
+- **Écarter…** : retire le mot-clé de toutes les photos ; ses sous-mots-clés remontent d'un niveau.
+
+Pour ajouter un mot-clé à des photos, sélectionnez-les dans la liste, puis clic droit › **Ajouter un mot-clé…** : choisissez-en un dans le thésaurus ou tapez un nouveau nom. La fiche de chaque photo montre ses mots-clés avec leur chemin complet.
+
+**Vos choix sont retenus.** Une description qui emploie un ancien nom rejoint le mot-clé renommé ou fusionné, et un mot-clé écarté ne revient pas à la mise à jour suivante. **Tout se passe dans la base** : vos fichiers, vos descriptions et vos catalogues Lightroom ne sont pas modifiés.
+
+**Recherche.** La recherche par mots-clés tient compte de la hiérarchie : chercher « Lieux » trouve aussi les photos marquées *Lavaux*. Les exports (CSV, mini-site, planche-contact) utilisent les mots-clés du thésaurus.
+
+## 8 septies. Disques externes et fichiers introuvables
+
+Vos photos peuvent être sur un disque externe ou un partage réseau (NAS). Quand il n'est pas branché, ses photos sont **hors ligne** : elles restent dans la base, et vous pouvez toujours les chercher, lire leur fiche et voir leur vignette. Dans la liste, un repère **Hors ligne** les signale ; une photo **Introuvable** n'est plus à son chemin alors que son disque est là (déplacée, renommée ou supprimée).
+
+**Consulter les photos débranchées.** Après chaque indexation, PhotoDeepView garde un aperçu de 1600 pixels des photos des disques externes, dans son dossier de données. La fiche et la visionneuse plein écran l'affichent quand le disque est débranché, avec un message qui le dit. Ce réglage se désactive dans la fenêtre **Vérifier les fichiers**.
+
+**Fichier › Vérifier les fichiers…** fait le point sur toute la base : photos en ligne, hors ligne (par disque) et introuvables. Pour chaque groupe :
+
+- **Afficher dans la liste** montre les photos concernées ;
+- **Préparer la consultation hors ligne** calcule tout de suite les aperçus des photos d'un disque branché, avant de le débrancher ;
+- **Chercher dans les dossiers de photos** ou **Chercher dans un autre dossier…** retrouve les photos introuvables : un fichier de même nom, de même taille et de **contenu identique** (empreinte SHA-256). La liste des fichiers retrouvés s'affiche ; **Relier à leur nouvel emplacement…** met à jour les chemins dans la base, après confirmation. Fiches, descriptions, mots-clés, visages et séries sont gardés ;
+- **Retirer les introuvables de l'index…** efface leurs fiches de la base, après confirmation.
+
+![Vérifier les fichiers](images/verifier-fichiers.png)
+
+**Aucun fichier n'est déplacé, renommé ni supprimé** : seuls les chemins enregistrés dans la base changent, et seulement si vous le confirmez.
 
 ## 9. Les bases d'indexation
 

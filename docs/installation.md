@@ -1,6 +1,6 @@
 # Installer PhotoDeepView
 
-*Version 1.5.0. English version: [Installing PhotoDeepView](en/installation.md).*
+*Version 1.6.0. English version: [Installing PhotoDeepView](en/installation.md).*
 
 PhotoDeepView fonctionne sur **macOS 14 Sonoma ou plus récent** (Mac à puce Apple, M1 à M5) et sur **Windows 10 ou 11** (64 bits).
 

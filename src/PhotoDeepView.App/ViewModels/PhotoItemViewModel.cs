@@ -28,6 +28,16 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
 
     public bool HasColorBadge => ColorBadge is not null;
 
+    /// <summary>« Hors ligne » (disque débranché) ou « Introuvable » (fichier déplacé ou supprimé) ; null si le fichier est là.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFileBadge))]
+    public partial string? FileBadge { get; set; }
+
+    public bool HasFileBadge => FileBadge is not null;
+
+    /// <summary>L'état du fichier a déjà été vérifié pour cette ligne.</summary>
+    public bool FileChecked { get; set; }
+
     [ObservableProperty] public partial Bitmap? Thumbnail { get; private set; }
 
     /// <summary>Pertinence pour la recherche en langage naturel, ex. « 82 % » (null hors de cette recherche).</summary>
@@ -52,7 +62,8 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
         }
         catch (Exception ex) when (ex is IOException or ImageMagick.MagickException or NotSupportedException or UnauthorizedAccessException)
         {
-            // Pas de vignette pour ce fichier (absent, illisible) : la ligne reste sans image.
+            // Fichier absent (disque débranché) : une image déjà gardée, sinon la ligne reste sans image.
+            if (Thumbnail is null && OfflineImages.FindCached(Photo) is { } cached) Thumbnail = new Bitmap(new MemoryStream(cached));
         }
         finally
         {

@@ -1,0 +1,224 @@
+using PhotoDeepView.Core.Background;
+using PhotoDeepView.Core.Files;
+using PhotoDeepView.Core.Lightroom;
+using PhotoDeepView.Core.Localization;
+using PhotoDeepView.Core.Storage;
+
+namespace PhotoDeepView.App.ViewModels;
+
+/// <summary>Mots-clés hiérarchiques et disques externes (v1.6).</summary>
+public partial class MainViewModel
+{
+    private bool _fileBadgesScheduled;
+
+    /// <summary>Repère « Hors ligne » / « Introuvable » sur les lignes de la liste, vérifié en arrière-plan.</summary>
+    private void ScheduleFileBadges()
+    {
+        if (_fileBadgesScheduled) return;
+        _fileBadgesScheduled = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
+        {
+            _fileBadgesScheduled = false;
+            var items = Results.Where(r => !r.FileChecked).ToList();
+            if (items.Count == 0) return;
+            foreach (var item in items) item.FileChecked = true;
+            var states = await Task.Run(() => items.Select(i => FileChecker.StateOf(i.Photo.Path)).ToList());
+            for (var i = 0; i < items.Count; i++)
+            {
+                items[i].FileBadge = states[i] switch
+                {
+                    FileState.Offline => L.T("Hors ligne"),
+                    FileState.Missing => L.T("Introuvable"),
+                    _ => null,
+                };
+            }
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    private readonly HashSet<long> _previewAttempted = [];
+    private bool _afterTaskRunning;
+
+    /// <summary>Après chaque tâche de fond : mots-clés à jour, puis aperçus hors ligne s'il en manque.</summary>
+    private async Task AfterTaskAsync()
+    {
+        if (_afterTaskRunning || IsRunning || _shuttingDown || !File.Exists(DatabasePath)) return;
+        _afterTaskRunning = true;
+        try
+        {
+            await SyncKeywordsAsync();
+            if (!Settings.OfflinePreviews) return;
+            var path = DatabasePath;
+            var missing = await Task.Run(() =>
+            {
+                using var db = new PhotoDatabase(path);
+                return db.GetFileRows()
+                    .Where(r => !_previewAttempted.Contains(r.Id) && VolumeInfo.ExternalRootOf(r.Path) is not null)
+                    .Where(r => File.Exists(r.Path) && !File.Exists(OfflineImages.Previews.PathFor(new Core.Models.PhotoRecord { Path = r.Path, Sha256 = r.Sha256 })))
+                    .Select(r => r.Id).ToList();
+            });
+            if (missing.Count > 0 && !IsRunning) await ComputeOfflinePreviewsAsync(missing);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
+        {
+        }
+        finally
+        {
+            _afterTaskRunning = false;
+        }
+    }
+
+    /// <summary>Met à jour le thésaurus à partir des descriptions et des métadonnées (en arrière-plan).</summary>
+    public async Task SyncKeywordsAsync()
+    {
+        if (!File.Exists(DatabasePath)) return;
+        var path = DatabasePath;
+        await Task.Run(() =>
+        {
+            using var db = new PhotoDatabase(path);
+            db.SyncKeywords();
+        });
+    }
+
+    /// <summary>Lit les mots-clés (et leur hiérarchie) dans les catalogues Lightroom des photos, en lecture seule.</summary>
+    public async Task<string> ImportLightroomKeywordsAsync()
+    {
+        var path = DatabasePath;
+        var message = await Task.Run(() =>
+        {
+            using var db = new PhotoDatabase(path);
+            var refs = db.GetLightroomFileIds();
+            if (refs.Count == 0) return L.T("Aucune photo n'est rattachée à un catalogue Lightroom : lancez d'abord une indexation avec la recherche des catalogues.");
+            var reader = new LightroomCatalogReader();
+            var byPhoto = new Dictionary<long, IReadOnlyList<string[]>>();
+            int catalogs = 0, unreadable = 0;
+            foreach (var group in refs.GroupBy(r => r.Catalog, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!File.Exists(group.Key))
+                {
+                    unreadable++;
+                    continue;
+                }
+                try
+                {
+                    var keywords = reader.ReadKeywords(group.Key, group.Select(r => r.FileId));
+                    foreach (var r in group)
+                    {
+                        if (!keywords.TryGetValue(r.FileId, out var paths)) continue;
+                        byPhoto[r.PhotoId] = byPhoto.TryGetValue(r.PhotoId, out var existing) ? [.. existing, .. paths] : paths;
+                    }
+                    catalogs++;
+                }
+                catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
+                {
+                    unreadable++;
+                }
+            }
+            var links = db.SetLightroomKeywords(byPhoto);
+            return L.F("Mots-clés de Lightroom : {0} photo(s), {1} lien(s), lus dans {2} catalogue(s).", byPhoto.Count, links, catalogs)
+                + (unreadable > 0 ? " " + L.F("{0} catalogue(s) introuvable(s) ou illisible(s).", unreadable) : string.Empty);
+        });
+        Status = message;
+        return message;
+    }
+
+    /// <summary>Prépare des aperçus de 1600 px pour consulter ces photos quand leur disque sera débranché.</summary>
+    public async Task ComputeOfflinePreviewsAsync(IReadOnlyList<long> ids)
+    {
+        if (IsRunning || ids.Count == 0) return;
+        IReadOnlyDictionary<long, string> names;
+        using (var db = new PhotoDatabase(DatabasePath)) names = db.GetFileNames(ids);
+        foreach (var id in ids) _previewAttempted.Add(id);
+        var token = BeginTask(L.T("Aperçus pour la consultation hors ligne"), ids.Count);
+        var databases = new List<PhotoDatabase>();
+        try
+        {
+            var workers = Enumerable.Range(0, Math.Clamp(Environment.ProcessorCount / 2, 1, 4)).Select(_ =>
+            {
+                var db = new PhotoDatabase(DatabasePath);
+                databases.Add(db);
+                return (Func<long, CancellationToken, Task<bool>>)(async (id, ct) =>
+                {
+                    if (db.GetById(id) is not { } photo || !File.Exists(photo.Path)) return false;
+                    await OfflineImages.Previews.GetOrCreateAsync(photo, ct);
+                    return true;
+                });
+            }).ToList();
+            var result = await Task.Run(() => BatchRunner.RunAsync(ids, workers, _pause,
+                new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token,
+                delay: (_, _) => Task.CompletedTask, isFailure: ok => !ok));
+            Status = L.F("Aperçus hors ligne prêts pour {0} photo(s).", result.Outcomes.Values.Count(ok => ok));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Status = L.T("Préparation des aperçus arrêtée.");
+        }
+        catch (Exception ex)
+        {
+            Status = L.F("Erreur : {0}", ex.Message);
+        }
+        finally
+        {
+            foreach (var db in databases) db.Dispose();
+            EndTask();
+        }
+    }
+
+    /// <summary>Vérifie les fichiers de toutes les photos de la base.</summary>
+    public async Task<FileCheckReport> CheckFilesAsync()
+    {
+        var path = DatabasePath;
+        return await Task.Run(() =>
+        {
+            using var db = new PhotoDatabase(path);
+            return FileChecker.Check(db.GetFileRows());
+        });
+    }
+
+    /// <summary>Cherche, dans ces dossiers, les fichiers des photos introuvables (même nom, taille et contenu).</summary>
+    public async Task<IReadOnlyList<MovedFile>> FindMovedFilesAsync(IReadOnlyList<long> missingIds, IReadOnlyList<string> folders,
+        IProgress<string>? progress, CancellationToken cancellationToken)
+    {
+        var path = DatabasePath;
+        return await Task.Run(async () =>
+        {
+            IReadOnlyList<FileRow> rows;
+            IReadOnlySet<string> indexed;
+            using (var db = new PhotoDatabase(path))
+            {
+                var wanted = missingIds.ToHashSet();
+                rows = db.GetFileRows().Where(r => wanted.Contains(r.Id)).ToList();
+                indexed = db.GetAllPaths().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            }
+            return await FileChecker.FindMovedAsync(rows, folders, indexed, progress, cancellationToken);
+        }, cancellationToken);
+    }
+
+    /// <summary>Relie les photos retrouvées à leur nouveau chemin (base seulement). Renvoie le nombre de photos reliées.</summary>
+    public int RelinkMoved(IReadOnlyList<MovedFile> moved)
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        var done = moved.Count(m => db.RelinkPhoto(m.PhotoId, m.NewPath));
+        Status = L.F("{0} photo(s) reliée(s) à leur nouvel emplacement. Leurs fiches sont gardées ; aucun fichier n'a été déplacé.", done);
+        foreach (var item in Results.Where(r => moved.Any(m => m.PhotoId == r.Photo.Id)).ToList())
+        {
+            if (db.GetById(item.Photo.Id) is { } photo) Results[Results.IndexOf(item)] = new PhotoItemViewModel(photo);
+        }
+        return done;
+    }
+
+    /// <summary>Retire des photos de l'index sans les exclure (fichiers disparus). Les fichiers ne sont pas touchés.</summary>
+    public int ForgetPhotos(IReadOnlyList<long> ids)
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        var deleted = db.DeletePhotos(ids);
+        foreach (var item in Results.Where(r => ids.Contains(r.Photo.Id)).ToList()) Results.Remove(item);
+        if (SelectedItem is not null && ids.Contains(SelectedItem.Photo.Id)) SelectedItem = null;
+        Status = L.F("{0} photo(s) retirée(s) de l'index.", deleted);
+        return deleted;
+    }
+
+    public void SetOfflinePreviews(bool value)
+    {
+        if (Settings.OfflinePreviews != value) SaveSettings(Settings with { OfflinePreviews = value });
+    }
+}

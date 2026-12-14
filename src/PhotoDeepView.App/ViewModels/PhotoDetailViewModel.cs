@@ -65,6 +65,13 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
 
     public bool HasPeople => People.Length > 0;
 
+    /// <summary>Mots-clés du thésaurus, avec leur hiérarchie (« Lieux › Suisse › Lavaux »).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasKeywords))]
+    public partial string Keywords { get; private set; } = string.Empty;
+
+    public bool HasKeywords => Keywords.Length > 0;
+
     private string _loadedElements = string.Empty;
 
     private List<MetadataEntry> _allMetadata = [];
@@ -155,6 +162,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         Elements = _loadedElements = string.Empty;
         ElementsOrigin = string.Empty;
         People = string.Empty;
+        Keywords = string.Empty;
         if (photoId is null)
         {
             return;
@@ -182,12 +190,21 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             }
             LoadElements(db);
             LoadPeople(db);
+            Keywords = string.Join(", ", db.GetKeywordPathsOfPhoto(_photoId));
             SetMetadata(db.GetMetadata(_photoId));
             foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
             ReloadAnnotations(db);
         }
 
         var path = Photo.Path;
+        if (!File.Exists(path))
+        {
+            // Disque débranché ou fichier déplacé : la fiche reste consultable, avec l'image gardée en cache.
+            var cached = OfflineImages.FindCached(Photo);
+            if (cached is not null) Thumbnail = new Bitmap(new MemoryStream(cached));
+            Message = OfflineImages.Explain(Photo, cached is not null);
+            return;
+        }
         try
         {
             var image = await ThumbnailPreparer.PrepareAsync(path);
@@ -283,6 +300,8 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             db.SetElementsByUser(_photoId, PhotoElements.Parse(Elements));
         }
         LoadElements(db);
+        db.SyncKeywords([_photoId]); // la ligne « Mots-clés » a pu changer
+        Keywords = string.Join(", ", db.GetKeywordPathsOfPhoto(_photoId));
         Photo = db.GetById(_photoId);
         Message = L.T("Fiche enregistrée. Une réindexation ne remplacera pas vos modifications.");
     }

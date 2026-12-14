@@ -93,4 +93,28 @@ public sealed partial class PhotoDatabase
             return 0;
         }
     }
+
+    /// <summary>Ce qu'il faut pour vérifier les fichiers : chemin, taille et empreinte de chaque photo.</summary>
+    public IReadOnlyList<Files.FileRow> GetFileRows()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id, path, size_bytes, sha256 FROM photos ORDER BY id;";
+        using var r = cmd.ExecuteReader();
+        var list = new List<Files.FileRow>();
+        while (r.Read()) list.Add(new Files.FileRow(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetString(3)));
+        return list;
+    }
+
+    /// <summary>
+    /// Relie une photo à son fichier déplacé : seul le chemin change, la fiche (description, personnes, séries…) est gardée.
+    /// Renvoie false si ce chemin est déjà indexé.
+    /// </summary>
+    public bool RelinkPhoto(long photoId, string newPath)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "UPDATE OR IGNORE photos SET path = $p WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$p", newPath);
+        cmd.Parameters.AddWithValue("$id", photoId);
+        return cmd.ExecuteNonQuery() > 0;
+    }
 }

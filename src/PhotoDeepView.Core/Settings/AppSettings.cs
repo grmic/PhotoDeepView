@@ -85,6 +85,12 @@ public sealed record AppSettings
     /// <summary>Surveiller les dossiers de photos et indexer automatiquement les photos ajoutées ou modifiées.</summary>
     public bool WatchFolders { get; init; }
 
+    /// <summary>
+    /// Après une indexation, garder un aperçu (1600 px) des photos de disques externes, pour les consulter
+    /// quand le disque est débranché.
+    /// </summary>
+    public bool OfflinePreviews { get; init; } = true;
+
     /// <summary>Dossiers de photos à indexer, chacun avec son option « sous-dossiers ».</summary>
     public List<PhotoFolderSetting> PhotoFolders { get; init; } = [];
 

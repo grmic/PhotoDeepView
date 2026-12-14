@@ -278,4 +278,8 @@
   <data name="MenuBackup" xml:space="preserve"><value>Backup and transfer</value></data>
   <data name="MenuExportArchive" xml:space="preserve"><value>Export a database archive…</value></data>
   <data name="MenuImportArchive" xml:space="preserve"><value>Import an archive…</value></data>
+  <data name="DetailKeywords" xml:space="preserve"><value>Keywords:</value></data>
+  <data name="MenuKeywords" xml:space="preserve"><value>Keywords…</value></data>
+  <data name="MenuCheckFiles" xml:space="preserve"><value>Check files…</value></data>
+  <data name="AddKeywordMenu" xml:space="preserve"><value>Add a keyword…</value></data>
 </root>

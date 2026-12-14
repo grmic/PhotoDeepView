@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 1.5.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 1.6.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -101,7 +101,13 @@ Les bases créées avec **Fichier › Nouvelle base…** sont là où vous les a
 Une seule base suffit pour toute une photothèque, même avec plusieurs dossiers. Des bases séparées servent à cloisonner, par exemple une par disque externe ou par projet.
 
 **J'ai déplacé mes photos.**
-Ajoutez le nouveau dossier et relancez l'indexation. Les photos déjà décrites sont reconnues à leur contenu et ne sont pas redécrites. Les fiches de l'ancien emplacement peuvent ensuite être retirées de l'index.
+**Fichier › Vérifier les fichiers…**, puis **Chercher dans un autre dossier…** en indiquant le nouvel emplacement : les photos retrouvées (même nom, même taille, même contenu) sont reliées à leur nouveau chemin, avec leurs fiches, descriptions, mots-clés et visages ([guide](guide-utilisateur.md#8-septies-disques-externes-et-fichiers-introuvables)). Pensez aussi à ajouter le nouveau dossier dans les dossiers de photos.
+
+**Mes photos sont sur un disque externe.**
+Quand le disque est débranché, ses photos restent consultables (fiche, vignette, aperçu) et sont marquées **Hors ligne**. Les aperçus sont préparés après chaque indexation ; **Fichier › Vérifier les fichiers… › Préparer la consultation hors ligne** les calcule tout de suite.
+
+**Comment ranger mes mots-clés ?**
+**Fichier › Mots-clés…** : renommer, fusionner, ranger sous un autre mot-clé, écarter. Les mots-clés de Lightroom, hiérarchie comprise, peuvent être repris. Seule la base change : ni les fichiers, ni les catalogues.
 
 **« Cette base vient d'une version plus récente de PhotoDeepView ».**
 La base a été mise à jour par une version plus récente (par exemple sur un autre ordinateur). Elle n'a pas été ouverte ni modifiée : mettez PhotoDeepView à jour (**Aide › Rechercher une mise à jour…**).

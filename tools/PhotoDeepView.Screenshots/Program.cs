@@ -197,6 +197,55 @@ Pump(20);
 Save(about, "a-propos.png");
 about.Close();
 
+// Mots-clés hiérarchiques : une hiérarchie venue des métadonnées (comme celle de Lightroom), les mots-clés
+// simples des descriptions la rejoignent.
+using (var db = new PhotoDatabase(vm.DatabasePath))
+{
+    void Tag(string file, params string[] paths) => db.ReplaceMetadata(db.GetByPath(Path.Combine(photos, N(file)))!.Id,
+        [new PhotoDeepView.Core.Models.MetadataEntry("XMP", "lr:hierarchicalSubject", string.Join(';', paths))]);
+    var places = english ? "Places|Brittany|beach" : "Lieux|Bretagne|plage";
+    var mountain = english ? "Places|Alps|mountain" : "Lieux|Alpes|montagne";
+    var landscape = english ? "Themes|Landscape" : "Thèmes|Paysage";
+    var portrait = english ? "Themes|portrait" : "Thèmes|portrait";
+    Tag("plage-coucher-de-soleil.jpg", places, landscape);
+    Tag("plage-coucher-de-soleil-web.jpg", places, landscape);
+    Tag("foret-brume.jpg", landscape);
+    Tag("montagne-neige.jpg", mountain, landscape);
+    Tag("astronaute.jpg", portrait);
+    Tag("photographe.jpg", portrait);
+    db.SyncKeywords();
+}
+var keywordsWindow = new KeywordsWindow(vm) { Height = 980 };
+keywordsWindow.Show(main);
+for (var i = 0; i < 40; i++)
+{
+    Thread.Sleep(30);
+    Pump(5);
+}
+Save(keywordsWindow, "mots-cles.png");
+keywordsWindow.Close();
+
+// Vérification des fichiers : une photo sur un disque externe débranché, une autre déplacée hors de son dossier.
+using (var db = new PhotoDatabase(vm.DatabasePath))
+{
+    var model = db.GetByPath(Path.Combine(photos, N("foret-brume.jpg")))!;
+    var drive = OperatingSystem.IsWindows() ? @"Q:\Archives 2019\" : "/Volumes/Archives 2019/";
+    for (var i = 1; i <= 3; i++)
+    {
+        db.UpsertPhoto(model with { Id = 0, Path = drive + $"scan-{i:0000}.jpg", Sha256 = $"demo-offline-{i}" });
+    }
+    db.UpsertPhoto(model with { Id = 0, Path = Path.Combine(photos, english ? "old-harbour.jpg" : "vieux-port.jpg"), Sha256 = "demo-missing" });
+}
+var filesWindow = new FilesCheckWindow(vm);
+filesWindow.Show(main);
+for (var i = 0; i < 40; i++)
+{
+    Thread.Sleep(30);
+    Pump(5);
+}
+Save(filesWindow, "verifier-fichiers.png");
+filesWindow.Close();
+
 // Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).
 if (Environment.GetEnvironmentVariable("PDV_HTML_DEMO") is { Length: > 0 } htmlFolder)
 {
@@ -290,22 +339,22 @@ static async Task BuildDemoDatabaseAsync(string folder, string databasePath, boo
 
     var descriptions = english ? new Dictionary<string, string>
     {
-        ["beach-sunset.jpg"] = "Sunset over a beach: an orange sky melting into the blue of the sea. Keywords: beach, sunset, sea, sky.",
-        ["beach-sunset-web.jpg"] = "Sunset over a beach, reduced version for the web. Keywords: beach, sunset.",
-        ["forest-mist.jpg"] = "Forest in the morning mist, green and grey tones. Keywords: forest, mist, morning.",
-        ["snowy-mountain.jpg"] = "Snowy peaks under a clear sky. Keywords: mountain, snow, sky.",
-        ["astronaut.jpg"] = "Portrait of a smiling astronaut in an orange suit, American flag in the background. Keywords: astronaut, portrait, suit.",
-        ["astronaut-portrait.jpg"] = "Astronaut in an orange suit, mirrored portrait. Keywords: astronaut, portrait.",
-        ["photographer.jpg"] = "Black and white photographer behind a camera on a tripod, in a park. Keywords: photographer, tripod, black and white.",
+        ["beach-sunset.jpg"] = "Sunset over a beach: an orange sky melting into the blue of the sea.\nKeywords: beach, sunset, sea, sky.",
+        ["beach-sunset-web.jpg"] = "Sunset over a beach, reduced version for the web.\nKeywords: beach, sunset.",
+        ["forest-mist.jpg"] = "Forest in the morning mist, green and grey tones.\nKeywords: forest, mist, morning.",
+        ["snowy-mountain.jpg"] = "Snowy peaks under a clear sky.\nKeywords: mountain, snow, sky.",
+        ["astronaut.jpg"] = "Portrait of a smiling astronaut in an orange suit, American flag in the background.\nKeywords: astronaut, portrait, suit.",
+        ["astronaut-portrait.jpg"] = "Astronaut in an orange suit, mirrored portrait.\nKeywords: astronaut, portrait.",
+        ["photographer.jpg"] = "Black and white photographer behind a camera on a tripod, in a park.\nKeywords: photographer, tripod, black and white.",
     } : new Dictionary<string, string>
     {
-        ["plage-coucher-de-soleil.jpg"] = "Coucher de soleil sur une plage : ciel orangé qui se fond dans le bleu de la mer. Mots-clés : plage, coucher de soleil, mer, ciel.",
-        ["plage-coucher-de-soleil-web.jpg"] = "Coucher de soleil sur une plage, version réduite pour le web. Mots-clés : plage, coucher de soleil.",
-        ["foret-brume.jpg"] = "Forêt dans la brume du matin, tons verts et gris. Mots-clés : forêt, brume, matin.",
-        ["montagne-neige.jpg"] = "Sommets enneigés sous un ciel clair. Mots-clés : montagne, neige, ciel.",
-        ["astronaute.jpg"] = "Portrait d'une astronaute souriante en combinaison orange, drapeau américain en arrière-plan. Mots-clés : astronaute, portrait, combinaison.",
-        ["astronaute-portrait.jpg"] = "Astronaute en combinaison orange, portrait retourné. Mots-clés : astronaute, portrait.",
-        ["photographe.jpg"] = "Photographe en noir et blanc derrière un appareil sur trépied, dans un parc. Mots-clés : photographe, trépied, noir et blanc.",
+        ["plage-coucher-de-soleil.jpg"] = "Coucher de soleil sur une plage : ciel orangé qui se fond dans le bleu de la mer.\nMots-clés : plage, coucher de soleil, mer, ciel.",
+        ["plage-coucher-de-soleil-web.jpg"] = "Coucher de soleil sur une plage, version réduite pour le web.\nMots-clés : plage, coucher de soleil.",
+        ["foret-brume.jpg"] = "Forêt dans la brume du matin, tons verts et gris.\nMots-clés : forêt, brume, matin.",
+        ["montagne-neige.jpg"] = "Sommets enneigés sous un ciel clair.\nMots-clés : montagne, neige, ciel.",
+        ["astronaute.jpg"] = "Portrait d'une astronaute souriante en combinaison orange, drapeau américain en arrière-plan.\nMots-clés : astronaute, portrait, combinaison.",
+        ["astronaute-portrait.jpg"] = "Astronaute en combinaison orange, portrait retourné.\nMots-clés : astronaute, portrait.",
+        ["photographe.jpg"] = "Photographe en noir et blanc derrière un appareil sur trépied, dans un parc.\nMots-clés : photographe, trépied, noir et blanc.",
     };
     // Dates, appareils et rendu de démonstration, pour que les statistiques aient quelque chose à montrer.
     string[] cameras = ["X-T5", "X100V", "iPhone 15 Pro"];

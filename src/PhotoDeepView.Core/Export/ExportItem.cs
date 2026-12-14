@@ -18,6 +18,9 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
 
     public IReadOnlyList<Annotation> ChatAnswers { get; init; } = [];
 
+    /// <summary>Mots-clés du thésaurus (renommés et fusionnés), sans la hiérarchie.</summary>
+    public IReadOnlyList<string> Keywords { get; init; } = [];
+
     /// <summary>Collection exportée (vide si l'export vient d'une recherche ou d'une sélection).</summary>
     public string Collection { get; init; } = string.Empty;
 
@@ -49,6 +52,7 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
                 LightroomRefs = refs,
                 Metadata = database.GetMetadata(id),
                 ChatAnswers = database.GetAnnotations(id),
+                Keywords = database.GetKeywordNamesOfPhoto(id),
                 Collection = collection ?? string.Empty,
             });
         }

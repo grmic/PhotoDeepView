@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 17;
+    public const int SchemaVersion = 18;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -236,6 +236,33 @@ public sealed partial class PhotoDatabase : IDisposable
                     PRIMARY KEY (series_id, photo_id)
                 );
                 CREATE INDEX ix_series_photos_photo ON series_photos(photo_id);
+                """, tx);
+        }
+        if (current < 18)
+        {
+            // Thésaurus de mots-clés : arborescence, mots-clés de chaque photo par origine, anciens noms (renommés,
+            // fusionnés) et mots-clés écartés (keyword_id NULL), pour que les prochaines synchronisations les respectent.
+            Execute("""
+                CREATE TABLE keywords (
+                    id          INTEGER PRIMARY KEY,
+                    name        TEXT NOT NULL,
+                    parent_id   INTEGER REFERENCES keywords(id) ON DELETE CASCADE,
+                    pinned      INTEGER NOT NULL DEFAULT 0,
+                    created_utc TEXT NOT NULL
+                );
+                CREATE UNIQUE INDEX ux_keywords_name ON keywords(coalesce(parent_id, 0), name COLLATE NOCASE);
+                CREATE INDEX ix_keywords_parent ON keywords(parent_id);
+                CREATE TABLE photo_keywords (
+                    photo_id   INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    keyword_id INTEGER NOT NULL REFERENCES keywords(id) ON DELETE CASCADE,
+                    source     INTEGER NOT NULL,
+                    PRIMARY KEY (photo_id, keyword_id, source)
+                );
+                CREATE INDEX ix_photo_keywords_keyword ON photo_keywords(keyword_id);
+                CREATE TABLE keyword_aliases (
+                    alias      TEXT NOT NULL PRIMARY KEY,
+                    keyword_id INTEGER REFERENCES keywords(id) ON DELETE CASCADE
+                );
                 """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
@@ -1188,10 +1215,18 @@ public sealed partial class PhotoDatabase : IDisposable
             var like = "%" + folded.Replace("\\", "\\\\", StringComparison.Ordinal)
                 .Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
             parameters.Add(($"$l{i}", like));
+            // Mots-clés du thésaurus : en début de mot, avec leurs sous-mots-clés (« Suisse » trouve les photos « Lavaux »).
+            var prefix = like[1..];
+            parameters.Add(($"$k{i}", prefix));
+            parameters.Add(($"$w{i}", "% " + prefix));
             var condition = $"""
                 pdv_fold(path) LIKE $l{i} ESCAPE '\' OR pdv_fold(coalesce(camera_model, '')) LIKE $l{i} ESCAPE '\'
                  OR id IN (SELECT f.photo_id FROM faces f JOIN persons pe ON pe.id = f.person_id
                            WHERE pdv_fold(pe.name) LIKE $l{i} ESCAPE '\')
+                 OR id IN (WITH RECURSIVE kw(id) AS (
+                               SELECT id FROM keywords WHERE pdv_fold(name) LIKE $k{i} ESCAPE '\' OR pdv_fold(name) LIKE $w{i} ESCAPE '\'
+                               UNION SELECT k.id FROM keywords k JOIN kw ON k.parent_id = kw.id)
+                           SELECT pk.photo_id FROM photo_keywords pk WHERE pk.keyword_id IN kw)
                 """;
             // Plein texte seulement si le mot contient une lettre ou un chiffre (« - » seul ferait une requête FTS5 invalide).
             if (words[i].Any(char.IsLetterOrDigit))
@@ -1209,7 +1244,10 @@ public sealed partial class PhotoDatabase : IDisposable
     }
 
     /// <summary>Minuscules sans accents (« Été » → « ete »).</summary>
-    internal static string Fold(string? text)
+    internal static string Fold(string? text) => FoldText(text);
+
+    /// <summary>Minuscules sans accents, utilisable hors de la base.</summary>
+    public static string FoldText(string? text)
     {
         if (string.IsNullOrEmpty(text)) return string.Empty;
         var sb = new System.Text.StringBuilder(text.Length);
