@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 1.9.1
+
+- **Confidentialité des ventes** : l'attribut d'export « Tirages et ventes » ne contient plus ni prix ni acheteur. Ils ont leur propre attribut, « Prix et acheteurs des ventes (confidentiel) », à cocher exprès. Le préréglage « Complet » n'exporte plus le suivi des tirages et ventes.
+
 ## 1.9.0
 
 - **Tirages et ventes** : section dans la fiche (bouton **Gérer…**) et clic droit › Tirages et ventes… pour noter chaque tirage et chaque vente d'une photo : type, date, quantité, format (saisie semi-automatique d'après les formats déjà utilisés), papier ou support, édition limitée (numéro / taille, facultatif), prix total et devise, acheteur, lieu ou occasion, note. Avertissements (⚠) dans la fiche quand un numéro d'édition est vendu deux fois, dépasse la taille de l'édition ou que l'édition est épuisée. Suppression après confirmation. Tout reste dans la base locale, noms des clients compris.

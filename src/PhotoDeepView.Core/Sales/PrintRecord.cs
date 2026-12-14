@@ -49,8 +49,9 @@ public sealed record PrintRecord
 
     public string EditionLabel => EditionNumber is { } n ? (EditionSize is { } size ? $"{n}/{size}" : $"{n}") : string.Empty;
 
-    /// <summary>Résumé sur une ligne (« Vente · 2025-03-14 · 30 × 40 cm · 3/10 · 450 CHF · Galerie X »).</summary>
-    public string Summary(CultureInfo culture)
+    /// <summary>Résumé sur une ligne (« Vente · 2025-03-14 · 30 × 40 cm · 3/10 · 450 CHF · Galerie X »).
+    /// Sans <paramref name="includePrivate"/>, ni prix ni acheteur : c'est la forme exportée par défaut.</summary>
+    public string Summary(CultureInfo culture, bool includePrivate = true)
     {
         var parts = new List<string> { KindLabel };
         if (Date is { } d) parts.Add(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
@@ -58,10 +59,19 @@ public sealed record PrintRecord
         if (Format.Length > 0) parts.Add(Format);
         if (Support.Length > 0) parts.Add(Support);
         if (EditionLabel.Length > 0) parts.Add(EditionLabel);
-        if (Price is { } p) parts.Add(FormatPrice(p, Currency, culture));
+        if (includePrivate && Price is { } p) parts.Add(FormatPrice(p, Currency, culture));
         if (Place.Length > 0) parts.Add(Place);
-        if (Client.Length > 0) parts.Add(Client);
+        if (includePrivate && Client.Length > 0) parts.Add(Client);
         return string.Join(" · ", parts);
+    }
+
+    /// <summary>Prix et acheteur seuls (« 450 CHF · A. Martin »), pour l'attribut d'export à cocher exprès.</summary>
+    public string PrivateSummary(CultureInfo culture)
+    {
+        var parts = new List<string>();
+        if (Price is { } p) parts.Add(FormatPrice(p, Currency, culture));
+        if (Client.Length > 0) parts.Add(Client);
+        return parts.Count == 0 ? string.Empty : string.Join(" · ", parts.Prepend(KindLabel + (Date is { } d ? " " + d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty)));
     }
 
     public static string FormatPrice(decimal price, string currency, CultureInfo culture) =>

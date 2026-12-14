@@ -71,17 +71,24 @@ public static class ExportFields
         new("color", OtherGroup, "Rendu", i => i.ColorLabel),
         new("rating", OtherGroup, "Note", Rating),
         new("collection", OtherGroup, "Collection", i => i.Collection),
+        // Sans prix ni acheteur : ceux-ci ne sortent que si l'on coche exprès l'attribut suivant.
         new("prints", OtherGroup, "Tirages et ventes",
-            i => string.Join("\n", i.Prints.Select(p => p.Summary(CultureInfo.GetCultureInfo(L.Language))))),
+            i => string.Join("\n", i.Prints.Select(p => p.Summary(CultureInfo.GetCultureInfo(L.Language), includePrivate: false)))),
+        new("prints-private", OtherGroup, "Prix et acheteurs des ventes (confidentiel)",
+            i => string.Join("\n", i.Prints.Select(p => p.PrivateSummary(CultureInfo.GetCultureInfo(L.Language))).Where(s => s.Length > 0))),
         new("edited", OtherGroup, "Fiche modifiée à la main", i => i.Photo.UserEdited ? L.T("oui") : string.Empty),
     ];
+
+    /// <summary>Attributs que le préréglage « Complet » laisse de côté.</summary>
+    public static IReadOnlyList<string> NotInComplete { get; } = ["path", "prints", "prints-private"];
 
     /// <summary>Préréglages proposés dans la fenêtre d'export, dans l'ordre d'affichage.</summary>
     public static IReadOnlyList<(string Name, IReadOnlyList<string> Keys)> Presets { get; } =
     [
         ("Standard", ["name", "date", "people", "description", "keywords"]),
         ("Minimal", ["name", "date"]),
-        ("Complet", All.Select(f => f.Key).Where(k => k != "path").ToList()),
+        // Tout sauf le chemin complet et le suivi des tirages et ventes, qui ne s'exporte que coché exprès.
+        ("Complet", All.Select(f => f.Key).Where(k => !NotInComplete.Contains(k)).ToList()),
         ("Lightroom", ["name", "date", "lr-catalog", "lr-location", "lr-match"]),
     ];
 

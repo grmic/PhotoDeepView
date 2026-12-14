@@ -72,8 +72,23 @@ public class SalesAndTranslationTests
         using (Localization.L.Use("fr"))
         {
             var item = ExportItem.Collect(db, [a]).Single();
-            Assert.Contains("Galerie du Lac", ExportFields.All.Single(f => f.Key == "prints").Value(item));
+            var prints = ExportFields.All.Single(f => f.Key == "prints").Value(item);
+            Assert.Contains("Galerie du Lac", prints);
+            // Confidentialité : ni prix ni acheteur dans l'attribut ordinaire, seulement dans celui à cocher exprès.
+            Assert.DoesNotContain("500", prints);
+            Assert.DoesNotContain("Martin", prints);
+            var privateValue = ExportFields.All.Single(f => f.Key == "prints-private").Value(item);
+            Assert.Contains("500 CHF", privateValue);
+            Assert.Contains("A. Martin", privateValue);
+            Assert.DoesNotContain("Tirage", privateValue);
         }
+
+        // Le préréglage « Complet » n'exporte pas le suivi des tirages et ventes.
+        var complete = ExportFields.Presets.Single(p => p.Name == "Complet").Keys;
+        Assert.DoesNotContain("prints", complete);
+        Assert.DoesNotContain("prints-private", complete);
+        Assert.DoesNotContain("path", complete);
+        Assert.Contains("description", complete);
 
         db.DeletePrintRecord(print);
         Assert.Single(db.GetPrintRecords(a));
