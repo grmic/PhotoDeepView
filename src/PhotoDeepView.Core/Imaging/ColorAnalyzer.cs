@@ -27,7 +27,7 @@ public sealed class ColorAnalyzer : IColorAnalyzer
     public async Task<ColorMode> AnalyzeAsync(string path, CancellationToken cancellationToken = default)
     {
         var image = await _preparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
-        using var magick = new ImageMagick.MagickImage(image.Bytes);
+        using var magick = new ImageMagick.MagickImage(image.Bytes, ImageMagick.MagickFormat.Jpeg);
         return Classify(magick.ToByteArray(ImageMagick.MagickFormat.Rgb));
     }
 

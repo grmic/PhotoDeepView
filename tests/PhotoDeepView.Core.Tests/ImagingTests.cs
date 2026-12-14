@@ -119,7 +119,20 @@ public class ImagingTests
         using var tmp = new TempFolder();
         var ct = TestContext.Current.CancellationToken;
 
-        using var colorful = new MagickImage("plasma:", 600, 400) { Format = MagickFormat.Jpeg };
+        // Dégradé de couleurs construit pixel par pixel (les générateurs « plasma: »… sont interdits par les règles de sécurité).
+        var pixels = new byte[600 * 400 * 3];
+        for (var y = 0; y < 400; y++)
+        {
+            for (var x = 0; x < 600; x++)
+            {
+                var i = (y * 600 + x) * 3;
+                (pixels[i], pixels[i + 1], pixels[i + 2]) = ((byte)(x * 255 / 599), (byte)(y * 255 / 399), (byte)((x + y) % 256));
+            }
+        }
+        using var colorful = new MagickImage(pixels, new MagickReadSettings { Format = MagickFormat.Rgb, Width = 600, Height = 400, Depth = 8 })
+        {
+            Format = MagickFormat.Jpeg,
+        };
         using var bw = colorful.Clone();
         // Saturation à zéro (et non Grayscale(), qui passe l'image en niveaux de gris et empêche ensuite de la virer).
         bw.Modulate(new Percentage(100), new Percentage(0), new Percentage(100));

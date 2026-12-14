@@ -1,0 +1,20 @@
+# Mises à jour de sécurité des dépendances (paquets NuGet et actions GitHub) : une demande de fusion groupée par mois,
+# à fusionner seulement quand les tests et la construction Windows passent.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      nuget:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]

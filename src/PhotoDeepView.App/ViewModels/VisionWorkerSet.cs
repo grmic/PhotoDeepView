@@ -15,7 +15,7 @@ public sealed class VisionWorkerSet : IDisposable
     {
         foreach (var settings in servers)
         {
-            var http = new HttpClient { Timeout = settings.Timeout };
+            var http = PhotoDeepView.Core.Platform.HttpClients.Create(settings.Timeout);
             _http.Add(http);
             Servers.Add((settings, VisionClientFactory.CreateBackground(http, settings)));
         }

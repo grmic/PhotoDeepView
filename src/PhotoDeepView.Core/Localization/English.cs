@@ -678,5 +678,13 @@ internal static class English
         ["{0} : {1} vente(s)"] = "{0}: {1} sale(s)",
         ["Aucun tirage ni vente noté pour l'instant : clic droit sur une photo › Tirages et ventes…"] = "No prints or sales noted yet: right-click a photo › Prints and sales…",
         ["Traductions de la description"] = "Description translations",
+        ["Cette archive contient une règle inconnue (« {0} ») : elle n'est pas importée."] = "This archive contains an unknown rule (\"{0}\"): it is not imported.",
+        ["Ce fichier n'est pas une photo reconnue : il n'est pas ouvert ({0})."] = "This file is not a recognised photo: it is not opened ({0}).",
+        ["Empreinte de photo invalide dans la base."] = "Invalid photo fingerprint in the database.",
+        ["Format non pris en charge : {0}"] = "Unsupported format: {0}",
+        ["Cette base désigne des dossiers sur d'autres ordinateurs du réseau ({0}). Indiquez des dossiers de cet ordinateur, ou autorisez les chemins réseau dans la fenêtre d'import."] = "This database points to folders on other computers on the network ({0}). Choose folders on this computer, or allow network paths in the import window.",
+        ["Pas assez de place sur le disque pour importer cette base ({0} Mo nécessaires)."] = "Not enough disk space to import this database ({0} MB needed).",
+        ["Cette archive contient des empreintes de photo invalides : elle n'est pas importée."] = "This archive contains invalid photo fingerprints: it is not imported.",
+        ["Autoriser les dossiers sur d'autres ordinateurs du réseau ({0}). Ne cochez que si vous connaissez ces ordinateurs : Windows leur présente votre identité de session."] = "Allow folders on other computers on the network ({0}). Only tick this if you know these computers: Windows sends them your session identity.",
     };
 }

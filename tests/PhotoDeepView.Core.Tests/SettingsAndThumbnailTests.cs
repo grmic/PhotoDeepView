@@ -59,7 +59,7 @@ public class SettingsAndThumbnailTests
         using var tmp = new TempFolder();
         using var source = new MagickImage(MagickColors.Coral, 3000, 2000) { Format = MagickFormat.Jpeg };
         var path = tmp.File("a.jpg", source.ToByteArray());
-        var photo = new PhotoRecord { Path = path, Sha256 = "abc123" };
+        var photo = new PhotoRecord { Path = path, Sha256 = new string('a', 64) };
         var cache = new ThumbnailCache(Path.Combine(tmp.Path, "thumbs"), size: 128);
         var ct = TestContext.Current.CancellationToken;
 

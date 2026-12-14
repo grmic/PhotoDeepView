@@ -55,7 +55,7 @@ public sealed class UpdateWindow : Window
         var current = AppVersion.TryParse(AboutWindow.AppVersion) ?? new AppVersion(0, 0, 0, null);
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            using var http = PhotoDeepView.Core.Platform.HttpClients.Create(TimeSpan.FromSeconds(15));
             var info = await UpdateChecker.CheckAsync(http, current, _cancel.Token);
             _url = info.Url ?? UpdateChecker.ReleasesPage;
             if (info.IsNewer)

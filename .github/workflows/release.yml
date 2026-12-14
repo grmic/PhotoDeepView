@@ -57,10 +57,10 @@ jobs:
     if: needs.check.outputs.build == 'true'
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           ref: ${{ needs.check.outputs.ref }}
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           global-json-file: global.json
       - name: Publier l'exécutable unique
@@ -78,7 +78,7 @@ jobs:
       - name: Nommer le fichier
         shell: pwsh
         run: Copy-Item publish/PhotoDeepView.exe "PhotoDeepView-$env:TAG-Windows-x64.exe"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
           path: PhotoDeepView-*-Windows-x64.exe
@@ -88,10 +88,10 @@ jobs:
     if: needs.check.outputs.build == 'true'
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           ref: ${{ needs.check.outputs.ref }}
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           global-json-file: global.json
       - name: Publier pour Apple Silicon
@@ -111,7 +111,7 @@ jobs:
           PhotoDeepView.app/Contents/MacOS/PhotoDeepView --self-test selftest.txt
       - name: Compresser
         run: ditto -c -k --sequesterRsrc --keepParent PhotoDeepView.app "PhotoDeepView-${TAG}-macOS-AppleSilicon.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos
           path: PhotoDeepView-*-macOS-AppleSilicon.zip
@@ -122,13 +122,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           ref: ${{ needs.check.outputs.ref }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: dist
           merge-multiple: true
+      - name: Empreintes SHA-256 des fichiers
+        run: |
+          cd dist
+          sha256sum PhotoDeepView-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Créer la Release ou y ajouter les fichiers
         env:
           GH_TOKEN: ${{ github.token }}

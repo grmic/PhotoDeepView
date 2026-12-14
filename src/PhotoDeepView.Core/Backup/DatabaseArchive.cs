@@ -21,6 +21,16 @@ public sealed record ArchiveManifest
     public IReadOnlyList<ArchiveRoot> Roots { get; init; } = [];
 }
 
+/// <summary>
+/// L'archive désigne des ordinateurs du réseau (\\serveur\…). Sous Windows, les contacter leur présente l'identité
+/// de la session : l'import ne le fait qu'avec l'accord de l'utilisateur.
+/// </summary>
+public sealed class NetworkPathsException(IReadOnlyList<string> servers)
+    : IOException(L.F("Cette base désigne des dossiers sur d'autres ordinateurs du réseau ({0}). Indiquez des dossiers de cet ordinateur, ou autorisez les chemins réseau dans la fenêtre d'import.", string.Join(", ", servers)))
+{
+    public IReadOnlyList<string> Servers { get; } = servers;
+}
+
 /// <summary>Résultat d'une importation.</summary>
 public sealed record ImportResult(string DatabasePath, string? BackupPath, int Photos, int Remapped, int Conflicts, int MissingFiles);
 
@@ -34,6 +44,12 @@ public static class DatabaseArchive
     public const string Extension = ".pdvarchive";
     private const string DatabaseEntry = "PhotoDeepView.db";
     private const string ManifestEntry = "manifest.json";
+
+    /// <summary>Taille maximale de la description d'une archive (quelques kilo-octets en pratique).</summary>
+    internal const long MaxManifestBytes = 1 << 20;
+
+    /// <summary>Marge d'espace disque laissée libre après extraction de la base.</summary>
+    internal const long FreeSpaceMargin = 512L << 20;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     /// <summary>Crée l'archive d'une base. Refuse d'écraser un fichier existant.</summary>
@@ -86,7 +102,7 @@ public static class DatabaseArchive
         {
             using var zip = ZipFile.OpenRead(archivePath);
             var entry = zip.GetEntry(ManifestEntry);
-            if (entry is null || zip.GetEntry(DatabaseEntry) is null) throw new InvalidDataException(L.T("Ce fichier n'est pas une archive PhotoDeepView."));
+            if (entry is null || zip.GetEntry(DatabaseEntry) is null || entry.Length > MaxManifestBytes) throw new InvalidDataException(L.T("Ce fichier n'est pas une archive PhotoDeepView."));
             using var stream = entry.Open();
             return JsonSerializer.Deserialize<ArchiveManifest>(stream, Json) ?? throw new InvalidDataException(L.T("Ce fichier n'est pas une archive PhotoDeepView."));
         }
@@ -100,7 +116,11 @@ public static class DatabaseArchive
     /// Importe une archive dans <paramref name="destinationPath"/>. Si ce fichier existe, il est d'abord sauvegardé
     /// (copie « .avant-import-…bak » à côté), puis remplacé. Les dossiers racine sont remplacés selon <paramref name="mappings"/>.
     /// </summary>
-    public static ImportResult Import(string archivePath, string destinationPath, IEnumerable<RootMapping> mappings)
+    /// <remarks>
+    /// L'archive peut venir de quelqu'un d'autre : la base n'est acceptée que si elle ne contient ni règle inconnue
+    /// (vue, déclencheur), ni empreinte invalide, ni, sauf <paramref name="allowNetworkPaths"/>, chemin réseau Windows.
+    /// </remarks>
+    public static ImportResult Import(string archivePath, string destinationPath, IEnumerable<RootMapping> mappings, bool allowNetworkPaths = false)
     {
         var manifest = ReadManifest(archivePath);
         if (manifest.Schema > PhotoDatabase.SchemaVersion) throw new NewerDatabaseException(manifest.Schema);
@@ -112,13 +132,28 @@ public static class DatabaseArchive
         {
             using (var zip = ZipFile.OpenRead(archivePath))
             {
-                zip.GetEntry(DatabaseEntry)!.ExtractToFile(temp);
+                var entry = zip.GetEntry(DatabaseEntry)!;
+                // Taille annoncée vérifiée avant d'extraire (.NET refuse ensuite toute donnée au-delà) : pas de disque saturé.
+                if (FreeSpace(folder) is { } free && entry.Length > free - FreeSpaceMargin)
+                {
+                    throw new IOException(L.F("Pas assez de place sur le disque pour importer cette base ({0} Mo nécessaires).", entry.Length >> 20));
+                }
+                entry.ExtractToFile(temp);
             }
             if (!PhotoDatabase.IsPhotoDeepViewDatabase(temp)) throw new InvalidDataException(L.T("Ce fichier n'est pas une archive PhotoDeepView."));
+            PhotoDatabase.RejectForeignSchemaObjects(temp);
             int photos, remapped, conflicts, missing;
             using (var db = new PhotoDatabase(temp)) // met à jour une base plus ancienne
             {
+                db.RestoreCanonicalTriggers();
+                if (db.CountInvalidFingerprints() > 0) throw new InvalidDataException(L.T("Cette archive contient des empreintes de photo invalides : elle n'est pas importée."));
                 (remapped, conflicts) = db.RemapPaths(new PathRemapper(mappings));
+                // Avant toute vérification de fichier : vérifier qu'un fichier existe suffit à contacter un serveur réseau.
+                var network = db.GetNetworkPaths();
+                if (network.Count > 0 && !allowNetworkPaths)
+                {
+                    throw new NetworkPathsException(network.Select(PhotoDatabase.ServerOf).Distinct(StringComparer.OrdinalIgnoreCase).Order().Take(5).ToList());
+                }
                 var paths = db.GetAllPaths();
                 photos = paths.Count;
                 missing = paths.Count(p => !File.Exists(p));
@@ -159,6 +194,19 @@ public static class DatabaseArchive
             TryDeleteFile(temp);
             TryDeleteFile(temp + "-wal");
             TryDeleteFile(temp + "-shm");
+        }
+    }
+
+    /// <summary>Espace libre du disque qui contient le dossier, ou null s'il est inconnu.</summary>
+    private static long? FreeSpace(string folder)
+    {
+        try
+        {
+            return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder))!).AvailableFreeSpace;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 

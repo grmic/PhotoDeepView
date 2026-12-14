@@ -11,6 +11,8 @@ sealed class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Avant toute lecture d'image : règles de sécurité d'ImageMagick (formats de photo seulement, tailles plafonnées).
+        PhotoDeepView.Core.Imaging.MagickSecurity.Apply();
         // Avant tout : aucune télémétrie d'ONNX Runtime (reconnaissance des visages), même au premier chargement.
         PhotoDeepView.Core.Faces.OnnxTelemetry.Disable();
         if (args.Length > 0 && args[0] == "--self-test") return SelfTest.Run(args.Length > 1 ? args[1] : null);

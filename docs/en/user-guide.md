@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 1.9.1. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 1.9.2. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -98,7 +98,7 @@ The list on the left shows each photo with its thumbnail, its name and its full 
 **Right-clicking a photo.** In the list or the grid, right-clicking a photo first offers:
 
 - **Show in folder**: opens the Finder (Mac) or File Explorer (Windows) with the photo selected in its folder. If the file has disappeared but its folder exists, the folder opens.
-- **Open file**: opens the photo with your computer's default application (Preview, Photos, Lightroom…). With several photos selected, the first ten open.
+- **Open file**: opens the photo with your computer's default application (Preview, Photos, Lightroom…). With several photos selected, the first ten open. Only recognised photo files are opened, never a program.
 
 Then come describing again, detailed analysis, export and deletion from the index, described below.
 
@@ -692,6 +692,8 @@ The **File › Backup and transfer** menu lets you keep a copy of the database, 
 - **Replace the open database**: it is first **backed up** next to itself (`….avant-import-YYYYMMDD-HHMMSS.bak`), then replaced;
 - **Create a new database**: you choose the file, which must not exist yet.
 
+If the archive's root folders are on other computers of the network (Windows paths like `\\server\share\…`), the window shows a **Allow folders on other computers on the network** checkbox. Without it, these paths are never contacted (Windows would send your session identity to those computers) and the import is refused with a message; entering a local folder for that root folder works too. An archive whose database contains unknown rules or invalid photo fingerprints is refused without changing anything: only import archives you made yourself or received from someone you trust. Free disk space is checked before extraction.
+
 The imported database then opens. The status line shows how many paths were adapted and how many files are not found at their new location: if so, check the folders you entered. Photos are never copied, moved or modified. An archive created by a newer version of PhotoDeepView is refused, without changing anything.
 
 ![Import an archive](../images/en/import-archive.png)
@@ -770,6 +772,8 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
 | RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.srw` |
 
 For RAW files, PhotoDeepView uses the JPEG preview the camera saves in the file: it is fast and true to the camera's rendering. If there is none, the RAW is developed. Before being sent to the model, pictures are turned the right way up according to their EXIF orientation and reduced to the size chosen in the settings (1536 pixels on the long side by default). The thumbnail shown in the list is never sent to the model.
+
+Each file is read only according to its extension (a `.jpg` is only read as a JPEG) and only the photo formats above are accepted: SVG, PostScript, PDF and other formats are not read, and pictures larger than 60,000 pixels per side or with more than 64 frames are refused.
 
 ## 12. Troubleshooting
 

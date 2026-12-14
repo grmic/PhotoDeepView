@@ -10,7 +10,7 @@ using PhotoDeepView.Core.Localization;
 namespace PhotoDeepView.App.Views;
 
 /// <summary>Choix faits avant d'importer une archive.</summary>
-public sealed record ImportChoice(IReadOnlyList<RootMapping> Mappings, bool ReplaceCurrent);
+public sealed record ImportChoice(IReadOnlyList<RootMapping> Mappings, bool ReplaceCurrent, bool AllowNetworkPaths = false);
 
 /// <summary>
 /// Importer une archive : ce qu'elle contient, où sont les photos sur cet ordinateur (un dossier par dossier racine),
@@ -21,6 +21,7 @@ public sealed class ImportArchiveWindow : Window
     private readonly List<(ArchiveRoot Root, TextBox Target)> _rows = [];
     private readonly RadioButton _replace = new() { GroupName = "dest", IsChecked = true };
     private readonly RadioButton _newBase = new() { GroupName = "dest" };
+    private readonly CheckBox _allowNetwork = new();
 
     public ImportArchiveWindow(ArchiveManifest manifest, string currentDatabase)
     {
@@ -50,8 +51,13 @@ public sealed class ImportArchiveWindow : Window
                 Text = $"{root.Path}  ({L.F("{0} photo(s)", root.Photos)})",
                 TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center,
             };
-            // Même dossier présent ici (même machine, disque partagé) : rien à changer.
-            var target = new TextBox { Text = Directory.Exists(root.Path) ? root.Path : string.Empty, PlaceholderText = L.T("inchangé") };
+            // Même dossier présent ici (même machine, disque partagé) : rien à changer. Un dossier réseau (\\serveur\…)
+            // n'est pas vérifié : sous Windows, le contacter lui présenterait l'identité de la session.
+            var target = new TextBox
+            {
+                Text = !Core.Storage.PhotoDatabase.IsNetworkPath(root.Path) && Directory.Exists(root.Path) ? root.Path : string.Empty,
+                PlaceholderText = L.T("inchangé"),
+            };
             var browse = new Button { Content = L.T("Choisir…") };
             browse.Click += async (_, _) =>
             {
@@ -77,11 +83,21 @@ public sealed class ImportArchiveWindow : Window
         };
         _newBase.Content = L.T("Créer une nouvelle base (vous choisissez le fichier) et l'ouvrir.");
 
+        var servers = manifest.Roots.Select(r => r.Path).Where(Core.Storage.PhotoDatabase.IsNetworkPath)
+            .Select(Core.Storage.PhotoDatabase.ServerOf).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        _allowNetwork.IsVisible = servers.Count > 0;
+        _allowNetwork.Content = new TextBlock
+        {
+            Text = L.F("Autoriser les dossiers sur d'autres ordinateurs du réseau ({0}). Ne cochez que si vous connaissez ces ordinateurs : Windows leur présente votre identité de session.", string.Join(", ", servers)),
+            TextWrapping = TextWrapping.Wrap,
+        };
+
         var ok = new Button { Content = L.T("Importer"), IsDefault = true, Classes = { "accent" } };
         ok.Click += (_, _) => Close(new ImportChoice(
             _rows.Where(r => !string.IsNullOrWhiteSpace(r.Target.Text) && r.Target.Text!.Trim() != r.Root.Path)
                 .Select(r => new RootMapping(r.Root.Path, r.Target.Text!.Trim())).ToList(),
-            _replace.IsChecked == true));
+            _replace.IsChecked == true,
+            _allowNetwork.IsChecked == true));
         var cancel = new Button { Content = L.T("Annuler"), IsCancel = true };
         cancel.Click += (_, _) => Close(null);
 
@@ -100,6 +116,7 @@ public sealed class ImportArchiveWindow : Window
                         TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.75,
                     },
                     grid,
+                    _allowNetwork,
                     _replace,
                     _newBase,
                     new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, ok } },

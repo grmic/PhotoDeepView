@@ -24,6 +24,9 @@ public sealed partial class PhotoDatabase : IDisposable
             ForeignKeys = true,
         }.ToString());
         _connection.Open();
+        // Une base peut venir d'ailleurs (archive importée) : ses vues et déclencheurs ne peuvent pas appeler
+        // les fonctions de l'application (règle « schéma non fiable » de SQLite).
+        Execute("PRAGMA trusted_schema = OFF;");
         // Minuscules sans accents, pour chercher une partie du nom de fichier ou du chemin (« dsf35 », « eté »).
         _connection.CreateFunction("pdv_fold", (string? text) => Fold(text), isDeterministic: true);
         EnsureSchema(); // d'abord : vérifie que le fichier est bien à nous avant toute écriture

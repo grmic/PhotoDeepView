@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.9.1. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 1.9.2. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -96,7 +96,7 @@ La liste de gauche montre chaque photo avec sa vignette, son nom et sa descripti
 **Clic droit sur une photo.** En liste comme en grille, un clic droit sur une photo propose en premier :
 
 - **Afficher dans le dossier** : ouvre le Finder (Mac) ou l'Explorateur (Windows) avec la photo sélectionnée dans son dossier. Si le fichier a disparu mais que son dossier existe, le dossier s'ouvre.
-- **Ouvrir le fichier** : ouvre la photo avec l'application par défaut de votre ordinateur (Aperçu, Photos, Lightroom…). Avec plusieurs photos sélectionnées, les dix premières s'ouvrent.
+- **Ouvrir le fichier** : ouvre la photo avec l'application par défaut de votre ordinateur (Aperçu, Photos, Lightroom…). Avec plusieurs photos sélectionnées, les dix premières s'ouvrent. Seuls les fichiers photo reconnus sont ouverts, jamais un programme.
 
 Viennent ensuite la nouvelle description, l'analyse détaillée, l'export et la suppression de l'index, décrits plus bas.
 
@@ -683,6 +683,8 @@ Le menu **Fichier › Sauvegarde et transfert** permet de garder une copie de la
 - **Remplacer la base ouverte** : elle est d'abord **sauvegardée** à côté d'elle (`….avant-import-AAAAMMJJ-HHMMSS.bak`), puis remplacée ;
 - **Créer une nouvelle base** : vous choisissez le fichier, qui ne doit pas déjà exister.
 
+Si les dossiers racine de l'archive se trouvent sur d'autres ordinateurs du réseau (chemins Windows de la forme `\\serveur\partage\…`), la fenêtre affiche une case **Autoriser les dossiers sur d'autres ordinateurs du réseau**. Sans elle, ces chemins ne sont jamais contactés (Windows enverrait l'identité de votre session à ces ordinateurs) et l'import est refusé avec un message ; indiquer un dossier local pour ce dossier racine fonctionne aussi. Une archive qui contient des règles inconnues dans sa base ou des empreintes de photo invalides est refusée sans rien changer : n'importez que des archives que vous avez faites vous-même ou reçues d'une personne de confiance. L'espace libre sur le disque est vérifié avant l'extraction.
+
 La base importée s'ouvre ensuite. La ligne d'état indique combien de chemins ont été adaptés et combien de fichiers ne sont pas trouvés à leur nouvel emplacement : dans ce cas, vérifiez les dossiers indiqués. Les photos ne sont jamais copiées, déplacées ni modifiées. Une archive créée par une version plus récente de PhotoDeepView est refusée, sans rien changer.
 
 ![Importer une archive](images/import-archive.png)
@@ -761,6 +763,8 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 | RAW | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.srw` |
 
 Pour les RAW, PhotoDeepView utilise l'aperçu JPEG que l'appareil enregistre dans le fichier : c'est rapide et fidèle au rendu de l'appareil. S'il n'y en a pas, le RAW est développé. Avant l'envoi au modèle, les images sont remises à l'endroit selon leur orientation EXIF et réduites à la taille choisie dans les paramètres (1536 pixels de côté long par défaut). La vignette affichée dans la liste n'est jamais envoyée au modèle.
+
+Chaque fichier est lu uniquement selon son extension (un `.jpg` n'est lu que comme un JPEG) et seuls les formats photo ci-dessus sont acceptés : SVG, PostScript, PDF et autres formats ne sont pas lus, et les images de plus de 60 000 pixels de côté ou de plus de 64 images sont refusées.
 
 ## 12. En cas de problème
 

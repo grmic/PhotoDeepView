@@ -266,7 +266,7 @@ public partial class MainWindow : Window
             }
             destination = path;
         }
-        await Vm.ImportArchiveAsync(archive, destination, choice.Mappings);
+        await Vm.ImportArchiveAsync(archive, destination, choice.Mappings, choice.AllowNetworkPaths);
         _seriesWindow?.RefreshSeries();
     }
 

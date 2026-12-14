@@ -13,9 +13,12 @@ public class SeriesAndTransferTests
     private static long Add(PhotoDatabase db, string path, DateTimeOffset? taken = null, double? lat = null, double? lon = null, string? camera = null) =>
         db.UpsertPhoto(new PhotoRecord
         {
-            Path = path, Sha256 = path, SizeBytes = 1, ModifiedUtc = DateTimeOffset.UnixEpoch,
+            Path = path, Sha256 = Sha(path), SizeBytes = 1, ModifiedUtc = DateTimeOffset.UnixEpoch,
             TakenAt = taken, Latitude = lat, Longitude = lon, CameraModel = camera,
         });
+
+    internal static string Sha(string text) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
 
     [Fact]
     public void A_series_keeps_its_order_and_deleting_it_never_touches_the_photos()

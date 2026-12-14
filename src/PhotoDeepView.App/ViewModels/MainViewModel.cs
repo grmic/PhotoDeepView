@@ -1361,7 +1361,7 @@ public partial class MainViewModel : ViewModelBase
             }
 
             var embedding = Settings.EffectiveEmbedding;
-            using var http = new HttpClient { Timeout = embedding.Timeout };
+            using var http = PhotoDeepView.Core.Platform.HttpClients.Create(embedding.Timeout);
             var client = EmbeddingClient.Create(http, embedding);
             string? warning = null;
             if (!await PrepareSemanticSearchCoreAsync(string.Empty, CancellationToken.None))
@@ -1554,7 +1554,7 @@ public partial class MainViewModel : ViewModelBase
                 .Select(h => (Id: h.PhotoId, Text: search.Photos[h.PhotoId].Description ?? search.Photos[h.PhotoId].FileName))
                 .ToList();
             var vision = Settings.Vision;
-            using var http = new HttpClient { Timeout = vision.Timeout };
+            using var http = PhotoDeepView.Core.Platform.HttpClients.Create(vision.Timeout);
             var client = VisionClientFactory.CreateInteractive(http, vision);
             var confirmed = new HashSet<long>();
             var batches = candidates.Chunk(AiReranker.MaxCandidates).ToList();
@@ -1601,7 +1601,7 @@ public partial class MainViewModel : ViewModelBase
         }
         try
         {
-            using var http = new HttpClient { Timeout = vision.Timeout };
+            using var http = PhotoDeepView.Core.Platform.HttpClients.Create(vision.Timeout);
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
             var client = VisionClientFactory.CreateInteractive(http, vision);
             var plan = await Task.Run(() => QueryInterpreter.InterpretAsync(client, query, cts.Token));
@@ -1633,7 +1633,7 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             var vision = Settings.Vision;
-            using var http = new HttpClient { Timeout = vision.Timeout };
+            using var http = PhotoDeepView.Core.Platform.HttpClients.Create(vision.Timeout);
             var client = VisionClientFactory.CreateInteractive(http, vision);
             var candidates = top.Select(i => (i.Photo.Id, i.Photo.Description ?? i.Photo.FileName)).ToList();
             var relevant = await Task.Run(() => AiReranker.RerankAsync(client, query, candidates));
@@ -1661,7 +1661,7 @@ public partial class MainViewModel : ViewModelBase
         var top = items.Take(VisualReranker.MaxCandidates).ToList();
         try
         {
-            using var http = new HttpClient { Timeout = vision.Timeout };
+            using var http = PhotoDeepView.Core.Platform.HttpClients.Create(vision.Timeout);
             var client = VisionClientFactory.CreateInteractive(http, vision);
             var progress = new Progress<int>(n => Status = L.F("Le modèle {0} regarde les photos ({1}/{2})…", vision.Model, n, top.Count));
             Status = L.F("Le modèle {0} regarde les photos (0/{1})…", vision.Model, top.Count);
@@ -1711,7 +1711,7 @@ public partial class MainViewModel : ViewModelBase
         var path = DatabasePath;
         try
         {
-            using var http = new HttpClient { Timeout = embedding.Timeout };
+            using var http = PhotoDeepView.Core.Platform.HttpClients.Create(embedding.Timeout);
             var client = EmbeddingClient.Create(http, embedding)!;
             var progress = new Progress<(int Done, int Total)>(p =>
             {

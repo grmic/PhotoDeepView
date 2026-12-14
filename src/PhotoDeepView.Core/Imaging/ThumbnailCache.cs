@@ -15,7 +15,17 @@ public sealed class ThumbnailCache(string folder, int size = 192)
     /// <summary>Côté long des vignettes de ce cache, en pixels.</summary>
     public int Size => size;
 
-    public string PathFor(PhotoRecord photo) => Path.Combine(Folder, $"{photo.Sha256}-{size}.jpg");
+    /// <summary>
+    /// Fichier de la vignette. L'empreinte vient de la base : on vérifie que c'est bien une empreinte SHA-256
+    /// (64 chiffres hexadécimaux), pour qu'une base piégée ne puisse pas faire écrire hors du dossier (« ../… »).
+    /// </summary>
+    public string PathFor(PhotoRecord photo) => IsSha256(photo.Sha256)
+        ? Path.Combine(Folder, $"{photo.Sha256}-{size}.jpg")
+        : throw new InvalidDataException(Localization.L.T("Empreinte de photo invalide dans la base."));
+
+    /// <summary>Vrai pour une empreinte SHA-256 écrite comme PhotoDeepView l'écrit : 64 chiffres hexadécimaux minuscules.</summary>
+    public static bool IsSha256(string? value) =>
+        value is { Length: 64 } && value.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
     /// <summary>Octets JPEG de la vignette, créée si besoin.</summary>
     public async Task<byte[]> GetOrCreateAsync(PhotoRecord photo, CancellationToken cancellationToken = default)

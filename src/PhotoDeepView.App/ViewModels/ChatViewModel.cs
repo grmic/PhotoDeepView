@@ -21,7 +21,7 @@ public partial class ChatViewModel(
     Func<long, Task> selectPhoto,
     Action onAnnotationSaved) : ViewModelBase
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(5) };
+    private static readonly HttpClient Http = PhotoDeepView.Core.Platform.HttpClients.Create(TimeSpan.FromMinutes(5));
     private PhotoChatSession? _session;
     private VisionSettings? _sessionSettings;
     private CancellationTokenSource? _cts;
