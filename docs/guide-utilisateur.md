@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.9.2. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 1.9.3. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -325,6 +325,8 @@ La description raconte la photo en quelques phrases. Elle ne cite pas toujours c
 L'analyse se fait en tâche de fond, suivie dans le bandeau bleu en haut de la fenêtre (section 2). Comptez à peu près le temps d'une description par photo. Elle continue jusqu'au bout, même si vous cherchez ou ouvrez des fiches pendant ce temps : seuls **Pause** et **Arrêter** l'interrompent, et les photos déjà analysées restent enregistrées. À la fin, la recherche en langage naturel est mise à jour automatiquement.
 
 **Quelle image est envoyée au modèle ?** Jamais la vignette de la liste. PhotoDeepView part de la photo d'origine, la remet à l'endroit, et la réduit à **1536 pixels de côté long** par défaut (réglable dans **Paramètres › Modèle d'IA**, de 512 à 4096). Pour un RAW, c'est le plus grand aperçu JPEG enregistré par l'appareil, en pleine taille. C'est la même image que pour la description et le chat.
+
+**Le prompt de l'analyse.** La consigne envoyée au modèle se modifie dans **Paramètres › Prompts** (section 10), bloc **Consigne de l'analyse détaillée (éléments visibles)**. Depuis la version 1.9.3, le prompt par défaut explique le contexte (catalogue privé d'un photographe professionnel, photos artistiques dont des nus d'adultes, utilisées seulement pour retrouver les images : description exacte et complète, sans censure). Dans « Corps », il demande de nommer précisément seins, tétons, fesses, pubis et sexe (féminin ou masculin) quand ils sont visibles, sans mots vagues comme « torse », « buste » ou « silhouette ». Dans « Vêtements », il demande d'indiquer « nu intégral » ou « nu partiel » et ce qui est nu (« seins nus », « fesses nues »). Les éléments restent enregistrés en français. Le prompt complet envoyé est enregistré avec chaque analyse. Pour appliquer un nouveau prompt à des photos déjà analysées, sélectionnez-les, faites un clic droit, puis **Analyser le contenu en détail…** : la commande sur toute la base ne traite que les photos pas encore analysées.
 
 **Si une photo échoue.** Le modèle doit répondre par une liste courte : au plus 12 éléments par catégorie, sans répétition. PhotoDeepView limite aussi la longueur de sa réponse, pour qu'un modèle qui se met à répéter la même liste s'arrête vite. Une réponse coupée est lue quand même, en gardant les éléments déjà écrits. Une photo n'est jamais analysée en boucle :
 - si le modèle ne répond pas à temps, elle est réessayée au plus trois fois ;
@@ -731,6 +733,10 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
   - Le prompt réellement envoyé est enregistré dans la fiche de chaque photo.
   - Le nouveau prompt s'applique aux photos décrites ensuite. Pour l'appliquer à des photos déjà décrites, utilisez **Redécrire avec le prompt actuel** (section 4).
   - Tant que vous ne l'avez pas modifié, le prompt par défaut suit la **langue des descriptions**.
+- **Consigne de l'analyse détaillée (éléments visibles)** : la consigne envoyée au modèle pour faire l'inventaire des éléments visibles (section 4 bis). Vous pouvez réécrire le contexte ou le vocabulaire.
+  - PhotoDeepView ajoute toujours, après votre texte, le format de réponse (JSON avec les catégories fixes, 12 éléments au plus par catégorie) : vos changements ne peuvent pas empêcher de lire les réponses.
+  - Le prompt complet envoyé est enregistré avec chaque analyse.
+  - Pour l'appliquer à des photos déjà analysées, sélectionnez-les puis clic droit › **Analyser le contenu en détail…**.
 - **Prompt du chat** : le rôle du modèle dans le chat et les sujets qu'il accepte. La règle qui signale les questions hors sujet (section 7) est toujours ajoutée, même si vous modifiez ce texte.
 - **Rétablir le prompt par défaut** : un clic remet le texte d'origine. Cliquez ensuite sur **Enregistrer**.
 

@@ -339,4 +339,6 @@
   <data name="MenuTranslate" xml:space="preserve">
     <value>Traduire les descriptions…</value>
   </data>
+  <data name="SettingsElementsPrompt" xml:space="preserve"><value>Consigne de l'analyse détaillée (éléments visibles)</value></data>
+  <data name="SettingsElementsPromptHelp" xml:space="preserve"><value>Le programme ajoute toujours à la fin le format de réponse (JSON) et les catégories : vous pouvez réécrire le contexte et le vocabulaire sans casser la lecture des réponses. Le prompt envoyé est enregistré avec chaque analyse. Pour l'appliquer aux photos déjà analysées, sélectionnez-les puis clic droit › Analyser le contenu en détail…</value></data>
 </root>

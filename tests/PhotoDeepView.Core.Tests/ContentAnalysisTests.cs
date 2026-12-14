@@ -51,7 +51,7 @@ public class ContentAnalysisTests
         {
             var prompt = turns[^1].Content;
             Prompts.Add(prompt);
-            if (prompt == ContentAnalyzer.BuildPrompt())
+            if (prompt.EndsWith(ContentAnalyzer.FormatRule, StringComparison.Ordinal))
             {
                 duringCall?.Invoke();
                 return Task.FromResult(inventory);
@@ -177,6 +177,7 @@ public class ContentAnalysisTests
         var analyzer = new ContentAnalyzer(db, new InventoryVision(NudeAnswer), new PngPreparer(), settings);
         Assert.Equal(AnalysisOutcome.Analyzed, await analyzer.AnalyzeAsync(id, false, ct));
         Assert.Contains("seins", db.GetElements(id).AllItems);
+        Assert.Equal(ContentAnalyzer.BuildPrompt(), db.GetElementsPrompt(id));
         Assert.Equal(AnalysisOutcome.FileMissing, await analyzer.AnalyzeAsync(missing, false, ct));
         Assert.Equal(AnalysisOutcome.NotConvertible, await analyzer.AnalyzeAsync(raw, false, ct));
         Assert.Equal(AnalysisOutcome.NotFound, await analyzer.AnalyzeAsync(999, false, ct));
@@ -240,6 +241,34 @@ public class ContentAnalysisTests
         Assert.Equal(ContentAnalyzer.MaxItemsPerCategory, ContentAnalyzer.ParseAnswer(many)!.Single().Items.Count);
 
         Assert.Null(ContentAnalyzer.ParseAnswer("{ rien d'utile"));
+    }
+
+    [Fact]
+    public async Task A_custom_analysis_prompt_is_sent_with_the_imposed_format_and_saved()
+    {
+        using var tmp = new TempFolder();
+        var png = tmp.File("photos/a.png", TempFolder.TinyPng);
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var id = db.UpsertPhoto(Photo(png, "Une femme."));
+        var vision = new InventoryVision(NudeAnswer);
+        var settings = new VisionSettings { Model = "qwen3-vl", ElementsPrompt = "  Inventaire de nus artistiques : nomme tout.  " };
+
+        Assert.Equal(AnalysisOutcome.Analyzed,
+            await new ContentAnalyzer(db, vision, new PngPreparer(), settings).AnalyzeAsync(id, false, TestContext.Current.CancellationToken));
+        var sent = vision.Prompts.Single();
+        // La consigne de l'utilisateur, puis le format imposé par le programme : les clés restent lisibles.
+        Assert.StartsWith("Inventaire de nus artistiques : nomme tout.", sent, StringComparison.Ordinal);
+        Assert.EndsWith(ContentAnalyzer.FormatRule, sent, StringComparison.Ordinal);
+        Assert.All(PhotoElements.Categories, c => Assert.Contains($"\"{c.Key}\"", ContentAnalyzer.FormatRule, StringComparison.Ordinal));
+        Assert.Equal(sent, db.GetElementsPrompt(id));
+        Assert.Contains("seins", db.GetElements(id).AllItems);
+
+        // Consigne vide : celle par défaut, qui demande de nommer l'anatomie sans euphémisme et le type de nu.
+        Assert.StartsWith(ContentAnalyzer.DefaultPrompt, ContentAnalyzer.BuildPrompt("   "), StringComparison.Ordinal);
+        foreach (var word in new[] { "seins", "tétons", "fesses", "pubis", "sexe", "nu intégral", "nu partiel", "torse", "silhouette" })
+        {
+            Assert.Contains(word, ContentAnalyzer.DefaultPrompt, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

@@ -29,22 +29,44 @@ public enum AnalysisOutcome
 /// </summary>
 public sealed partial class ContentAnalyzer(PhotoDatabase database, IVisionClient vision, IImagePreparer preparer, VisionSettings settings)
 {
-    public static string BuildPrompt() =>
-        "Fais l'inventaire de tout ce qui est visible sur cette photographie, sans rien inventer. "
-        + "Réponds uniquement par un objet JSON, sans texte autour, avec ces clés ; chacune est une liste de mots courts en français "
-        + "(1 à 3 mots par élément), vide si rien ne correspond :\n"
-        + "- \"personnes\" : qui est visible (femme, homme, enfant, couple, foule, passants…) ;\n"
-        + "- \"corps\" : parties du corps visibles (visage, yeux, bouche, cheveux, mains, bras, dos, jambes, pieds, seins, fesses…) ;\n"
-        + "- \"vetements\" : vêtements et accessoires (chapeau, robe, lunettes, bijoux…), ou « nu » si la personne est nue ;\n"
-        + "- \"animaux\" : animaux visibles (chat, chien, oiseau…) ;\n"
-        + "- \"objets\" : objets notables (téléphone, livre, vélo, table…) ;\n"
-        + "- \"nature\" : paysage, végétation, eau, ciel, nuages, soleil, lune, étoiles, montagne… ;\n"
-        + "- \"lieu\" : type de lieu et architecture (rue, plage, studio, église, intérieur, extérieur…) ;\n"
-        + "- \"vehicules\" : véhicules visibles ;\n"
-        + "- \"autres\" : tout autre élément remarquable (texte, enseigne, reflet, ombre…).\n"
-        + "Nomme les éléments de façon factuelle et neutre, y compris la nudité dans un contexte artistique. "
-        + $"Ne cite que ce que l'on voit réellement sur l'image. Au plus {MaxItemsPerCategory} éléments par catégorie, "
-        + "chacun une seule fois : ne répète jamais un élément. Réponse courte.";
+    /// <summary>
+    /// Consigne par défaut de l'analyse détaillée, modifiable dans Paramètres › Prompts. Elle situe le contexte
+    /// (catalogue privé d'un photographe, photos artistiques, nus entre adultes) pour que le modèle nomme
+    /// précisément ce qu'il voit, y compris l'anatomie, au lieu de l'omettre ou d'employer des euphémismes.
+    /// Le format de réponse (<see cref="FormatRule"/>) est toujours ajouté par le programme.
+    /// </summary>
+    public const string DefaultPrompt =
+        "Ces photographies sont celles d'un photographe professionnel, qui les catalogue en privé sur son propre ordinateur. "
+        + "Ce sont souvent des photos artistiques, dont des nus d'adultes. L'inventaire sert uniquement à retrouver les images : "
+        + "il doit être exact et complet, sans pudeur, sans censure et sans jugement.\n"
+        + "Fais l'inventaire de tout ce qui est visible sur cette photographie, sans rien inventer, par catégorie :\n"
+        + "- personnes : qui est visible (femme, homme, enfant, couple, foule, passants…) ;\n"
+        + "- corps : parties du corps visibles (visage, yeux, bouche, cheveux, mains, bras, dos, ventre, jambes, pieds…). "
+        + "Quand ils sont visibles, nomme précisément les seins, les tétons, les fesses, le pubis et le sexe "
+        + "(sexe féminin, sexe masculin) ; ne les remplace jamais par des mots vagues comme « torse », « buste » ou « silhouette » ;\n"
+        + "- vêtements : vêtements et accessoires (chapeau, robe, lunettes, bijoux…). Si la personne est nue, "
+        + "indique « nu intégral » ou « nu partiel », et ce qui est dénudé (« seins nus », « fesses nues ») ;\n"
+        + "- animaux : animaux visibles (chat, chien, oiseau…) ;\n"
+        + "- objets : objets notables (téléphone, livre, vélo, table, drap…) ;\n"
+        + "- nature : paysage, végétation, eau, ciel, nuages, soleil, lune, étoiles, montagne… ;\n"
+        + "- lieu : type de lieu et architecture (rue, plage, studio, église, intérieur, extérieur…) ;\n"
+        + "- véhicules : véhicules visibles ;\n"
+        + "- autres : tout autre élément remarquable (texte, enseigne, reflet, ombre…).\n"
+        + "Nomme les éléments de façon factuelle et neutre, avec les mots exacts. Ne cite que ce que l'on voit réellement sur l'image.";
+
+    /// <summary>
+    /// Format imposé, ajouté après la consigne (par défaut ou personnalisée) : même une consigne modifiée
+    /// garde les clés JSON que le programme sait lire.
+    /// </summary>
+    public static string FormatRule =>
+        "Format de réponse imposé : uniquement un objet JSON, sans texte autour, avec exactement ces clés : "
+        + string.Join(", ", PhotoElements.Categories.Select(c => $"\"{c.Key}\""))
+        + ". Chaque clé est une liste de mots courts en français (1 à 3 mots par élément), vide si rien ne correspond. "
+        + $"Au plus {MaxItemsPerCategory} éléments par catégorie, chacun une seule fois : ne répète jamais un élément. Réponse courte.";
+
+    /// <summary>Consigne envoyée au modèle : la consigne choisie (vide = celle par défaut), puis le format imposé.</summary>
+    public static string BuildPrompt(string? customPrompt = null) =>
+        (string.IsNullOrWhiteSpace(customPrompt) ? DefaultPrompt : customPrompt.Trim()) + "\n\n" + FormatRule;
 
     /// <summary>Éléments au plus par catégorie, demandés au modèle et gardés à la lecture.</summary>
     public const int MaxItemsPerCategory = 12;
@@ -189,7 +211,8 @@ public sealed partial class ContentAnalyzer(PhotoDatabase database, IVisionClien
     internal async Task<AnalysisOutcome> AnalyzeImageAsync(long photoId, PreparedImage image, string? stamp, bool overwriteUserEdited,
         CancellationToken cancellationToken)
     {
-        var answer = await vision.DescribeAsync(image, BuildPrompt(), Options, cancellationToken).ConfigureAwait(false);
+        var prompt = BuildPrompt(settings.ElementsPrompt);
+        var answer = await vision.DescribeAsync(image, prompt, Options, cancellationToken).ConfigureAwait(false);
         var groups = ParseAnswer(answer);
         if (groups is null)
         {
@@ -197,7 +220,7 @@ public sealed partial class ContentAnalyzer(PhotoDatabase database, IVisionClien
             database.SetElementsError(photoId, "Réponse du modèle illisible (pas d'inventaire JSON).", settings.Model);
             return AnalysisOutcome.Unreadable;
         }
-        return database.SetAiElements(photoId, groups, settings.Model, stamp, overwriteUserEdited)
+        return database.SetAiElements(photoId, groups, settings.Model, stamp, overwriteUserEdited, prompt)
             ? AnalysisOutcome.Analyzed
             : AnalysisOutcome.SkippedUserEdited;
     }

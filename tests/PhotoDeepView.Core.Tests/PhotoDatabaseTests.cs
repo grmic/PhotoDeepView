@@ -361,6 +361,7 @@ public class PhotoDatabaseTests
             ALTER TABLE photos DROP COLUMN elements_edited;
             ALTER TABLE photos DROP COLUMN elements_updated;
             ALTER TABLE photos DROP COLUMN elements_error;
+            ALTER TABLE photos DROP COLUMN elements_prompt;
             CREATE VIRTUAL TABLE photos_fts USING fts5(
                 description, path, content='photos', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
             CREATE TRIGGER photos_ai AFTER INSERT ON photos BEGIN

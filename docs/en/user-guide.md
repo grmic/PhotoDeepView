@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 1.9.2. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 1.9.3. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -330,6 +330,8 @@ The description tells the story of the photo in a few sentences. It does not alw
 The analysis runs in the background and is followed in the blue banner at the top of the window (section 2). Count roughly the time of one description per photo. It carries on to the end, even if you search or open records meanwhile: only **Pause** and **Stop** interrupt it, and photos already analysed stay saved. At the end, natural-language search is updated automatically.
 
 **Which image is sent to the model?** Never the list thumbnail. PhotoDeepView starts from the original photo, turns it the right way up, and reduces it to **1536 pixels on the long side** by default (adjustable in **Settings › AI model**, from 512 to 4096). For a RAW file, it is the largest JPEG preview saved by the camera, at full size. It is the same image as for the description and the chat.
+
+**The analysis prompt.** The instruction sent to the model can be edited in **Settings › Prompts** (section 10), block **Detailed analysis prompt (visible elements)**. Since version 1.9.3, the default prompt explains the context (private catalogue of a professional photographer, artistic photos including nudes of adults, used only to find the images: exact and complete description, without censorship). In "Body", it asks to name precisely breasts, nipples, buttocks, pubis and genitals (female or male) when visible, without vague words such as "torso", "bust" or "silhouette". In "Clothing", it asks to state "fully nude" or "partly nude" and what is bare ("bare breasts", "bare buttocks"). Elements are still stored in French. The full prompt sent is saved with each analysis. To apply a new prompt to photos already analysed, select them, right-click, then **Analyse content in detail…**: the whole-database command only handles photos not yet analysed.
 
 **If a photo fails.** The model must answer with a short list: at most 12 elements per category, without repetition. PhotoDeepView also limits the length of its answer, so that a model that starts repeating the same list stops quickly. A cut-off answer is still read, keeping the elements already written. A photo is never analysed in a loop:
 - if the model does not answer in time, it is retried at most three times;
@@ -740,6 +742,10 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
   - The prompt actually sent is saved in each photo's record.
   - The new prompt applies to photos described afterwards. To apply it to photos already described, use **Describe again with the current prompt** (section 4).
   - As long as you have not changed it, the default prompt follows the **description language**.
+- **Detailed analysis prompt (visible elements)**: the instruction sent to the model to make the inventory of visible elements (section 4a). You can rewrite the context or the vocabulary.
+  - PhotoDeepView always appends, after your text, the answer format (JSON with the fixed categories, at most 12 elements per category): your changes cannot prevent the answers from being read.
+  - The full prompt sent is saved with each analysis.
+  - To apply it to photos already analysed, select them then right-click › **Analyse content in detail…**.
 - **Chat prompt**: the model's role in the chat and the topics it accepts. The rule that flags off-topic questions (section 7) is always added, even if you change this text.
 - **Restore the default prompt**: one click puts back the original text. Then click **Save**.
 

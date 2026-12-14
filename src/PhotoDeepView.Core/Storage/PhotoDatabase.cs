@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 21;
+    public const int SchemaVersion = 22;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -323,6 +323,12 @@ public sealed partial class PhotoDatabase : IDisposable
                 );
                 """, tx);
         }
+        if (current < 22)
+        {
+            // Consigne envoyée pour l'analyse détaillée (modifiable depuis la 1.9.3), comme description_prompt.
+            Execute("ALTER TABLE photos ADD COLUMN elements_prompt TEXT;", tx);
+        }
+
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
         if (current >= 1 && Convert.ToInt64(Scalar("PRAGMA application_id;"), CultureInfo.InvariantCulture) == 0)
@@ -556,12 +562,12 @@ public sealed partial class PhotoDatabase : IDisposable
     /// ni s'il a été corrigé à la main et que <paramref name="overwriteUserEdited"/> est faux.
     /// </summary>
     public bool SetAiElements(long id, IReadOnlyList<Content.ElementGroup> groups, string model, string? expectedStamp,
-        bool overwriteUserEdited = false)
+        bool overwriteUserEdited = false, string? prompt = null)
     {
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """
             UPDATE photos SET elements = $e, elements_model = $model, elements_utc = $now, elements_edited = 0, elements_updated = $now,
-                elements_error = NULL
+                elements_error = NULL, elements_prompt = $prompt
             WHERE id = $id
               AND coalesce(elements_updated, '') = coalesce($stamp, '')
               AND (elements_edited = 0 OR $overwrite = 1);
@@ -571,9 +577,13 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.Parameters.AddWithValue("$model", model);
         cmd.Parameters.AddWithValue("$stamp", (object?)expectedStamp ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$overwrite", overwriteUserEdited ? 1 : 0);
+        cmd.Parameters.AddWithValue("$prompt", (object?)prompt ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         return cmd.ExecuteNonQuery() == 1;
     }
+
+    /// <summary>Consigne envoyée lors de la dernière analyse détaillée de la photo (null avant la 1.9.3 ou sans analyse).</summary>
+    public string? GetElementsPrompt(long id) => Scalar2("SELECT elements_prompt FROM photos WHERE id = $id;", ("$id", id)) as string;
 
     /// <summary>Enregistre l'inventaire corrigé par l'utilisateur ; une nouvelle analyse ne l'écrasera pas sans confirmation.</summary>
     public void SetElementsByUser(long id, IReadOnlyList<Content.ElementGroup> groups) =>

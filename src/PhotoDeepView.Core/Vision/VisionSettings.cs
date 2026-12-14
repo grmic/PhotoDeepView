@@ -30,6 +30,12 @@ public sealed record VisionSettings
     /// <summary>Consigne du chat personnalisée. Vide = consigne par défaut. La règle « hors sujet » est toujours ajoutée.</summary>
     public string? ChatPrompt { get; init; }
 
+    /// <summary>
+    /// Consigne personnalisée de l'analyse détaillée (éléments visibles). Vide = consigne par défaut.
+    /// Le format JSON et les catégories sont toujours ajoutés par le programme.
+    /// </summary>
+    public string? ElementsPrompt { get; init; }
+
     /// <summary>Clé d'API facultative, pour les serveurs qui en demandent une.</summary>
     public string? ApiKey { get; init; }
 

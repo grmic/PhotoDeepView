@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 1.9.2. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 1.9.3. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -54,6 +54,9 @@ A vision model with 7 to 8 billion parameters gives good descriptions: Qwen3-VL 
 
 **Does indexing stop when I search?**
 It pauses during the search or the chat answer, then resumes on its own. Only the **Pause** and **Stop** buttons really stop it.
+
+**Why didn't the detailed analysis name breasts or genitals?**
+Before version 1.9.3, the default prompt did not clearly ask to name the visible parts of the body, and the model often left them out. Since 1.9.3, it explains the context (a photographer's private catalogue, artistic nudes of adults, use limited to searching) and asks to name breasts, nipples, buttocks, pubis and genitals precisely, and to state "fully nude" or "partly nude". Some models may still be reticent: a different vision model may help (Settings › AI model). The prompt can be adjusted in **Settings › Prompts**, block "Detailed analysis prompt (visible elements)". To redo the analysis of photos already analysed, select them, right-click, then **Analyse content in detail…** (the whole-database command only handles photos not yet analysed).
 
 **The model described a photo badly.**
 Correct the description in the record and click **Save record**. A record edited by hand is never replaced by the AI without your agreement, even if you run a description again.

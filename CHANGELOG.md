@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.9.3
+
+- **Prompt de l'analyse détaillée modifiable** : Paramètres › Prompts contient un nouveau bloc « Consigne de l'analyse détaillée (éléments visibles) », avec son bouton « Rétablir le prompt par défaut ». PhotoDeepView ajoute toujours, après votre texte, le format de réponse (JSON avec les catégories fixes, 12 éléments au plus par catégorie) : réécrire le contexte ou le vocabulaire ne peut donc pas empêcher de lire les réponses. Le prompt complet envoyé est enregistré avec chaque analyse. Pour appliquer un nouveau prompt à des photos déjà analysées, sélectionnez-les puis clic droit › « Analyser le contenu en détail… » (la commande sur toute la base ne traite que les photos pas encore analysées).
+- **Prompt par défaut plus précis pour le nu artistique** : il explique le contexte (catalogue privé d'un photographe professionnel, photos artistiques dont des nus d'adultes, utilisées seulement pour retrouver les images, donc description exacte et complète, sans censure). Dans « Corps », il demande de nommer précisément seins, tétons, fesses, pubis et sexe (féminin ou masculin) quand ils sont visibles, sans mots vagues (« torse », « buste », « silhouette »). Dans « Vêtements », il demande d'indiquer « nu intégral » ou « nu partiel » et ce qui est nu (« seins nus », « fesses nues »). Les éléments restent enregistrés en français. Auparavant, le modèle les omettait souvent.
+- Base en version 22 (nouvelle colonne pour le prompt de l'analyse, sauvegarde automatique avant migration).
+
 ## 1.9.2
 
 Version de sécurité, à la suite d'un audit de sécurité du logiciel.

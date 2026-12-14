@@ -3,6 +3,7 @@ using PhotoDeepView.App.Resources;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PhotoDeepView.Core.Content;
 using PhotoDeepView.Core.Search;
 using PhotoDeepView.Core.Settings;
 using PhotoDeepView.Core.Vision;
@@ -41,6 +42,7 @@ public partial class SettingsViewModel : ViewModelBase
             ? PromptBuilder.Default(DescriptionLanguage.Code)
             : settings.Vision.DescriptionPrompt;
         ChatPrompt = string.IsNullOrWhiteSpace(settings.Vision.ChatPrompt) ? PhotoChatSession.DefaultChatPrompt : settings.Vision.ChatPrompt;
+        ElementsPrompt = string.IsNullOrWhiteSpace(settings.Vision.ElementsPrompt) ? ContentAnalyzer.DefaultPrompt : settings.Vision.ElementsPrompt;
         ShowThumbnails = settings.ShowThumbnails;
         ThumbnailSize = settings.ThumbnailSize;
         LightroomFolder = settings.LightroomFolder;
@@ -285,6 +287,9 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Consigne du chat modifiable ; la règle « hors sujet » est ajoutée à l'envoi.</summary>
     [ObservableProperty] public partial string ChatPrompt { get; set; } = string.Empty;
 
+    /// <summary>Consigne de l'analyse détaillée modifiable ; le format JSON et les catégories sont ajoutés à l'envoi.</summary>
+    [ObservableProperty] public partial string ElementsPrompt { get; set; } = string.Empty;
+
     /// <summary>La consigne par défaut suit la langue choisie, tant que l'utilisateur ne l'a pas modifiée.</summary>
     partial void OnDescriptionLanguageChanged(LanguageOption oldValue, LanguageOption newValue)
     {
@@ -304,6 +309,10 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Remet la consigne du chat par défaut.</summary>
     [RelayCommand]
     private void ResetChatPrompt() => ChatPrompt = PhotoChatSession.DefaultChatPrompt;
+
+    /// <summary>Remet la consigne de l'analyse détaillée par défaut.</summary>
+    [RelayCommand]
+    private void ResetElementsPrompt() => ElementsPrompt = ContentAnalyzer.DefaultPrompt;
     [ObservableProperty] public partial bool ShowThumbnails { get; set; }
     [ObservableProperty] public partial int ThumbnailSize { get; set; }
     [ObservableProperty] public partial string LightroomFolder { get; set; }
@@ -386,6 +395,8 @@ public partial class SettingsViewModel : ViewModelBase
             // Consigne par défaut = null : elle suivra la langue et les améliorations des versions suivantes.
             DescriptionPrompt = IsDefaultDescriptionPrompt(DescriptionPrompt, DescriptionLanguage.Code) ? null : DescriptionPrompt.Trim(),
             ChatPrompt = string.IsNullOrWhiteSpace(ChatPrompt) || ChatPrompt.Trim() == PhotoChatSession.DefaultChatPrompt ? null : ChatPrompt.Trim(),
+            // Consigne par défaut = null : elle profitera des améliorations des versions suivantes.
+            ElementsPrompt = string.IsNullOrWhiteSpace(ElementsPrompt) || ElementsPrompt.Trim() == ContentAnalyzer.DefaultPrompt.Trim() ? null : ElementsPrompt.Trim(),
             ImageMaxSide = Math.Clamp((int)(ImageMaxSide ?? VisionSettings.DefaultImageMaxSide), VisionSettings.MinImageMaxSide, VisionSettings.MaxImageMaxSide),
         };
         return true;
