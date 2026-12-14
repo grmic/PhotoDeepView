@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 1.8.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 1.9.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -34,6 +34,8 @@ Nothing leaves your network: no photo is sent to the Internet.
    - [Hierarchical keywords](#8e-hierarchical-keywords)
    - [External drives and missing files](#8f-external-drives-and-missing-files)
    - [Publishing texts](#8g-publishing-texts)
+   - [Prints and sales](#8h-prints-and-sales)
+   - [Description translations](#8i-description-translations)
 9. [Index databases](#9-index-databases)
    - [Backing up and transferring the database](#backing-up-and-transferring-the-database)
    - [Statistics](#database-statistics)
@@ -485,10 +487,10 @@ For the contact sheet, the CSV and the mini-site, the export window shows the li
 | File | name, folder, full path, capture date, size |
 | Shooting | camera, lens, aperture, shutter speed, ISO, focal length, GPS position |
 | Lightroom | catalog, location of the photo in Lightroom, match level (same file, certain, probable) |
-| AI | description, main subject, keywords, visible elements, people, AI model |
+| AI | description, description translations (see [Translations](#8i-description-translations)), main subject, keywords, visible elements, people, AI model |
 | AI chat | chat answers you saved, with the model and the date |
 | Publication | caption, social media caption, alt text (the ones you saved, see [Publishing texts](#8g-publishing-texts)) |
-| Other | rendering (colour, black and white…), star rating, collection, record edited by hand |
+| Other | rendering (colour, black and white…), star rating, collection, record edited by hand, prints and sales (see [Prints and sales](#8h-prints-and-sales)) |
 
 The **Preset** menu ticks a common selection at once: **Standard** (name, date, people, description, keywords: the default), **Minimal** (name and date), **Complete** (everything except the full path) and **Lightroom** (name, date, catalog, location, match). As soon as you change the list, the preset becomes "Custom".
 
@@ -620,6 +622,52 @@ If the photo's file is offline or missing, the model cannot write: it needs the 
 **Exports.** Saved texts form the **Publication** attribute group (Caption, Social media caption, Alt text) of the CSV, the HTML mini-site and the PDF contact sheet, in the interface language when they exist in that language. The mini-site also uses them as the images' alt text.
 
 **In the record.** Each photo's record also has a **Publishing texts** section, below the visible elements: the three texts saved in the chosen language, editable, each with a **Copy** button. **Write with AI** asks the model to suggest them for the photo shown; they are saved only with **Save record**. **More options…** opens the full window (language, instructions, several photos).
+
+## 8h. Prints and sales
+
+To keep track of your prints and sales (format, paper, number in a limited edition, price, buyer, gallery or exhibition), each photo's record has a **Prints and sales** section listing its lines, with a **Manage…** button. The window also opens by right-clicking a photo › **Prints and sales…**.
+
+![Prints and sales of a photo](../images/en/tirages-ventes.png)
+
+The window lists the photo's lines; the form lets you add or correct them:
+
+- **Type**: Print or Sale; **Date** (format 2025-03-14); **Quantity**;
+- **Format** (formats already used are suggested as you type) and **Paper or medium**;
+- **Limited edition**: number / size, optional;
+- **Total price** and **currency**; **Buyer**; **Place or occasion**; **Note**.
+
+Buttons: **Add** (or **Save changes** for a selected line), **New line** (clears the form) and **Delete…**, which asks for confirmation.
+
+**Warnings.** The record shows a ⚠ when an edition number is sold twice, when a number exceeds the edition size, or when the edition is sold out.
+
+**Your data stays with you.** Everything is kept in the database, on your computer, client names included; nothing is sent anywhere and nothing is written into the photo files.
+
+**The summary.** **File › Prints and sales…** opens the overview of the whole database:
+
+![Prints and sales summary](../images/en/ventes.png)
+
+- the **totals**: number of prints, sales, photos sold, revenue per currency, and the breakdown by year;
+- a **Filter** box (file name, place, buyer, format…);
+- **Show all printed or sold photos** displays those photos in the main window; **Show photo** shows the one of the selected line.
+
+**Export.** The **Prints and sales** attribute (Other group) is available in the PDF contact sheet, the CSV and the HTML mini-site.
+
+## 8i. Description translations
+
+Descriptions are written in one language; you can keep translations of them (French, English, Deutsch, Español, Italiano, Português, Nederlands) without touching the original description, which never changes.
+
+**In the record.** Below the description, the **Translation:** row lets you choose a language. **Translate with AI** sends **only the description text** (no image) to the configured vision server. The suggested translation is editable; it is saved only with **Save record**. An info line says which model translated it, whether it was edited by hand, and whether it is **outdated** (the original description has changed since: translate it again if needed).
+
+**Translating the whole database.** **File › Translate descriptions…**:
+
+![Translate descriptions](../images/en/traduire.png)
+
+- choose the **language** and the scope: **Whole database** or **Photos shown in the list**;
+- the **Also retranslate translations edited by hand** box is unticked by default: a hand-edited translation is marked and protected;
+- the window shows how many descriptions will be translated; photos whose translation is up to date are skipped;
+- translation runs in the background: **Pause** and **Stop** in the main window. Translations already done are saved.
+
+**Search and export.** Search also finds words in translations. The **Description translations** attribute (AI group) is available in the PDF, CSV and HTML exports.
 
 ## 9. Index databases
 

@@ -328,6 +328,46 @@ for (var i = 0; i < 40; i++)
 Save(filesWindow, "verifier-fichiers.png");
 filesWindow.Close();
 
+// Tirages et ventes (une édition limitée de la montagne, un tirage de la plage) et traduction des descriptions.
+PhotoDeepView.Core.Models.PhotoRecord mountainPhoto;
+using (var db = new PhotoDatabase(vm.DatabasePath))
+{
+    mountainPhoto = db.GetByPath(Path.Combine(photos, N("montagne-neige.jpg")))!;
+    var beachId = db.GetByPath(Path.Combine(photos, N("plage-coucher-de-soleil.jpg")))!.Id;
+    var paper = "Hahnemühle Photo Rag";
+    db.SavePrintRecord(new PhotoDeepView.Core.Sales.PrintRecord { PhotoId = mountainPhoto.Id, Kind = PhotoDeepView.Core.Sales.PrintKind.Print, Date = new DateOnly(2025, 2, 3), Format = "40 × 60 cm", Support = paper, Quantity = 3, Note = english ? "Proofs for the exhibition" : "Épreuves pour l'exposition" });
+    db.SavePrintRecord(new PhotoDeepView.Core.Sales.PrintRecord { PhotoId = mountainPhoto.Id, Kind = PhotoDeepView.Core.Sales.PrintKind.Sale, Date = new DateOnly(2025, 3, 14), Format = "40 × 60 cm", Support = paper, EditionNumber = 1, EditionSize = 10, Price = 450m, Currency = "CHF", Client = "A. Martin", Place = english ? "Lakeside Gallery" : "Galerie du Lac" });
+    db.SavePrintRecord(new PhotoDeepView.Core.Sales.PrintRecord { PhotoId = mountainPhoto.Id, Kind = PhotoDeepView.Core.Sales.PrintKind.Sale, Date = new DateOnly(2025, 6, 21), Format = "40 × 60 cm", Support = paper, EditionNumber = 2, EditionSize = 10, Price = 450m, Currency = "CHF", Client = "J. Weber", Place = english ? "Lakeside Gallery" : "Galerie du Lac" });
+    db.SavePrintRecord(new PhotoDeepView.Core.Sales.PrintRecord { PhotoId = beachId, Kind = PhotoDeepView.Core.Sales.PrintKind.Sale, Date = new DateOnly(2026, 5, 9), Format = "30 × 45 cm", Support = english ? "dibond" : "dibond", Price = 280m, Currency = "CHF", Place = english ? "Photo fair, Lausanne" : "Salon photo, Lausanne" });
+}
+var printsWindow = new PrintsWindow(vm, mountainPhoto);
+printsWindow.Show(main);
+for (var i = 0; i < 20; i++)
+{
+    Thread.Sleep(30);
+    Pump(5);
+}
+Save(printsWindow, "tirages-ventes.png");
+printsWindow.Close();
+var salesWindow = new SalesWindow(vm);
+salesWindow.Show(main);
+for (var i = 0; i < 20; i++)
+{
+    Thread.Sleep(30);
+    Pump(5);
+}
+Save(salesWindow, "ventes.png");
+salesWindow.Close();
+var translateWindow = new TranslateWindow(vm);
+translateWindow.Show(main);
+for (var i = 0; i < 20; i++)
+{
+    Thread.Sleep(30);
+    Pump(5);
+}
+Save(translateWindow, "traduire.png");
+translateWindow.Close();
+
 // Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).
 if (Environment.GetEnvironmentVariable("PDV_HTML_DEMO") is { Length: > 0 } htmlFolder)
 {

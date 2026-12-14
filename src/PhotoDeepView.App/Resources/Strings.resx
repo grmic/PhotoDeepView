@@ -315,4 +315,28 @@
   <data name="PublishAltPlaceholder" xml:space="preserve">
     <value>Texte alternatif : ce que montre l'image, pour les personnes malvoyantes</value>
   </data>
+  <data name="DetailTranslation" xml:space="preserve">
+    <value>Traduction :</value>
+  </data>
+  <data name="TranslationChooseLanguage" xml:space="preserve">
+    <value>Choisir une langue</value>
+  </data>
+  <data name="TranslateWithAi" xml:space="preserve">
+    <value>Traduire avec l'IA</value>
+  </data>
+  <data name="DetailPrints" xml:space="preserve">
+    <value>Tirages et ventes</value>
+  </data>
+  <data name="ManagePrints" xml:space="preserve">
+    <value>Gérer…</value>
+  </data>
+  <data name="PrintsMenu" xml:space="preserve">
+    <value>Tirages et ventes…</value>
+  </data>
+  <data name="MenuSales" xml:space="preserve">
+    <value>Tirages et ventes…</value>
+  </data>
+  <data name="MenuTranslate" xml:space="preserve">
+    <value>Traduire les descriptions…</value>
+  </data>
 </root>

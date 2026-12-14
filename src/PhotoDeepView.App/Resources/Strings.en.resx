@@ -315,4 +315,28 @@
   <data name="PublishAltPlaceholder" xml:space="preserve">
     <value>Alt text: what the image shows, for visually impaired people</value>
   </data>
+  <data name="DetailTranslation" xml:space="preserve">
+    <value>Translation:</value>
+  </data>
+  <data name="TranslationChooseLanguage" xml:space="preserve">
+    <value>Choose a language</value>
+  </data>
+  <data name="TranslateWithAi" xml:space="preserve">
+    <value>Translate with AI</value>
+  </data>
+  <data name="DetailPrints" xml:space="preserve">
+    <value>Prints and sales</value>
+  </data>
+  <data name="ManagePrints" xml:space="preserve">
+    <value>Manage…</value>
+  </data>
+  <data name="PrintsMenu" xml:space="preserve">
+    <value>Prints and sales…</value>
+  </data>
+  <data name="MenuSales" xml:space="preserve">
+    <value>Prints and sales…</value>
+  </data>
+  <data name="MenuTranslate" xml:space="preserve">
+    <value>Translate descriptions…</value>
+  </data>
 </root>

@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 1.9.0
+
+- **Tirages et ventes** : section dans la fiche (bouton **Gérer…**) et clic droit › Tirages et ventes… pour noter chaque tirage et chaque vente d'une photo : type, date, quantité, format (saisie semi-automatique d'après les formats déjà utilisés), papier ou support, édition limitée (numéro / taille, facultatif), prix total et devise, acheteur, lieu ou occasion, note. Avertissements (⚠) dans la fiche quand un numéro d'édition est vendu deux fois, dépasse la taille de l'édition ou que l'édition est épuisée. Suppression après confirmation. Tout reste dans la base locale, noms des clients compris.
+- **Récapitulatif** (Fichier › Tirages et ventes…) : totaux (tirages, ventes, photos vendues, chiffre d'affaires par devise, par année), filtre (nom de fichier, lieu, acheteur, format…), **Afficher toutes les photos tirées ou vendues** et **Afficher la photo**.
+- **Traductions des descriptions** : ligne « Traduction : » dans la fiche (fr, en, de, es, it, pt, nl), **Traduire avec l'IA** (texte seul, aucune image envoyée au serveur de vision configuré), traduction modifiable et enregistrée avec « Enregistrer la fiche ». Les traductions corrigées à la main sont marquées et protégées ; une ligne d'information indique le modèle et si la traduction est périmée (description d'origine modifiée). Les descriptions d'origine ne changent jamais.
+- **Traduire les descriptions** (Fichier › Traduire les descriptions…) : langue, portée (toute la base ou les photos affichées), case « Retraduire aussi les traductions corrigées à la main », nombre de descriptions à traduire ; tâche de fond avec Pause et Arrêter dans la fenêtre principale ; les photos dont la traduction est à jour sont passées. La recherche trouve aussi les mots des traductions.
+- **Exports** : nouveaux attributs « Tirages et ventes » (groupe Divers) et « Traductions de la description » (groupe IA) pour le PDF, le CSV et le mini-site HTML.
+- Base en version 21 (tables `print_records` et `description_translations`, sauvegarde automatique avant migration).
+
 ## 1.8.0
 
 - **Recherche par couleur dominante** (Fichier › Chercher par couleur…) : une palette de 16 couleurs (rouge, orange, jaune, vert clair, vert, turquoise, bleu ciel, bleu, bleu nuit, violet, rose, marron, beige, blanc, gris, noir) dont un clic lance la recherche, ou un code #RRGGBB. Curseur « part minimale » de 5 à 60 % (15 % par défaut). Les photos où la couleur domine s'affichent dans la fenêtre principale, classées par part, avec un badge « NN % » ; les couleurs proches comptent aussi (distance perceptuelle CIELAB).

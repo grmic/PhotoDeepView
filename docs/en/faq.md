@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 1.8.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 1.9.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -32,6 +32,12 @@ No. It reads photos and catalogs without ever writing to them. It does not move,
 
 **What if I open a Lightroom catalog as a database by mistake?**
 PhotoDeepView recognises its own databases and refuses to open any other SQLite file, before writing anything to it.
+
+**Are my sales and my clients' names sent anywhere?**
+No. Prints and sales (buyers, prices, places) stay in the database, on your computer. They are not written into the photos or anywhere else.
+
+**Does translation send my photos?**
+No. Only the description text is sent to the AI server you configured (on your computer or local network); no image is transmitted. Original descriptions never change.
 
 **Are the names I give to faces shared?**
 No. They stay in your database. They are written neither to the photos nor to Lightroom.

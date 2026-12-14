@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.8.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 1.9.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -32,6 +32,8 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
    - [Mots-clés hiérarchiques](#8-sexies-mots-clés-hiérarchiques)
    - [Disques externes et fichiers introuvables](#8-septies-disques-externes-et-fichiers-introuvables)
    - [Textes de publication](#8-octies-textes-de-publication)
+   - [Tirages et ventes](#8-nonies-tirages-et-ventes)
+   - [Traductions des descriptions](#8-decies-traductions-des-descriptions)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
    - [Sauvegarder et transférer la base](#sauvegarder-et-transférer-la-base)
    - [Statistiques](#statistiques-de-la-base)
@@ -476,10 +478,10 @@ Pour la planche-contact, le CSV et le mini-site, la fenêtre d'export affiche la
 | Fichier | nom, dossier, chemin complet, date de prise de vue, taille |
 | Prise de vue | appareil, objectif, ouverture, vitesse, ISO, focale, position GPS |
 | Lightroom | catalogue, emplacement de la photo dans Lightroom, niveau de correspondance (même fichier, certain, probable) |
-| IA | description, sujet principal, mots-clés, éléments visibles, personnes, modèle d'IA |
+| IA | description, traductions de la description (voir [Traductions](#8-decies-traductions-des-descriptions)), sujet principal, mots-clés, éléments visibles, personnes, modèle d'IA |
 | Chat IA | réponses du chat que vous avez enregistrées, avec le modèle et la date |
 | Publication | légende, légende pour les réseaux, texte alternatif (ceux que vous avez enregistrés, voir [Textes de publication](#8-octies-textes-de-publication)) |
-| Divers | rendu (couleur, noir et blanc…), note en étoiles, collection, fiche modifiée à la main |
+| Divers | rendu (couleur, noir et blanc…), note en étoiles, collection, fiche modifiée à la main, tirages et ventes (voir [Tirages et ventes](#8-nonies-tirages-et-ventes)) |
 
 Le menu **Préréglage** coche d'un coup une sélection courante : **Standard** (nom, date, personnes, description, mots-clés : le choix par défaut), **Minimal** (nom et date), **Complet** (tout sauf le chemin complet) et **Lightroom** (nom, date, catalogue, emplacement, correspondance). Dès que vous modifiez la liste, le préréglage devient « Personnalisé ».
 
@@ -611,6 +613,52 @@ Si le fichier de la photo est hors ligne ou introuvable, le modèle ne peut pas 
 **Les exports.** Les textes enregistrés forment le groupe d'attributs **Publication** (Légende, Légende pour les réseaux, Texte alternatif) du CSV, du mini-site HTML et de la planche-contact PDF, dans la langue de l'interface lorsqu'ils existent dans cette langue. Le mini-site s'en sert aussi comme texte alternatif des images.
 
 **Dans la fiche.** La fiche de chaque photo a aussi une section **Textes de publication**, sous les éléments visibles : les trois textes enregistrés dans la langue choisie, modifiables, avec un bouton **Copier** pour chacun. **Rédiger avec l'IA** les fait proposer par le modèle pour la photo affichée ; ils ne sont enregistrés qu'avec **Enregistrer la fiche**. **Plus d'options…** ouvre la fenêtre complète (langue, consignes, plusieurs photos).
+
+## 8 nonies. Tirages et ventes
+
+Pour garder la trace de vos tirages et de vos ventes (format, papier, numéro dans une édition limitée, prix, acheteur, galerie ou exposition), la fiche de chaque photo a une section **Tirages et ventes** qui liste ses lignes, avec un bouton **Gérer…**. La fenêtre s'ouvre aussi par clic droit sur une photo › **Tirages et ventes…**.
+
+![Tirages et ventes d'une photo](images/tirages-ventes.png)
+
+La fenêtre liste les lignes de la photo ; le formulaire permet d'en ajouter ou d'en corriger :
+
+- **Type** : Tirage ou Vente ; **Date** (format 2025-03-14) ; **Quantité** ;
+- **Format** (les formats déjà utilisés sont proposés en saisie semi-automatique) et **Papier ou support** ;
+- **Édition limitée** : numéro / taille, facultatif ;
+- **Prix total** et **devise** ; **Acheteur** ; **Lieu ou occasion** ; **Note**.
+
+Boutons : **Ajouter** (ou **Enregistrer les modifications** pour une ligne sélectionnée), **Nouvelle ligne** (vide le formulaire) et **Supprimer…**, qui demande confirmation.
+
+**Avertissements.** La fiche affiche un ⚠ quand un numéro d'édition est vendu deux fois, quand un numéro dépasse la taille de l'édition, ou quand l'édition est épuisée.
+
+**Vos données restent chez vous.** Tout est gardé dans la base, sur votre ordinateur, noms des clients compris ; rien n'est envoyé nulle part et rien n'est écrit dans les fichiers photo.
+
+**Le récapitulatif.** **Fichier › Tirages et ventes…** ouvre la synthèse de toute la base :
+
+![Récapitulatif des tirages et ventes](images/ventes.png)
+
+- les **totaux** : nombre de tirages, de ventes, de photos vendues, chiffre d'affaires par devise, et le détail par année ;
+- une zone **Filtrer** (nom de fichier, lieu, acheteur, format…) ;
+- **Afficher toutes les photos tirées ou vendues** montre ces photos dans la fenêtre principale ; **Afficher la photo** affiche celle de la ligne sélectionnée.
+
+**Export.** L'attribut **Tirages et ventes** (groupe Divers) est disponible dans la planche-contact PDF, le CSV et le mini-site HTML.
+
+## 8 decies. Traductions des descriptions
+
+Les descriptions sont rédigées dans une langue ; vous pouvez en garder des traductions (français, English, Deutsch, Español, Italiano, Português, Nederlands) sans toucher à la description d'origine, qui ne change jamais.
+
+**Dans la fiche.** Sous la description, la ligne **Traduction :** permet de choisir une langue. **Traduire avec l'IA** envoie le **texte de la description seulement** (aucune image) au serveur de vision configuré. La traduction proposée est modifiable ; elle n'est enregistrée qu'avec **Enregistrer la fiche**. Une ligne d'information indique quel modèle l'a traduite, si elle a été corrigée à la main, et si elle est **périmée** (la description d'origine a changé depuis : traduisez-la à nouveau si besoin).
+
+**Traduire toute la base.** **Fichier › Traduire les descriptions…** :
+
+![Traduire les descriptions](images/traduire.png)
+
+- choisissez la **langue** et la portée : **Toute la base** ou **Les photos affichées dans la liste** ;
+- la case **Retraduire aussi les traductions corrigées à la main** est décochée par défaut : une traduction corrigée à la main est marquée et protégée ;
+- la fenêtre indique le nombre de descriptions à traduire ; les photos dont la traduction est à jour sont passées ;
+- la traduction tourne en tâche de fond : **Pause** et **Arrêter** dans la fenêtre principale. Les traductions déjà faites sont enregistrées.
+
+**Recherche et export.** La recherche trouve aussi les mots des traductions. L'attribut **Traductions de la description** (groupe IA) est disponible dans les exports PDF, CSV et HTML.
 
 ## 9. Les bases d'indexation
 

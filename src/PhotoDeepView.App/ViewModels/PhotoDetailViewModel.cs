@@ -89,6 +89,104 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
     private PublishDraft _loadedPublish = new(string.Empty, string.Empty, string.Empty);
     private string? _publishModel;
 
+    // Tirages et ventes : résumé dans la fiche, gestion dans une fenêtre.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPrints))]
+    public partial IReadOnlyList<string> PrintLines { get; private set; } = [];
+
+    public bool HasPrints => PrintLines.Count > 0;
+
+    public void ReloadPrints()
+    {
+        if (Photo is null) return;
+        using var db = new PhotoDatabase(databasePath());
+        LoadPrints(db);
+    }
+
+    private void LoadPrints(PhotoDatabase db)
+    {
+        var culture = CultureInfo.GetCultureInfo(L.Language);
+        var records = db.GetPrintRecords(_photoId);
+        PrintLines = [.. records.Select(r => r.Summary(culture)), .. Core.Sales.EditionCheck.Warnings(records).Select(w => "⚠ " + w)];
+    }
+
+    // Description dans une autre langue : traduction proposée par le modèle, modifiable, enregistrée avec la fiche.
+    public IReadOnlyList<LanguageOption> TranslationLanguages => SettingsViewModel.TextLanguages;
+    [ObservableProperty] public partial LanguageOption? TranslationLanguage { get; set; }
+    [ObservableProperty] public partial string TranslationText { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TranslationInfo { get; private set; } = string.Empty;
+    [ObservableProperty] public partial bool IsTranslating { get; private set; }
+    private string _loadedTranslation = string.Empty;
+    private string? _translationModel;
+    private string _translationHash = string.Empty;
+
+    /// <summary>Traduction par le modèle (réglée par la fenêtre principale).</summary>
+    public Func<long, string, CancellationToken, Task<(string Text, string SourceHash)>>? TranslateDescription { get; set; }
+
+    partial void OnTranslationLanguageChanged(LanguageOption? value) => ReloadTranslation();
+
+    public void ReloadTranslation()
+    {
+        TranslationText = _loadedTranslation = string.Empty;
+        TranslationInfo = string.Empty;
+        _translationModel = null;
+        _translationHash = string.Empty;
+        if (Photo is null || TranslationLanguage is not { } language) return;
+        using var db = new PhotoDatabase(databasePath());
+        var translation = db.GetTranslations(_photoId).FirstOrDefault(t => t.Language == language.Code);
+        if (translation is null)
+        {
+            TranslationInfo = L.T("Pas encore de traduction dans cette langue.");
+            return;
+        }
+        TranslationText = _loadedTranslation = translation.Text;
+        _translationModel = translation.Model;
+        _translationHash = translation.SourceHash;
+        var upToDate = translation.SourceHash == Core.Translation.DescriptionTranslator.Hash(Photo.Description);
+        TranslationInfo = (translation.UserEdited ? L.T("Traduction corrigée à la main.") : translation.Model is { } m ? L.F("Traduite par {0}.", m) : string.Empty)
+            + (upToDate ? string.Empty : " " + L.T("La description a changé depuis : traduisez-la à nouveau si besoin."));
+    }
+
+    [RelayCommand]
+    private async Task TranslateAsync()
+    {
+        if (Photo is null || TranslateDescription is null || TranslationLanguage is not { } language || IsTranslating) return;
+        var id = _photoId;
+        IsTranslating = true;
+        TranslationInfo = L.F("Le modèle {0} traduit la description…", ModelName() ?? string.Empty);
+        try
+        {
+            var (text, hash) = await TranslateDescription(id, language.Code, CancellationToken.None);
+            if (id != _photoId || TranslationLanguage?.Code != language.Code) return;
+            TranslationText = text;
+            _translationModel = ModelName();
+            _translationHash = hash;
+            _loadedTranslation = string.Empty; // à enregistrer
+            _translationFromModel = text;
+            TranslationInfo = L.T("Traduction proposée, pas encore enregistrée : relisez-la, puis « Enregistrer la fiche ».");
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or HttpRequestException or TaskCanceledException)
+        {
+            if (id == _photoId) TranslationInfo = L.F("Erreur : {0}", ex.Message);
+        }
+        finally
+        {
+            IsTranslating = false;
+        }
+    }
+
+    private string? _translationFromModel;
+
+    private void SaveTranslation(PhotoDatabase db)
+    {
+        if (TranslationLanguage is not { } language || TranslationText.Trim() == _loadedTranslation.Trim()) return;
+        var text = TranslationText.Trim();
+        var edited = _translationFromModel is null || text != _translationFromModel.Trim();
+        var hash = edited || _translationHash.Length == 0 ? Core.Translation.DescriptionTranslator.Hash(Photo?.Description) : _translationHash;
+        db.SaveTranslation(_photoId, language.Code, text, hash, edited ? null : _translationModel, edited);
+        _translationFromModel = null;
+    }
+
     /// <summary>Langue des textes de publication (réglée par la fenêtre principale).</summary>
     public Func<string> PublishLanguage { get; set; } = () => "fr";
 
@@ -248,6 +346,8 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         Keywords = string.Empty;
         Colors = [];
         PublishCaption = PublishSocial = PublishAlt = PublishInfo = string.Empty;
+        PrintLines = [];
+        _translationFromModel = null;
         _loadedPublish = new PublishDraft(string.Empty, string.Empty, string.Empty);
         if (photoId is null)
         {
@@ -276,6 +376,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             }
             LoadElements(db);
             LoadPublishTexts(db);
+            LoadPrints(db);
             LoadPeople(db);
             Keywords = string.Join(", ", db.GetKeywordPathsOfPhoto(_photoId));
             Colors = db.GetDominantColors(_photoId).Select(c => new ColorSwatch(c.Hex, $"{c.Hex} · {Math.Round(c.Share * 100):0} %")).ToList();
@@ -283,6 +384,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
             ReloadAnnotations(db);
         }
+        ReloadTranslation();
 
         var path = Photo.Path;
         if (!File.Exists(path))
@@ -389,9 +491,11 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         }
         LoadElements(db);
         SavePublishTexts(db);
+        SaveTranslation(db);
         db.SyncKeywords([_photoId]); // la ligne « Mots-clés » a pu changer
         Keywords = string.Join(", ", db.GetKeywordPathsOfPhoto(_photoId));
         Photo = db.GetById(_photoId);
+        ReloadTranslation();
         Message = L.T("Fiche enregistrée. Une réindexation ne remplacera pas vos modifications.");
     }
 

@@ -58,6 +58,8 @@ public static class ExportFields
         new("keywords", AiGroup, "Mots-clés", Keywords),
         new("elements", AiGroup, "Éléments visibles", i => i.Elements, LongText: true),
         new("people", AiGroup, "Personnes", i => string.Join(", ", i.People)),
+        new("translations", AiGroup, "Traductions de la description",
+            i => string.Join("\n\n", i.Translations.Select(t => $"[{t.Language}] {Description(t.Text)}")), LongText: true),
         new("model", AiGroup, "Modèle d'IA", i => i.Photo.DescriptionModel ?? string.Empty),
 
         new("chat", ChatGroup, "Réponses du chat IA", Chat, LongText: true),
@@ -69,6 +71,8 @@ public static class ExportFields
         new("color", OtherGroup, "Rendu", i => i.ColorLabel),
         new("rating", OtherGroup, "Note", Rating),
         new("collection", OtherGroup, "Collection", i => i.Collection),
+        new("prints", OtherGroup, "Tirages et ventes",
+            i => string.Join("\n", i.Prints.Select(p => p.Summary(CultureInfo.GetCultureInfo(L.Language))))),
         new("edited", OtherGroup, "Fiche modifiée à la main", i => i.Photo.UserEdited ? L.T("oui") : string.Empty),
     ];
 
