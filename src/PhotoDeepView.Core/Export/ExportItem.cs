@@ -32,6 +32,12 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
             ?? string.Empty;
     }
 
+    /// <summary>Traductions de la description (toutes langues).</summary>
+    public IReadOnlyList<Translation.DescriptionTranslation> Translations { get; init; } = [];
+
+    /// <summary>Tirages et ventes de la photo.</summary>
+    public IReadOnlyList<Sales.PrintRecord> Prints { get; init; } = [];
+
     /// <summary>Collection exportée (vide si l'export vient d'une recherche ou d'une sélection).</summary>
     public string Collection { get; init; } = string.Empty;
 
@@ -65,6 +71,8 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
                 ChatAnswers = database.GetAnnotations(id),
                 Keywords = database.GetKeywordNamesOfPhoto(id),
                 PublishTexts = database.GetPublishTexts(id),
+                Translations = database.GetTranslations(id),
+                Prints = database.GetPrintRecords(id),
                 Collection = collection ?? string.Empty,
             });
         }

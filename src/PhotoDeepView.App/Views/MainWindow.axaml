@@ -195,6 +195,7 @@
                             <MenuItem Header="{x:Static r:Strings.AddToSeriesMenu}" Click="AddToSeries_Click" />
                             <MenuItem Header="{x:Static r:Strings.AddKeywordMenu}" Click="AddKeyword_Click" />
                             <MenuItem Header="{x:Static r:Strings.PublishTextsMenu}" Click="PublishTexts_Click" />
+                            <MenuItem Header="{x:Static r:Strings.PrintsMenu}" Click="ManagePrints_Click" />
                             <MenuItem Header="{x:Static r:Strings.RemoveFromSeriesMenu}" Click="RemoveFromSeries_Click" IsVisible="{Binding IsSeriesShown}" />
                             <MenuItem Header="{x:Static r:Strings.MoveUpInSeries}" Click="MoveUpInSeries_Click" IsVisible="{Binding IsSeriesShown}" />
                             <MenuItem Header="{x:Static r:Strings.MoveDownInSeries}" Click="MoveDownInSeries_Click" IsVisible="{Binding IsSeriesShown}" />
@@ -315,6 +316,19 @@
                                            FontStyle="Italic" IsVisible="{Binding DescriptionEditedByUser}" />
                             </Grid>
 
+                            <!-- Description dans une autre langue : traduction proposée par le modèle, enregistrée avec la fiche -->
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{x:Static r:Strings.DetailTranslation}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <ComboBox ItemsSource="{Binding TranslationLanguages}" SelectedItem="{Binding TranslationLanguage}"
+                                          PlaceholderText="{x:Static r:Strings.TranslationChooseLanguage}" MinWidth="160" />
+                                <Button Content="{x:Static r:Strings.TranslateWithAi}" Command="{Binding TranslateCommand}"
+                                        IsEnabled="{Binding !IsTranslating}" IsVisible="{Binding TranslationLanguage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </StackPanel>
+                            <TextBox Text="{Binding TranslationText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60"
+                                     IsVisible="{Binding TranslationLanguage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            <TextBlock Text="{Binding TranslationInfo}" FontSize="12" Opacity="0.75" TextWrapping="Wrap"
+                                       IsVisible="{Binding TranslationInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
                             <!-- Analyse détaillée du contenu : inventaire modifiable des éléments visibles -->
                             <TextBlock Text="{x:Static r:Strings.DetailElements}" FontWeight="SemiBold" />
                             <TextBox Text="{Binding Elements}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60"
@@ -348,6 +362,19 @@
                                 <TextBox Text="{Binding PublishAlt}" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="{x:Static r:Strings.PublishAltPlaceholder}" />
                             </DockPanel>
                             <TextBlock Text="{Binding PublishInfo}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" IsVisible="{Binding PublishInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                            <!-- Tirages et ventes : résumé, gestion dans une fenêtre -->
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{x:Static r:Strings.ManagePrints}" Click="ManagePrints_Click" />
+                                <TextBlock Text="{x:Static r:Strings.DetailPrints}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding PrintLines}" IsVisible="{Binding HasPrints}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <SelectableTextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasPeople}">
                                 <TextBlock Text="{x:Static r:Strings.DetailPeople}" FontWeight="SemiBold" />

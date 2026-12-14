@@ -164,6 +164,14 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Clic droit ou fiche › Tirages et ventes… : la fenêtre de suivi de la photo.</summary>
+    private void ManagePrints_Click(object? sender, RoutedEventArgs e)
+    {
+        var photo = sender is MenuItem ? SelectedPhotos().FirstOrDefault()?.Photo : Vm.Detail.Photo;
+        if (photo is null) return;
+        new PrintsWindow(Vm, photo).Show(this);
+    }
+
     private List<PhotoItemViewModel> SelectedPhotos() => ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
 
     private void AddToSeries_Click(object? sender, RoutedEventArgs e) => RunSafely(async () =>
@@ -346,6 +354,10 @@ public partial class MainWindow : Window
         colorSearch.Click += (_, _) => new ColorSearchWindow(Vm).Show(this);
         var timeline = new NativeMenuItem(Strings.MenuTimeline);
         timeline.Click += (_, _) => new TimelineWindow(Vm).Show(this);
+        var sales = new NativeMenuItem(Strings.MenuSales);
+        sales.Click += (_, _) => new SalesWindow(Vm).Show(this);
+        var translate = new NativeMenuItem(Strings.MenuTranslate);
+        translate.Click += (_, _) => RunSafely(() => new TranslateWindow(Vm).ShowDialog(this));
         var keywords = new NativeMenuItem(Strings.MenuKeywords);
         keywords.Click += (_, _) => ShowKeywordsWindow();
         var checkFiles = new NativeMenuItem(Strings.MenuCheckFiles);
@@ -380,6 +392,7 @@ public partial class MainWindow : Window
             new NativeMenuItemSeparator(),
             prepare,
             analyzeAll,
+            translate,
             searchByImage,
             colorSearch,
             timeline,
@@ -387,6 +400,7 @@ public partial class MainWindow : Window
             people,
             series,
             keywords,
+            sales,
             slideshow,
             statistics,
             export,

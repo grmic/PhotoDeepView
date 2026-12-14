@@ -106,6 +106,7 @@ public partial class MainViewModel : ViewModelBase
             ModelName = () => Settings.Vision.Model,
         };
         Detail.WritePublishTexts = (id, ct) => WritePublishTextsAsync(id, PublishLanguage, Settings.PublishInstructions, ct);
+        Detail.TranslateDescription = TranslateDescriptionAsync;
         Chat = new ChatViewModel(() => DatabasePath, () => Settings.Vision, SelectPhotoAsync, () => Detail.ReloadAnnotations());
         GridSize = Math.Clamp(Settings.GridThumbnailSize, MinGridSize, MaxGridSize);
         IsGridView = Settings.ResultsAsGrid;

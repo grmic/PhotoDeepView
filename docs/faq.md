@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 1.8.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 1.9.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -32,6 +32,12 @@ Non. Il lit les photos et les catalogues sans jamais y écrire. Il ne déplace, 
 
 **Et si j'ouvre par erreur un catalogue Lightroom comme base ?**
 PhotoDeepView reconnaît ses propres bases et refuse d'ouvrir tout autre fichier SQLite, avant d'y écrire quoi que ce soit.
+
+**Mes ventes et les noms de mes clients sont-ils envoyés quelque part ?**
+Non. Les tirages et les ventes (acheteurs, prix, lieux) restent dans la base, sur votre ordinateur. Ils ne sont écrits ni dans les photos ni ailleurs.
+
+**La traduction envoie-t-elle mes photos ?**
+Non. Seul le texte de la description est envoyé au serveur d'IA que vous avez configuré (sur votre ordinateur ou votre réseau local) ; aucune image n'est transmise. Les descriptions d'origine ne changent jamais.
 
 **Les noms que je donne aux visages sont-ils partagés ?**
 Non. Ils restent dans votre base. Ils ne sont écrits ni dans les photos ni dans Lightroom.

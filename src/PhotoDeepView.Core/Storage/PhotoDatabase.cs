@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 20;
+    public const int SchemaVersion = 21;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -285,6 +285,40 @@ public sealed partial class PhotoDatabase : IDisposable
         {
             // Couleurs dominantes (« RRGGBB:part;… »), calculées avec l'empreinte visuelle.
             Execute("ALTER TABLE photos ADD COLUMN dominant_colors TEXT;", tx);
+        }
+        if (current < 21)
+        {
+            // Tirages et ventes de chaque photo ; traductions des descriptions (une par langue).
+            Execute("""
+                CREATE TABLE print_records (
+                    id           INTEGER PRIMARY KEY,
+                    photo_id     INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    kind         INTEGER NOT NULL,
+                    date         TEXT,
+                    format       TEXT NOT NULL DEFAULT '',
+                    support      TEXT NOT NULL DEFAULT '',
+                    edition_no   INTEGER,
+                    edition_size INTEGER,
+                    quantity     INTEGER NOT NULL DEFAULT 1,
+                    price        REAL,
+                    currency     TEXT NOT NULL DEFAULT '',
+                    client       TEXT NOT NULL DEFAULT '',
+                    place        TEXT NOT NULL DEFAULT '',
+                    note         TEXT NOT NULL DEFAULT '',
+                    created_utc  TEXT NOT NULL
+                );
+                CREATE INDEX ix_print_records_photo ON print_records(photo_id);
+                CREATE TABLE description_translations (
+                    photo_id    INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    language    TEXT NOT NULL,
+                    text        TEXT NOT NULL,
+                    source_hash TEXT NOT NULL,
+                    model       TEXT,
+                    user_edited INTEGER NOT NULL DEFAULT 0,
+                    updated_utc TEXT NOT NULL,
+                    PRIMARY KEY (photo_id, language)
+                );
+                """, tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -1294,6 +1328,7 @@ public sealed partial class PhotoDatabase : IDisposable
                      OR id IN (SELECT rowid FROM photos_fts WHERE photos_fts MATCH $f{i})
                      OR id IN (SELECT a.photo_id FROM annotations_fts JOIN annotations a ON a.id = annotations_fts.rowid
                                WHERE annotations_fts MATCH $f{i})
+                     OR id IN (SELECT t.photo_id FROM description_translations t WHERE pdv_fold(t.text) LIKE $l{i} ESCAPE '\')
                     """;
             }
             conditions.Add("(" + condition + ")");
