@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.7.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 1.8.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -17,6 +17,8 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
    - [Visionneuse plein écran et diaporama](#3-bis-visionneuse-plein-écran-et-diaporama)
    - [Rechercher par image](#3-ter-rechercher-par-image)
+   - [Rechercher par couleur](#3-quater-rechercher-par-couleur)
+   - [Frise chronologique](#3-quinquies-frise-chronologique)
 4. [La fiche d'une photo](#4-la-fiche-dune-photo)
    - [L'analyse détaillée du contenu](#4-bis-lanalyse-détaillée-du-contenu)
 5. [Les métadonnées](#5-les-métadonnées)
@@ -238,6 +240,38 @@ Le bouton **✕** du bandeau (ou celui du champ de recherche) réaffiche toute l
 
 ![Photos semblables à une photo de référence](images/photos-semblables.png)
 
+## 3 quater. Rechercher par couleur
+
+Pour retrouver des photos où une **couleur domine** (le bleu d'un ciel d'été, les tons roux de l'automne, un fond blanc) : **Fichier › Chercher par couleur…**.
+
+![Chercher par couleur](images/recherche-couleur.png)
+
+- **Cliquez sur une pastille** de la palette (rouge, orange, jaune, vert clair, vert, turquoise, bleu ciel, bleu, bleu nuit, violet, rose, marron, beige, blanc, gris, noir) : la recherche part tout de suite.
+- Ou **tapez un code #RRGGBB** dans « Code de la couleur : », puis cliquez sur **Rechercher** (ou appuyez sur Entrée).
+- Le curseur **part minimale** (de 5 à 60 %, 15 % par défaut) fixe la part de l'image que la couleur doit au moins occuper : plus elle est haute, plus la couleur doit dominer.
+
+Les photos trouvées s'affichent dans la liste de la fenêtre principale (résumé « couleur … »), classées par part décroissante. Chacune porte un badge **« NN % »** : la part de l'image couverte par cette couleur. Les couleurs proches comptent aussi (la distance est mesurée comme l'œil la perçoit, dans l'espace CIELAB). Toutes les actions habituelles restent possibles sur les résultats : fiche, visionneuse, export, clic droit.
+
+![Photos où la couleur domine](images/resultats-couleur.png)
+
+**Tout se passe sur l'ordinateur.** Les couleurs dominantes (jusqu'à 6 par photo, avec leur part) sont mesurées sans IA, sur l'image réduite, pendant l'indexation, en même temps que l'empreinte visuelle. Rien n'est envoyé nulle part.
+
+**Photos indexées avant la version 1.8.** Elles n'ont pas encore leurs couleurs : la fenêtre indique leur nombre et propose **Calculer maintenant**. Le calcul est le même que celui des empreintes pour les doublons (section 8 bis) : il tourne en tâche de fond, et le bouton « Calculer maintenant » de la fenêtre des doublons le complète aussi.
+
+## 3 quinquies. Frise chronologique
+
+Pour voir **combien de photos** vous avez prises, année après année, et naviguer dans le temps : **Fichier › Frise chronologique…**.
+
+![Frise chronologique](images/frise.png)
+
+- Le graphique en barres montre le nombre de photos **par année**. Les années vides entre la première et la dernière sont conservées, pour que les trous se voient.
+- **Cliquez sur une barre** pour voir les **mois** de cette année, puis sur un mois pour voir ses **jours**. Un clic sur un jour affiche ses photos dans la fenêtre principale.
+- **Double-cliquez sur une barre** (année, mois ou jour) pour afficher ses photos dans la fenêtre principale, de la plus ancienne à la plus récente.
+- **↑ Niveau au-dessus** remonte d'un niveau ; **Afficher la période** montre les photos de toute l'année ou de tout le mois affiché ; **Sans date : N** affiche les photos qui n'ont pas de date de prise de vue.
+- Survolez une barre pour lire « période : N photo(s) ».
+
+Les dates sont celles de la prise de vue, à l'heure de l'appareil. La frise est en lecture seule : elle ne modifie rien.
+
 ## 4. La fiche d'une photo
 
 Cliquez sur une photo pour ouvrir sa fiche (onglet **Fiche**). Elle montre :
@@ -250,6 +284,8 @@ Cliquez sur une photo pour ouvrir sa fiche (onglet **Fiche**). Elle montre :
 - les **réponses enregistrées depuis le chat**, chacune avec son modèle, sa date et son prompt.
 
 ![Fiche d'une photo](images/fiche.png)
+
+La ligne **Couleurs :** montre les couleurs dominantes de la photo sous forme de pastilles rondes ; survolez-en une pour lire son code et sa part de l'image.
 
 Tous ces champs sont modifiables : corrigez-les, puis cliquez sur **Enregistrer la fiche**. Vos modifications sont conservées lors des indexations suivantes. Les réponses du chat peuvent aussi être corrigées ou supprimées.
 
@@ -573,6 +609,8 @@ Le modèle voit l'image, mais aussi la description, les mots-clés, les personne
 Si le fichier de la photo est hors ligne ou introuvable, le modèle ne peut pas rédiger : il a besoin de l'image.
 
 **Les exports.** Les textes enregistrés forment le groupe d'attributs **Publication** (Légende, Légende pour les réseaux, Texte alternatif) du CSV, du mini-site HTML et de la planche-contact PDF, dans la langue de l'interface lorsqu'ils existent dans cette langue. Le mini-site s'en sert aussi comme texte alternatif des images.
+
+**Dans la fiche.** La fiche de chaque photo a aussi une section **Textes de publication**, sous les éléments visibles : les trois textes enregistrés dans la langue choisie, modifiables, avec un bouton **Copier** pour chacun. **Rédiger avec l'IA** les fait proposer par le modèle pour la photo affichée ; ils ne sont enregistrés qu'avec **Enregistrer la fiche**. **Plus d'options…** ouvre la fenêtre complète (langue, consignes, plusieurs photos).
 
 ## 9. Les bases d'indexation
 

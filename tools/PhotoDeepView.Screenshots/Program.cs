@@ -197,6 +197,41 @@ Pump(20);
 Save(about, "a-propos.png");
 about.Close();
 
+// Recherche par couleur (orange) et frise chronologique.
+var colorWindow = new ColorSearchWindow(vm);
+colorWindow.Show(main);
+Pump(20);
+var hexBox = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(colorWindow).OfType<TextBox>().First();
+using (var db = new PhotoDatabase(vm.DatabasePath))
+{
+    // La couleur principale du coucher de soleil de démonstration (les images de démonstration sont aléatoires).
+    hexBox.Text = db.GetDominantColors(db.GetByPath(Path.Combine(photos, N("plage-coucher-de-soleil.jpg")))!.Id).First().Hex;
+}
+var colorTask = colorWindow.SearchAsync();
+for (var i = 0; i < 60 && !colorTask.IsCompleted; i++)
+{
+    Thread.Sleep(20);
+    Pump(5);
+}
+Pump(20);
+Save(colorWindow, "recherche-couleur.png");
+colorWindow.Close();
+if (vm.Results.Count > 0) vm.SelectedItem = vm.Results[0];
+Pump(60);
+Save(main, "resultats-couleur.png");
+Console.WriteLine("couleur : " + string.Join(", ", vm.Results.Select(r => $"{r.FileName} {r.Score}")));
+var timelineWindow = new TimelineWindow(vm);
+timelineWindow.Show(main);
+for (var i = 0; i < 30; i++)
+{
+    Thread.Sleep(20);
+    Pump(5);
+}
+Save(timelineWindow, "frise.png");
+timelineWindow.Close();
+vm.CloseSimilarCommand.Execute(null);
+Pump(20);
+
 // Textes de publication (enregistrés pour l'astronaute) et ordre d'exposition d'une série (transitions visuelles).
 using (var db = new PhotoDatabase(vm.DatabasePath))
 {

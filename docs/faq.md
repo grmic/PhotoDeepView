@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 1.7.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 1.8.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -68,6 +68,15 @@ Clic droit sur la photo › **Photos semblables**, ou **Fichier › Chercher par
 
 **La recherche par image ne propose pas certaines photos.**
 Elles ont été indexées avant la version 1.4 et n'ont pas encore de signature visuelle : cliquez sur **Calculer maintenant** dans le bandeau violet.
+
+**Comment retrouver des photos d'une couleur donnée (du bleu, des tons d'automne) ?**
+**Fichier › Chercher par couleur…** : cliquez sur une pastille de la palette, ou tapez un code #RRGGBB. Les photos où cette couleur domine s'affichent dans la fenêtre principale, avec la part de l'image qu'elle occupe. Le calcul se fait sur l'ordinateur, sans IA ni connexion ([guide, section 3 quater](guide-utilisateur.md#3-quater-rechercher-par-couleur)).
+
+**Pourquoi la recherche par couleur ne trouve-t-elle pas mes photos plus anciennes ?**
+Elles ont été indexées avant la version 1.8 et n'ont pas encore leurs couleurs dominantes : ouvrez **Fichier › Chercher par couleur…** et cliquez sur **Calculer maintenant**.
+
+**Comment voir combien de photos j'ai par année, ou parcourir mes photos par date ?**
+**Fichier › Frise chronologique…** : un graphique par année ; cliquez sur une barre pour voir les mois, puis les jours, et double-cliquez pour afficher les photos de la période dans la fenêtre principale ([guide, section 3 quinquies](guide-utilisateur.md#3-quinquies-frise-chronologique)).
 
 ## Doublons et personnes
 

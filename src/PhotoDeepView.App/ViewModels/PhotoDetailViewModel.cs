@@ -9,6 +9,7 @@ using PhotoDeepView.Core.Content;
 using PhotoDeepView.Core.Imaging;
 using PhotoDeepView.Core.Metadata;
 using PhotoDeepView.Core.Models;
+using PhotoDeepView.Core.Publishing;
 using PhotoDeepView.Core.Storage;
 
 namespace PhotoDeepView.App.ViewModels;
@@ -71,6 +72,88 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
     public partial string Keywords { get; private set; } = string.Empty;
 
     public bool HasKeywords => Keywords.Length > 0;
+
+    /// <summary>Couleurs dominantes de la photo (pastilles de la fiche).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasColors))]
+    public partial IReadOnlyList<ColorSwatch> Colors { get; private set; } = [];
+
+    public bool HasColors => Colors.Count > 0;
+
+    // Textes de publication (langue choisie pour les textes de publication), modifiables, enregistrés avec la fiche.
+    [ObservableProperty] public partial string PublishCaption { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PublishSocial { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PublishAlt { get; set; } = string.Empty;
+    [ObservableProperty] public partial string PublishInfo { get; private set; } = string.Empty;
+    [ObservableProperty] public partial bool IsWritingPublish { get; private set; }
+    private PublishDraft _loadedPublish = new(string.Empty, string.Empty, string.Empty);
+    private string? _publishModel;
+
+    /// <summary>Langue des textes de publication (réglée par la fenêtre principale).</summary>
+    public Func<string> PublishLanguage { get; set; } = () => "fr";
+
+    /// <summary>Rédaction des textes par le modèle (réglée par la fenêtre principale).</summary>
+    public Func<long, CancellationToken, Task<PublishDraft>>? WritePublishTexts { get; set; }
+
+    /// <summary>Nom du modèle vision utilisé (réglé par la fenêtre principale).</summary>
+    public Func<string?> ModelName { get; set; } = () => null;
+
+    public string PublishLanguageLabel =>
+        L.F("Langue : {0}", SettingsViewModel.TextLanguages.FirstOrDefault(l => l.Code == PublishLanguage())?.Name ?? PublishLanguage());
+
+    private void LoadPublishTexts(PhotoDatabase db)
+    {
+        var language = PublishLanguage();
+        var saved = db.GetPublishTexts(_photoId).Where(t => t.Language == language).ToList();
+        string Get(string kind) => saved.FirstOrDefault(t => t.Kind == kind)?.Text ?? string.Empty;
+        _loadedPublish = new PublishDraft(Get(PublishKinds.Caption), Get(PublishKinds.Social), Get(PublishKinds.AltText));
+        _publishModel = saved.Select(t => t.Model).FirstOrDefault(m => m is not null);
+        PublishCaption = _loadedPublish.Caption;
+        PublishSocial = _loadedPublish.Social;
+        PublishAlt = _loadedPublish.AltText;
+        PublishInfo = saved.Count == 0 ? L.T("Aucun texte enregistré dans cette langue.") : string.Empty;
+        OnPropertyChanged(nameof(PublishLanguageLabel));
+    }
+
+    /// <summary>Le modèle propose les trois textes ; ils ne sont enregistrés qu'avec « Enregistrer la fiche ».</summary>
+    [RelayCommand]
+    private async Task WritePublishAsync()
+    {
+        if (Photo is null || WritePublishTexts is null || IsWritingPublish) return;
+        var id = _photoId;
+        IsWritingPublish = true;
+        PublishInfo = L.F("Le modèle {0} rédige les textes…", ModelName() ?? string.Empty);
+        try
+        {
+            var draft = await WritePublishTexts(id, CancellationToken.None);
+            if (id != _photoId) return;
+            PublishCaption = draft.Caption;
+            PublishSocial = draft.Social;
+            PublishAlt = draft.AltText;
+            _publishModel = ModelName();
+            PublishInfo = L.T("Textes proposés, pas encore enregistrés : relisez-les, puis « Enregistrer la fiche ».");
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or HttpRequestException or TaskCanceledException)
+        {
+            if (id == _photoId) PublishInfo = L.F("Erreur : {0}", ex.Message);
+        }
+        finally
+        {
+            IsWritingPublish = false;
+        }
+    }
+
+    /// <summary>Enregistre les textes de publication s'ils ont changé (un texte vidé est effacé).</summary>
+    private void SavePublishTexts(PhotoDatabase db)
+    {
+        var current = new PublishDraft(PublishCaption.Trim(), PublishSocial.Trim(), PublishingTextWriter.CleanAltIfTooLong(PublishAlt.Trim()));
+        if (current == _loadedPublish) return;
+        foreach (var kind in PublishKinds.All)
+        {
+            if (current.Get(kind) != _loadedPublish.Get(kind)) db.SavePublishText(_photoId, kind, PublishLanguage(), current.Get(kind), _publishModel);
+        }
+        LoadPublishTexts(db);
+    }
 
     private string _loadedElements = string.Empty;
 
@@ -163,6 +246,9 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         ElementsOrigin = string.Empty;
         People = string.Empty;
         Keywords = string.Empty;
+        Colors = [];
+        PublishCaption = PublishSocial = PublishAlt = PublishInfo = string.Empty;
+        _loadedPublish = new PublishDraft(string.Empty, string.Empty, string.Empty);
         if (photoId is null)
         {
             return;
@@ -189,8 +275,10 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
                 DescriptionEditedByUser = Photo.UserEdited;
             }
             LoadElements(db);
+            LoadPublishTexts(db);
             LoadPeople(db);
             Keywords = string.Join(", ", db.GetKeywordPathsOfPhoto(_photoId));
+            Colors = db.GetDominantColors(_photoId).Select(c => new ColorSwatch(c.Hex, $"{c.Hex} · {Math.Round(c.Share * 100):0} %")).ToList();
             SetMetadata(db.GetMetadata(_photoId));
             foreach (var r in db.GetLightroomRefs(_photoId)) LightroomRefs.Add(r);
             ReloadAnnotations(db);
@@ -300,6 +388,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             db.SetElementsByUser(_photoId, PhotoElements.Parse(Elements));
         }
         LoadElements(db);
+        SavePublishTexts(db);
         db.SyncKeywords([_photoId]); // la ligne « Mots-clés » a pu changer
         Keywords = string.Join(", ", db.GetKeywordPathsOfPhoto(_photoId));
         Photo = db.GetById(_photoId);
@@ -378,4 +467,10 @@ public sealed record ColorModeOption(ColorMode Mode)
     public string Label => Mode.ToFrench();
 
     public override string ToString() => Label;
+}
+
+/// <summary>Une pastille de couleur dominante : sa couleur et son infobulle (code et part de l'image).</summary>
+public sealed record ColorSwatch(string Hex, string Tip)
+{
+    public Avalonia.Media.IBrush Brush { get; } = Avalonia.Media.SolidColorBrush.Parse(Hex);
 }

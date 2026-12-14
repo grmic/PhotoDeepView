@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 1.7.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 1.8.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -19,6 +19,8 @@ Nothing leaves your network: no photo is sent to the Internet.
 3. [Browsing and searching](#3-browsing-and-searching)
    - [Full-screen viewer and slideshow](#3a-full-screen-viewer-and-slideshow)
    - [Searching by image](#3b-searching-by-image)
+   - [Searching by colour](#3c-searching-by-colour)
+   - [Timeline](#3d-timeline)
 4. [A photo's record](#4-a-photos-record)
    - [Detailed content analysis](#4a-detailed-content-analysis)
 5. [Metadata](#5-metadata)
@@ -241,6 +243,38 @@ The banner's **✕** button (or the one in the search field) shows the whole dat
 
 ![Photos similar to a reference photo](../images/en/photos-semblables.png)
 
+## 3c. Searching by colour
+
+To find photos where a **colour dominates** (the blue of a summer sky, autumn tones, a white background): **File › Search by colour…**.
+
+![Search by colour](../images/en/recherche-couleur.png)
+
+- **Click a swatch** in the palette (red, orange, yellow, light green, green, turquoise, sky blue, blue, navy blue, purple, pink, brown, beige, white, grey, black): the search starts immediately.
+- Or **type a #RRGGBB code** in "Colour code:", then click **Search** (or press Enter).
+- The **minimum share** slider (5 to 60 %, 15 % by default) sets the minimum part of the image the colour must cover: the higher it is, the more the colour has to dominate.
+
+The photos found appear in the main window's list (summary "colour …"), sorted by decreasing share. Each one carries a **"NN %"** badge: the share of the image covered by that colour. Close colours count too (the distance is measured the way the eye perceives it, in the CIELAB space). All the usual actions remain available on the results: record, viewer, export, right-click.
+
+![Photos where the colour dominates](../images/en/resultats-couleur.png)
+
+**Everything happens on your computer.** Dominant colours (up to 6 per photo, with their share) are measured without AI, on the reduced image, during indexing, together with the visual fingerprint. Nothing is sent anywhere.
+
+**Photos indexed before version 1.8.** They do not have their colours yet: the window shows how many and offers **Compute now**. It is the same computation as the fingerprints for duplicates (section 8a): it runs in the background, and the "Compute now" button of the duplicates window completes it too.
+
+## 3d. Timeline
+
+To see **how many photos** you took, year after year, and to browse through time: **File › Timeline…**.
+
+![Timeline](../images/en/frise.png)
+
+- The bar chart shows the number of photos **per year**. Empty years between the first and the last are kept, so that gaps show.
+- **Click a bar** to see the **months** of that year, then a month to see its **days**. Clicking a day shows its photos in the main window.
+- **Double-click a bar** (year, month or day) to show its photos in the main window, oldest first.
+- **↑ Level up** goes up one level; **Show the period** shows the photos of the whole year or month displayed; **Undated: N** shows the photos that have no shooting date.
+- Hover over a bar to read "period: N photo(s)".
+
+Dates are the shooting dates, at the camera's clock time. The timeline is read-only: it changes nothing.
+
 ## 4. A photo's record
 
 Click a photo to open its record (**Record** tab). It shows:
@@ -253,6 +287,8 @@ Click a photo to open its record (**Record** tab). It shows:
 - the **answers saved from the chat**, each with its model, date and prompt.
 
 ![A photo's record (French interface)](../images/fiche.png)
+
+The **Colours:** row shows the photo's dominant colours as round swatches; hover over one to read its code and its share of the image.
 
 All these fields can be edited: correct them, then click **Save record**. Your changes are kept by later indexing. Chat answers can also be corrected or deleted.
 
@@ -582,6 +618,8 @@ The model sees the image, and also the photo's description, keywords, recognised
 If the photo's file is offline or missing, the model cannot write: it needs the image.
 
 **Exports.** Saved texts form the **Publication** attribute group (Caption, Social media caption, Alt text) of the CSV, the HTML mini-site and the PDF contact sheet, in the interface language when they exist in that language. The mini-site also uses them as the images' alt text.
+
+**In the record.** Each photo's record also has a **Publishing texts** section, below the visible elements: the three texts saved in the chosen language, editable, each with a **Copy** button. **Write with AI** asks the model to suggest them for the photo shown; they are saved only with **Save record**. **More options…** opens the full window (language, instructions, several photos).
 
 ## 9. Index databases
 

@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 19;
+    public const int SchemaVersion = 20;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -280,6 +280,11 @@ public sealed partial class PhotoDatabase : IDisposable
                     PRIMARY KEY (photo_id, kind, language)
                 );
                 """, tx);
+        }
+        if (current < 20)
+        {
+            // Couleurs dominantes (« RRGGBB:part;… »), calculées avec l'empreinte visuelle.
+            Execute("ALTER TABLE photos ADD COLUMN dominant_colors TEXT;", tx);
         }
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
@@ -606,13 +611,17 @@ public sealed partial class PhotoDatabase : IDisposable
 
     /// <summary>Enregistre l'empreinte visuelle d'une photo (doublons et photos semblables).</summary>
     public void SetFingerprint(long id, Duplicates.VisualFingerprint fingerprint) =>
-        Execute("UPDATE photos SET phash = $h, sharpness = $s, visual_signature = coalesce($v, visual_signature) WHERE id = $id;", null,
+        Execute("""
+            UPDATE photos SET phash = $h, sharpness = $s, visual_signature = coalesce($v, visual_signature),
+                dominant_colors = coalesce($c, dominant_colors) WHERE id = $id;
+            """, null,
             ("$id", id), ("$h", unchecked((long)fingerprint.Hash)), ("$s", fingerprint.Sharpness),
-            ("$v", fingerprint.Signature is { } v ? Similarity.ImageSignature.ToBytes(v) : DBNull.Value));
+            ("$v", fingerprint.Signature is { } v ? Similarity.ImageSignature.ToBytes(v) : DBNull.Value),
+            ("$c", fingerprint.Colors is { } c ? ColorAnalysis.DominantColors.Serialize(c) : DBNull.Value));
 
     /// <summary>L'empreinte et la signature visuelle sont calculées (sinon, une indexation les complète).</summary>
     public bool HasFingerprint(long id) =>
-        Convert.ToInt64(Scalar2("SELECT count(*) FROM photos WHERE id = $id AND phash IS NOT NULL AND visual_signature IS NOT NULL;", ("$id", id)), CultureInfo.InvariantCulture) > 0;
+        Convert.ToInt64(Scalar2("SELECT count(*) FROM photos WHERE id = $id AND phash IS NOT NULL AND visual_signature IS NOT NULL AND dominant_colors IS NOT NULL;", ("$id", id)), CultureInfo.InvariantCulture) > 0;
 
     /// <summary>Signatures visuelles de toutes les photos qui en ont une.</summary>
     public IReadOnlyList<(long Id, float[] Signature)> GetVisualSignatures()
@@ -639,11 +648,44 @@ public sealed partial class PhotoDatabase : IDisposable
     public int CountWithoutVisualSignature() =>
         Convert.ToInt32(Scalar("SELECT count(*) FROM photos WHERE visual_signature IS NULL;"), CultureInfo.InvariantCulture);
 
+    /// <summary>Date de prise de vue de chaque photo (null si inconnue), pour la frise chronologique.</summary>
+    public IReadOnlyList<(long Id, DateTimeOffset? TakenAt)> GetTakenDates()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id, taken_at FROM photos;";
+        using var r = cmd.ExecuteReader();
+        var rows = new List<(long, DateTimeOffset?)>();
+        while (r.Read())
+        {
+            DateTimeOffset? taken = !r.IsDBNull(1) && DateTimeOffset.TryParse(r.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : null;
+            rows.Add((r.GetInt64(0), taken));
+        }
+        return rows;
+    }
+
+    /// <summary>Couleurs dominantes de toutes les photos qui en ont.</summary>
+    public IReadOnlyList<(long Id, IReadOnlyList<ColorAnalysis.DominantColor> Colors)> GetDominantColors()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT id, dominant_colors FROM photos WHERE dominant_colors IS NOT NULL;";
+        using var r = cmd.ExecuteReader();
+        var rows = new List<(long, IReadOnlyList<ColorAnalysis.DominantColor>)>();
+        while (r.Read()) rows.Add((r.GetInt64(0), ColorAnalysis.DominantColors.Parse(r.GetString(1))));
+        return rows;
+    }
+
+    public IReadOnlyList<ColorAnalysis.DominantColor> GetDominantColors(long id) =>
+        ColorAnalysis.DominantColors.Parse(Scalar2("SELECT dominant_colors FROM photos WHERE id = $id;", ("$id", id)) as string);
+
+    /// <summary>Nombre de photos sans couleurs dominantes (indexées avant la 1.8).</summary>
+    public int CountWithoutDominantColors() =>
+        Convert.ToInt32(Scalar("SELECT count(*) FROM photos WHERE dominant_colors IS NULL;"), CultureInfo.InvariantCulture);
+
     /// <summary>Photos sans empreinte visuelle (indexées avant la v0.4, ou format illisible).</summary>
     public IReadOnlyList<long> IdsWithoutFingerprint()
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT id FROM photos WHERE phash IS NULL OR visual_signature IS NULL ORDER BY id;";
+        cmd.CommandText = "SELECT id FROM photos WHERE phash IS NULL OR visual_signature IS NULL OR dominant_colors IS NULL ORDER BY id;";
         using var r = cmd.ExecuteReader();
         var ids = new List<long>();
         while (r.Read()) ids.Add(r.GetInt64(0));

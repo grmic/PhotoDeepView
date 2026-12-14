@@ -285,4 +285,34 @@
   <data name="PublishTextsMenu" xml:space="preserve">
     <value>Textes de publication…</value>
   </data>
+  <data name="DetailColors" xml:space="preserve">
+    <value>Couleurs :</value>
+  </data>
+  <data name="MenuColorSearch" xml:space="preserve">
+    <value>Chercher par couleur…</value>
+  </data>
+  <data name="MenuTimeline" xml:space="preserve">
+    <value>Frise chronologique…</value>
+  </data>
+  <data name="DetailPublishTexts" xml:space="preserve">
+    <value>Textes de publication</value>
+  </data>
+  <data name="PublishWrite" xml:space="preserve">
+    <value>Rédiger avec l'IA</value>
+  </data>
+  <data name="PublishMoreOptions" xml:space="preserve">
+    <value>Plus d'options…</value>
+  </data>
+  <data name="CopyText" xml:space="preserve">
+    <value>Copier</value>
+  </data>
+  <data name="PublishCaptionPlaceholder" xml:space="preserve">
+    <value>Légende (site, livre, cartel d'exposition)</value>
+  </data>
+  <data name="PublishSocialPlaceholder" xml:space="preserve">
+    <value>Légende pour les réseaux (Instagram…), avec mots-dièse</value>
+  </data>
+  <data name="PublishAltPlaceholder" xml:space="preserve">
+    <value>Texte alternatif : ce que montre l'image, pour les personnes malvoyantes</value>
+  </data>
 </root>

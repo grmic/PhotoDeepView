@@ -138,6 +138,32 @@ public partial class MainWindow : Window
         new PublishTextsWindow(Vm, items.Take(200).ToList()).Show(this);
     }
 
+    /// <summary>Fiche › Plus d'options… : la fenêtre des textes de publication pour la photo affichée.</summary>
+    private void PublishTextsFromDetail_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm.SelectedItem is not { } item) return;
+        var window = new PublishTextsWindow(Vm, [item]);
+        window.Closed += async (_, _) =>
+        {
+            if (Vm.SelectedItem?.Photo.Id == item.Photo.Id) await Vm.Detail.LoadAsync(item.Photo.Id);
+        };
+        window.Show(this);
+    }
+
+    private async void CopyPublish_Click(object? sender, RoutedEventArgs e)
+    {
+        var text = (sender as Control)?.Tag switch
+        {
+            "caption" => Vm.Detail.PublishCaption,
+            "social" => Vm.Detail.PublishSocial,
+            _ => Vm.Detail.PublishAlt,
+        };
+        if (!string.IsNullOrEmpty(text) && Clipboard is { } clipboard)
+        {
+            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, text);
+        }
+    }
+
     private List<PhotoItemViewModel> SelectedPhotos() => ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
 
     private void AddToSeries_Click(object? sender, RoutedEventArgs e) => RunSafely(async () =>
@@ -316,6 +342,10 @@ public partial class MainWindow : Window
         searchByImage.Click += (_, _) => RunSafely(SearchByImageAsync);
         var series = new NativeMenuItem(Strings.MenuSeries);
         series.Click += (_, _) => ShowSeriesWindow();
+        var colorSearch = new NativeMenuItem(Strings.MenuColorSearch);
+        colorSearch.Click += (_, _) => new ColorSearchWindow(Vm).Show(this);
+        var timeline = new NativeMenuItem(Strings.MenuTimeline);
+        timeline.Click += (_, _) => new TimelineWindow(Vm).Show(this);
         var keywords = new NativeMenuItem(Strings.MenuKeywords);
         keywords.Click += (_, _) => ShowKeywordsWindow();
         var checkFiles = new NativeMenuItem(Strings.MenuCheckFiles);
@@ -351,6 +381,8 @@ public partial class MainWindow : Window
             prepare,
             analyzeAll,
             searchByImage,
+            colorSearch,
+            timeline,
             duplicates,
             people,
             series,

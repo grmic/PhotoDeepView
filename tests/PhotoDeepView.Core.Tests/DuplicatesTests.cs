@@ -176,7 +176,7 @@ public class DuplicatesTests
 
         Assert.Equal([a, b], db.IdsWithoutFingerprint());
         Assert.False(db.HasFingerprint(a));
-        db.SetFingerprint(a, new VisualFingerprint(0x8000_0000_0000_0001UL, 123.5) { Signature = new float[Similarity.ImageSignature.Length] });
+        db.SetFingerprint(a, new VisualFingerprint(0x8000_0000_0000_0001UL, 123.5) { Signature = new float[Similarity.ImageSignature.Length], Colors = [] });
 
         Assert.True(db.HasFingerprint(a));
         Assert.Equal([b], db.IdsWithoutFingerprint());

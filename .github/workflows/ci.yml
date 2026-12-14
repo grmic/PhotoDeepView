@@ -1,19 +1,29 @@
 name: CI
 
+# Pull requests : build et tests sous Windows seulement (rapide, c'est ce qui décide de la fusion).
+# Après fusion dans main : Windows et macOS. Le job macOS ne bloque jamais (les machines macOS de GitHub
+# ont souvent une longue file d'attente) ; le Mac de l'auteur compile de toute façon en local.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-test:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["windows-latest"]') || fromJSON('["windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
