@@ -126,6 +126,9 @@ public static partial class PublishingTextWriter
 
     private static string Limit(string text, int max) => text.Length <= max ? text : text[..max].TrimEnd();
 
+    /// <summary>Texte alternatif écrit à la main : raccourci seulement s'il dépasse la longueur maximale.</summary>
+    public static string CleanAltIfTooLong(string alt) => alt.Length <= AltTextMaxLength ? alt : CleanAlt(alt);
+
     /// <summary>Texte alternatif : sans mots-dièse ni « photo de », limité en longueur.</summary>
     public static string CleanAlt(string alt)
     {

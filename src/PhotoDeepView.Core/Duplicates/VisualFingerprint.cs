@@ -12,6 +12,9 @@ public readonly record struct VisualFingerprint(ulong Hash, double Sharpness)
     /// <summary>Signature visuelle (couleurs, composition, lumière, matière) pour « Photos semblables » ; null si non calculée.</summary>
     public float[]? Signature { get; init; }
 
+    /// <summary>Couleurs dominantes ; null si non calculées.</summary>
+    public IReadOnlyList<ColorAnalysis.DominantColor>? Colors { get; init; }
+
     /// <summary>Nombre de bits différents entre deux empreintes : 0 = même image, ≤ 7 = très semblables.</summary>
     public static int Distance(ulong a, ulong b) => BitOperations.PopCount(a ^ b);
 
@@ -107,6 +110,7 @@ public sealed class VisualFingerprinter
         return VisualFingerprint.FromGray(magick.ToByteArray(ImageMagick.MagickFormat.Gray), width, height) with
         {
             Signature = Similarity.ImageSignature.FromRgb(rgb, width, height),
+            Colors = Core.ColorAnalysis.DominantColors.FromRgb(rgb, width, height),
         };
     }
 }

@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 1.7.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 1.8.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -68,6 +68,15 @@ Right-click the photo › **Similar photos**, or **File › Search by image…**
 
 **Search by image does not suggest some photos.**
 They were indexed before version 1.4 and have no visual signature yet: click **Compute now** in the purple banner.
+
+**How do I find photos of a given colour (blue, autumn tones)?**
+**File › Search by colour…**: click a swatch in the palette, or type a #RRGGBB code. The photos where that colour dominates appear in the main window, with the share of the image it covers. The computation happens on the computer, without AI or connection ([user guide, section 3c](user-guide.md#3c-searching-by-colour)).
+
+**Why doesn't colour search find my older photos?**
+They were indexed before version 1.8 and do not have their dominant colours yet: open **File › Search by colour…** and click **Compute now**.
+
+**How do I see how many photos I have per year, or browse my photos by date?**
+**File › Timeline…**: a chart by year; click a bar to see the months, then the days, and double-click to show the period's photos in the main window ([user guide, section 3d](user-guide.md#3d-timeline)).
 
 ## Duplicates and people
 

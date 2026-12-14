@@ -324,6 +324,31 @@
                                 <SelectableTextBlock Grid.Column="1" Text="{Binding ElementsOrigin}" FontSize="12" TextWrapping="Wrap" />
                             </Grid>
 
+                            <!-- Textes de publication : légende, réseaux, texte alternatif (enregistrés avec la fiche) -->
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                                    <Button Content="{x:Static r:Strings.PublishWrite}" Command="{Binding WritePublishCommand}" IsEnabled="{Binding !IsWritingPublish}" />
+                                    <Button Content="{x:Static r:Strings.PublishMoreOptions}" Click="PublishTextsFromDetail_Click" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static r:Strings.DetailPublishTexts}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding PublishLanguageLabel}" FontSize="12" Opacity="0.7" />
+                                </StackPanel>
+                            </DockPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{x:Static r:Strings.CopyText}" Click="CopyPublish_Click" Tag="caption" FontSize="12" Padding="8,2" VerticalAlignment="Top" Margin="6,0,0,0" />
+                                <TextBox Text="{Binding PublishCaption}" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="{x:Static r:Strings.PublishCaptionPlaceholder}" />
+                            </DockPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{x:Static r:Strings.CopyText}" Click="CopyPublish_Click" Tag="social" FontSize="12" Padding="8,2" VerticalAlignment="Top" Margin="6,0,0,0" />
+                                <TextBox Text="{Binding PublishSocial}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" PlaceholderText="{x:Static r:Strings.PublishSocialPlaceholder}" />
+                            </DockPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{x:Static r:Strings.CopyText}" Click="CopyPublish_Click" Tag="alt" FontSize="12" Padding="8,2" VerticalAlignment="Top" Margin="6,0,0,0" />
+                                <TextBox Text="{Binding PublishAlt}" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="{x:Static r:Strings.PublishAltPlaceholder}" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding PublishInfo}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" IsVisible="{Binding PublishInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasPeople}">
                                 <TextBlock Text="{x:Static r:Strings.DetailPeople}" FontWeight="SemiBold" />
                                 <SelectableTextBlock Grid.Column="1" Text="{Binding People}" TextWrapping="Wrap" />
@@ -331,6 +356,21 @@
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasKeywords}">
                                 <TextBlock Text="{x:Static r:Strings.DetailKeywords}" FontWeight="SemiBold" />
                                 <SelectableTextBlock Grid.Column="1" Text="{Binding Keywords}" TextWrapping="Wrap" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasColors}">
+                                <TextBlock Text="{x:Static r:Strings.DetailColors}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Colors}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="4" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ColorSwatch">
+                                            <Border Width="22" Height="22" CornerRadius="11" Background="{Binding Brush}" BorderBrush="#40000000" BorderThickness="1" ToolTip.Tip="{Binding Tip}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </Grid>
 
                             <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">

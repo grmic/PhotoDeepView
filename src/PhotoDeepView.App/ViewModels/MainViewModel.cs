@@ -100,7 +100,12 @@ public partial class MainViewModel : ViewModelBase
         }
         WatchFolders = Settings.WatchFolders;
         UpdateWatcher();
-        Detail = new PhotoDetailViewModel(() => DatabasePath);
+        Detail = new PhotoDetailViewModel(() => DatabasePath)
+        {
+            PublishLanguage = () => PublishLanguage,
+            ModelName = () => Settings.Vision.Model,
+        };
+        Detail.WritePublishTexts = (id, ct) => WritePublishTextsAsync(id, PublishLanguage, Settings.PublishInstructions, ct);
         Chat = new ChatViewModel(() => DatabasePath, () => Settings.Vision, SelectPhotoAsync, () => Detail.ReloadAnnotations());
         GridSize = Math.Clamp(Settings.GridThumbnailSize, MinGridSize, MaxGridSize);
         IsGridView = Settings.ResultsAsGrid;
@@ -862,7 +867,7 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Affiche dans la liste principale les photos choisies (un groupe de doublons…).</summary>
-    public void ShowPhotos(IReadOnlyList<long> ids, string note)
+    public void ShowPhotos(IReadOnlyList<long> ids, string note, IReadOnlyDictionary<long, string>? scores = null)
     {
         _lastSearch = null;
         ShownSeries = null;
@@ -874,7 +879,7 @@ public partial class MainViewModel : ViewModelBase
         {
             foreach (var id in ids)
             {
-                if (db.GetById(id) is { } photo) Results.Add(new PhotoItemViewModel(photo));
+                if (db.GetById(id) is { } photo) Results.Add(new PhotoItemViewModel(photo) { Score = scores?.GetValueOrDefault(id) });
             }
         }
         if (ThumbnailsWanted) LoadThumbnails();

@@ -347,6 +347,7 @@ public class PhotoDatabaseTests
             DROP INDEX IF EXISTS ix_photos_sha256;
             ALTER TABLE photos DROP COLUMN phash;
             ALTER TABLE photos DROP COLUMN sharpness;
+            ALTER TABLE photos DROP COLUMN dominant_colors;
             ALTER TABLE photos DROP COLUMN visual_signature;
             DROP TRIGGER photos_ai;
             DROP TRIGGER photos_ad;
