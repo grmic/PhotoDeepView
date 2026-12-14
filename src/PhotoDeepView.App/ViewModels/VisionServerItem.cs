@@ -10,7 +10,7 @@ namespace PhotoDeepView.App.ViewModels;
 /// <summary>Un serveur d'IA supplémentaire dans Paramètres › Modèle d'IA, avec son bouton « Tester ».</summary>
 public partial class VisionServerItem : ViewModelBase
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly HttpClient Http = PhotoDeepView.Core.Platform.HttpClients.Create(TimeSpan.FromSeconds(10));
 
     public VisionServerItem(VisionServer server)
     {

@@ -72,8 +72,14 @@ public static class FileLauncher
     }
 
     /// <summary>Ouvre la photo avec l'application par défaut. Renvoie un message d'erreur, ou null.</summary>
+    /// <remarks>
+    /// Seuls les fichiers d'image reconnus sont ouverts : un chemin venu d'une base piégée qui désignerait un programme
+    /// (.exe, .app, script…) n'est jamais lancé.
+    /// </remarks>
     public static string? Open(string path) =>
-        File.Exists(path) ? Start(OpenCommand(path, Current)) : L.F("Fichier introuvable : {0}", path);
+        !Scanning.SupportedFormats.IsSupported(path) ? L.F("Ce fichier n'est pas une photo reconnue : il n'est pas ouvert ({0}).", path)
+        : File.Exists(path) ? Start(OpenCommand(path, Current))
+        : L.F("Fichier introuvable : {0}", path);
 
     private static string? Start(ProcessStartInfo command)
     {

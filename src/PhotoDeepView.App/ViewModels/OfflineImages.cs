@@ -22,6 +22,7 @@ public static class OfflineImages
     /// <summary>Octets JPEG de la meilleure image gardée pour cette photo, ou null.</summary>
     public static byte[]? FindCached(PhotoRecord photo)
     {
+        if (!ThumbnailCache.IsSha256(photo.Sha256)) return null; // base piégée : jamais de chemin hors du dossier
         foreach (var path in new[]
                  {
                      Previews.PathFor(photo),

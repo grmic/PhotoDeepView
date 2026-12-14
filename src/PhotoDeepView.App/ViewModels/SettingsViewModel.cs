@@ -17,10 +17,10 @@ public sealed record LanguageOption(string Code, string Name)
 /// <summary>Fenêtre « Paramètres » : copie modifiable des réglages, appliquée seulement à l'enregistrement.</summary>
 public partial class SettingsViewModel : ViewModelBase
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly HttpClient Http = PhotoDeepView.Core.Platform.HttpClients.Create(TimeSpan.FromSeconds(10));
 
     /// <summary>Le premier appel peut charger le modèle en mémoire : délai plus long pour le test.</summary>
-    private static readonly HttpClient SlowHttp = new() { Timeout = TimeSpan.FromMinutes(2) };
+    private static readonly HttpClient SlowHttp = PhotoDeepView.Core.Platform.HttpClients.Create(TimeSpan.FromMinutes(2));
     private readonly AppSettings _original;
 
     public SettingsViewModel(AppSettings settings, string dataFolder, string databasePath, IReadOnlyList<string>? exclusions = null)

@@ -85,7 +85,7 @@ public partial class MainViewModel
     }
 
     /// <summary>Importe une archive dans <paramref name="destination"/> (la base ouverte ou un nouveau fichier), puis l'ouvre.</summary>
-    public async Task<string?> ImportArchiveAsync(string archivePath, string destination, IReadOnlyList<RootMapping> mappings)
+    public async Task<string?> ImportArchiveAsync(string archivePath, string destination, IReadOnlyList<RootMapping> mappings, bool allowNetworkPaths = false)
     {
         if (IsRunning) return Status = L.T("Arrêtez la tâche en cours avant d'importer une base.");
         try
@@ -93,7 +93,7 @@ public partial class MainViewModel
             Status = L.T("Importation de l'archive…");
             SelectedItem = null;
             ResetResults();
-            var result = await Task.Run(() => DatabaseArchive.Import(archivePath, destination, mappings));
+            var result = await Task.Run(() => DatabaseArchive.Import(archivePath, destination, mappings, allowNetworkPaths));
             if (OpenDatabase(result.DatabasePath, create: false) is { } error) return Status = error;
             var parts = new List<string> { L.F("Base importée : {0} photo(s).", result.Photos) };
             if (result.Remapped > 0) parts.Add(L.F("{0} chemin(s) adapté(s) à cet ordinateur.", result.Remapped));

@@ -47,7 +47,7 @@ public partial class MainViewModel
         string description;
         using (var db = new PhotoDatabase(DatabasePath)) description = db.GetById(photoId)?.Description ?? string.Empty;
         var vision = Settings.Vision;
-        using var http = new HttpClient { Timeout = vision.Timeout };
+        using var http = PhotoDeepView.Core.Platform.HttpClients.Create(vision.Timeout);
         var client = VisionClientFactory.CreateInteractive(http, vision);
         var text = await Task.Run(() => DescriptionTranslator.TranslateAsync(client, description, language, cancellationToken), cancellationToken);
         return (text, DescriptionTranslator.Hash(description));

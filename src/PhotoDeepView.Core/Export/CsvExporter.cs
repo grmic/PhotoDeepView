@@ -37,8 +37,9 @@ public static class CsvExporter
     /// <summary>Guillemets si le champ contient le séparateur, un guillemet ou un retour à la ligne (RFC 4180).</summary>
     internal static string Escape(string field, char separator = Separator)
     {
-        // Une cellule qui commence par = + - @ serait interprétée comme une formule par un tableur : on la neutralise.
-        if (field.Length > 0 && "=+-@".Contains(field[0], StringComparison.Ordinal) && !double.TryParse(field, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
+        // Une cellule qui commence par = + - @ (ou tabulation, retour chariot) serait interprétée comme une formule
+        // par un tableur : on la neutralise.
+        if (field.Length > 0 && "=+-@\t\r".Contains(field[0], StringComparison.Ordinal) && !double.TryParse(field, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
         {
             field = "'" + field;
         }

@@ -1,5 +1,17 @@
 # Historique des versions
 
+## 1.9.2
+
+Version de sécurité, à la suite d'un audit de sécurité du logiciel.
+
+- **Images** : chaque fichier est lu uniquement selon son extension (un `.jpg` n'est lu que comme un JPEG). Seuls les formats photo sont acceptés (JPEG, PNG, WebP, TIFF, HEIC, RAW) ; SVG, PostScript, PDF et formats similaires sont refusés, et aucun programme externe n'est lancé. Les images de plus de 60 000 pixels de côté ou de plus de 64 images sont refusées. Cela empêche un faux `.jpg` de lire une autre image sur le disque.
+- **Import d'archive (.pdvarchive)** : une archive venant d'un autre ordinateur est refusée si elle contient des règles inconnues dans sa base ou des empreintes de photo invalides ; les règles connues sont réécrites telles que PhotoDeepView les crée. Les dossiers réseau Windows (`\\serveur\partage\…`) ne sont jamais contactés sans votre accord : la fenêtre d'import propose une case à cocher, sinon l'import est refusé avec un message (faire correspondre ce dossier réseau à un dossier local fonctionne aussi). Windows envoie en effet l'identité de votre session à tout serveur qu'il contacte. L'espace libre sur le disque est aussi vérifié avant l'extraction.
+- **Ouvrir le fichier** : n'ouvre que les fichiers photo reconnus, jamais un programme.
+- **Export CSV** : les cellules qui commencent par une tabulation ou un retour chariot sont aussi neutralisées (protection contre les formules piégées dans un tableur).
+- **Réponses des serveurs** : les réponses des serveurs d'IA et de GitHub sont limitées à 64 Mo.
+- **Publication** : les versions GitHub contiennent un fichier `SHA256SUMS.txt` pour vérifier les téléchargements (la marche à suivre est dans les notes de version, avec `shasum -a 256` ou `Get-FileHash`) ; les GitHub Actions sont figées par leur empreinte de commit ; Dependabot propose chaque mois les mises à jour groupées de NuGet et des actions.
+- **Vignettes** : une empreinte de photo qui n'a pas 64 caractères hexadécimaux n'est jamais utilisée comme nom de fichier.
+
 ## 1.9.1
 
 - **Confidentialité des ventes** : l'attribut d'export « Tirages et ventes » ne contient plus ni prix ni acheteur. Ils ont leur propre attribut, « Prix et acheteurs des ventes (confidentiel) », à cocher exprès. Le préréglage « Complet » n'exporte plus le suivi des tirages et ventes.

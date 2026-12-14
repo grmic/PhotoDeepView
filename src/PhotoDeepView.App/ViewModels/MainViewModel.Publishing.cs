@@ -43,7 +43,7 @@ public partial class MainViewModel
         }, cancellationToken);
         if (!File.Exists(context.Photo.Path)) throw new IOException(L.T("Le fichier de cette photo est introuvable ou hors ligne : le modèle a besoin de l'image."));
         var vision = Settings.Vision;
-        using var http = new HttpClient { Timeout = vision.Timeout };
+        using var http = PhotoDeepView.Core.Platform.HttpClients.Create(vision.Timeout);
         var client = VisionClientFactory.CreateInteractive(http, vision);
         return await Task.Run(() => PublishingTextWriter.WriteAsync(client, new MagickImagePreparer(vision.EffectiveImageMaxSide), context,
             language, instructions, cancellationToken), cancellationToken);
@@ -73,7 +73,7 @@ public partial class MainViewModel
         }, cancellationToken);
         if (!useAi) return ExhibitionOrder.VisualFlow(photos);
         var vision = Settings.Vision;
-        using var http = new HttpClient { Timeout = vision.Timeout };
+        using var http = PhotoDeepView.Core.Platform.HttpClients.Create(vision.Timeout);
         var client = VisionClientFactory.CreateInteractive(http, vision);
         return await Task.Run(() => ExhibitionOrder.AskAsync(client, photos, L.Language, series.Note, instructions, cancellationToken), cancellationToken);
     }

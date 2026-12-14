@@ -103,7 +103,7 @@ public sealed class VisualFingerprinter
     public async Task<VisualFingerprint> ComputeAsync(string path, CancellationToken cancellationToken = default)
     {
         var image = await _preparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
-        using var magick = new ImageMagick.MagickImage(image.Bytes);
+        using var magick = new ImageMagick.MagickImage(image.Bytes, ImageMagick.MagickFormat.Jpeg);
         var width = (int)magick.Width;
         var height = (int)magick.Height;
         var rgb = magick.ToByteArray(ImageMagick.MagickFormat.Rgb);
