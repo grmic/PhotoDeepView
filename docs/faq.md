@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 1.9.2. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 1.9.3. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -54,6 +54,9 @@ Un modèle vision de 7 à 8 milliards de paramètres donne de bonnes description
 
 **L'indexation s'arrête-t-elle quand je fais une recherche ?**
 Elle se met en pause le temps de la recherche ou de la réponse du chat, puis reprend seule. Seuls les boutons **Pause** et **Arrêter** l'arrêtent vraiment.
+
+**Pourquoi l'analyse détaillée ne nommait-elle pas les seins ou le sexe ?**
+Avant la version 1.9.3, le prompt par défaut ne demandait pas assez nettement de nommer les parties du corps visibles, et le modèle les omettait souvent. Depuis la 1.9.3, il explique le contexte (catalogue privé d'un photographe, nus artistiques d'adultes, usage limité à la recherche) et demande de nommer précisément seins, tétons, fesses, pubis et sexe, et d'indiquer « nu intégral » ou « nu partiel ». Certains modèles restent parfois réticents : un autre modèle vision peut aider (Paramètres › Modèle d'IA). Le prompt se règle dans **Paramètres › Prompts**, bloc « Consigne de l'analyse détaillée (éléments visibles) ». Pour refaire l'analyse de photos déjà analysées, sélectionnez-les, faites un clic droit, puis **Analyser le contenu en détail…** (la commande sur toute la base ne traite que les photos pas encore analysées).
 
 **Le modèle a mal décrit une photo.**
 Corrigez la description dans la fiche et cliquez sur **Enregistrer la fiche**. Une fiche modifiée à la main n'est jamais remplacée par l'IA sans votre accord, même si vous relancez une description.

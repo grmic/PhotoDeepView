@@ -98,6 +98,11 @@
                         <TextBox Text="{Binding ChatPrompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" />
                         <Button Content="{x:Static r:Strings.SettingsResetPrompt}" Command="{Binding ResetChatPromptCommand}" />
                         <TextBlock Text="{x:Static r:Strings.SettingsChatPromptHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsElementsPrompt}" FontWeight="SemiBold" Margin="0,12,0,0" />
+                        <TextBox Text="{Binding ElementsPrompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" />
+                        <Button Content="{x:Static r:Strings.SettingsResetPrompt}" Command="{Binding ResetElementsPromptCommand}" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsElementsPromptHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
