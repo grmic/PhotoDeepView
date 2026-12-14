@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 1.3.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 1.6.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -29,6 +29,8 @@ Nothing leaves your network: no photo is sent to the Internet.
    - [People](#8b-people)
    - [Exporting](#8c-exporting)
    - [Series and projects](#8d-series-and-projects)
+   - [Hierarchical keywords](#8e-hierarchical-keywords)
+   - [External drives and missing files](#8f-external-drives-and-missing-files)
 9. [Index databases](#9-index-databases)
    - [Backing up and transferring the database](#backing-up-and-transferring-the-database)
    - [Statistics](#database-statistics)
@@ -493,6 +495,52 @@ A **series** (or project) gathers photos you choose, in the order you want: an e
 The gap between two sessions and the minimum number of photos are set at the top of the tab, then **Recompute**. The computation happens on the computer, without AI or connection. **Nothing is created without you**, and photos already in a series are no longer suggested.
 
 ![Suggested sessions](../images/en/seances.png)
+
+## 8e. Hierarchical keywords
+
+PhotoDeepView files all your photos' keywords in a **thesaurus**: a tree, for example *Places › Switzerland › Lavaux*. Menu **File › Keywords…**. The window stays open next to the main window.
+
+**Where keywords come from.**
+
+- the **Keywords** line of the AI descriptions (or of descriptions you edited by hand);
+- keywords written in the files: IPTC, XMP, and the hierarchy saved by Lightroom (`lr:hierarchicalSubject`);
+- on request, the photos' **Lightroom catalogs**: the **Read Lightroom keywords** button. Catalogs are only read, never changed; a catalog open in Lightroom is read from a copy.
+
+A simple keyword that already exists in the tree joins it: if a photo is tagged *Places › Switzerland › Lavaux* and a description just says "Lavaux", it is the same keyword. The thesaurus updates itself after each indexing run and when you edit a description.
+
+![Keywords](../images/en/mots-cles.png)
+
+**The window.** Each keyword shows its number of photos, sub-keywords included; the number in brackets counts the photos tagged with the keyword itself. The box at the top filters the list.
+
+- **Show photos** (or a double-click): the photos of the keyword and its sub-keywords;
+- **Rename…**: all its photos follow; if the new name already exists at the same level, the two are merged;
+- **Merge into…**: joins two keywords (for example "cat" and "cats");
+- **File under…**: moves a keyword, with its sub-keywords, under another one (or to the top level, or under a keyword created on the spot);
+- **New keyword…**: creates a keyword, filed under the selected one;
+- **Discard…**: removes the keyword from all photos; its sub-keywords move up one level.
+
+To add a keyword to photos, select them in the list, then right-click › **Add a keyword…**: pick one from the thesaurus or type a new name. Each photo's record shows its keywords with their full path.
+
+**Your choices are remembered.** A description that uses an old name joins the renamed or merged keyword, and a discarded keyword does not come back with the next update. **Everything happens in the database**: your files, descriptions and Lightroom catalogs are not changed.
+
+**Search.** Keyword search follows the hierarchy: searching for "Places" also finds photos tagged *Lavaux*. Exports (CSV, mini-site, contact sheet) use the thesaurus keywords.
+
+## 8f. External drives and missing files
+
+Your photos can be on an external drive or a network share (NAS). When it is not connected, its photos are **offline**: they stay in the database, and you can still search them, read their record and see their thumbnail. In the list, an **Offline** badge marks them; a **Missing** photo is no longer at its path although its drive is there (moved, renamed or deleted).
+
+**Viewing unplugged photos.** After each indexing run, PhotoDeepView keeps a 1600-pixel preview of the photos on external drives, in its data folder. The record and the full-screen viewer show it when the drive is unplugged, with a message saying so. This setting can be turned off in the **Check files** window.
+
+**File › Check files…** reviews the whole database: online, offline (by drive) and missing photos. For each group:
+
+- **Show in the list** shows the photos concerned;
+- **Prepare for offline viewing** computes the previews of a connected drive's photos right away, before you unplug it;
+- **Search the photo folders** or **Search another folder…** finds missing photos: a file with the same name, the same size and **identical content** (SHA-256 fingerprint). The files found are listed; **Relink to their new location…** updates the paths in the database, after confirmation. Records, descriptions, keywords, faces and series are kept;
+- **Remove missing photos from the index…** erases their records from the database, after confirmation.
+
+![Check files](../images/en/verifier-fichiers.png)
+
+**No file is moved, renamed or deleted**: only the paths stored in the database change, and only if you confirm.
 
 ## 9. Index databases
 

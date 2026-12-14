@@ -193,6 +193,7 @@
                             <MenuItem Header="{x:Static r:Strings.SimilarPhotosMenu}" Click="SimilarPhotos_Click" />
                             <Separator />
                             <MenuItem Header="{x:Static r:Strings.AddToSeriesMenu}" Click="AddToSeries_Click" />
+                            <MenuItem Header="{x:Static r:Strings.AddKeywordMenu}" Click="AddKeyword_Click" />
                             <MenuItem Header="{x:Static r:Strings.RemoveFromSeriesMenu}" Click="RemoveFromSeries_Click" IsVisible="{Binding IsSeriesShown}" />
                             <MenuItem Header="{x:Static r:Strings.MoveUpInSeries}" Click="MoveUpInSeries_Click" IsVisible="{Binding IsSeriesShown}" />
                             <MenuItem Header="{x:Static r:Strings.MoveDownInSeries}" Click="MoveDownInSeries_Click" IsVisible="{Binding IsSeriesShown}" />
@@ -231,6 +232,9 @@
                                         <Border IsVisible="{Binding HasScore}" Background="#330078D4" CornerRadius="3" Padding="4,0">
                                             <TextBlock Text="{Binding Score}" FontSize="11" />
                                         </Border>
+                                        <Border IsVisible="{Binding HasFileBadge}" Background="#40E08A00" CornerRadius="3" Padding="4,0">
+                                            <TextBlock Text="{Binding FileBadge}" FontSize="11" />
+                                        </Border>
                                     </StackPanel>
                                     <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity="0.8" />
                                 </StackPanel>
@@ -250,6 +254,9 @@
                                         </Border>
                                         <Border IsVisible="{Binding HasScore}" Background="#CC0078D4" CornerRadius="3" Padding="4,0">
                                             <TextBlock Text="{Binding Score}" FontSize="11" Foreground="White" />
+                                        </Border>
+                                        <Border IsVisible="{Binding HasFileBadge}" Background="#CCB06000" CornerRadius="3" Padding="4,0">
+                                            <TextBlock Text="{Binding FileBadge}" FontSize="11" Foreground="White" />
                                         </Border>
                                     </StackPanel>
                                 </Grid>
@@ -319,6 +326,10 @@
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasPeople}">
                                 <TextBlock Text="{x:Static r:Strings.DetailPeople}" FontWeight="SemiBold" />
                                 <SelectableTextBlock Grid.Column="1" Text="{Binding People}" TextWrapping="Wrap" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasKeywords}">
+                                <TextBlock Text="{x:Static r:Strings.DetailKeywords}" FontWeight="SemiBold" />
+                                <SelectableTextBlock Grid.Column="1" Text="{Binding Keywords}" TextWrapping="Wrap" />
                             </Grid>
 
                             <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">

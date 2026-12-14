@@ -108,7 +108,8 @@ public partial class MainViewModel : ViewModelBase
         SearchPrecisionLevel = (int)Settings.SearchPrecision;
         if (databaseError is null)
         {
-            ShowKeywordResults(); // affiche les photos déjà indexées
+            Results.CollectionChanged += (_, _) => ScheduleFileBadges();
+        ShowKeywordResults(); // affiche les photos déjà indexées
         }
         else
         {
@@ -229,6 +230,8 @@ public partial class MainViewModel : ViewModelBase
         TaskTotal = TaskDone = 0;
         // Photos signalées par la surveillance pendant la tâche : indexées maintenant.
         Avalonia.Threading.Dispatcher.UIThread.Post(StartWatchedIndexing, Avalonia.Threading.DispatcherPriority.Background);
+        // Mots-clés des descriptions nouvelles ou corrigées, puis aperçus hors ligne des photos de disques externes.
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = AfterTaskAsync(), Avalonia.Threading.DispatcherPriority.Background);
     }
 
     // --- Collections intelligentes : recherches enregistrées, refaites à chaque ouverture ---

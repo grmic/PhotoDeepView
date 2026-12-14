@@ -23,6 +23,18 @@ public sealed class PhotoMetadataReader
             .SelectMany(d => d.Tags.Select(t => new MetadataEntry(d.Name, t.Name, t.Description)))
             .ToList();
 
+        // Mots-clés XMP (Lightroom) : à plat (dc:subject) et hiérarchiques (lr:hierarchicalSubject, « Lieux|Suisse »).
+        foreach (var xmp in directories.OfType<MetadataExtractor.Formats.Xmp.XmpDirectory>())
+        {
+            var properties = xmp.GetXmpProperties();
+            foreach (var name in (string[])["dc:subject", "lr:hierarchicalSubject"])
+            {
+                var values = properties.Where(p => p.Key.StartsWith(name + "[", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(p.Value))
+                    .Select(p => p.Value.Trim()).Distinct().ToList();
+                if (values.Count > 0) entries.Add(new MetadataEntry("XMP", name, string.Join(";", values)));
+            }
+        }
+
         var subIfd = directories.OfType<ExifSubIfdDirectory>().FirstOrDefault();
         DateTimeOffset? takenAt = subIfd is not null
             && subIfd.TryGetDateTime(ExifDirectoryBase.TagDateTimeOriginal, out var dt)

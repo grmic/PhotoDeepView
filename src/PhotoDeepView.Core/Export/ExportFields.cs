@@ -121,6 +121,8 @@ public static class ExportFields
 
     private static string Keywords(ExportItem item)
     {
+        // Thésaurus d'abord : il tient compte des renommages et des fusions, et des mots-clés de Lightroom.
+        if (item.Keywords.Count > 0) return string.Join(", ", item.Keywords);
         var fromAi = FirstLine(item.Photo.Description, KeywordPrefixes);
         // Sans mots-clés de l'IA : ceux de l'IPTC (Lightroom les écrit dans les JPEG exportés).
         return fromAi.Length > 0 ? fromAi : item.Tag("Keywords").Replace(";", ", ", StringComparison.Ordinal);

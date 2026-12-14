@@ -270,13 +270,19 @@ public sealed class ViewerWindow : Window
     {
         if (_cache.TryGetValue(index, out var existing)) return existing;
         _preparer ??= new MagickImagePreparer(ScreenLongSide(), 90);
-        var path = _photos[index].Path;
+        var photo = _photos[index];
+        var path = photo.Path;
         var preparer = _preparer;
         var task = Task.Run<Bitmap?>(async () =>
         {
             try
             {
-                if (!File.Exists(path)) return null;
+                if (!File.Exists(path))
+                {
+                    // Disque débranché : l'aperçu gardé pour la consultation hors ligne, ou la plus grande vignette.
+                    var cached = ViewModels.OfflineImages.FindCached(photo);
+                    return cached is null ? null : new Bitmap(new MemoryStream(cached));
+                }
                 var prepared = await preparer.PrepareAsync(path).ConfigureAwait(false);
                 using var stream = new MemoryStream(prepared.Bytes);
                 return new Bitmap(stream);

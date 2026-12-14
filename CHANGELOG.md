@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 1.6.0
+
+- **Mots-clés hiérarchiques** (Fichier › Mots-clés…) : un thésaurus en arborescence, alimenté par la ligne « Mots-clés » des descriptions, les mots-clés IPTC/XMP des fichiers (hiérarchie Lightroom `lr:hierarchicalSubject` comprise) et, sur demande, les catalogues Lightroom (lecture seule). Renommer, fusionner, ranger sous un autre mot-clé, créer, écarter ; les choix sont retenus aux mises à jour suivantes. Clic droit › Ajouter un mot-clé… ; mots-clés avec leur chemin dans la fiche ; la recherche par mot-clé inclut les sous-mots-clés ; les exports utilisent le thésaurus. Base en version 18 (tables `keywords`, `photo_keywords`, `keyword_aliases`). Rien n'est écrit dans les fichiers ni dans les catalogues.
+- **Disques externes** : les photos d'un disque débranché ou d'un partage réseau absent sont marquées « Hors ligne » et restent consultables (fiche, vignette, aperçu de 1600 px gardé après l'indexation, affiché aussi en plein écran). « Introuvable » signale un fichier disparu alors que son disque est là.
+- **Vérifier les fichiers** (Fichier › Vérifier les fichiers…) : photos en ligne, hors ligne par disque et introuvables ; recherche des fichiers déplacés (même nom, même taille, même SHA-256) dans les dossiers de photos ou un autre dossier, puis **Relier** après confirmation (fiches, mots-clés, visages et séries gardés) ; retrait des introuvables de l'index après confirmation ; préparation des aperçus hors ligne d'un disque branché. Aucun fichier n'est déplacé, renommé ni supprimé.
+
 ## 1.5.0
 
 - **Séries et projets** (Fichier › Séries et projets…) : des photos choisies, dans l'ordre voulu, avec un nom et une note, pour une exposition, un livre ou un reportage. Clic droit › Ajouter à une série… ; quand une série est affichée : Retirer de la série, Avancer / Reculer dans la série. Les exports suivent l'ordre de la série. Supprimer une série ne touche jamais aux photos. Base en version 17 (tables `series` et `series_photos`).

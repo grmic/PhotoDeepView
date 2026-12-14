@@ -77,6 +77,59 @@ public partial class MainWindow : Window
         _seriesWindow.Show(this);
     }
 
+    private KeywordsWindow? _keywordsWindow;
+
+    /// <summary>Fichier › Mots-clés… (fenêtre non modale, une seule à la fois).</summary>
+    private void ShowKeywordsWindow()
+    {
+        if (_keywordsWindow is { } open)
+        {
+            open.Activate();
+            RunSafely(() => open.ReloadAsync(sync: true));
+            return;
+        }
+        _keywordsWindow = new KeywordsWindow(Vm);
+        _keywordsWindow.Closed += (_, _) => _keywordsWindow = null;
+        _keywordsWindow.Show(this);
+    }
+
+    private FilesCheckWindow? _filesCheckWindow;
+
+    /// <summary>Fichier › Vérifier les fichiers… (fenêtre non modale, une seule à la fois).</summary>
+    private void ShowFilesCheckWindow()
+    {
+        if (_filesCheckWindow is { } open)
+        {
+            open.Activate();
+            RunSafely(open.CheckAsync);
+            return;
+        }
+        _filesCheckWindow = new FilesCheckWindow(Vm);
+        _filesCheckWindow.Closed += (_, _) => _filesCheckWindow = null;
+        _filesCheckWindow.Show(this);
+    }
+
+    /// <summary>Clic droit › Ajouter un mot-clé… : un mot-clé du thésaurus, ou un nouveau, pour les photos choisies.</summary>
+    private void AddKeyword_Click(object? sender, RoutedEventArgs e) => RunSafely(async () =>
+    {
+        var items = SelectedPhotos();
+        if (items.Count == 0) return;
+        IReadOnlyList<Core.Storage.KeywordNode> nodes;
+        using (var db = new Core.Storage.PhotoDatabase(Vm.DatabasePath)) nodes = db.GetKeywordTree();
+        var pick = await new KeywordPickerWindow(L.T("Ajouter un mot-clé"),
+            L.F("Mot-clé à ajouter à {0} photo(s) :", items.Count), nodes, new HashSet<long>(), false, true).ShowDialog<KeywordPick?>(this);
+        if (pick is null) return;
+        using (var db = new Core.Storage.PhotoDatabase(Vm.DatabasePath))
+        {
+            var id = pick.NewName is { } name ? db.CreateKeyword(name) : pick.KeywordId;
+            if (id is not { } keywordId) return;
+            var added = db.AddKeywordToPhotos(keywordId, items.Select(i => i.Photo.Id).ToList());
+            Vm.Status = L.F("Mot-clé ajouté à {0} photo(s).", added);
+        }
+        if (Vm.SelectedItem is { } selected) await Vm.Detail.LoadAsync(selected.Photo.Id);
+        if (_keywordsWindow is { } open) await open.ReloadAsync(sync: false);
+    });
+
     private List<PhotoItemViewModel> SelectedPhotos() => ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
 
     private void AddToSeries_Click(object? sender, RoutedEventArgs e) => RunSafely(async () =>
@@ -255,6 +308,10 @@ public partial class MainWindow : Window
         searchByImage.Click += (_, _) => RunSafely(SearchByImageAsync);
         var series = new NativeMenuItem(Strings.MenuSeries);
         series.Click += (_, _) => ShowSeriesWindow();
+        var keywords = new NativeMenuItem(Strings.MenuKeywords);
+        keywords.Click += (_, _) => ShowKeywordsWindow();
+        var checkFiles = new NativeMenuItem(Strings.MenuCheckFiles);
+        checkFiles.Click += (_, _) => ShowFilesCheckWindow();
         var exportArchive = new NativeMenuItem(Strings.MenuExportArchive);
         exportArchive.Click += (_, _) => RunSafely(ExportArchiveAsync);
         var importArchive = new NativeMenuItem(Strings.MenuImportArchive);
@@ -289,10 +346,12 @@ public partial class MainWindow : Window
             duplicates,
             people,
             series,
+            keywords,
             slideshow,
             statistics,
             export,
             backup,
+            checkFiles,
             settings,
             new NativeMenuItemSeparator(),
             quit,

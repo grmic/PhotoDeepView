@@ -48,6 +48,92 @@ public sealed class LightroomCatalogReader
         }
     }
 
+    /// <summary>
+    /// Mots-clés des fichiers donnés, avec leur hiérarchie (« Lieux|Suisse|Lavaux »), lus en lecture seule dans le catalogue.
+    /// Un catalogue sans tables de mots-clés renvoie une liste vide.
+    /// </summary>
+    public IReadOnlyDictionary<long, IReadOnlyList<string[]>> ReadKeywords(string catalogPath, IEnumerable<long> fileIds)
+    {
+        var wanted = fileIds.ToHashSet();
+        try
+        {
+            return ReadKeywordsFrom(catalogPath, wanted);
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode is 5 or 6) // Lightroom est ouvert : on lit une copie
+        {
+            var copy = CopyToTemp(catalogPath);
+            try
+            {
+                return ReadKeywordsFrom(copy, wanted);
+            }
+            finally
+            {
+                SqliteConnection.ClearAllPools();
+                TryDelete(copy);
+            }
+        }
+    }
+
+    private static Dictionary<long, IReadOnlyList<string[]>> ReadKeywordsFrom(string dbPath, HashSet<long> wanted)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = dbPath,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString());
+        connection.Open();
+        var tables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table';";
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) tables.Add(r.GetString(0));
+        }
+        var result = new Dictionary<long, IReadOnlyList<string[]>>();
+        if (!tables.Contains("AgLibraryKeyword") || !tables.Contains("AgLibraryKeywordImage") || !tables.Contains("Adobe_images")) return result;
+
+        // Arbre des mots-clés : la racine de Lightroom n'a pas de nom.
+        var nodes = new Dictionary<long, (string? Name, long? Parent)>();
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT id_local, name, parent FROM AgLibraryKeyword;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                nodes[r.GetInt64(0)] = (r.IsDBNull(1) ? null : r.GetValue(1)?.ToString(), r.IsDBNull(2) ? null : Convert.ToInt64(r.GetValue(2), System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+        string[] PathOf(long id)
+        {
+            var path = new List<string>();
+            for (long? current = id; current is { } c && nodes.TryGetValue(c, out var node) && path.Count < 50; current = node.Parent)
+            {
+                if (!string.IsNullOrWhiteSpace(node.Name)) path.Insert(0, node.Name.Trim());
+            }
+            return [.. path];
+        }
+
+        var lists = new Dictionary<long, List<string[]>>();
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.CommandText = "SELECT i.rootFile, ki.tag FROM AgLibraryKeywordImage ki JOIN Adobe_images i ON i.id_local = ki.image;";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                if (r.IsDBNull(0) || r.IsDBNull(1)) continue;
+                var file = Convert.ToInt64(r.GetValue(0), System.Globalization.CultureInfo.InvariantCulture);
+                if (!wanted.Contains(file)) continue;
+                var path = PathOf(Convert.ToInt64(r.GetValue(1), System.Globalization.CultureInfo.InvariantCulture));
+                if (path.Length == 0) continue;
+                if (!lists.TryGetValue(file, out var list)) lists[file] = list = [];
+                if (!list.Any(p => p.SequenceEqual(path, StringComparer.OrdinalIgnoreCase))) list.Add(path);
+            }
+        }
+        foreach (var (file, list) in lists) result[file] = list;
+        return result;
+    }
+
     private static List<LightroomReference> ReadFrom(string dbPath, string reportedCatalogPath)
     {
         var cs = new SqliteConnectionStringBuilder

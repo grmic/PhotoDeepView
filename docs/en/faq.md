@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 1.5.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 1.6.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -101,7 +101,13 @@ Databases created with **File › New database…** are where you saved them.
 A single database is enough for a whole photo library, even with several folders. Separate databases are useful to keep things apart, for example one per external drive or per project.
 
 **I moved my photos.**
-Add the new folder and run indexing again. Photos already described are recognised by their content and are not described again. The records of the old location can then be removed from the index.
+**File › Check files…**, then **Search another folder…** pointing to the new location: the photos found (same name, same size, same content) are relinked to their new path, with their records, descriptions, keywords and faces ([guide](user-guide.md#8f-external-drives-and-missing-files)). Remember to add the new folder to the photo folders too.
+
+**My photos are on an external drive.**
+When the drive is unplugged, its photos can still be viewed (record, thumbnail, preview) and are marked **Offline**. Previews are prepared after each indexing run; **File › Check files… › Prepare for offline viewing** computes them right away.
+
+**How do I organise my keywords?**
+**File › Keywords…**: rename, merge, file under another keyword, discard. Lightroom keywords, hierarchy included, can be imported. Only the database changes: not the files, not the catalogs.
 
 **"This database comes from a newer version of PhotoDeepView".**
 The database was updated by a newer version (on another computer, for example). It was neither opened nor modified: update PhotoDeepView (**Help › Check for updates…**).

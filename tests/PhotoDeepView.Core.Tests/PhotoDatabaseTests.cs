@@ -332,6 +332,9 @@ public class PhotoDatabaseTests
         c.Open();
         using var cmd = c.CreateCommand();
         cmd.CommandText = """
+            DROP TABLE keyword_aliases;
+            DROP TABLE photo_keywords;
+            DROP TABLE keywords;
             DROP TABLE series_photos;
             DROP TABLE series;
             DROP TABLE embeddings;
