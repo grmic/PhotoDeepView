@@ -130,6 +130,14 @@ public partial class MainWindow : Window
         if (_keywordsWindow is { } open) await open.ReloadAsync(sync: false);
     });
 
+    /// <summary>Clic droit › Textes de publication… : légende, réseaux et texte alternatif des photos choisies.</summary>
+    private void PublishTexts_Click(object? sender, RoutedEventArgs e)
+    {
+        var items = SelectedPhotos();
+        if (items.Count == 0) return;
+        new PublishTextsWindow(Vm, items.Take(200).ToList()).Show(this);
+    }
+
     private List<PhotoItemViewModel> SelectedPhotos() => ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
 
     private void AddToSeries_Click(object? sender, RoutedEventArgs e) => RunSafely(async () =>

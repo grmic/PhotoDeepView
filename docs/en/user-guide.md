@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 1.6.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 1.7.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -31,6 +31,7 @@ Nothing leaves your network: no photo is sent to the Internet.
    - [Series and projects](#8d-series-and-projects)
    - [Hierarchical keywords](#8e-hierarchical-keywords)
    - [External drives and missing files](#8f-external-drives-and-missing-files)
+   - [Publishing texts](#8g-publishing-texts)
 9. [Index databases](#9-index-databases)
    - [Backing up and transferring the database](#backing-up-and-transferring-the-database)
    - [Statistics](#database-statistics)
@@ -450,6 +451,7 @@ For the contact sheet, the CSV and the mini-site, the export window shows the li
 | Lightroom | catalog, location of the photo in Lightroom, match level (same file, certain, probable) |
 | AI | description, main subject, keywords, visible elements, people, AI model |
 | AI chat | chat answers you saved, with the model and the date |
+| Publication | caption, social media caption, alt text (the ones you saved, see [Publishing texts](#8g-publishing-texts)) |
 | Other | rendering (colour, black and white…), star rating, collection, record edited by hand |
 
 The **Preset** menu ticks a common selection at once: **Standard** (name, date, people, description, keywords: the default), **Minimal** (name and date), **Complete** (everything except the full path) and **Lightroom** (name, date, catalog, location, match). As soon as you change the list, the preset becomes "Custom".
@@ -461,7 +463,7 @@ An attribute that is empty for a photo is **not shown**: a photo that is in no c
 Choose a folder: PhotoDeepView creates a **new folder** in it named after the title ("Summer 2026", otherwise "Summer 2026 (2)"…: nothing is ever overwritten). Open the `index.html` file it contains:
 
 - the home page shows the photos in a grid, with a **search box**: type a few words, and the photos that contain all of them stay shown (accents and capitals ignored);
-- a click opens the **photo page**: the picture in large (1600 px) and all the chosen attributes, with Previous and Next;
+- a click opens the **photo page**: the picture in large (1600 px) and all the chosen attributes, with Previous and Next. If you saved an **alt text** for the photo, it becomes the image's `alt` attribute (otherwise the file name), which helps screen readers;
 - the site works **offline** and loads nothing from the Internet. It follows the system's light or dark mode.
 
 The originals are not copied: only thumbnails and reduced images, in the `vignettes` and `images` subfolders. You can send the whole folder (as a ZIP for example) or copy it to a USB stick.
@@ -485,6 +487,15 @@ A **series** (or project) gathers photos you choose, in the order you want: an e
 **Adding photos.** Select them in the list (Cmd/Ctrl or Shift + click to take several), then right-click › **Add to a series…**: choose an existing series or name a new one. A photo can be in several series.
 
 **When a series is shown**, the right-click menu also offers **Remove from the series** (the photo stays in the database), **Move earlier in the series** and **Move later in the series** to change the order. Exports (contact sheet, CSV, mini-site, copy) follow the order of the list: the simplest way to prepare the files of an exhibition.
+
+**Suggesting a hanging order.** In the **My series** tab, **Suggest an order…** opens the window "Order of the series “name”" (it stays open next to the main window). Two ways to go about it:
+
+- **Ask the AI** sends the model text only: the descriptions (without the keyword line), the keywords, the dates and the series note, **not the images**. A series cannot exceed 60 photos. The model proposes a curator's order: a strong opening, a thread, transitions that echo each other, a rhythm alternating wide and close shots, two near-identical images never side by side, an ending. It explains it in 3 to 6 sentences, shown under the thumbnails. The **Instructions** box (remembered) lets you guide it: start with…, end on…, alternate colour and black and white…
+- **Visual transitions** is computed on your computer, without AI: starting from the photo currently first, each photo is followed by the most similar of the remaining ones (colours, light, composition; the same visual signature as search by image).
+
+The proposed order is shown as numbered thumbnails. **It is applied only if you click "Apply this order"**; **Restore the previous order** then undoes it. Exports follow the series order. Your photos are never modified.
+
+![Series order](../images/en/ordre-exposition.png)
 
 **Suggested sessions.** The second tab groups the photos taken during the same outing: photos from the same day with no long gap between them (2 hours by default), at the same place if they have a GPS position (less than 3 km apart). The suggested name uses the date, the folder name if it means something, or the recognised people. Each suggestion shows the number of photos, the duration, the times, the place, the cameras and the people.
 
@@ -541,6 +552,36 @@ Your photos can be on an external drive or a network share (NAS). When it is not
 ![Check files](../images/en/verifier-fichiers.png)
 
 **No file is moved, renamed or deleted**: only the paths stored in the database change, and only if you confirm.
+
+## 8g. Publishing texts
+
+For an exhibition, a website, a book or Instagram you need texts: a caption, a text for social media, an alt text for visually impaired people. PhotoDeepView has the local vision model (the same server as for descriptions) write them and leaves you to review them. Select one or more photos, then right-click › **Publishing texts…**. The window stays open next to the main window.
+
+![Publishing texts](../images/en/textes-publication.png)
+
+**The three texts.**
+
+- **Caption**: one or two sentences for a website, a book or an exhibition label, with no hashtags;
+- **Social media caption**: Instagram style, 2 to 4 sentences followed by 5 to 10 hashtags. A counter shows the length, up to 2,200 characters;
+- **Alt text**: what the image shows, for visually impaired people (the alt attribute of a web page). 250 characters at most, with no hashtags and no "photo of".
+
+The model sees the image, and also the photo's description, keywords, recognised people, date and place (IPTC city and country).
+
+**The window's settings.**
+
+- **Text language**: Français, English, Deutsch, Español, Italiano, Português or Nederlands. By default, the language of the descriptions; your choice is remembered;
+- **Instructions**: a free box for the model (tone, exhibition to mention, hashtags to include…). It is remembered too.
+
+**Writing and saving.**
+
+- **Write with AI** writes the three texts of the photo shown; **Write for the N photos** applies to the whole selection, skipping photos whose texts are already drafted or edited. **Stop** interrupts the writing;
+- you can correct each text by hand; **Copy**, next to each one, puts it on the clipboard;
+- the **◀ ▶** arrows move from one photo to another;
+- **Save** keeps the texts of the photo shown, **Save the N photos** those of the whole selection. **Nothing is saved before this click**, and **nothing is written into your photo files**: the texts are kept in the database, per language. Emptying a text and saving deletes it.
+
+If the photo's file is offline or missing, the model cannot write: it needs the image.
+
+**Exports.** Saved texts form the **Publication** attribute group (Caption, Social media caption, Alt text) of the CSV, the HTML mini-site and the PDF contact sheet, in the interface language when they exist in that language. The mini-site also uses them as the images' alt text.
 
 ## 9. Index databases
 

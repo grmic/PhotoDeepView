@@ -74,7 +74,10 @@ public partial class SettingsViewModel : ViewModelBase
         AppSettings.AvailableUiLanguages.Select(l => new LanguageOption(l.Code, l.Name)).ToList();
 
     /// <summary>Langues proposées pour les descriptions (le modèle doit savoir écrire dans la langue choisie).</summary>
-    public IReadOnlyList<LanguageOption> DescriptionLanguages { get; } =
+    public IReadOnlyList<LanguageOption> DescriptionLanguages => TextLanguages;
+
+    /// <summary>Langues proposées pour les textes écrits par le modèle (descriptions, textes de publication).</summary>
+    public static IReadOnlyList<LanguageOption> TextLanguages { get; } =
     [
         new("fr", "Français"), new("en", "English"), new("de", "Deutsch"), new("es", "Español"),
         new("it", "Italiano"), new("pt", "Português"), new("nl", "Nederlands"),

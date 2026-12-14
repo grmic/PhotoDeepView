@@ -50,7 +50,7 @@ public static class PromptBuilder
     private static bool Mentions(string text, params string[] words) =>
         words.Any(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
 
-    private static string LanguageName(string languageCode)
+    internal static string LanguageName(string languageCode)
     {
         try
         {

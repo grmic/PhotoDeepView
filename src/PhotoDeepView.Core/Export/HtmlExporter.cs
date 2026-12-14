@@ -86,6 +86,10 @@ public static class HtmlExporter
     private static string PageName(int i) => string.Create(CultureInfo.InvariantCulture, $"{i + 1:0000}.html");
 
     /// <summary>Échappe les caractères spéciaux du HTML ; les accents restent lisibles (pages en UTF-8).</summary>
+    /// <summary>Texte alternatif de l'image : celui que l'utilisateur a validé, sinon le nom du fichier.</summary>
+    private static string AltOf(ExportItem item) =>
+        item.PublishText(Publishing.PublishKinds.AltText) is { Length: > 0 } alt ? alt : item.FileName;
+
     internal static string E(string text)
     {
         var sb = new StringBuilder(text.Length + 16);
@@ -163,7 +167,7 @@ public static class HtmlExporter
             var searchable = string.Join(" ", values.Select(v => v.Value).Append(items[i].FileName));
             html.Append(CultureInfo.InvariantCulture, $"<a class=\"card\" href=\"photos/{PageName(i)}\" data-text=\"{E(searchable)}\">");
             html.Append(hasImage[i]
-                ? $"<div class=\"thumb\"><img src=\"vignettes/{ImageName(i)}\" alt=\"{E(items[i].FileName)}\" loading=\"lazy\"></div>"
+                ? $"<div class=\"thumb\"><img src=\"vignettes/{ImageName(i)}\" alt=\"{E(AltOf(items[i]))}\" loading=\"lazy\"></div>"
                 : $"<div class=\"thumb\">{E(L.T("aperçu indisponible"))}</div>");
             html.Append("<div class=\"info\">");
             var name = values.FirstOrDefault(v => v.Field.Key == "name").Value;
@@ -213,7 +217,7 @@ public static class HtmlExporter
         html.Append(CultureInfo.InvariantCulture, $"</nav><span class=\"count\">{i + 1} / {items.Count}</span></header>");
         html.Append("<main class=\"photo\"><div>");
         html.Append(hasImage
-            ? $"<img src=\"../images/{ImageName(i)}\" alt=\"{E(item.FileName)}\">"
+            ? $"<img src=\"../images/{ImageName(i)}\" alt=\"{E(AltOf(item))}\">"
             : $"<div class=\"missing\">{E(L.T("aperçu indisponible"))}</div>");
         html.Append("</div><dl>");
         foreach (var (field, value) in ExportFields.Values(item, fields))

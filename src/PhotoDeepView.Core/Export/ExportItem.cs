@@ -21,6 +21,17 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
     /// <summary>Mots-clés du thésaurus (renommés et fusionnés), sans la hiérarchie.</summary>
     public IReadOnlyList<string> Keywords { get; init; } = [];
 
+    /// <summary>Textes de publication validés (légende, réseaux, texte alternatif), toutes langues.</summary>
+    public IReadOnlyList<Publishing.PublishText> PublishTexts { get; init; } = [];
+
+    /// <summary>Texte de publication de ce type : dans la langue de l'interface s'il existe, sinon le premier.</summary>
+    public string PublishText(string kind)
+    {
+        var texts = PublishTexts.Where(t => t.Kind == kind).ToList();
+        return (texts.FirstOrDefault(t => t.Language.StartsWith(L.Language, StringComparison.OrdinalIgnoreCase)) ?? texts.FirstOrDefault())?.Text
+            ?? string.Empty;
+    }
+
     /// <summary>Collection exportée (vide si l'export vient d'une recherche ou d'une sélection).</summary>
     public string Collection { get; init; } = string.Empty;
 
@@ -53,6 +64,7 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
                 Metadata = database.GetMetadata(id),
                 ChatAnswers = database.GetAnnotations(id),
                 Keywords = database.GetKeywordNamesOfPhoto(id),
+                PublishTexts = database.GetPublishTexts(id),
                 Collection = collection ?? string.Empty,
             });
         }

@@ -91,6 +91,15 @@ public sealed record AppSettings
     /// </summary>
     public bool OfflinePreviews { get; init; } = true;
 
+    /// <summary>Consignes données au modèle pour les textes de publication (ton, exposition, mots-dièse à inclure…).</summary>
+    public string PublishInstructions { get; init; } = string.Empty;
+
+    /// <summary>Langue des textes de publication ; vide = celle des descriptions.</summary>
+    public string PublishLanguage { get; init; } = string.Empty;
+
+    /// <summary>Consignes données au modèle pour proposer l'ordre d'une exposition.</summary>
+    public string ExhibitionInstructions { get; init; } = string.Empty;
+
     /// <summary>Dossiers de photos à indexer, chacun avec son option « sous-dossiers ».</summary>
     public List<PhotoFolderSetting> PhotoFolders { get; init; } = [];
 

@@ -282,4 +282,7 @@
   <data name="MenuKeywords" xml:space="preserve"><value>Keywords…</value></data>
   <data name="MenuCheckFiles" xml:space="preserve"><value>Check files…</value></data>
   <data name="AddKeywordMenu" xml:space="preserve"><value>Add a keyword…</value></data>
+  <data name="PublishTextsMenu" xml:space="preserve">
+    <value>Publishing texts…</value>
+  </data>
 </root>

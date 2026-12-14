@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 18;
+    public const int SchemaVersion = 19;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -262,6 +262,22 @@ public sealed partial class PhotoDatabase : IDisposable
                 CREATE TABLE keyword_aliases (
                     alias      TEXT NOT NULL PRIMARY KEY,
                     keyword_id INTEGER REFERENCES keywords(id) ON DELETE CASCADE
+                );
+                """, tx);
+        }
+        if (current < 19)
+        {
+            // Textes de publication validés par l'utilisateur : légende, légende pour les réseaux, texte alternatif,
+            // un par langue.
+            Execute("""
+                CREATE TABLE publish_texts (
+                    photo_id    INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    kind        TEXT NOT NULL,
+                    language    TEXT NOT NULL,
+                    text        TEXT NOT NULL,
+                    model       TEXT,
+                    updated_utc TEXT NOT NULL,
+                    PRIMARY KEY (photo_id, kind, language)
                 );
                 """, tx);
         }

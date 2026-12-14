@@ -106,7 +106,15 @@ public sealed class SeriesWindow : Window
             if (_main.ShownSeries?.Id == s.Id) _main.ShowPhotos([], L.F("série « {0} » supprimée", s.Name));
             RefreshSeries();
         };
-        var buttons = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { show, rename, delete } };
+        var order = new Button { Content = L.T("Proposer un ordre…") };
+        order.Click += (_, _) =>
+        {
+            if (_series.SelectedItem is not PhotoSeries s) return;
+            var window = new ExhibitionOrderWindow(_main, s);
+            window.Closed += (_, _) => RefreshSeries(s.Id);
+            window.Show(this);
+        };
+        var buttons = new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { show, order, rename, delete } };
         var help = new TextBlock
         {
             Text = L.T("Pour ajouter des photos : sélectionnez-les dans la liste, puis clic droit › Ajouter à une série… Quand une série est affichée, le clic droit propose aussi de retirer des photos ou de les déplacer, et les exports suivent son ordre."),

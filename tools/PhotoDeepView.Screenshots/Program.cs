@@ -197,6 +197,53 @@ Pump(20);
 Save(about, "a-propos.png");
 about.Close();
 
+// Textes de publication (enregistrés pour l'astronaute) et ordre d'exposition d'une série (transitions visuelles).
+using (var db = new PhotoDatabase(vm.DatabasePath))
+{
+    var astronautId = db.GetByPath(Path.Combine(photos, N("astronaute.jpg")))!.Id;
+    var lang = english ? "en" : "fr";
+    db.SavePublishText(astronautId, PhotoDeepView.Core.Publishing.PublishKinds.Caption, lang, english
+        ? "Eileen Collins, the first woman to pilot the Space Shuttle, in her orange launch suit."
+        : "Eileen Collins, première femme pilote de la navette spatiale, dans sa combinaison orange de lancement.", "qwen/qwen3-vl-8b");
+    db.SavePublishText(astronautId, PhotoDeepView.Core.Publishing.PublishKinds.Social, lang, english
+        ? "A smile before the countdown. Portrait of astronaut Eileen Collins, with the flag and a model of the shuttle behind her.\n#portrait #astronaut #space #nasa #history"
+        : "Un sourire avant le compte à rebours. Portrait de l'astronaute Eileen Collins, avec le drapeau et une maquette de la navette derrière elle.\n#portrait #astronaute #espace #nasa #histoire", "qwen/qwen3-vl-8b");
+    db.SavePublishText(astronautId, PhotoDeepView.Core.Publishing.PublishKinds.AltText, lang, english
+        ? "Smiling woman in an orange spacesuit holding a white helmet, in front of an American flag and a model of the Space Shuttle."
+        : "Femme souriante en combinaison spatiale orange tenant un casque blanc, devant un drapeau américain et une maquette de la navette spatiale.", "qwen/qwen3-vl-8b");
+}
+var publish = new PublishTextsWindow(vm, vm.Results.Where(r => r.FileName == N("astronaute.jpg") || r.FileName == N("photographe.jpg")).OrderBy(r => r.FileName != N("astronaute.jpg")).ToList());
+publish.Show(main);
+for (var i = 0; i < 20; i++)
+{
+    Thread.Sleep(30);
+    Pump(5);
+}
+Save(publish, "textes-publication.png");
+publish.Close();
+using (var db = new PhotoDatabase(vm.DatabasePath))
+{
+    db.CreateSeries(english ? "Book “Summer 2026”" : "Livre « Été 2026 »",
+        db.Search(string.Empty).Where(p => !p.Path.Contains("web", StringComparison.Ordinal)).OrderBy(p => p.Path, StringComparer.Ordinal).Select(p => p.Id));
+}
+var orderSeries = vm.GetSeries().First(s => s.Name.StartsWith(english ? "Book" : "Livre", StringComparison.Ordinal));
+var orderWindow = new ExhibitionOrderWindow(vm, orderSeries);
+orderWindow.Show(main);
+Pump(20);
+var proposeTask = orderWindow.ProposeAsync(useAi: false);
+for (var i = 0; i < 60 && !proposeTask.IsCompleted; i++)
+{
+    Thread.Sleep(30);
+    Pump(5);
+}
+for (var i = 0; i < 20; i++)
+{
+    Thread.Sleep(30);
+    Pump(5);
+}
+Save(orderWindow, "ordre-exposition.png");
+orderWindow.Close();
+
 // Mots-clés hiérarchiques : une hiérarchie venue des métadonnées (comme celle de Lightroom), les mots-clés
 // simples des descriptions la rejoignent.
 using (var db = new PhotoDatabase(vm.DatabasePath))
