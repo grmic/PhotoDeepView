@@ -134,7 +134,9 @@ public static class WebSiteIndexer
     /// Chemin complet avec les liens symboliques résolus (macOS : /var → /private/var, que SQLite renvoie déjà résolu).
     /// Sans cela, le cache d'un site ne paraîtrait pas dans la racine du cache et ne serait jamais supprimé.
     /// </summary>
-    internal static string ResolvedPath(string path)
+    internal static string ResolvedPath(string path) => ResolvedPath(path, 0);
+
+    private static string ResolvedPath(string path, int depth)
     {
         var full = Path.GetFullPath(path);
         var root = Path.GetPathRoot(full) ?? string.Empty;
@@ -148,7 +150,8 @@ public static class WebSiteIndexer
                 FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
                 if (!info.Exists) return Path.Combine([current, .. parts[(i + 1)..]]);
                 if (info.LinkTarget is not null && info.ResolveLinkTarget(returnFinalTarget: true) is { } target)
-                    current = Path.GetFullPath(target.FullName);
+                    // La cible peut elle-même passer par un lien (macOS : /var/… → /private/var/…).
+                    current = depth < 16 ? ResolvedPath(target.FullName, depth + 1) : Path.GetFullPath(target.FullName);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

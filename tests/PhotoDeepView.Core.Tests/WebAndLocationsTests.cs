@@ -518,12 +518,15 @@ public class WebAndLocationsTests
     {
         // macOS : /var est un lien vers /private/var ; SQLite renvoie le chemin résolu, le site garde l'autre.
         using var tmp = new TempFolder();
-        var real = Path.Combine(tmp.Path, "reel");
+        // « alias » imite /var → /private/var ; « lien » pointe vers alias/reel, une cible qui passe elle-même par un lien.
+        var real = Path.Combine(tmp.Path, "prive", "reel");
         Directory.CreateDirectory(real);
+        var alias = Path.Combine(tmp.Path, "alias");
         var link = Path.Combine(tmp.Path, "lien");
         try
         {
-            Directory.CreateSymbolicLink(link, real);
+            Directory.CreateSymbolicLink(alias, Path.Combine(tmp.Path, "prive"));
+            Directory.CreateSymbolicLink(link, Path.Combine(alias, "reel"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
