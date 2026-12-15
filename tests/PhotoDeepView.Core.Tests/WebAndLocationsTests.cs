@@ -512,4 +512,33 @@ public class WebAndLocationsTests
             Assert.False(db.GetWebCandidates(webPhoto.Id).Single(c => c.CandidateId == original.Id).AiVerdict);
         }
     }
+
+    [Fact]
+    public void Removing_a_site_deletes_its_cache_even_when_the_paths_go_through_a_symbolic_link()
+    {
+        // macOS : /var est un lien vers /private/var ; SQLite renvoie le chemin résolu, le site garde l'autre.
+        using var tmp = new TempFolder();
+        var real = Path.Combine(tmp.Path, "reel");
+        Directory.CreateDirectory(real);
+        var link = Path.Combine(tmp.Path, "lien");
+        try
+        {
+            Directory.CreateSymbolicLink(link, real);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip("liens symboliques non autorisés ici");
+        }
+        using var db = new PhotoDatabase(Path.Combine(real, "pdv.db"));
+        var start = new Uri("https://exemple.ch/");
+        var cacheThroughLink = WebSiteIndexer.SiteCacheFolder(Path.Combine(link, "pdv.db"), start);
+        Directory.CreateDirectory(Path.Combine(cacheThroughLink, "abc"));
+        File.WriteAllText(Path.Combine(cacheThroughLink, "abc", "image.jpg"), "x");
+        var siteId = db.SaveWebSite(start.AbsoluteUri, start.Host, cacheThroughLink, 10);
+
+        Assert.Equal(WebSiteIndexer.ResolvedPath(Path.Combine(real, "pdv.db")), WebSiteIndexer.ResolvedPath(Path.Combine(link, "pdv.db")));
+        WebSiteIndexer.RemoveSite(db, siteId);
+        Assert.False(Directory.Exists(cacheThroughLink));
+        Assert.True(File.Exists(Path.Combine(real, "pdv.db")));
+    }
 }
