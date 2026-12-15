@@ -244,6 +244,38 @@ public class PhotoDatabaseTests
     }
 
     [Fact]
+    public void A_v23_database_from_a_2_0_preview_without_web_candidates_is_repaired()
+    {
+        using var tmp = new TempFolder();
+        var path = System.IO.Path.Combine(tmp.Path, "pdv.db");
+        using (var db = new PhotoDatabase(path)) db.UpsertPhoto(Sample("/p/a.jpg", "Une église."));
+        SqliteConnection.ClearAllPools();
+        using (var c = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "DROP TABLE web_candidates; PRAGMA user_version = 23;";
+            cmd.ExecuteNonQuery();
+        }
+
+        using (var db = new PhotoDatabase(path))
+        {
+            Assert.Empty(db.GetWebCandidates(1)); // « no such table: web_candidates » avant la réparation
+            Assert.Equal("pdv.db.v23.bak", System.IO.Path.GetFileName(db.BackupPath));
+        }
+        // Une base déjà complète passe aussi sans erreur (CREATE TABLE IF NOT EXISTS).
+        SqliteConnection.ClearAllPools();
+        using (var c = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "PRAGMA user_version = 23;";
+            cmd.ExecuteNonQuery();
+        }
+        using (var db = new PhotoDatabase(path)) Assert.Empty(db.GetWebCandidates(1));
+    }
+
+    [Fact]
     public void Upgrading_a_v5_database_to_the_current_version_backs_it_up_and_keeps_its_data()
     {
         using var tmp = new TempFolder();

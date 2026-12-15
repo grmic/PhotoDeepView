@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 23;
+    public const int SchemaVersion = 24;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -371,6 +371,21 @@ public sealed partial class PhotoDatabase : IDisposable
                     photo_id INTEGER NOT NULL REFERENCES web_images(photo_id) ON DELETE CASCADE,
                     page_url TEXT NOT NULL,
                     PRIMARY KEY (photo_id, page_url)
+                );
+                """, tx);
+        }
+
+        if (current < 24)
+        {
+            // 2.0.1 : une base passée en v23 avec une préversion de la 2.0 n'a pas la table des originaux possibles.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS web_candidates (
+                    photo_id     INTEGER NOT NULL REFERENCES web_images(photo_id) ON DELETE CASCADE,
+                    candidate_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    score        REAL NOT NULL,
+                    ai_verdict   INTEGER,
+                    ai_score     REAL,
+                    PRIMARY KEY (photo_id, candidate_id)
                 );
                 """, tx);
         }

@@ -3,6 +3,7 @@
 ## 2.0.1
 
 - **Retrait d'un site web sur macOS** : le cache du site n'était pas supprimé quand le chemin de la base passait par un lien symbolique (par exemple `/var` → `/private/var`), car les deux chemins n'étaient pas comparés sous la même forme. Les liens sont maintenant résolus des deux côtés avant de supprimer un fichier ou le cache d'un site.
+- **Erreur « no such table: web_candidates »** en cherchant l'original d'une image du web, avec une base passée en version 23 par une préversion de la 2.0 : la base passe en version 24, qui ajoute la table manquante (sauvegarde automatique avant migration).
 
 ## 2.0.0
 
