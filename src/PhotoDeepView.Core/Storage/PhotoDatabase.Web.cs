@@ -240,4 +240,8 @@ public sealed partial class PhotoDatabase
     public void SetWebCandidateVerdict(long webPhotoId, long candidateId, bool sameShot, double confidence) =>
         Execute("UPDATE web_candidates SET ai_verdict = $v, ai_score = $s WHERE photo_id = $p AND candidate_id = $c;", null,
             ("$p", webPhotoId), ("$c", candidateId), ("$v", sameShot ? 1 : 0), ("$s", Math.Clamp(confidence, 0, 1)));
+
+    /// <summary>Oublie l'avis de l'IA sur les originaux possibles d'une image (nouvelle recherche demandée par l'utilisateur).</summary>
+    public void ClearWebCandidateVerdicts(long webPhotoId) =>
+        Execute("UPDATE web_candidates SET ai_verdict = NULL, ai_score = NULL WHERE photo_id = $p;", null, ("$p", webPhotoId));
 }

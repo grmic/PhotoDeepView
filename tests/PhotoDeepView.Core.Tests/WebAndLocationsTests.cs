@@ -510,6 +510,9 @@ public class WebAndLocationsTests
             Assert.Equal(WebMatchKind.None, info.MatchKind);
             Assert.Null(info.OriginalId);
             Assert.False(db.GetWebCandidates(webPhoto.Id).Single(c => c.CandidateId == original.Id).AiVerdict);
+            Assert.Empty(WebOriginalVerifier.NeedingVerification(db, [webPhoto.Id])); // déjà jugé : pas de nouvel appel
+            db.ClearWebCandidateVerdicts(webPhoto.Id); // « Chercher l'original à nouveau » : l'IA juge à nouveau
+            Assert.Equal([webPhoto.Id], WebOriginalVerifier.NeedingVerification(db, [webPhoto.Id]));
         }
     }
 

@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.0.2. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.0.3. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -117,7 +117,7 @@ Dans la fiche d'une image du web :
 
 - **Afficher l'original** montre la photo de la bibliothèque ;
 - **Ce n'est pas l'original** retire la proposition ; PhotoDeepView ne cherchera plus d'original pour cette image ;
-- **Chercher l'original à nouveau** relance la recherche automatique (et la vérification par l'IA si elle est activée) ;
+- **Chercher l'original à nouveau** relance la recherche automatique, puis la vérification par l'IA si elle est activée (l'IA juge à nouveau les photos ressemblantes). Une barre animée et une phrase sous le résumé montrent l'avancement, puis le résultat : original retrouvé, confirmé par l'IA, lien probable avec son pourcentage, ou aucune photo ressemblante. Si des photos n'ont pas encore de signature visuelle, la phrase le signale ;
 - **Originaux possibles (N)** montre les photos ressemblantes, avec leur pourcentage et l'avis de l'IA.
 
 ![Image d'un site web dans la liste](images/fiche-image-web.png)
