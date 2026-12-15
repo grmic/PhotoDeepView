@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.0.2
+
+- **Liens symboliques en chaîne** : quand la cible d'un lien passe elle-même par un lien (macOS : `/var` → `/private/var`), elle est maintenant résolue à son tour avant de comparer les chemins du cache d'un site. Le test ajouté en 2.0.1 échouait sur Mac pour cette raison.
+
 ## 2.0.1
 
 - **Retrait d'un site web sur macOS** : le cache du site n'était pas supprimé quand le chemin de la base passait par un lien symbolique (par exemple `/var` → `/private/var`), car les deux chemins n'étaient pas comparés sous la même forme. Les liens sont maintenant résolus des deux côtés avant de supprimer un fichier ou le cache d'un site.
