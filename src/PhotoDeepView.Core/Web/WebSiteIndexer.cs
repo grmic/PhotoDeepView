@@ -117,7 +117,7 @@ public static class WebSiteIndexer
     /// <summary>Supprime un fichier du cache, seulement s'il est bien dans le dossier du cache du site.</summary>
     private static void DeleteCachedFile(string? path, string siteCache)
     {
-        if (path is null || !LocationFilter.IsUnder(Path.GetFullPath(path), Path.GetFullPath(siteCache))) return;
+        if (path is null || !LocationFilter.IsUnder(ResolvedPath(path), ResolvedPath(siteCache))) return;
         try
         {
             File.Delete(path);
@@ -130,10 +130,38 @@ public static class WebSiteIndexer
         }
     }
 
+    /// <summary>
+    /// Chemin complet avec les liens symboliques résolus (macOS : /var → /private/var, que SQLite renvoie déjà résolu).
+    /// Sans cela, le cache d'un site ne paraîtrait pas dans la racine du cache et ne serait jamais supprimé.
+    /// </summary>
+    internal static string ResolvedPath(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(full) ?? string.Empty;
+        var current = root;
+        var parts = full[root.Length..].Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < parts.Length; i++)
+        {
+            current = Path.Combine(current, parts[i]);
+            try
+            {
+                FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
+                if (!info.Exists) return Path.Combine([current, .. parts[(i + 1)..]]);
+                if (info.LinkTarget is not null && info.ResolveLinkTarget(returnFinalTarget: true) is { } target)
+                    current = Path.GetFullPath(target.FullName);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return Path.Combine([current, .. parts[(i + 1)..]]);
+            }
+        }
+        return current;
+    }
+
     private static void DeleteCacheFolder(string folder, string cacheRoot)
     {
-        var full = Path.GetFullPath(folder);
-        if (!LocationFilter.IsUnder(full, Path.GetFullPath(cacheRoot)) || !Directory.Exists(full)) return;
+        var full = ResolvedPath(folder);
+        if (!LocationFilter.IsUnder(full, ResolvedPath(cacheRoot)) || !Directory.Exists(full)) return;
         try
         {
             Directory.Delete(full, recursive: true);

@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.0.1
+
+- **Retrait d'un site web sur macOS** : le cache du site n'était pas supprimé quand le chemin de la base passait par un lien symbolique (par exemple `/var` → `/private/var`), car les deux chemins n'étaient pas comparés sous la même forme. Les liens sont maintenant résolus des deux côtés avant de supprimer un fichier ou le cache d'un site.
+
 ## 2.0.0
 
 - **Filtre « Emplacements »** : un bouton au-dessus de la liste, avec une case par dossier ou disque à indexer, par site web indexé et, s'il y en a, « Autres emplacements » (dossier retiré de la liste, base importée). Chaque ligne indique son nombre de photos, et « hors ligne » pour un disque débranché ; « seulement » ne garde qu'un emplacement, « Tout afficher » coche tout. Par exemple, décocher `G:\` pour ne voir que les photos de `C:\`. Le filtre s'applique à la recherche classique et en langage naturel (sans relancer l'IA), aux photos semblables et aux listes des autres fenêtres (couleur, frise, personnes, séries…). Les collections intelligentes l'enregistrent avec leur recherche.
