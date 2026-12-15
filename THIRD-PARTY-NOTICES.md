@@ -10,6 +10,7 @@ The icon (photo © Micg) is not MIT-licensed: all rights reserved, see [packagin
 |---|---|---|
 | .NET, Microsoft.Data.Sqlite, ONNX Runtime | MIT | |
 | Avalonia UI | MIT | |
+| AngleSharp | MIT | |
 | CommunityToolkit.Mvvm | MIT | |
 | MetadataExtractor | Apache 2.0 | |
 | Magick.NET / ImageMagick | Apache 2.0 / ImageMagick License | |

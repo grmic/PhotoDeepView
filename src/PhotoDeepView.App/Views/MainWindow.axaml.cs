@@ -294,6 +294,43 @@ public partial class MainWindow : Window
 
     private MainViewModel Vm => (MainViewModel)DataContext!;
 
+    // ---------- Web (2.0) ----------
+
+    /// <summary>Ouvre une adresse de la section « Web » de la fiche dans le navigateur (http et https seulement).</summary>
+    private void WebLink_Click(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is not WebLinkItem link) return;
+        if (!Uri.TryCreate(link.Url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)) return;
+        RunSafely(async () => await Launcher.LaunchUriAsync(uri));
+    }
+
+    private void ShowWebOriginal_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm.Detail.WebOriginalId is { } id) Vm.ShowPhotos([id], L.T("original de l'image du web"));
+    }
+
+    private void RejectWebOriginal_Click(object? sender, RoutedEventArgs e) => RunSafely(() => Vm.SetWebOriginalAsync(Vm.Detail.PhotoId, null));
+
+    private void ResetWebOriginal_Click(object? sender, RoutedEventArgs e) => RunSafely(() => Vm.SetWebOriginalAsync(Vm.Detail.PhotoId, null, reset: true));
+
+    private void ShowWebCandidates_Click(object? sender, RoutedEventArgs e) => Vm.ShowWebCandidates(Vm.Detail.PhotoId);
+
+    private void ShowWebCopies_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm.Detail.WebCopies.Count > 0) Vm.ShowPhotos(Vm.Detail.WebCopies, L.T("images du web de cette photo"));
+    }
+
+    /// <summary>Clic droit avec deux photos sélectionnées, une image du web et une photo de la bibliothèque : les lier.</summary>
+    private void LinkWebOriginal_Click(object? sender, RoutedEventArgs e) => Vm.Status = Vm.LinkWebOriginal(SelectedPhotos());
+
+    private void ShowWebSites() => new WebSitesWindow(Vm).Show(this);
+
+    /// <summary>Bouton « seulement » du filtre « Emplacements ».</summary>
+    private void LocationOnly_Click(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is LocationItem item) Vm.ShowOnlyLocation(item);
+    }
+
     private bool _closing;
 
     /// <summary>
@@ -352,6 +389,8 @@ public partial class MainWindow : Window
         series.Click += (_, _) => ShowSeriesWindow();
         var colorSearch = new NativeMenuItem(Strings.MenuColorSearch);
         colorSearch.Click += (_, _) => new ColorSearchWindow(Vm).Show(this);
+        var webSites = new NativeMenuItem(Strings.MenuWebSites);
+        webSites.Click += (_, _) => ShowWebSites();
         var timeline = new NativeMenuItem(Strings.MenuTimeline);
         timeline.Click += (_, _) => new TimelineWindow(Vm).Show(this);
         var sales = new NativeMenuItem(Strings.MenuSales);
@@ -389,6 +428,8 @@ public partial class MainWindow : Window
             newDb,
             openDb,
             _recentItem,
+            new NativeMenuItemSeparator(),
+            webSites,
             new NativeMenuItemSeparator(),
             prepare,
             analyzeAll,

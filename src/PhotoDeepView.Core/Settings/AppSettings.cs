@@ -91,6 +91,9 @@ public sealed record AppSettings
     /// </summary>
     public bool OfflinePreviews { get; init; } = true;
 
+    /// <summary>Sites web : faire confirmer par le modèle d'IA local les liens probables entre une image du web et son original.</summary>
+    public bool VerifyWebOriginalsWithAi { get; init; } = true;
+
     /// <summary>Consignes données au modèle pour les textes de publication (ton, exposition, mots-dièse à inclure…).</summary>
     public string PublishInstructions { get; init; } = string.Empty;
 

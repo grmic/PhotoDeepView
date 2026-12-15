@@ -368,6 +368,56 @@ for (var i = 0; i < 20; i++)
 Save(translateWindow, "traduire.png");
 translateWindow.Close();
 
+// 2.0 : un site web indexé (image copiée dans le cache, reliée à son original) et le filtre « Emplacements ».
+{
+    var siteUrl = new Uri("https://www.exemple.ch/");
+    var cache = PhotoDeepView.Core.Web.WebSiteIndexer.SiteCacheFolder(vm.DatabasePath, siteUrl);
+    var webFile = Path.Combine(PhotoDeepView.Core.Web.WebImageDownloader.FolderFor(cache, new Uri(siteUrl, "/images/coucher.jpg")), N("coucher-de-soleil.jpg"));
+    Directory.CreateDirectory(Path.GetDirectoryName(webFile)!);
+    using (var resized = new MagickImage(Path.Combine(photos, N("plage-coucher-de-soleil.jpg"))))
+    {
+        resized.Resize(900, 600);
+        resized.Quality = 80;
+        resized.Write(webFile);
+    }
+    using (var db = new PhotoDatabase(vm.DatabasePath))
+    {
+        var siteId = db.SaveWebSite(siteUrl.AbsoluteUri, siteUrl.Host, cache, 200);
+        Task.Run(() => new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(), new MagickImagePreparer(), null, new VisionSettings(), null)
+        {
+            Fingerprinter = new VisualFingerprinter(),
+        }.RunAsync(Path.GetDirectoryName(webFile)!)).GetAwaiter().GetResult();
+        var webPhoto = db.GetByPath(webFile)!;
+        db.SetAiDescription(webPhoto.Id, english ? "Sunset over the sea, orange sky.\nKeywords: sunset, sea." : "Coucher de soleil sur la mer, ciel orangé.\nMots-clés : coucher de soleil, mer.",
+            english ? "en" : "fr", "qwen/qwen3-vl-8b", "", null);
+        db.SaveWebImage(webPhoto.Id, siteId, new Uri(siteUrl, "/images/coucher.jpg").AbsoluteUri,
+            [new Uri(siteUrl, english ? "/portfolio/seascapes.html" : "/portfolio/marines.html").AbsoluteUri], english ? "Sunset on the beach" : "Coucher de soleil sur la plage");
+        db.MarkWebSiteCrawled(siteId, 12);
+        PhotoDeepView.Core.Web.WebOriginalMatcher.MatchAndSave(db, [webPhoto.Id]);
+    }
+    vm.RefreshLocations();
+    vm.ShowWebSiteImages(vm.GetWebSites()[0], withoutOriginalOnly: false);
+    Pump(60);
+    Save(main, "fiche-image-web.png");
+
+    var sitesWindow = new WebSitesWindow(vm);
+    sitesWindow.Show(main);
+    Pump(40);
+    Save(sitesWindow, "sites-web.png");
+    sitesWindow.Close();
+
+    // Filtre : seulement le dossier de photos (le site est masqué), liste déroulante ouverte.
+    vm.ShowOnlyLocation(vm.Locations[0]);
+    Pump(40);
+    var dropDown = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<DropDownButton>().First();
+    dropDown.Flyout?.ShowAt(dropDown);
+    Pump(60);
+    Save(main, "filtre-emplacements.png");
+    dropDown.Flyout?.Hide();
+    vm.ShowAllLocationsCommand.Execute(null);
+    Pump(10);
+}
+
 // Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).
 if (Environment.GetEnvironmentVariable("PDV_HTML_DEMO") is { Length: > 0 } htmlFolder)
 {
@@ -415,6 +465,7 @@ static string EnglishName(string french) => french switch
     "astronaute.jpg" => "astronaut.jpg",
     "astronaute-portrait.jpg" => "astronaut-portrait.jpg",
     "photographe.jpg" => "photographer.jpg",
+    "coucher-de-soleil.jpg" => "sunset.jpg",
     _ => french,
 };
 

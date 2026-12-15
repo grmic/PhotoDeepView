@@ -6,4 +6,8 @@ namespace PhotoDeepView.Core.Models;
 /// </summary>
 /// <param name="NaturalLanguage">Recherche en langage naturel (sinon : recherche classique, en temps réel).</param>
 /// <param name="Precision">Cran du curseur de précision (0 à 4) pour une recherche en langage naturel.</param>
-public sealed record SmartCollection(long Id, string Name, string Query, bool NaturalLanguage, int Precision, DateTimeOffset CreatedUtc);
+public sealed record SmartCollection(long Id, string Name, string Query, bool NaturalLanguage, int Precision, DateTimeOffset CreatedUtc)
+{
+    /// <summary>Filtre « Emplacements » enregistré avec la recherche ; null : tous les emplacements.</summary>
+    public Locations.LocationFilter? Locations { get; init; }
+}

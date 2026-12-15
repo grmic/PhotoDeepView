@@ -151,12 +151,15 @@ public partial class MainViewModel
                     : L.T("Le mode « Sujet » compare les descriptions : préparez d'abord la recherche en langage naturel (menu Fichier).")
                 : string.Empty;
             var path = DatabasePath;
+            var scope = CurrentLocationScope;
             var (items, missing) = await Task.Run(() =>
             {
                 using var db = new PhotoDatabase(path);
-                var hits = SimilarPhotoFinder.Find(db, source.Signature, source.SubjectVector, model, mode, source.PhotoId);
+                var hits = SimilarPhotoFinder.Find(db, source.Signature, source.SubjectVector, model, mode, source.PhotoId,
+                    scope is null ? SimilarPhotoFinder.DefaultLimit : int.MaxValue);
                 var items = hits.Select(h => (Photo: db.GetById(h.PhotoId), h.Score))
-                    .Where(x => x.Photo is not null)
+                    .Where(x => x.Photo is not null && scope?.Accepts(x.Photo.Path) != false)
+                    .Take(SimilarPhotoFinder.DefaultLimit)
                     .Select(x => (Photo: x.Photo!, x.Score))
                     .ToList();
                 return (items, db.CountWithoutVisualSignature());

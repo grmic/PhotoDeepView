@@ -1,12 +1,12 @@
 # PhotoDeepView user guide
 
-*Version 1.9.3. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.0.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
 PhotoDeepView catalogs a personal photo library. It goes through a folder of photos, reads all their metadata, has each picture described by an AI vision model running on your computer or on your network, finds the Lightroom Classic catalogs that contain each photo, and stores everything in a database you can query in plain language.
 
-Nothing leaves your network: no photo is sent to the Internet.
+Nothing leaves your network: no photo is sent to the Internet. Only indexing a website, if you start it, reads pages on the Internet (section 2a); it only downloads.
 
 **Your files are never modified or deleted.** PhotoDeepView reads photos and Lightroom catalogs without ever writing to them. It only writes to its own database.
 
@@ -16,7 +16,9 @@ Nothing leaves your network: no photo is sent to the Internet.
 
 1. [Before you start](#1-before-you-start)
 2. [Indexing a photo folder](#2-indexing-a-photo-folder)
+   - [Indexing a website](#2a-indexing-a-website)
 3. [Browsing and searching](#3-browsing-and-searching)
+   - [Filtering by location](#filtering-by-location)
    - [Full-screen viewer and slideshow](#3a-full-screen-viewer-and-slideshow)
    - [Searching by image](#3b-searching-by-image)
    - [Searching by colour](#3c-searching-by-colour)
@@ -86,6 +88,54 @@ In both cases, everything already processed stays saved. A new indexing of the s
 **Watching folders (option, off by default).** Tick **Watch these folders and index new photos automatically** under the folder list. While PhotoDeepView is open, photos added or changed in these folders are indexed on their own, about ten seconds after the copy ends (for example after emptying a memory card). The banner shows "Watching: n new or changed photo(s)". If another task is already running, the new photos wait until it is finished. A photo deleted or renamed outside the software is never removed from the database. For photos added while the software was closed, start an indexing: only new or changed photos are processed.
 
 **Indexing again.** A photo changed on disk is processed again. The corrections you made by hand in a record are kept.
+
+## 2a. Indexing a website
+
+PhotoDeepView can also index the images of a website, usually your own (portfolio, shop, blog). This shows you **which photos of your library are published, and where**.
+
+1. Menu **File › Websites…**.
+2. Type the site address, for example `https://www.my-site.ch`, and the maximum number of pages to read (200 by default, up to 5000).
+3. Click **Index the site**. Progress is shown in the banner of the main window, with **Pause** and **Stop**.
+
+![Websites](../images/en/sites-web.png)
+
+**How the site is read.** PhotoDeepView reads the pages like a visitor, without running any JavaScript: it starts from the given page, reads the site's sitemap if there is one, then follows the links to other pages of the **same site**, up to the chosen number of pages. It respects the site's `robots.txt` file (forbidden pages, delay between requests) and waits at least half a second between two requests, so as not to overload the server. It identifies itself as "PhotoDeepView". The images found in the pages are kept: image tags (including the largest version offered by the site and images loaded on scroll), links to a large image, the sharing image and block background images. When the site publishes the same image in several sizes, only the largest is kept.
+
+**The images.** Only real JPEG, PNG and WebP photos of at least 400 pixels on a side are kept: icons, logos and buttons are ignored. The format is checked from the file content, not from its name. The images are copied into a cache next to the database (folder `database-name-web`), then indexed like your photos: AI description, detailed analysis if enabled, visual fingerprint, colours, faces. The record of a web image shows its address, the page or pages where it appears and its alternative text.
+
+**The original in your library.** After indexing, PhotoDeepView looks for the original of each image among your photos, using search by image. It compares the images themselves, never the file names: `DSF1234.RAF` is found even if the site published it as `papillon-blanc-expo.jpg`. Three cases:
+
+- **same file**: identical content;
+- **same image**: different size, compression or black and white, the most common case for a web export;
+- **probable link with the original**, with a percentage: crop, edit or flipped image. The record shows "Probable link with the original: DSF1234.RAF (78 %). To check: compare the two images, then confirm or reject."
+
+The percentage combines the image fingerprint, the comparison of colours, light and composition and, if natural-language search is configured, the subject of the image. For each web image, PhotoDeepView also keeps up to five **possible originals**: the **Possible originals (N)** button in the record shows them in the list, with their percentage.
+
+**Check by the local AI.** If the box **Have the local AI check the probable links (compares the web image and the original side by side)** is ticked in the Websites window (ticked by default), PhotoDeepView sends your vision model the web image and the possible original side by side, and asks whether they are the same shot. If it confirms, the record shows "confirmed by the AI, confidence {n} %"; if it refuses, the suggested original is removed and the next candidate is tried (three at most). Nothing leaves your computer or your local network. Search by image needs the visual signatures of your photos: if some are missing, the Websites window says so, with a **Compute now** button.
+
+Sites often strip the metadata of images. When the original is found, its shooting date, camera and place complete the record of the web image (empty fields only). The original's record in turn shows **Published on the web**, with the pages and an **Open** button for each address, and **Show the web images**.
+
+In the record of a web image:
+
+- **Show the original** displays the photo from the library;
+- **Not the original** removes the suggestion; PhotoDeepView will no longer look for an original for this image;
+- **Look for the original again** restarts the automatic search (and the AI check, if enabled);
+- **Possible originals (N)** shows the similar photos, with their percentage and the AI's opinion.
+
+![Image from a website in the list](../images/en/fiche-image-web.png)
+
+To choose the original yourself, select the web image and its photo in the list (Cmd/Ctrl + click), then right-click › **Link the web image to its original**.
+
+**The Websites window** lists the indexed sites, with their number of images, pages read and the date of the last update. For each site:
+
+- **Update** reads the site again. Images already in the cache are not downloaded again. If all pages could be read, images that are no longer on the site are removed from the database and the cache;
+- **Show the images** and **Without original** display its images in the list;
+- **Search for originals** compares its images with the whole library again, for example after indexing more photos;
+- **Remove** (two clicks to confirm) removes the site, its images and its cache. Your photos are not touched.
+
+The **Show my photos published on the web** button shows all the photos of your library of which a copy was found on a site.
+
+**Limits.** A site whose images are displayed only by JavaScript (some galleries) may look empty: PhotoDeepView only reads what the page contains. A password-protected page is not read. If `robots.txt` does not answer (server error), the site is not read at all, as the rule requires. For your safety, a page of a site cannot make PhotoDeepView contact a device on your local network (router, NAS, printer): only the site you gave can be on the local network. Only index your own sites, or sites you have permission to index.
 
 ## 3. Browsing and searching
 
@@ -175,10 +225,22 @@ Choose "Off" to keep keyword search only. If the model does not answer at search
 
 **Preparation.** Each record must be "prepared" once for natural-language search. This is automatic: after each indexing, and before each search for new or changed records. The status line shows the progress. For a large library already indexed, the first preparation can take a few minutes. You can start it in advance with **File › Prepare natural-language search**.
 
+### Filtering by location
+
+When you index several folders or drives (for example `C:\Photos` and `G:\Archives`), or a website, the **Locations** button above the list, on the right, chooses whose photos are shown. It opens a list with one box per location: each folder of the folder list (📁), each website (🌐) and, if there are any, **Other locations** (photos from a folder removed from the list, or from a database that came from another computer). Each line shows its number of photos, and **offline** when the drive is not connected.
+
+- Untick a location to hide its photos: untick `G:\Archives` to see only the photos of `C:\Photos`.
+- **only**, on the right of a line, keeps just that location.
+- **Show all** ticks everything.
+
+![Locations filter](../images/en/filtre-emplacements.png)
+
+The button reads "Locations: 1 of 3" and changes colour while a filter is active. The filter applies immediately to classic search and natural-language search (without running the AI again), to similar photos and to the lists shown by the other windows (colour, timeline, people, series…), which say how many photos it hides. A **smart collection** also saves the filter: for example "Beaches" limited to drive C. When the application starts, all boxes are ticked.
+
 ### Smart collections
 
 A collection is a **search saved under a name**, for example "Black and white nudes" or "Fuji 2025".
-- **Create**: run a search, natural-language or classic, then click **Save…** next to "Collections" and give it a name. The collection keeps the text, the search type and the chosen precision.
+- **Create**: run a search, natural-language or classic, then click **Save…** next to "Collections" and give it a name. The collection keeps the text, the search type, the chosen precision and the **Locations** filter (if a box is unticked).
 - **Open**: choose it in the **Collections** list. The search is run again each time, so the collection **updates itself** with the photos indexed, described or analysed since.
 - **Change**: open it, change the search, then save it under the same name. The search is replaced.
 - **Delete**: choose it, then click **✕**. Only the saved search is deleted, never the photos.

@@ -341,4 +341,52 @@
   </data>
   <data name="SettingsElementsPrompt" xml:space="preserve"><value>Consigne de l'analyse détaillée (éléments visibles)</value></data>
   <data name="SettingsElementsPromptHelp" xml:space="preserve"><value>Le programme ajoute toujours à la fin le format de réponse (JSON) et les catégories : vous pouvez réécrire le contexte et le vocabulaire sans casser la lecture des réponses. Le prompt envoyé est enregistré avec chaque analyse. Pour l'appliquer aux photos déjà analysées, sélectionnez-les puis clic droit › Analyser le contenu en détail…</value></data>
+  <data name="LocationsShowAll" xml:space="preserve">
+    <value>Tout afficher</value>
+  </data>
+  <data name="LocationsOnly" xml:space="preserve">
+    <value>seulement</value>
+  </data>
+  <data name="LocationsOnlyTip" xml:space="preserve">
+    <value>N'afficher que cet emplacement</value>
+  </data>
+  <data name="LocationsTip" xml:space="preserve">
+    <value>Choisir les dossiers, disques et sites web dont les photos sont affichées. Le filtre s'applique à la recherche, aux collections et aux autres listes de photos.</value>
+  </data>
+  <data name="LocationsHelp" xml:space="preserve">
+    <value>Décochez un emplacement pour masquer ses photos.</value>
+  </data>
+  <data name="MenuWebSites" xml:space="preserve">
+    <value>Sites web…</value>
+  </data>
+  <data name="FichePublishedOnWeb" xml:space="preserve">
+    <value>Publiée sur le web</value>
+  </data>
+  <data name="FicheWebImage" xml:space="preserve">
+    <value>Image d'un site web</value>
+  </data>
+  <data name="WebOpen" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
+  <data name="WebOpenTip" xml:space="preserve">
+    <value>Ouvrir cette adresse dans le navigateur</value>
+  </data>
+  <data name="WebShowOriginal" xml:space="preserve">
+    <value>Afficher l'original</value>
+  </data>
+  <data name="WebRejectOriginal" xml:space="preserve">
+    <value>Ce n'est pas l'original</value>
+  </data>
+  <data name="WebResetOriginal" xml:space="preserve">
+    <value>Chercher l'original à nouveau</value>
+  </data>
+  <data name="WebShowCopies" xml:space="preserve">
+    <value>Afficher les images du web</value>
+  </data>
+  <data name="LinkWebOriginalMenu" xml:space="preserve">
+    <value>Lier l'image du web à son original</value>
+  </data>
+  <data name="WebCandidatesTip" xml:space="preserve">
+    <value>Photos de la bibliothèque qui ressemblent à cette image, avec leur probabilité et l'avis de l'IA. Pour en choisir une : sélectionnez-la avec l'image du web, puis clic droit › Lier l'image du web à son original.</value>
+  </data>
 </root>

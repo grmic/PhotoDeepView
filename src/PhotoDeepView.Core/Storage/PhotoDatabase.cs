@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 22;
+    public const int SchemaVersion = 23;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -29,6 +29,9 @@ public sealed partial class PhotoDatabase : IDisposable
         Execute("PRAGMA trusted_schema = OFF;");
         // Minuscules sans accents, pour chercher une partie du nom de fichier ou du chemin (« dsf35 », « eté »).
         _connection.CreateFunction("pdv_fold", (string? text) => Fold(text), isDeterministic: true);
+        // Filtre « Emplacements » : le fichier est-il dans ce dossier ?
+        _connection.CreateFunction("pdv_under", (string? path, string? root) => Locations.LocationFilter.IsUnder(path, root ?? string.Empty),
+            isDeterministic: true);
         EnsureSchema(); // d'abord : vérifie que le fichier est bien à nous avant toute écriture
         Execute("PRAGMA journal_mode = WAL;");
     }
@@ -327,6 +330,49 @@ public sealed partial class PhotoDatabase : IDisposable
         {
             // Consigne envoyée pour l'analyse détaillée (modifiable depuis la 1.9.3), comme description_prompt.
             Execute("ALTER TABLE photos ADD COLUMN elements_prompt TEXT;", tx);
+        }
+        if (current < 23)
+        {
+            // 2.0 : filtre « Emplacements » enregistré avec les collections, et indexation des sites web.
+            Execute("""
+                ALTER TABLE collections ADD COLUMN locations TEXT;
+                CREATE TABLE web_sites (
+                    id             INTEGER PRIMARY KEY,
+                    url            TEXT NOT NULL UNIQUE,
+                    host           TEXT NOT NULL,
+                    cache_folder   TEXT NOT NULL,
+                    page_limit     INTEGER NOT NULL DEFAULT 200,
+                    pages_crawled  INTEGER NOT NULL DEFAULT 0,
+                    last_crawl_utc TEXT,
+                    created_utc    TEXT NOT NULL
+                );
+                CREATE TABLE web_images (
+                    photo_id        INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+                    site_id         INTEGER NOT NULL REFERENCES web_sites(id) ON DELETE CASCADE,
+                    image_url       TEXT NOT NULL,
+                    page_url        TEXT NOT NULL,
+                    alt_text        TEXT,
+                    original_id     INTEGER REFERENCES photos(id) ON DELETE SET NULL,
+                    match_score     REAL,
+                    match_kind      INTEGER NOT NULL DEFAULT 0,
+                    fetched_utc     TEXT NOT NULL
+                );
+                CREATE INDEX ix_web_images_original ON web_images(original_id);
+                CREATE INDEX ix_web_images_site ON web_images(site_id);
+                CREATE TABLE web_candidates (
+                    photo_id     INTEGER NOT NULL REFERENCES web_images(photo_id) ON DELETE CASCADE,
+                    candidate_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    score        REAL NOT NULL,
+                    ai_verdict   INTEGER,
+                    ai_score     REAL,
+                    PRIMARY KEY (photo_id, candidate_id)
+                );
+                CREATE TABLE web_image_pages (
+                    photo_id INTEGER NOT NULL REFERENCES web_images(photo_id) ON DELETE CASCADE,
+                    page_url TEXT NOT NULL,
+                    PRIMARY KEY (photo_id, page_url)
+                );
+                """, tx);
         }
 
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
@@ -1002,29 +1048,36 @@ public sealed partial class PhotoDatabase : IDisposable
     public IReadOnlyList<SmartCollection> GetCollections()
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT id, name, query, natural, precision, created_utc FROM collections ORDER BY name COLLATE NOCASE;";
+        cmd.CommandText = "SELECT id, name, query, natural, precision, created_utc, locations FROM collections ORDER BY name COLLATE NOCASE;";
         using var r = cmd.ExecuteReader();
         var list = new List<SmartCollection>();
         while (r.Read())
         {
             list.Add(new SmartCollection(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetInt32(3) != 0, r.GetInt32(4),
-                DateTimeOffset.Parse(r.GetString(5), CultureInfo.InvariantCulture)));
+                DateTimeOffset.Parse(r.GetString(5), CultureInfo.InvariantCulture))
+            {
+                Locations = r.IsDBNull(6) ? null : Locations.LocationFilter.Deserialize(r.GetString(6)),
+            });
         }
         return list;
     }
 
     /// <summary>
     /// Enregistre une collection. Un nom déjà pris (sans tenir compte de la casse) remplace la recherche de cette collection.
+    /// <paramref name="locations"/> : filtre « Emplacements » de la recherche (null : tous les emplacements).
     /// </summary>
-    public long SaveCollection(string name, string query, bool naturalLanguage, int precision)
+    public long SaveCollection(string name, string query, bool naturalLanguage, int precision, Locations.LocationFilter? locations = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Nom de collection vide.", nameof(name));
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO collections(name, query, natural, precision, created_utc) VALUES ($name, $query, $natural, $precision, $now)
-            ON CONFLICT(name) DO UPDATE SET query = excluded.query, natural = excluded.natural, precision = excluded.precision
+            INSERT INTO collections(name, query, natural, precision, created_utc, locations)
+            VALUES ($name, $query, $natural, $precision, $now, $locations)
+            ON CONFLICT(name) DO UPDATE SET query = excluded.query, natural = excluded.natural, precision = excluded.precision,
+                locations = excluded.locations
             RETURNING id;
             """;
+        cmd.Parameters.AddWithValue("$locations", (object?)locations?.Serialize() ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$name", name.Trim());
         cmd.Parameters.AddWithValue("$query", query.Trim());
         cmd.Parameters.AddWithValue("$natural", naturalLanguage ? 1 : 0);
@@ -1288,23 +1341,24 @@ public sealed partial class PhotoDatabase : IDisposable
     /// dans la description (mots-clés compris), les éléments visibles et les réponses du chat (« eglis » trouve « église »).
     /// Sans tenir compte des accents ni de la casse. Les plus récemment indexées d'abord. Champ vide : toute la base.
     /// </summary>
-    public IReadOnlyList<PhotoRecord> Search(string query, int limit = SearchLimit)
+    public IReadOnlyList<PhotoRecord> Search(string query, int limit = SearchLimit, Locations.LocationScope? scope = null)
     {
-        var (where, parameters) = SearchCondition(query);
+        var (where, parameters) = SearchCondition(query, scope: scope);
         return QueryPhotos($"{where} ORDER BY id DESC LIMIT {limit}", parameters);
     }
 
     /// <summary>Nombre total de photos qui correspondent à la recherche classique (sans la limite d'affichage).</summary>
-    public int CountSearch(string query)
+    public int CountSearch(string query, Locations.LocationScope? scope = null)
     {
-        var (where, parameters) = SearchCondition(query);
+        var (where, parameters) = SearchCondition(query, scope: scope);
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = $"SELECT count(*) FROM photos {where};";
         foreach (var (name, value) in parameters) cmd.Parameters.AddWithValue(name, value);
         return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    private static (string Where, (string Name, object Value)[] Parameters) SearchCondition(string? query, long? id = null)
+    private static (string Where, (string Name, object Value)[] Parameters) SearchCondition(string? query, long? id = null,
+        Locations.LocationScope? scope = null)
     {
         var conditions = new List<string>();
         var parameters = new List<(string, object)>();
@@ -1312,6 +1366,10 @@ public sealed partial class PhotoDatabase : IDisposable
         {
             conditions.Add("id = $id");
             parameters.Add(("$id", id.Value));
+        }
+        if (scope is not null && scope.ToSql(parameters) is { } locationCondition)
+        {
+            conditions.Add(locationCondition);
         }
         var words = (query ?? string.Empty).Split((char[])[' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
         for (var i = 0; i < words.Length; i++)
@@ -1625,9 +1683,9 @@ public sealed partial class PhotoDatabase : IDisposable
     }
 
     /// <summary>Vrai si la photo fait partie des résultats de la recherche classique (toujours vrai pour une recherche vide).</summary>
-    public bool Matches(long id, string query)
+    public bool Matches(long id, string query, Locations.LocationScope? scope = null)
     {
-        var (where, parameters) = SearchCondition(query, id);
+        var (where, parameters) = SearchCondition(query, id, scope);
         return QueryPhotos(where, parameters).Count > 0;
     }
 
