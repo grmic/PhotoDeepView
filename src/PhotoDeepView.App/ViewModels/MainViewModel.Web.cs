@@ -1,0 +1,174 @@
+using PhotoDeepView.Core.Localization;
+using PhotoDeepView.Core.Storage;
+using PhotoDeepView.Core.Web;
+
+namespace PhotoDeepView.App.ViewModels;
+
+/// <summary>
+/// Indexation des sites web (2.0) : lecture du site (robots.txt respecté), téléchargement des images dans le cache,
+/// indexation comme des photos (description par l'IA…), puis recherche de l'original de chaque image dans la bibliothèque.
+/// </summary>
+public partial class MainViewModel
+{
+    public IReadOnlyList<WebSite> GetWebSites()
+    {
+        if (!File.Exists(DatabasePath)) return [];
+        using var db = new PhotoDatabase(DatabasePath);
+        return db.GetWebSites();
+    }
+
+    /// <summary>Ajoute un site et l'indexe, ou met à jour un site déjà indexé. Renvoie un message d'erreur, ou null.</summary>
+    public string? StartWebSiteIndexing(string address, int pageLimit)
+    {
+        if (IsRunning) return L.T("Une tâche est déjà en cours : attendez la fin ou arrêtez-la.");
+        if (WebCrawler.NormalizeStart(address) is not { } start) return L.T("Adresse invalide : tapez par exemple https://www.mon-site.ch");
+        _ = IndexWebSiteAsync(start, Math.Clamp(pageLimit, 1, WebCrawlOptions.MaxPagesLimit));
+        return null;
+    }
+
+    private async Task IndexWebSiteAsync(Uri start, int pageLimit)
+    {
+        var databasePath = DatabasePath;
+        var cache = WebSiteIndexer.SiteCacheFolder(databasePath, start);
+        long siteId;
+        using (var db = new PhotoDatabase(databasePath))
+        {
+            // Site déjà connu (même adresse) : on garde son dossier de cache.
+            var existing = db.GetWebSiteByUrl(start.AbsoluteUri);
+            if (existing is not null) cache = existing.CacheFolder;
+            siteId = db.SaveWebSite(start.AbsoluteUri, start.Host, cache, pageLimit);
+        }
+        RefreshLocations();
+
+        var title = L.F("Site web {0}", start.Host);
+        var token = BeginTask(title, 0);
+        var options = new WebCrawlOptions { MaxPages = pageLimit };
+        IReadOnlyList<DownloadedImage> downloaded = [];
+        WebFetchResult? fetched = null;
+        var indexingStarted = false;
+        try
+        {
+            using var http = WebHttp.Create(start.Host, TimeSpan.FromSeconds(60));
+            var crawlProgress = new Progress<WebCrawlProgress>(p =>
+            {
+                TaskDetail = L.F("Lecture des pages : {0} page(s), {1} image(s) trouvée(s) — {2}", p.PagesRead, p.ImagesFound, p.Current);
+            });
+            var downloadProgress = new Progress<(int Done, int Total, string Current)>(p =>
+            {
+                TaskTitle = L.F("{0} : téléchargement des images", title);
+                TaskTotal = p.Total;
+                TaskDone = p.Done;
+                TaskDetail = p.Current;
+            });
+            fetched = await Task.Run(() => WebSiteIndexer.FetchAsync(http, options, start, cache, crawlProgress, downloadProgress, token, _pause), token);
+            downloaded = fetched.Downloaded;
+
+            TaskTotal = downloaded.Count;
+            TaskDone = 0;
+            indexingStarted = true;
+            var (errors, _) = await IndexPathsAsync(L.F("{0} : indexation des images", title), downloaded.Select(d => d.Path), (0, 0), token);
+
+            TaskDetail = L.T("Recherche des originaux dans la bibliothèque…");
+            var record = await Task.Run(() =>
+            {
+                using var db = new PhotoDatabase(databasePath);
+                return WebSiteIndexer.Record(db, siteId, cache, downloaded, fetched.Crawl.Complete, fetched.Crawl.PagesRead, token);
+            }, token);
+
+            var problems = fetched.Crawl.Errors.Count == 0 ? string.Empty
+                : " " + L.F("{0} problème(s), dont : {1}", fetched.Crawl.Errors.Count, fetched.Crawl.Errors[0]);
+            var limit = fetched.Crawl.Complete || fetched.Crawl.Errors.Count > 0 ? string.Empty
+                : " " + L.F("Limite de {0} pages atteinte : augmentez-la pour lire tout le site.", pageLimit);
+            var blocked = fetched.Crawl.PagesBlockedByRobots == 0 ? string.Empty
+                : " " + L.F("{0} page(s) non lue(s) à la demande du site (robots.txt).", fetched.Crawl.PagesBlockedByRobots);
+            Status = L.F("Site {0} : {1} page(s) lue(s), {2} image(s) indexée(s), {3} original(aux) retrouvé(s) dans la bibliothèque, {4} image(s) retirée(s), {5} erreur(s).",
+                    start.Host, fetched.Crawl.PagesRead, record.Recorded, record.Matched, record.Removed, errors)
+                + limit + blocked + problems;
+            await PrepareSemanticSearchCoreAsync(Status + " ", token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Arrêt pendant l'indexation : les images déjà indexées sont enregistrées avec leur adresse.
+            if (indexingStarted && fetched is not null) RecordQuietly(databasePath, siteId, cache, downloaded, fetched.Crawl.PagesRead);
+            Status = L.F("Arrêté. Relancez la mise à jour du site {0} pour continuer : les images déjà téléchargées ne le sont pas une seconde fois.", start.Host);
+        }
+        catch (Exception ex)
+        {
+            Status = L.F("Erreur : {0}", ex.Message);
+        }
+        finally
+        {
+            EndTask();
+        }
+    }
+
+    private static void RecordQuietly(string databasePath, long siteId, string cache, IReadOnlyList<DownloadedImage> downloaded, int pages)
+    {
+        try
+        {
+            using var db = new PhotoDatabase(databasePath);
+            WebSiteIndexer.Record(db, siteId, cache, downloaded, crawlComplete: false, pages);
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException)
+        {
+            // Rien de grave : la prochaine mise à jour enregistrera ces images.
+        }
+    }
+
+    /// <summary>Retire un site : ses images quittent la base et le cache ; les photos de la bibliothèque ne sont pas touchées.</summary>
+    public string RemoveWebSite(WebSite site)
+    {
+        if (IsRunning) return L.T("Une tâche est déjà en cours : attendez la fin ou arrêtez-la.");
+        int removed;
+        using (var db = new PhotoDatabase(DatabasePath)) removed = WebSiteIndexer.RemoveSite(db, site.Id);
+        RefreshLocations();
+        ShowKeywordResults();
+        return Status = L.F("Site {0} retiré : {1} image(s) retirée(s) de la base et du cache. Vos photos n'ont pas été touchées.", site.Url, removed);
+    }
+
+    /// <summary>Affiche les images d'un site (toutes, ou seulement celles dont l'original n'a pas été retrouvé).</summary>
+    public void ShowWebSiteImages(WebSite site, bool withoutOriginalOnly)
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        var ids = db.WebPhotoIds(site.Id)
+            .Where(id => !withoutOriginalOnly || db.GetWebImage(id)?.OriginalId is null)
+            .OrderDescending().ToList();
+        ShowPhotos(ids, withoutOriginalOnly ? L.F("images de {0} sans original retrouvé", site.Url) : L.F("images de {0}", site.Url));
+    }
+
+    /// <summary>Affiche les photos de la bibliothèque publiées sur un des sites indexés.</summary>
+    public void ShowPublishedOriginals()
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        ShowPhotos(db.PublishedOriginalIds(), L.T("photos publiées sur le web"));
+    }
+
+    /// <summary>Choix de l'utilisateur sur l'original d'une image du web (fiche).</summary>
+    public void SetWebOriginal(long webPhotoId, long? originalId, bool reset = false)
+    {
+        using (var db = new PhotoDatabase(DatabasePath))
+        {
+            db.SetWebOriginalByUser(webPhotoId, originalId, reset);
+            if (reset) WebOriginalMatcher.MatchAndSave(db, [webPhotoId]);
+            else if (originalId is { } o) db.FillWebImageFromOriginal(webPhotoId, o);
+        }
+        _ = Detail.LoadAsync(webPhotoId);
+    }
+
+    /// <summary>
+    /// Lie une image du web à son original, choisi à la main parmi les deux photos sélectionnées
+    /// (une image d'un site et une photo de la bibliothèque). Renvoie le message à afficher.
+    /// </summary>
+    public string LinkWebOriginal(IReadOnlyList<PhotoItemViewModel> selected)
+    {
+        if (selected.Count != 2) return L.T("Sélectionnez deux photos : l'image du web et son original dans la bibliothèque.");
+        using var db = new PhotoDatabase(DatabasePath);
+        var web = selected.Where(s => db.GetWebImage(s.Photo.Id) is not null).ToList();
+        if (web.Count != 1) return L.T("Sélectionnez deux photos : l'image du web et son original dans la bibliothèque.");
+        var original = selected.Single(s => !ReferenceEquals(s, web[0]));
+        db.SetWebOriginalByUser(web[0].Photo.Id, original.Photo.Id);
+        db.FillWebImageFromOriginal(web[0].Photo.Id, original.Photo.Id);
+        _ = Detail.LoadAsync(SelectedItem?.Photo.Id);
+        return L.F("{0} est maintenant l'original de l'image du web {1}.", original.FileName, web[0].FileName);
+    }
+}

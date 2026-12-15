@@ -6,6 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AngleSharp" Version="1.11.1" />
     <PackageReference Include="FaceAiSharp.Bundle" Version="0.6.38" />
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
     <PackageReference Include="MetadataExtractor" Version="2.10.0" />

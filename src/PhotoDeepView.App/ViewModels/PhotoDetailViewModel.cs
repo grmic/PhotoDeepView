@@ -347,6 +347,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         Colors = [];
         PublishCaption = PublishSocial = PublishAlt = PublishInfo = string.Empty;
         PrintLines = [];
+        ClearWeb();
         _translationFromModel = null;
         _loadedPublish = new PublishDraft(string.Empty, string.Empty, string.Empty);
         if (photoId is null)
@@ -377,6 +378,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             LoadElements(db);
             LoadPublishTexts(db);
             LoadPrints(db);
+            LoadWeb(db);
             LoadPeople(db);
             Keywords = string.Join(", ", db.GetKeywordPathsOfPhoto(_photoId));
             Colors = db.GetDominantColors(_photoId).Select(c => new ColorSwatch(c.Hex, $"{c.Hex} · {Math.Round(c.Share * 100):0} %")).ToList();

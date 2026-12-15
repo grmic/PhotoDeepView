@@ -1,10 +1,10 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 1.9.3. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.0.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
-Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
+Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l'indexation d'un site web, si vous la lancez, lit des pages sur Internet (section 2 bis) ; elle ne fait que télécharger.
 
 **Vos fichiers ne sont jamais modifiés ni supprimés.** PhotoDeepView lit les photos et les catalogues Lightroom sans jamais y écrire. Il n'écrit que dans sa propre base.
 
@@ -14,7 +14,9 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet.
 
 1. [Avant de commencer](#1-avant-de-commencer)
 2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
+   - [Indexer un site web](#2-bis-indexer-un-site-web)
 3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
+   - [Filtrer par emplacement](#filtrer-par-emplacement)
    - [Visionneuse plein écran et diaporama](#3-bis-visionneuse-plein-écran-et-diaporama)
    - [Rechercher par image](#3-ter-rechercher-par-image)
    - [Rechercher par couleur](#3-quater-rechercher-par-couleur)
@@ -84,6 +86,48 @@ Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvell
 **Surveiller les dossiers (option, désactivée par défaut).** Cochez **Surveiller ces dossiers et indexer automatiquement les nouvelles photos** sous la liste des dossiers. Tant que PhotoDeepView est ouvert, les photos ajoutées ou modifiées dans ces dossiers sont indexées toutes seules, une dizaine de secondes après la fin de la copie (par exemple après avoir vidé une carte mémoire). Le bandeau affiche « Surveillance : n photo(s) nouvelle(s) ou modifiée(s) ». Si une autre tâche tourne déjà, les nouvelles photos attendent qu'elle soit finie. Une photo supprimée ou renommée en dehors du logiciel n'est jamais retirée de la base. Pour les photos ajoutées pendant que le logiciel était fermé, lancez une indexation : seules les photos nouvelles ou modifiées sont traitées.
 
 **Réindexer.** Une photo modifiée sur le disque est retraitée. Les corrections que vous avez faites à la main dans une fiche sont conservées.
+
+## 2 bis. Indexer un site web
+
+PhotoDeepView peut aussi indexer les images d'un site web, en général le vôtre (portfolio, boutique, blog). Vous voyez ainsi **quelles photos de votre bibliothèque sont publiées, et où**.
+
+1. Menu **Fichier › Sites web…**.
+2. Tapez l'adresse du site, par exemple `https://www.mon-site.ch`, et le nombre de pages à lire au plus (200 par défaut, jusqu'à 5000).
+3. Cliquez sur **Indexer le site**. L'avancement s'affiche dans le bandeau de la fenêtre principale, avec **Pause** et **Arrêter**.
+
+![Sites web](images/sites-web.png)
+
+**Comment le site est lu.** PhotoDeepView lit les pages comme un visiteur, sans exécuter de JavaScript : il commence par la page donnée, lit le plan du site (sitemap) s'il en a un, puis suit les liens vers les autres pages du **même site**, jusqu'au nombre de pages choisi. Il respecte le fichier `robots.txt` du site (pages interdites, délai entre deux requêtes) et fait une pause d'une demi-seconde au moins entre deux requêtes, pour ne pas surcharger le serveur. Il se présente comme « PhotoDeepView ». Les images trouvées dans les pages sont retenues : balises d'image (dont la version la plus grande proposée par le site et les images chargées au défilement), liens vers une image en grand, image de partage et fonds d'écran des blocs. Quand le site publie la même image en plusieurs tailles, seule la plus grande est gardée.
+
+**Les images.** Seules les vraies photos JPEG, PNG et WebP d'au moins 400 pixels de côté sont gardées : icônes, logos et boutons sont ignorés. Le format est vérifié d'après le contenu du fichier, pas d'après son nom. Les images sont copiées dans un cache à côté de la base (dossier `nom-de-la-base-web`), puis indexées comme vos photos : description par l'IA, analyse détaillée si elle est activée, empreinte visuelle, couleurs, visages. La fiche d'une image du web indique son adresse, la ou les pages où elle paraît et son texte alternatif.
+
+**L'original dans votre bibliothèque.** Après l'indexation, PhotoDeepView cherche l'original de chaque image parmi vos photos, avec la recherche par image (comparaison sur l'ordinateur, sans IA) :
+
+- **même fichier** : contenu identique ;
+- **même image** : autre taille ou compression, le cas le plus courant pour un export web ;
+- **image très ressemblante, à vérifier** : recadrage léger ou retouche.
+
+Les sites suppriment souvent les métadonnées des images. Quand l'original est trouvé, la date de prise de vue, l'appareil et le lieu de l'original complètent la fiche de l'image du web (seulement les champs vides). La fiche de l'original indique à son tour **Publiée sur le web**, avec les pages et un bouton **Ouvrir** pour chaque adresse, et **Afficher les images du web**.
+
+Dans la fiche d'une image du web :
+
+- **Afficher l'original** montre la photo de la bibliothèque ;
+- **Ce n'est pas l'original** retire la proposition ; PhotoDeepView ne cherchera plus d'original pour cette image ;
+- **Chercher l'original à nouveau** relance la recherche automatique.
+
+![Image d'un site web dans la liste](images/fiche-image-web.png)
+
+Pour choisir l'original vous-même, sélectionnez l'image du web et sa photo dans la liste (Cmd/Ctrl + clic), puis clic droit › **Lier l'image du web à son original**.
+
+**La fenêtre Sites web** liste les sites indexés, avec leur nombre d'images, de pages lues et la date de mise à jour. Pour chaque site :
+
+- **Mettre à jour** relit le site. Les images déjà dans le cache ne sont pas retéléchargées. Si toutes les pages ont pu être lues, les images qui ne sont plus sur le site sont retirées de la base et du cache ;
+- **Afficher les images** et **Sans original** montrent ses images dans la liste ;
+- **Retirer** (deux clics pour confirmer) retire le site, ses images et son cache. Vos photos ne sont pas touchées.
+
+Le bouton **Afficher mes photos publiées sur le web** montre toutes les photos de votre bibliothèque dont une copie a été trouvée sur un site.
+
+**Limites.** Un site dont les images sont affichées uniquement par JavaScript (certaines galeries) peut sembler vide : PhotoDeepView ne lit que ce que la page contient. Une page protégée par un mot de passe n'est pas lue. Si `robots.txt` ne répond pas (erreur du serveur), le site n'est pas lu du tout, comme le veut la règle. Pour votre sécurité, une page d'un site ne peut pas faire contacter un appareil de votre réseau local (box, NAS, imprimante) : seul le site que vous avez donné peut être sur le réseau local. N'indexez que vos propres sites, ou des sites dont vous avez l'accord.
 
 ## 3. Parcourir et rechercher
 
@@ -172,10 +216,22 @@ Choisissez « Désactivée » pour ne garder que la recherche par mots-clés. Si
 
 **Préparation.** Chaque fiche doit être « préparée » une fois pour la recherche en langage naturel. C'est automatique : après chaque indexation, et avant chaque recherche pour les fiches nouvelles ou modifiées. La ligne d'état indique la progression. Pour une grande photothèque déjà indexée, la première préparation peut prendre quelques minutes. Vous pouvez la lancer à l'avance avec **Fichier › Préparer la recherche en langage naturel**.
 
+### Filtrer par emplacement
+
+Quand vous indexez plusieurs dossiers ou disques (par exemple `C:\Photos` et `G:\Archives`), ou un site web, le bouton **Emplacements** au-dessus de la liste, à droite, choisit ceux dont les photos sont affichées. Il ouvre une liste avec une case par emplacement : chaque dossier de la liste à indexer (📁), chaque site web (🌐) et, s'il y en a, **Autres emplacements** (photos d'un dossier retiré de la liste, ou d'une base venue d'un autre ordinateur). Chaque ligne indique son nombre de photos, et **hors ligne** quand le disque n'est pas branché.
+
+- Décochez un emplacement pour masquer ses photos : décochez `G:\Archives` pour ne voir que les photos de `C:\Photos`.
+- **seulement**, à droite d'une ligne, ne garde que cet emplacement.
+- **Tout afficher** coche tout.
+
+![Filtre Emplacements](images/filtre-emplacements.png)
+
+Le bouton indique « Emplacements : 1 sur 3 » et passe en couleur tant qu'un filtre est actif. Le filtre s'applique tout de suite à la recherche classique et à la recherche en langage naturel (sans relancer l'IA), aux photos semblables et aux listes affichées par les autres fenêtres (couleur, frise, personnes, séries…), qui indiquent combien de photos il masque. Une **collection intelligente** enregistre aussi le filtre : par exemple « Plages » limitée au disque C. À l'ouverture de l'application, toutes les cases sont cochées.
+
 ### Collections intelligentes
 
 Une collection est une **recherche enregistrée sous un nom**, par exemple « Nus en noir et blanc » ou « Fuji 2025 ».
-- **Créer** : faites une recherche, en langage naturel ou classique, puis cliquez sur **Enregistrer…** à côté de « Collections » et donnez-lui un nom. La collection garde le texte, le type de recherche et la précision choisie.
+- **Créer** : faites une recherche, en langage naturel ou classique, puis cliquez sur **Enregistrer…** à côté de « Collections » et donnez-lui un nom. La collection garde le texte, le type de recherche, la précision choisie et le filtre **Emplacements** (si une case est décochée).
 - **Ouvrir** : choisissez-la dans la liste **Collections**. La recherche est refaite à chaque fois, donc la collection **se met à jour toute seule** avec les photos indexées, décrites ou analysées depuis.
 - **Modifier** : ouvrez-la, changez la recherche, puis enregistrez-la sous le même nom. La recherche est remplacée.
 - **Supprimer** : choisissez-la, puis cliquez sur **✕**. Seule la recherche enregistrée est supprimée, jamais les photos.
