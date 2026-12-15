@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.0.2. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.0.3. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -119,7 +119,7 @@ In the record of a web image:
 
 - **Show the original** displays the photo from the library;
 - **Not the original** removes the suggestion; PhotoDeepView will no longer look for an original for this image;
-- **Look for the original again** restarts the automatic search (and the AI check, if enabled);
+- **Look for the original again** restarts the automatic search, then the AI check if enabled (the AI judges the similar photos again). An animated bar and a sentence under the summary show the progress, then the result: original found, confirmed by the AI, probable link with its percentage, or no similar photo. If some photos have no visual signature yet, the sentence says so;
 - **Possible originals (N)** shows the similar photos, with their percentage and the AI's opinion.
 
 ![Image from a website in the list](../images/en/fiche-image-web.png)

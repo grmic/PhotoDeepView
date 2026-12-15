@@ -45,6 +45,35 @@ public partial class PhotoDetailViewModel
 
     public string WebCandidatesLabel => L.F("Originaux possibles ({0})", WebCandidateCount);
 
+    /// <summary>Recherche de l'original en cours pour cette image (bouton désactivé, barre animée).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSearchWebOriginal))]
+    public partial bool IsWebSearching { get; private set; }
+
+    public bool CanSearchWebOriginal => !IsWebSearching;
+
+    /// <summary>Avancement puis résultat de « Chercher l'original à nouveau », affiché dans la fiche.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWebSearchMessage))]
+    public partial string WebSearchMessage { get; private set; } = string.Empty;
+
+    public bool HasWebSearchMessage => WebSearchMessage.Length > 0;
+
+    private long _webSearchFor;
+    private bool _webSearching;
+    private string _webSearchMessage = string.Empty;
+
+    /// <summary>Met à jour l'état de la recherche d'original d'une image ; affiché seulement si cette image est dans la fiche.</summary>
+    public void SetWebSearch(long webPhotoId, bool searching, string message)
+    {
+        _webSearchFor = webPhotoId;
+        _webSearching = searching;
+        _webSearchMessage = message;
+        if (webPhotoId != _photoId) return;
+        IsWebSearching = searching;
+        WebSearchMessage = message;
+    }
+
     /// <summary>Images du web dont cette photo est l'original.</summary>
     public IReadOnlyList<long> WebCopies { get; private set; } = [];
 
@@ -58,6 +87,8 @@ public partial class PhotoDetailViewModel
         WebOriginalId = null;
         WebCopies = [];
         WebCandidateCount = 0;
+        IsWebSearching = false;
+        WebSearchMessage = string.Empty;
     }
 
     private void LoadWeb(PhotoDatabase db)
@@ -66,6 +97,11 @@ public partial class PhotoDetailViewModel
         if (db.GetWebImage(_photoId) is { } info)
         {
             IsWebImage = true;
+            if (_webSearchFor == _photoId)
+            {
+                IsWebSearching = _webSearching;
+                WebSearchMessage = _webSearchMessage;
+            }
             WebOriginalId = info.MatchKind == WebMatchKind.Rejected ? null : info.OriginalId;
             var links = new List<WebLinkItem> { new(L.T("Image"), info.ImageUrl) };
             links.AddRange(info.Pages.Select(p => new WebLinkItem(L.T("Page"), p)));

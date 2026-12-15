@@ -165,18 +165,104 @@ public partial class MainViewModel
     /// <summary>Choix de l'utilisateur sur l'original d'une image du web (fiche).</summary>
     public async Task SetWebOriginalAsync(long webPhotoId, long? originalId, bool reset = false)
     {
+        if (reset)
+        {
+            await SearchWebOriginalAsync(webPhotoId);
+            return;
+        }
         using (var db = new PhotoDatabase(DatabasePath))
         {
-            db.SetWebOriginalByUser(webPhotoId, originalId, reset);
-            if (reset) WebOriginalMatcher.MatchAndSave(db, [webPhotoId], embeddingModel: Settings.Embedding.Enabled ? Settings.EffectiveEmbedding.Model : null);
-            else if (originalId is { } o) db.FillWebImageFromOriginal(webPhotoId, o);
+            db.SetWebOriginalByUser(webPhotoId, originalId);
+            if (originalId is { } o) db.FillWebImageFromOriginal(webPhotoId, o);
         }
         await Detail.LoadAsync(webPhotoId);
-        if (!reset) return;
+    }
+
+    /// <summary>
+    /// « Chercher l'original à nouveau » : nouvelle comparaison avec toute la bibliothèque (hors de l'interface),
+    /// puis vérification par l'IA locale si elle est activée. L'avancement et le résultat s'affichent dans la fiche.
+    /// </summary>
+    private async Task SearchWebOriginalAsync(long webPhotoId)
+    {
+        var databasePath = DatabasePath;
+        var embeddingModel = Settings.Embedding.Enabled ? Settings.EffectiveEmbedding.Model : null;
+        var message = string.Empty;
+        Detail.SetWebSearch(webPhotoId, true, L.T("Recherche de l'original dans la bibliothèque…"));
         Status = L.T("Recherche de l'original…");
-        var confirmed = await VerifyWebOriginalsAsync(string.Empty, null, webPhotoId, CancellationToken.None, interactive: true);
-        Status = confirmed > 0 ? L.T("Original confirmé par l'IA.") : L.T("Recherche de l'original terminée.");
-        await Detail.LoadAsync(webPhotoId);
+        try
+        {
+            var missing = await Task.Run(() =>
+            {
+                using var db = new PhotoDatabase(databasePath);
+                db.SetWebOriginalByUser(webPhotoId, null, reset: true);
+                db.ClearWebCandidateVerdicts(webPhotoId); // nouvelle demande : l'IA juge à nouveau
+                WebOriginalMatcher.MatchAndSave(db, [webPhotoId], embeddingModel: embeddingModel);
+                return db.CountWithoutVisualSignature();
+            });
+            await ReloadDetailIfShown(webPhotoId);
+
+            var aiAvailable = Settings.VerifyWebOriginalsWithAi && !string.IsNullOrWhiteSpace(Settings.Vision.Model);
+            int toCheck;
+            using (var db = new PhotoDatabase(databasePath))
+            {
+                toCheck = WebOriginalVerifier.NeedingVerification(db, [webPhotoId]).Count == 0
+                    ? 0 : Math.Min(WebOriginalVerifier.MaxChecks, db.GetWebCandidates(webPhotoId).Count);
+            }
+            _lastWebVerifyError = null;
+            if (aiAvailable && toCheck > 0)
+            {
+                Detail.SetWebSearch(webPhotoId, true,
+                    L.F("L'IA locale compare l'image avec {0} photo(s) ressemblante(s)… (cela peut prendre une minute)", toCheck));
+                await VerifyWebOriginalsAsync(string.Empty, null, webPhotoId, CancellationToken.None, interactive: true);
+            }
+            message = DescribeWebSearchResult(databasePath, webPhotoId, missing, ranAi: aiAvailable && toCheck > 0);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            message = L.F("Erreur : {0}", ex.Message);
+        }
+        finally
+        {
+            Detail.SetWebSearch(webPhotoId, false, message);
+            Status = message;
+        }
+        await ReloadDetailIfShown(webPhotoId);
+    }
+
+    private Task ReloadDetailIfShown(long photoId) =>
+        SelectedItem?.Photo.Id == photoId || Detail.PhotoId == photoId ? Detail.LoadAsync(photoId) : Task.CompletedTask;
+
+    /// <summary>Dernière erreur du modèle pendant la vérification interactive (null : pas d'erreur).</summary>
+    private string? _lastWebVerifyError;
+
+    /// <summary>Résultat de la recherche d'original, en une phrase pour la fiche.</summary>
+    private string DescribeWebSearchResult(string databasePath, long webPhotoId, int missingSignatures, bool ranAi)
+    {
+        using var db = new PhotoDatabase(databasePath);
+        var info = db.GetWebImage(webPhotoId);
+        if (info is null) return string.Empty;
+        var candidates = db.GetWebCandidates(webPhotoId);
+        var name = info.OriginalId is { } o ? db.GetFileNames([o]).GetValueOrDefault(o) ?? "?" : string.Empty;
+        var error = _lastWebVerifyError is { } e ? " " + L.F("Le modèle n'a pas pu comparer les images : {0}", e) : string.Empty;
+        var result = (info.MatchKind, info.OriginalId) switch
+        {
+            (WebMatchKind.Identical or WebMatchKind.Same, not null) => L.F("Original retrouvé : {0}.", name),
+            (WebMatchKind.AiConfirmed, not null) => L.F("L'IA confirme : {0} est l'original.", name),
+            (WebMatchKind.Probable, not null) => L.F("Lien probable : {0} ({1} %).", name, Math.Round((info.MatchScore ?? 0) * 100))
+                + (ranAi || !string.IsNullOrEmpty(error) ? error
+                    : " " + L.T("Pour le faire confirmer par l'IA locale, cochez l'option dans Fichier › Sites web."))
+                ,
+            _ when candidates.Count > 0 && ranAi && string.IsNullOrEmpty(error) =>
+                L.F("Selon l'IA, aucune des {0} photo(s) ressemblante(s) n'est l'original.", Math.Min(candidates.Count, WebOriginalVerifier.MaxChecks)),
+            _ when candidates.Count > 0 => L.F("Pas d'original sûr : {0} photo(s) ressemblante(s), la plus proche à {1} %.",
+                candidates.Count, Math.Round(candidates[0].Score * 100)) + error,
+            _ => L.T("Aucune photo ressemblante dans la bibliothèque."),
+        };
+        if (info.OriginalId is null && missingSignatures > 0)
+        {
+            result += " " + L.F("{0} photo(s) n'ont pas encore de signature visuelle : Fichier › Sites web › Calculer maintenant.", missingSignatures);
+        }
+        return result;
     }
 
     /// <summary>
@@ -238,6 +324,7 @@ public partial class MainViewModel
                                            || (ex is TaskCanceledException && !token.IsCancellationRequested))
             {
                 // Modèle injoignable ou réponse illisible : le lien reste « probable », à vérifier soi-même.
+                _lastWebVerifyError = ex.Message;
                 if (!interactive) TaskDetail = L.F("Le modèle n'a pas pu comparer les images : {0}", ex.Message);
             }
             if (!interactive)

@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.0.3
+
+- **« Chercher l'original à nouveau » montre ce qu'il fait** : une barre animée et une phrase dans la fiche (« Recherche de l'original dans la bibliothèque… », puis « L'IA locale compare l'image avec N photo(s) ressemblante(s)… »), puis le résultat : original retrouvé, confirmé par l'IA, lien probable avec son pourcentage, aucune photo ressemblante, ou signatures visuelles manquantes. Le bouton est désactivé pendant la recherche, qui ne bloque plus l'interface. Une nouvelle demande fait juger à nouveau les candidats par l'IA, et une erreur du modèle est affichée au lieu d'être ignorée.
+
 ## 2.0.2
 
 - **Liens symboliques en chaîne** : quand la cible d'un lien passe elle-même par un lien (macOS : `/var` → `/private/var`), elle est maintenant résolue à son tour avant de comparer les chemins du cache d'un site. Le test ajouté en 2.0.1 échouait sur Mac pour cette raison.
