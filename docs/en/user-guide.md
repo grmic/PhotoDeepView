@@ -103,11 +103,15 @@ PhotoDeepView can also index the images of a website, usually your own (portfoli
 
 **The images.** Only real JPEG, PNG and WebP photos of at least 400 pixels on a side are kept: icons, logos and buttons are ignored. The format is checked from the file content, not from its name. The images are copied into a cache next to the database (folder `database-name-web`), then indexed like your photos: AI description, detailed analysis if enabled, visual fingerprint, colours, faces. The record of a web image shows its address, the page or pages where it appears and its alternative text.
 
-**The original in your library.** After indexing, PhotoDeepView looks for the original of each image among your photos, using search by image (comparison on the computer, without AI):
+**The original in your library.** After indexing, PhotoDeepView looks for the original of each image among your photos, using search by image. It compares the images themselves, never the file names: `DSF1234.RAF` is found even if the site published it as `papillon-blanc-expo.jpg`. Three cases:
 
 - **same file**: identical content;
-- **same image**: different size or compression, the most common case for a web export;
-- **very similar image, to check**: slight crop or edit.
+- **same image**: different size, compression or black and white, the most common case for a web export;
+- **probable link with the original**, with a percentage: crop, edit or flipped image. The record shows "Probable link with the original: DSF1234.RAF (78 %). To check: compare the two images, then confirm or reject."
+
+The percentage combines the image fingerprint, the comparison of colours, light and composition and, if natural-language search is configured, the subject of the image. For each web image, PhotoDeepView also keeps up to five **possible originals**: the **Possible originals (N)** button in the record shows them in the list, with their percentage.
+
+**Check by the local AI.** If the box **Have the local AI check the probable links (compares the web image and the original side by side)** is ticked in the Websites window (ticked by default), PhotoDeepView sends your vision model the web image and the possible original side by side, and asks whether they are the same shot. If it confirms, the record shows "confirmed by the AI, confidence {n} %"; if it refuses, the suggested original is removed and the next candidate is tried (three at most). Nothing leaves your computer or your local network. Search by image needs the visual signatures of your photos: if some are missing, the Websites window says so, with a **Compute now** button.
 
 Sites often strip the metadata of images. When the original is found, its shooting date, camera and place complete the record of the web image (empty fields only). The original's record in turn shows **Published on the web**, with the pages and an **Open** button for each address, and **Show the web images**.
 
@@ -115,7 +119,8 @@ In the record of a web image:
 
 - **Show the original** displays the photo from the library;
 - **Not the original** removes the suggestion; PhotoDeepView will no longer look for an original for this image;
-- **Look for the original again** restarts the automatic search.
+- **Look for the original again** restarts the automatic search (and the AI check, if enabled);
+- **Possible originals (N)** shows the similar photos, with their percentage and the AI's opinion.
 
 ![Image from a website in the list](../images/en/fiche-image-web.png)
 
@@ -125,6 +130,7 @@ To choose the original yourself, select the web image and its photo in the list 
 
 - **Update** reads the site again. Images already in the cache are not downloaded again. If all pages could be read, images that are no longer on the site are removed from the database and the cache;
 - **Show the images** and **Without original** display its images in the list;
+- **Search for originals** compares its images with the whole library again, for example after indexing more photos;
 - **Remove** (two clicks to confirm) removes the site, its images and its cache. Your photos are not touched.
 
 The **Show my photos published on the web** button shows all the photos of your library of which a copy was found on a site.

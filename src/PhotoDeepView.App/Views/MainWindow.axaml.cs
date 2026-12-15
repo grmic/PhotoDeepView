@@ -309,9 +309,11 @@ public partial class MainWindow : Window
         if (Vm.Detail.WebOriginalId is { } id) Vm.ShowPhotos([id], L.T("original de l'image du web"));
     }
 
-    private void RejectWebOriginal_Click(object? sender, RoutedEventArgs e) => Vm.SetWebOriginal(Vm.Detail.PhotoId, null);
+    private void RejectWebOriginal_Click(object? sender, RoutedEventArgs e) => RunSafely(() => Vm.SetWebOriginalAsync(Vm.Detail.PhotoId, null));
 
-    private void ResetWebOriginal_Click(object? sender, RoutedEventArgs e) => Vm.SetWebOriginal(Vm.Detail.PhotoId, null, reset: true);
+    private void ResetWebOriginal_Click(object? sender, RoutedEventArgs e) => RunSafely(() => Vm.SetWebOriginalAsync(Vm.Detail.PhotoId, null, reset: true));
+
+    private void ShowWebCandidates_Click(object? sender, RoutedEventArgs e) => Vm.ShowWebCandidates(Vm.Detail.PhotoId);
 
     private void ShowWebCopies_Click(object? sender, RoutedEventArgs e)
     {

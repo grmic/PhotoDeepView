@@ -338,7 +338,7 @@ public class WebAndLocationsTests
         var downloaded = Assert.Single(fetched.Downloaded);
         await IndexingPipeline.RunParallelAsync([Pipeline()], fetched.Downloaded.Select(d => d.Path), null, ct);
         var record = WebSiteIndexer.Record(db, siteId, cache, fetched.Downloaded, fetched.Crawl.Complete, fetched.Crawl.PagesRead, ct);
-        Assert.Equal(new WebRecordResult(1, 0, 1), record);
+        Assert.Equal(new WebRecordResult(1, 0, 1, 0), record);
 
         var webPhoto = db.GetByPath(downloaded.Path)!;
         var info = db.GetWebImage(webPhoto.Id)!;
@@ -385,5 +385,131 @@ public class WebAndLocationsTests
         Assert.Empty(db.GetWebSites());
         Assert.False(Directory.Exists(cache));
         Assert.True(File.Exists(Path.Combine(library, "DSF1234.jpg")));
+    }
+
+    // ---------- Lien probable avec l'original ----------
+
+    [Fact]
+    public void Probability_is_high_for_a_crop_or_a_grayscale_copy_and_low_for_another_photo()
+    {
+        // Valeurs mesurées sur des copies réelles (distance dHash, score visuel « Ensemble »).
+        Assert.True(WebOriginalMatcher.Probability(0, 0.986, null) > 0.9);   // export réduit
+        Assert.True(WebOriginalMatcher.Probability(4, 0.897, null) > 0.9);   // noir et blanc
+        Assert.InRange(WebOriginalMatcher.Probability(31, 0.889, null), WebOriginalMatcher.ProbableThreshold, 0.9); // recadrage 80 %
+        Assert.InRange(WebOriginalMatcher.Probability(22, 0.856, null), WebOriginalMatcher.CandidateThreshold, WebOriginalMatcher.ProbableThreshold); // miroir : candidat, à faire vérifier par l'IA
+        Assert.True(WebOriginalMatcher.Probability(28, 0.740, null) < WebOriginalMatcher.CandidateThreshold); // autre photo
+        // Le sujet (vecteur) départage : même sujet → plus probable, autre sujet → moins.
+        Assert.True(WebOriginalMatcher.Probability(31, 0.889, 0.95) > WebOriginalMatcher.Probability(31, 0.889, 0.2));
+        Assert.InRange(WebOriginalMatcher.Probability(null, 0.5, 0.0), 0, 1);
+    }
+
+    [Theory]
+    [InlineData("""{"meme_photo": true, "confiance": 0.92}""", true, 0.92)]
+    [InlineData("""<think>hmm</think>```json\n{"meme_photo":false,"confiance":85}\n```""", false, 0.85)]
+    [InlineData("Oui, c'est la même prise de vue.", true, 0.7)]
+    [InlineData("No.", false, 0.7)]
+    public void Verifier_reads_json_or_a_plain_yes_no(string answer, bool same, double confidence)
+    {
+        var verdict = WebOriginalVerifier.ParseAnswer(answer);
+        Assert.NotNull(verdict);
+        Assert.Equal(same, verdict.Value.SameShot);
+        Assert.Equal(confidence, verdict.Value.Confidence, 3);
+        Assert.Null(WebOriginalVerifier.ParseAnswer("Je ne sais pas"));
+        Assert.Null(WebOriginalVerifier.ParseAnswer(""));
+    }
+
+    private sealed class FakeVision(string answer) : IVisionClient
+    {
+        public int Calls { get; private set; }
+        public PreparedImage? LastImage { get; private set; }
+
+        public Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            LastImage = image;
+            return Task.FromResult(answer);
+        }
+    }
+
+    private static byte[] Cropped(byte[] jpeg, double keep)
+    {
+        MagickSecurity.Apply();
+        using var image = new MagickImage(jpeg);
+        var w = (uint)(image.Width * keep);
+        var h = (uint)(image.Height * keep);
+        image.Crop(new MagickGeometry((int)((image.Width - w) / 2), (int)((image.Height - h) / 2), w, h));
+        image.ResetPage();
+        image.Resize(w * 2 / 3, h * 2 / 3);
+        image.Format = MagickFormat.Jpeg;
+        return image.ToByteArray();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_cropped_web_image_with_another_name_gets_a_probable_original_that_the_ai_confirms_or_rejects(bool aiSaysYes)
+    {
+        using var tmp = new TempFolder();
+        var ct = TestContext.Current.CancellationToken;
+        var library = Path.Combine(tmp.Path, "bibliotheque");
+        Directory.CreateDirectory(library);
+        var originalBytes = Jpeg(1200, 900, 2);
+        await File.WriteAllBytesAsync(Path.Combine(library, "DSF1234.jpg"), originalBytes, ct);
+        await File.WriteAllBytesAsync(Path.Combine(library, "autre.jpg"), Jpeg(1200, 900, 5), ct);
+        var dbPath = Path.Combine(tmp.Path, "pdv.db");
+        using var db = new PhotoDatabase(dbPath);
+        IndexingPipeline Pipeline() => new(db, new PhotoScanner(), new PhotoMetadataReader(), new MagickImagePreparer(), null, new VisionSettings(), null)
+        {
+            Fingerprinter = new VisualFingerprinter(),
+        };
+        await Pipeline().RunAsync(library, null, ct);
+        var original = db.Search("DSF1234").Single();
+        var taken = new DateTimeOffset(2024, 5, 1, 10, 0, 0, TimeSpan.Zero);
+        db.UpdateByUser(original.Id, null, taken, "X-T5", null, null, ColorMode.BlackAndWhite);
+
+        var site = new FakeSite();
+        site.Html("https://exemple.ch/", """<img src="/wp-content/uploads/papillon-blanc-expo.jpg">""");
+        site.Pages["https://exemple.ch/wp-content/uploads/papillon-blanc-expo.jpg"] = (HttpStatusCode.OK, "image/jpeg", Cropped(originalBytes, 0.6));
+        using var http = new HttpClient(site);
+        var start = new Uri("https://exemple.ch/");
+        var cache = WebSiteIndexer.SiteCacheFolder(dbPath, start);
+        var siteId = db.SaveWebSite(start.AbsoluteUri, start.Host, cache, 50);
+        var fetched = await WebSiteIndexer.FetchAsync(http, Fast, start, cache, null, null, ct);
+        await IndexingPipeline.RunParallelAsync([Pipeline()], fetched.Downloaded.Select(d => d.Path), null, ct);
+        var record = WebSiteIndexer.Record(db, siteId, cache, fetched.Downloaded, fetched.Crawl.Complete, fetched.Crawl.PagesRead, ct);
+
+        var webPhoto = db.GetByPath(Assert.Single(fetched.Downloaded).Path)!;
+        var info = db.GetWebImage(webPhoto.Id)!;
+        Assert.Equal(original.Id, info.OriginalId);
+        Assert.Equal(WebMatchKind.Probable, info.MatchKind); // recadrage serré : pas sûr, mais probable
+        Assert.InRange(info.MatchScore ?? 0, WebOriginalMatcher.ProbableThreshold, 1);
+        var candidates = db.GetWebCandidates(webPhoto.Id);
+        Assert.Equal(original.Id, candidates[0].CandidateId);
+        Assert.DoesNotContain(candidates, c => c.CandidateId == webPhoto.Id);
+        Assert.Equal(1, record.Probable);
+
+        Assert.Equal([webPhoto.Id], WebOriginalVerifier.NeedingVerification(db, [webPhoto.Id]));
+        var vision = new FakeVision(aiSaysYes ? """{"meme_photo": true, "confiance": 0.9}""" : """{"meme_photo": false, "confiance": 0.8}""");
+        var confirmed = await WebOriginalVerifier.VerifyAsync(db, vision, webPhoto.Id, ct);
+        Assert.Equal(aiSaysYes, confirmed);
+        Assert.NotNull(vision.LastImage);
+        Assert.Equal("image/jpeg", vision.LastImage.MimeType);
+        info = db.GetWebImage(webPhoto.Id)!;
+        if (aiSaysYes)
+        {
+            Assert.Equal(WebMatchKind.AiConfirmed, info.MatchKind);
+            Assert.Equal(original.Id, info.OriginalId);
+            Assert.Equal(taken, db.GetById(webPhoto.Id)!.TakenAt);
+            Assert.Equal(1, vision.Calls);
+            // Une nouvelle recherche automatique ne défait pas la confirmation.
+            WebOriginalMatcher.MatchAndSave(db, [webPhoto.Id], ct);
+            Assert.Equal(WebMatchKind.AiConfirmed, db.GetWebImage(webPhoto.Id)!.MatchKind);
+        }
+        else
+        {
+            Assert.Equal(WebMatchKind.None, info.MatchKind);
+            Assert.Null(info.OriginalId);
+            Assert.False(db.GetWebCandidates(webPhoto.Id).Single(c => c.CandidateId == original.Id).AiVerdict);
+        }
     }
 }

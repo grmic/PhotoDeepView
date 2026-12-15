@@ -18,7 +18,7 @@ public enum WebMatchKind
     /// <summary>Même image, autre taille ou compression (empreinte visuelle presque identique).</summary>
     Same = 2,
 
-    /// <summary>Image très ressemblante (recadrage, retouche) : probable, à vérifier.</summary>
+    /// <summary>Lien probable (recadrage, retouche…), avec un pourcentage de probabilité : à vérifier.</summary>
     Probable = 3,
 
     /// <summary>Original choisi à la main : jamais remplacé automatiquement.</summary>
@@ -26,7 +26,16 @@ public enum WebMatchKind
 
     /// <summary>L'utilisateur a indiqué que l'original proposé n'était pas le bon : plus de recherche automatique.</summary>
     Rejected = 5,
+
+    /// <summary>Le modèle d'IA local a comparé les deux images et confirmé que c'est la même prise de vue.</summary>
+    AiConfirmed = 6,
 }
+
+/// <summary>Photo de la bibliothèque qui pourrait être l'original d'une image du web.</summary>
+/// <param name="Score">Probabilité estimée (0 à 1) d'après la comparaison des images (et des descriptions).</param>
+/// <param name="AiVerdict">Avis du modèle d'IA : vrai (même prise de vue), faux, ou null s'il n'a pas comparé.</param>
+/// <param name="AiScore">Confiance du modèle (0 à 1), s'il a répondu.</param>
+public sealed record WebCandidate(long CandidateId, double Score, bool? AiVerdict, double? AiScore);
 
 /// <summary>Ce que PhotoDeepView sait d'une image trouvée sur un site.</summary>
 public sealed record WebImageInfo(long PhotoId, long SiteId, string SiteUrl, string ImageUrl, string PageUrl, string? AltText,

@@ -36,6 +36,15 @@ public partial class PhotoDetailViewModel
 
     public bool HasWebOriginal => WebOriginalId is not null;
 
+    /// <summary>Nombre d'originaux possibles gardés pour l'image du web (bouton « Originaux possibles »).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWebCandidates), nameof(WebCandidatesLabel))]
+    public partial int WebCandidateCount { get; private set; }
+
+    public bool HasWebCandidates => WebCandidateCount > 0;
+
+    public string WebCandidatesLabel => L.F("Originaux possibles ({0})", WebCandidateCount);
+
     /// <summary>Images du web dont cette photo est l'original.</summary>
     public IReadOnlyList<long> WebCopies { get; private set; } = [];
 
@@ -48,6 +57,7 @@ public partial class PhotoDetailViewModel
         WebLinks = [];
         WebOriginalId = null;
         WebCopies = [];
+        WebCandidateCount = 0;
     }
 
     private void LoadWeb(PhotoDatabase db)
@@ -61,11 +71,19 @@ public partial class PhotoDetailViewModel
             links.AddRange(info.Pages.Select(p => new WebLinkItem(L.T("Page"), p)));
             WebLinks = links;
             var alt = string.IsNullOrWhiteSpace(info.AltText) ? string.Empty : "\n" + L.F("Texte alternatif sur le site : « {0} »", info.AltText);
-            WebSummary = WebOriginalId is { } original
-                ? L.F("Original dans la bibliothèque : {0} ({1}).", db.GetFileNames([original]).GetValueOrDefault(original) ?? "?", Explain(info.MatchKind, info.MatchScore)) + alt
-                : (info.MatchKind == WebMatchKind.Rejected
-                    ? L.T("Original proposé refusé : aucune recherche automatique pour cette image.")
-                    : L.T("Original pas retrouvé dans la bibliothèque (photo pas indexée, ou trop retouchée).")) + alt;
+            var candidates = db.GetWebCandidates(_photoId);
+            WebCandidateCount = candidates.Count;
+            var name = WebOriginalId is { } o ? db.GetFileNames([o]).GetValueOrDefault(o) ?? "?" : string.Empty;
+            WebSummary = (info.MatchKind, WebOriginalId) switch
+            {
+                (WebMatchKind.Probable, not null) => L.F("Lien probable avec l'original : {0} ({1} %). À vérifier : comparez les deux images, puis confirmez ou refusez.",
+                    name, Math.Round((info.MatchScore ?? 0) * 100)),
+                (_, not null) => L.F("Original dans la bibliothèque : {0} ({1}).", name, Explain(info.MatchKind, info.MatchScore)),
+                (WebMatchKind.Rejected, _) => L.T("Original proposé refusé : aucune recherche automatique pour cette image."),
+                _ when candidates.Count > 0 => L.F("Original pas retrouvé avec certitude : {0} photo(s) ressemblante(s), la plus proche à {1} %.",
+                    candidates.Count, Math.Round(candidates[0].Score * 100)),
+                _ => L.T("Original pas retrouvé dans la bibliothèque (photo pas indexée, ou trop retouchée)."),
+            } + alt;
             return;
         }
         var publications = db.GetWebPublications(_photoId);
@@ -83,7 +101,8 @@ public partial class PhotoDetailViewModel
     {
         WebMatchKind.Identical => L.T("même fichier"),
         WebMatchKind.Same => L.F("même image, autre taille ou compression, {0} %", Math.Round((score ?? 0) * 100).ToString(CultureInfo.InvariantCulture)),
-        WebMatchKind.Probable => L.F("image très ressemblante, à vérifier, {0} %", Math.Round((score ?? 0) * 100).ToString(CultureInfo.InvariantCulture)),
+        WebMatchKind.Probable => L.F("lien probable, {0} %", Math.Round((score ?? 0) * 100).ToString(CultureInfo.InvariantCulture)),
+        WebMatchKind.AiConfirmed => L.F("confirmé par l'IA, confiance {0} %", Math.Round((score ?? 0) * 100).ToString(CultureInfo.InvariantCulture)),
         WebMatchKind.Manual => L.T("choisi par vous"),
         _ => string.Empty,
     };

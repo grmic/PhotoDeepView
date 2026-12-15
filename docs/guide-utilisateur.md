@@ -101,11 +101,15 @@ PhotoDeepView peut aussi indexer les images d'un site web, en général le vôtr
 
 **Les images.** Seules les vraies photos JPEG, PNG et WebP d'au moins 400 pixels de côté sont gardées : icônes, logos et boutons sont ignorés. Le format est vérifié d'après le contenu du fichier, pas d'après son nom. Les images sont copiées dans un cache à côté de la base (dossier `nom-de-la-base-web`), puis indexées comme vos photos : description par l'IA, analyse détaillée si elle est activée, empreinte visuelle, couleurs, visages. La fiche d'une image du web indique son adresse, la ou les pages où elle paraît et son texte alternatif.
 
-**L'original dans votre bibliothèque.** Après l'indexation, PhotoDeepView cherche l'original de chaque image parmi vos photos, avec la recherche par image (comparaison sur l'ordinateur, sans IA) :
+**L'original dans votre bibliothèque.** Après l'indexation, PhotoDeepView cherche l'original de chaque image parmi vos photos, avec la recherche par image. Il compare les images elles-mêmes, jamais les noms de fichiers : `DSF1234.RAF` est retrouvé même si le site l'a publié sous `papillon-blanc-expo.jpg`. Trois cas :
 
 - **même fichier** : contenu identique ;
-- **même image** : autre taille ou compression, le cas le plus courant pour un export web ;
-- **image très ressemblante, à vérifier** : recadrage léger ou retouche.
+- **même image** : autre taille, compression ou noir et blanc, le cas le plus courant pour un export web ;
+- **lien probable avec l'original**, avec un pourcentage : recadrage, retouche ou image retournée. La fiche indique « Lien probable avec l'original : DSF1234.RAF (78 %). À vérifier… ».
+
+Le pourcentage combine l'empreinte de l'image, la comparaison des couleurs, de la lumière et de la composition, et, si la recherche en langage naturel est configurée, le sujet de l'image. Pour chaque image du web, PhotoDeepView garde aussi jusqu'à cinq **originaux possibles** : le bouton **Originaux possibles (N)** de la fiche les montre dans la liste, avec leur pourcentage.
+
+**Vérification par l'IA locale.** Si la case **Faire vérifier les liens probables par l'IA locale** est cochée dans la fenêtre Sites web (cochée par défaut), PhotoDeepView envoie à votre modèle de vision l'image du web et l'original possible côte à côte, et lui demande s'il s'agit de la même prise de vue. S'il confirme, la fiche indique « confirmé par l'IA » avec sa confiance ; s'il refuse, l'original proposé est retiré et le candidat suivant est essayé (trois au plus). Rien ne quitte votre ordinateur ou votre réseau local. La recherche par image a besoin des signatures visuelles de vos photos : si certaines manquent, la fenêtre Sites web le signale avec un bouton **Calculer maintenant**.
 
 Les sites suppriment souvent les métadonnées des images. Quand l'original est trouvé, la date de prise de vue, l'appareil et le lieu de l'original complètent la fiche de l'image du web (seulement les champs vides). La fiche de l'original indique à son tour **Publiée sur le web**, avec les pages et un bouton **Ouvrir** pour chaque adresse, et **Afficher les images du web**.
 
@@ -113,7 +117,8 @@ Dans la fiche d'une image du web :
 
 - **Afficher l'original** montre la photo de la bibliothèque ;
 - **Ce n'est pas l'original** retire la proposition ; PhotoDeepView ne cherchera plus d'original pour cette image ;
-- **Chercher l'original à nouveau** relance la recherche automatique.
+- **Chercher l'original à nouveau** relance la recherche automatique (et la vérification par l'IA si elle est activée) ;
+- **Originaux possibles (N)** montre les photos ressemblantes, avec leur pourcentage et l'avis de l'IA.
 
 ![Image d'un site web dans la liste](images/fiche-image-web.png)
 
@@ -123,6 +128,7 @@ Pour choisir l'original vous-même, sélectionnez l'image du web et sa photo dan
 
 - **Mettre à jour** relit le site. Les images déjà dans le cache ne sont pas retéléchargées. Si toutes les pages ont pu être lues, les images qui ne sont plus sur le site sont retirées de la base et du cache ;
 - **Afficher les images** et **Sans original** montrent ses images dans la liste ;
+- **Rechercher les originaux** compare à nouveau ses images à toute la bibliothèque, par exemple après avoir indexé d'autres photos ;
 - **Retirer** (deux clics pour confirmer) retire le site, ses images et son cache. Vos photos ne sont pas touchées.
 
 Le bouton **Afficher mes photos publiées sur le web** montre toutes les photos de votre bibliothèque dont une copie a été trouvée sur un site.

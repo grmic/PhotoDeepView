@@ -489,6 +489,8 @@
                                 <WrapPanel ItemSpacing="6" LineSpacing="6">
                                     <Button Content="{x:Static r:Strings.WebShowOriginal}" Click="ShowWebOriginal_Click" IsVisible="{Binding HasWebOriginal}" />
                                     <Button Content="{x:Static r:Strings.WebRejectOriginal}" Click="RejectWebOriginal_Click" IsVisible="{Binding HasWebOriginal}" />
+                                    <Button Content="{Binding WebCandidatesLabel}" Click="ShowWebCandidates_Click" IsVisible="{Binding HasWebCandidates}"
+                                            ToolTip.Tip="{x:Static r:Strings.WebCandidatesTip}" />
                                     <Button Content="{x:Static r:Strings.WebResetOriginal}" Click="ResetWebOriginal_Click" IsVisible="{Binding IsWebImage}" />
                                     <Button Content="{x:Static r:Strings.WebShowCopies}" Click="ShowWebCopies_Click" IsVisible="{Binding IsPublished}" />
                                 </WrapPanel>

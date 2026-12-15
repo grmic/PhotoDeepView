@@ -359,6 +359,14 @@ public sealed partial class PhotoDatabase : IDisposable
                 );
                 CREATE INDEX ix_web_images_original ON web_images(original_id);
                 CREATE INDEX ix_web_images_site ON web_images(site_id);
+                CREATE TABLE web_candidates (
+                    photo_id     INTEGER NOT NULL REFERENCES web_images(photo_id) ON DELETE CASCADE,
+                    candidate_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    score        REAL NOT NULL,
+                    ai_verdict   INTEGER,
+                    ai_score     REAL,
+                    PRIMARY KEY (photo_id, candidate_id)
+                );
                 CREATE TABLE web_image_pages (
                     photo_id INTEGER NOT NULL REFERENCES web_images(photo_id) ON DELETE CASCADE,
                     page_url TEXT NOT NULL,

@@ -10,7 +10,9 @@ public sealed record DownloadedImage(FoundImage Image, string Path);
 public sealed record WebFetchResult(WebCrawlResult Crawl, IReadOnlyList<DownloadedImage> Downloaded, int Skipped, int FromCache);
 
 /// <summary>Bilan de l'enregistrement dans la base.</summary>
-public sealed record WebRecordResult(int Recorded, int Removed, int Matched);
+/// <param name="Matched">Images dont l'original est sûr (même fichier, même image).</param>
+/// <param name="Probable">Images avec un lien probable, à vérifier (ou à faire confirmer par l'IA).</param>
+public sealed record WebRecordResult(int Recorded, int Removed, int Matched, int Probable);
 
 /// <summary>
 /// Indexation d'un site web, en trois temps : <see cref="FetchAsync"/> lit le site et télécharge ses images dans le cache ;
@@ -70,7 +72,7 @@ public static class WebSiteIndexer
     /// (seulement après une lecture complète), puis cherche l'original de chaque image dans la bibliothèque.
     /// </summary>
     public static WebRecordResult Record(PhotoDatabase db, long siteId, string siteCache, IReadOnlyList<DownloadedImage> downloaded,
-        bool crawlComplete, int pagesRead, CancellationToken cancellationToken = default)
+        bool crawlComplete, int pagesRead, CancellationToken cancellationToken = default, string? embeddingModel = null)
     {
         var recorded = 0;
         var keep = new HashSet<long>();
@@ -96,8 +98,9 @@ public static class WebSiteIndexer
         }
         db.MarkWebSiteCrawled(siteId, pagesRead);
 
-        var matches = WebOriginalMatcher.MatchAndSave(db, db.WebPhotoIds(siteId), cancellationToken);
-        return new WebRecordResult(recorded, removed, matches.Count(m => m.OriginalId is not null));
+        var matches = WebOriginalMatcher.MatchAndSave(db, db.WebPhotoIds(siteId), cancellationToken, embeddingModel);
+        return new WebRecordResult(recorded, removed,
+            matches.Count(m => m.Kind is WebMatchKind.Identical or WebMatchKind.Same), matches.Count(m => m.Kind == WebMatchKind.Probable));
     }
 
     /// <summary>

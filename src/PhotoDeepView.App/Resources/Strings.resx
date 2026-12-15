@@ -386,4 +386,7 @@
   <data name="LinkWebOriginalMenu" xml:space="preserve">
     <value>Lier l'image du web à son original</value>
   </data>
+  <data name="WebCandidatesTip" xml:space="preserve">
+    <value>Photos de la bibliothèque qui ressemblent à cette image, avec leur probabilité et l'avis de l'IA. Pour en choisir une : sélectionnez-la avec l'image du web, puis clic droit › Lier l'image du web à son original.</value>
+  </data>
 </root>

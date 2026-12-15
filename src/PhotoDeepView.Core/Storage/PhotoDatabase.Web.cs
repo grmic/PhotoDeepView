@@ -201,4 +201,43 @@ public sealed partial class PhotoDatabase
                 longitude = coalesce(longitude, (SELECT o.longitude FROM photos o WHERE o.id = $o))
             WHERE id = $p AND user_edited = 0;
             """, null, ("$p", webPhotoId), ("$o", originalId));
+
+    /// <summary>
+    /// Remplace les originaux possibles d'une image du web. L'avis déjà donné par l'IA sur un candidat qui reste est gardé.
+    /// </summary>
+    public void ReplaceWebCandidates(long webPhotoId, IReadOnlyList<(long CandidateId, double Score)> candidates)
+    {
+        using var tx = _connection.BeginTransaction();
+        var keep = string.Join(",", candidates.Select(c => c.CandidateId.ToString(CultureInfo.InvariantCulture)));
+        Execute($"DELETE FROM web_candidates WHERE photo_id = $p{(keep.Length == 0 ? string.Empty : $" AND candidate_id NOT IN ({keep})")};", tx,
+            ("$p", webPhotoId));
+        foreach (var (id, score) in candidates)
+        {
+            Execute("""
+                INSERT INTO web_candidates (photo_id, candidate_id, score) VALUES ($p, $c, $s)
+                ON CONFLICT(photo_id, candidate_id) DO UPDATE SET score = excluded.score;
+                """, tx, ("$p", webPhotoId), ("$c", id), ("$s", score));
+        }
+        tx.Commit();
+    }
+
+    /// <summary>Originaux possibles d'une image du web, du plus au moins probable.</summary>
+    public IReadOnlyList<WebCandidate> GetWebCandidates(long webPhotoId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT candidate_id, score, ai_verdict, ai_score FROM web_candidates WHERE photo_id = $p ORDER BY score DESC;";
+        cmd.Parameters.AddWithValue("$p", webPhotoId);
+        using var r = cmd.ExecuteReader();
+        var list = new List<WebCandidate>();
+        while (r.Read())
+        {
+            list.Add(new WebCandidate(r.GetInt64(0), r.GetDouble(1), r.IsDBNull(2) ? null : r.GetInt64(2) != 0, r.IsDBNull(3) ? null : r.GetDouble(3)));
+        }
+        return list;
+    }
+
+    /// <summary>Enregistre l'avis du modèle d'IA sur un candidat.</summary>
+    public void SetWebCandidateVerdict(long webPhotoId, long candidateId, bool sameShot, double confidence) =>
+        Execute("UPDATE web_candidates SET ai_verdict = $v, ai_score = $s WHERE photo_id = $p AND candidate_id = $c;", null,
+            ("$p", webPhotoId), ("$c", candidateId), ("$v", sameShot ? 1 : 0), ("$s", Math.Clamp(confidence, 0, 1)));
 }

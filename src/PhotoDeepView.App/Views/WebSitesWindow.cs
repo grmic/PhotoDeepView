@@ -22,6 +22,9 @@ public sealed class WebSitesWindow : Window
     private readonly StackPanel _sites = new() { Spacing = 8 };
     private readonly TextBlock _info = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.85 };
     private readonly Button _index = new() { Content = L.T("Indexer le site"), Classes = { "accent" } };
+    private readonly TextBlock _signatures = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
+    private readonly Button _computeSignatures = new() { Content = L.T("Calculer maintenant") };
+    private readonly StackPanel _signaturesRow = new() { Spacing = 6, IsVisible = false };
     private long? _confirmRemove;
 
     public WebSitesWindow(MainViewModel main)
@@ -42,9 +45,24 @@ public sealed class WebSitesWindow : Window
         var published = new Button { Content = L.T("Afficher mes photos publiées sur le web") };
         published.Click += (_, _) => _main.ShowPublishedOriginals();
 
+        var verify = new CheckBox
+        {
+            Content = L.T("Faire vérifier les liens probables par l'IA locale (compare l'image du web et l'original côte à côte)"),
+            IsChecked = _main.VerifyWebOriginalsWithAi,
+        };
+        verify.IsCheckedChanged += (_, _) => _main.SetVerifyWebOriginalsWithAi(verify.IsChecked == true);
+        _computeSignatures.Click += async (_, _) =>
+        {
+            _computeSignatures.IsEnabled = false;
+            await _main.ComputeFingerprintsAsync();
+            Reload();
+        };
+        _signaturesRow.Children.Add(_signatures);
+        _signaturesRow.Children.Add(_computeSignatures);
+
         var help = new TextBlock
         {
-            Text = L.T("PhotoDeepView lit les pages du site comme un visiteur (sans JavaScript) : il suit le plan du site (sitemap) et les liens vers les autres pages du même site, jusqu'au nombre de pages choisi, et respecte robots.txt. Les images trouvées (JPEG, PNG, WebP, 400 pixels au moins) sont copiées dans un cache à côté de la base, puis décrites par l'IA comme vos photos. PhotoDeepView cherche ensuite l'original de chaque image dans votre bibliothèque, en comparant les images sur l'ordinateur, sans IA : la fiche indique où chaque photo est publiée. Les sites suppriment souvent les métadonnées : la date, l'appareil et le lieu viennent alors de l'original. N'indexez que vos propres sites, ou des sites dont vous avez l'accord."),
+            Text = L.T("PhotoDeepView lit les pages du site comme un visiteur (sans JavaScript) : il suit le plan du site (sitemap) et les liens vers les autres pages du même site, jusqu'au nombre de pages choisi, et respecte robots.txt. Les images trouvées (JPEG, PNG, WebP, 400 pixels au moins) sont copiées dans un cache à côté de la base, puis décrites par l'IA comme vos photos. PhotoDeepView cherche ensuite l'original de chaque image dans votre bibliothèque, en comparant les images sur l'ordinateur, même si le nom du fichier a changé : la fiche indique où chaque photo est publiée, ou un lien probable avec l'original et son pourcentage. Si l'option est cochée, l'IA locale vérifie les liens probables. Les sites suppriment souvent les métadonnées : la date, l'appareil et le lieu viennent alors de l'original. N'indexez que vos propres sites, ou des sites dont vous avez l'accord."),
             TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.7,
         };
         var form = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 8 };
@@ -65,6 +83,8 @@ public sealed class WebSitesWindow : Window
             Children =
             {
                 form,
+                verify,
+                _signaturesRow,
                 _info,
                 new TextBlock { Text = L.T("Sites indexés"), FontWeight = FontWeight.SemiBold, FontSize = 15 },
                 _sites,
@@ -95,6 +115,17 @@ public sealed class WebSitesWindow : Window
     {
         _index.IsEnabled = !_main.IsRunning;
         _sites.Children.Clear();
+        try
+        {
+            var missing = _main.CountPhotosWithoutSignature();
+            _signaturesRow.IsVisible = missing > 0;
+            _signatures.Text = L.F("{0} photo(s) de la bibliothèque n'ont pas encore de signature visuelle : leur publication sur le web ne peut pas être reconnue.", missing);
+            _computeSignatures.IsEnabled = !_main.IsRunning;
+        }
+        catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException)
+        {
+            _signaturesRow.IsVisible = false;
+        }
         IReadOnlyList<WebSite> sites;
         try
         {
@@ -119,6 +150,13 @@ public sealed class WebSitesWindow : Window
             update.Click += (_, _) => Start(site.Url, site.PageLimit);
             var show = new Button { Content = L.T("Afficher les images") };
             show.Click += (_, _) => _main.ShowWebSiteImages(site, withoutOriginalOnly: false);
+            var rematch = new Button { Content = L.T("Rechercher les originaux"), IsEnabled = !_main.IsRunning };
+            ToolTip.SetTip(rematch, L.T("Compare à nouveau les images du site avec toute la bibliothèque (après avoir indexé d'autres photos, par exemple)"));
+            rematch.Click += (_, _) =>
+            {
+                _info.Text = _main.RematchWebSite(site) ?? L.T("Recherche lancée : suivez l'avancement dans la fenêtre principale.");
+                Reload();
+            };
             var orphans = new Button { Content = L.T("Sans original") };
             ToolTip.SetTip(orphans, L.T("Images du site dont l'original n'a pas été retrouvé dans la bibliothèque"));
             orphans.Click += (_, _) => _main.ShowWebSiteImages(site, withoutOriginalOnly: true);
@@ -153,7 +191,7 @@ public sealed class WebSitesWindow : Window
                     {
                         new SelectableTextBlock { Text = "🌐 " + site.Url, FontWeight = FontWeight.SemiBold },
                         new TextBlock { Text = details, FontSize = 12, Opacity = 0.75, TextWrapping = TextWrapping.Wrap },
-                        new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { update, show, orphans, remove } },
+                        new WrapPanel { ItemSpacing = 6, LineSpacing = 6, Children = { update, show, orphans, rematch, remove } },
                     },
                 },
             });

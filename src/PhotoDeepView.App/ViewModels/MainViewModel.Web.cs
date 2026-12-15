@@ -1,5 +1,6 @@
 using PhotoDeepView.Core.Localization;
 using PhotoDeepView.Core.Storage;
+using PhotoDeepView.Core.Vision;
 using PhotoDeepView.Core.Web;
 
 namespace PhotoDeepView.App.ViewModels;
@@ -15,6 +16,21 @@ public partial class MainViewModel
         if (!File.Exists(DatabasePath)) return [];
         using var db = new PhotoDatabase(DatabasePath);
         return db.GetWebSites();
+    }
+
+    /// <summary>Photos de la bibliothèque sans signature visuelle : leur original ne peut pas être retrouvé par l'image.</summary>
+    public int CountPhotosWithoutSignature()
+    {
+        if (!File.Exists(DatabasePath)) return 0;
+        using var db = new PhotoDatabase(DatabasePath);
+        return db.CountWithoutVisualSignature();
+    }
+
+    public bool VerifyWebOriginalsWithAi => Settings.VerifyWebOriginalsWithAi;
+
+    public void SetVerifyWebOriginalsWithAi(bool value)
+    {
+        if (Settings.VerifyWebOriginalsWithAi != value) SaveSettings(Settings with { VerifyWebOriginalsWithAi = value });
     }
 
     /// <summary>Ajoute un site et l'indexe, ou met à jour un site déjà indexé. Renvoie un message d'erreur, ou null.</summary>
@@ -68,12 +84,16 @@ public partial class MainViewModel
             indexingStarted = true;
             var (errors, _) = await IndexPathsAsync(L.F("{0} : indexation des images", title), downloaded.Select(d => d.Path), (0, 0), token);
 
+            // Descriptions des nouvelles images prêtes pour la comparaison du sens (si la recherche en langage naturel est réglée).
+            await PrepareSemanticSearchCoreAsync(string.Empty, token);
             TaskDetail = L.T("Recherche des originaux dans la bibliothèque…");
+            var embeddingModel = Settings.Embedding.Enabled ? Settings.EffectiveEmbedding.Model : null;
             var record = await Task.Run(() =>
             {
                 using var db = new PhotoDatabase(databasePath);
-                return WebSiteIndexer.Record(db, siteId, cache, downloaded, fetched.Crawl.Complete, fetched.Crawl.PagesRead, token);
+                return WebSiteIndexer.Record(db, siteId, cache, downloaded, fetched.Crawl.Complete, fetched.Crawl.PagesRead, token, embeddingModel);
             }, token);
+            var confirmed = await VerifyWebOriginalsAsync(title, siteId, null, token);
 
             var problems = fetched.Crawl.Errors.Count == 0 ? string.Empty
                 : " " + L.F("{0} problème(s), dont : {1}", fetched.Crawl.Errors.Count, fetched.Crawl.Errors[0]);
@@ -81,10 +101,9 @@ public partial class MainViewModel
                 : " " + L.F("Limite de {0} pages atteinte : augmentez-la pour lire tout le site.", pageLimit);
             var blocked = fetched.Crawl.PagesBlockedByRobots == 0 ? string.Empty
                 : " " + L.F("{0} page(s) non lue(s) à la demande du site (robots.txt).", fetched.Crawl.PagesBlockedByRobots);
-            Status = L.F("Site {0} : {1} page(s) lue(s), {2} image(s) indexée(s), {3} original(aux) retrouvé(s) dans la bibliothèque, {4} image(s) retirée(s), {5} erreur(s).",
-                    start.Host, fetched.Crawl.PagesRead, record.Recorded, record.Matched, record.Removed, errors)
+            Status = L.F("Site {0} : {1} page(s) lue(s), {2} image(s) indexée(s), {3} original(aux) sûr(s), {4} lien(s) probable(s), {5} confirmé(s) par l'IA, {6} image(s) retirée(s), {7} erreur(s).",
+                    start.Host, fetched.Crawl.PagesRead, record.Recorded, record.Matched, record.Probable, confirmed, record.Removed, errors)
                 + limit + blocked + problems;
-            await PrepareSemanticSearchCoreAsync(Status + " ", token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -144,15 +163,20 @@ public partial class MainViewModel
     }
 
     /// <summary>Choix de l'utilisateur sur l'original d'une image du web (fiche).</summary>
-    public void SetWebOriginal(long webPhotoId, long? originalId, bool reset = false)
+    public async Task SetWebOriginalAsync(long webPhotoId, long? originalId, bool reset = false)
     {
         using (var db = new PhotoDatabase(DatabasePath))
         {
             db.SetWebOriginalByUser(webPhotoId, originalId, reset);
-            if (reset) WebOriginalMatcher.MatchAndSave(db, [webPhotoId]);
+            if (reset) WebOriginalMatcher.MatchAndSave(db, [webPhotoId], embeddingModel: Settings.Embedding.Enabled ? Settings.EffectiveEmbedding.Model : null);
             else if (originalId is { } o) db.FillWebImageFromOriginal(webPhotoId, o);
         }
-        _ = Detail.LoadAsync(webPhotoId);
+        await Detail.LoadAsync(webPhotoId);
+        if (!reset) return;
+        Status = L.T("Recherche de l'original…");
+        var confirmed = await VerifyWebOriginalsAsync(string.Empty, null, webPhotoId, CancellationToken.None, interactive: true);
+        Status = confirmed > 0 ? L.T("Original confirmé par l'IA.") : L.T("Recherche de l'original terminée.");
+        await Detail.LoadAsync(webPhotoId);
     }
 
     /// <summary>
@@ -171,4 +195,114 @@ public partial class MainViewModel
         _ = Detail.LoadAsync(SelectedItem?.Photo.Id);
         return L.F("{0} est maintenant l'original de l'image du web {1}.", original.FileName, web[0].FileName);
     }
+
+    /// <summary>
+    /// Fait confirmer par le modèle d'IA local les liens probables d'un site (ou d'une seule image) : les deux images
+    /// côte à côte. Renvoie le nombre d'originaux confirmés. Sans effet si l'option est décochée ou sans modèle.
+    /// </summary>
+    private async Task<int> VerifyWebOriginalsAsync(string title, long? siteId, long? webPhotoId, CancellationToken token, bool interactive = false)
+    {
+        if (!Settings.VerifyWebOriginalsWithAi || string.IsNullOrWhiteSpace(Settings.Vision.Model)) return 0;
+        var databasePath = DatabasePath;
+        IReadOnlyList<long> ids;
+        using (var db = new PhotoDatabase(databasePath))
+        {
+            ids = WebOriginalVerifier.NeedingVerification(db, webPhotoId is { } one ? [one] : db.WebPhotoIds(siteId));
+        }
+        if (ids.Count == 0) return 0;
+        var vision = Settings.Vision;
+        using var http = PhotoDeepView.Core.Platform.HttpClients.Create(vision.Timeout);
+        var client = interactive ? VisionClientFactory.CreateInteractive(http, vision) : VisionClientFactory.CreateBackground(http, vision);
+        if (!interactive)
+        {
+            TaskTitle = L.F("{0} : vérification des liens probables par l'IA", title);
+            TaskTotal = ids.Count;
+            TaskDone = 0;
+        }
+        var confirmed = 0;
+        for (var i = 0; i < ids.Count; i++)
+        {
+            if (!interactive) await _pause.WaitIfPausedAsync(token);
+            token.ThrowIfCancellationRequested();
+            var id = ids[i];
+            try
+            {
+                var ok = await Task.Run(async () =>
+                {
+                    using var db = new PhotoDatabase(databasePath);
+                    return await WebOriginalVerifier.VerifyAsync(db, client, id, token);
+                }, token);
+                if (ok) confirmed++;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or System.Text.Json.JsonException
+                                           || (ex is TaskCanceledException && !token.IsCancellationRequested))
+            {
+                // Modèle injoignable ou réponse illisible : le lien reste « probable », à vérifier soi-même.
+                if (!interactive) TaskDetail = L.F("Le modèle n'a pas pu comparer les images : {0}", ex.Message);
+            }
+            if (!interactive)
+            {
+                TaskDone = i + 1;
+                TaskDetail = L.F("{0} original(aux) confirmé(s) par l'IA", confirmed);
+            }
+        }
+        return confirmed;
+    }
+
+    /// <summary>Recherche à nouveau les originaux de toutes les images d'un site (après avoir indexé d'autres photos, par exemple).</summary>
+    public string? RematchWebSite(WebSite site)
+    {
+        if (IsRunning) return L.T("Une tâche est déjà en cours : attendez la fin ou arrêtez-la.");
+        _ = RematchWebSiteAsync(site);
+        return null;
+    }
+
+    private async Task RematchWebSiteAsync(WebSite site)
+    {
+        var title = L.F("Originaux de {0}", site.Host);
+        var token = BeginTask(title, 0);
+        var databasePath = DatabasePath;
+        try
+        {
+            TaskDetail = L.T("Recherche des originaux dans la bibliothèque…");
+            var embeddingModel = Settings.Embedding.Enabled ? Settings.EffectiveEmbedding.Model : null;
+            var matches = await Task.Run(() =>
+            {
+                using var db = new PhotoDatabase(databasePath);
+                return WebOriginalMatcher.MatchAndSave(db, db.WebPhotoIds(site.Id), token, embeddingModel);
+            }, token);
+            var confirmed = await VerifyWebOriginalsAsync(title, site.Id, null, token);
+            Status = L.F("Site {0} : {1} original(aux) sûr(s), {2} lien(s) probable(s), {3} confirmé(s) par l'IA.", site.Host,
+                matches.Count(m => m.Kind is WebMatchKind.Identical or WebMatchKind.Same), matches.Count(m => m.Kind == WebMatchKind.Probable), confirmed);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Status = L.T("Arrêté.");
+        }
+        catch (Exception ex)
+        {
+            Status = L.F("Erreur : {0}", ex.Message);
+        }
+        finally
+        {
+            EndTask();
+        }
+    }
+
+    /// <summary>Affiche les originaux possibles d'une image du web, avec leur probabilité (et l'avis de l'IA).</summary>
+    public void ShowWebCandidates(long webPhotoId)
+    {
+        IReadOnlyList<WebCandidate> candidates;
+        using (var db = new PhotoDatabase(DatabasePath)) candidates = db.GetWebCandidates(webPhotoId);
+        ShowPhotos(candidates.Select(c => c.CandidateId).ToList(), L.T("originaux possibles de l'image du web"),
+            candidates.ToDictionary(c => c.CandidateId, c => CandidateBadge(c)));
+    }
+
+    internal static string CandidateBadge(WebCandidate c) =>
+        $"{Math.Round(c.Score * 100):0} %" + c.AiVerdict switch
+        {
+            true => " · " + L.F("IA : oui {0} %", Math.Round((c.AiScore ?? 0) * 100)),
+            false => " · " + L.T("IA : non"),
+            _ => string.Empty,
+        };
 }
