@@ -845,7 +845,7 @@ Each file is read only according to its extension (a `.jpg` is only read as a JP
 
 ## 12. Troubleshooting
 
-See also the [FAQ](faq.md).
+See also the [FAQ](faq.md). File locations, `settings.json` settings, database contents and advanced troubleshooting: [technical documentation](technical-documentation.md).
 
 **Quitting during a task.** You can close PhotoDeepView at any time, even during indexing or an export. The current task is stopped (the photo in progress will be redone next time), then the database is closed cleanly. Closing can take a few seconds.
 
