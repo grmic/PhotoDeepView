@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.6.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.7.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -24,6 +24,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
    - [Indexing a website](#2a-indexing-a-website)
 3. [Browsing and searching](#3-browsing-and-searching)
    - [Advanced search](#advanced-search)
+   - [Filter language](#filter-language)
    - [Filtering by location](#filtering-by-location)
    - [Full-screen viewer and slideshow](#3a-full-screen-viewer-and-slideshow)
    - [Searching by image](#3b-searching-by-image)
@@ -43,6 +44,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
    - [Series and projects](#8d-series-and-projects)
    - [Hierarchical keywords](#8e-hierarchical-keywords)
    - [External drives and missing files](#8f-external-drives-and-missing-files)
+      - [Photo locations](#photo-locations)
    - [Publishing texts](#8g-publishing-texts)
    - [Prints and sales](#8h-prints-and-sales)
    - [Description translations](#8i-description-translations)
@@ -146,6 +148,7 @@ You can choose which photos the AI describes first: the 2026 photos, then those 
   - **Lightroom catalog**: a specific catalog, or **in any catalog** (the photos you have worked on);
   - **series**, **collection** (its classic search is run again), **people** (with faces, or with a named person), **keyword** (sub-keywords included);
   - **file types** (RAW, JPEG, HEIC, others) and **indexed within N days**;
+  - a **filter query** (`person:Marie and rating>=4`, without the `?`) for everything the form does not cover: see [Filter language](#filter-language). A query saved with ★ also becomes a criterion through **Add to the AI description priorities**;
   - the **order within the criterion**: usual order, most recently taken or oldest taken first, or most recently added first.
 - Criteria apply **in the order of the list**: **↑** and **↓** arrows to move them, **Edit…** (or double-click) and **Remove**. A photo counts only once, in the first criterion it matches. Under each criterion, the number of photos without description that match it.
 - **Afterwards**: **Then continue normally with the other photos**, or **Then stop (the other photos wait)** (start again later or change your choice).
@@ -319,6 +322,162 @@ The **Advanced search** button, above the list on the right, adds **technical cr
 **Typing criteria in the search.** Technical criteria written unambiguously are recognised directly in the box: `85 mm` or `85mm`, `24-70mm`, `f/1.8` or `f1.8`, `ISO 3200`, `ISO 3200+` (3200 and above), `ISO 100-400`, `1/1000 s`, `30 s`, `portrait format` (or `landscape format`, `square format`, `panoramic photos`) and `3:2`. The rest of the sentence is searched as usual: `portrait woman 85mm f/1.8` looks for "portrait woman" among photos taken at 85 mm and f/1.8. The word "portrait" alone remains a subject; only `portrait format` means the orientation. A file name such as `DSCF2345` is never mistaken for a criterion.
 
 These values come from the EXIF metadata. Photos indexed before 2.6 benefit at once: they are taken from the metadata already stored, without reading the files again. A **smart collection** also saves the technical criteria.
+
+### Filter language
+
+For precise, repeatable searches, start the search with a **question mark** `?`. What follows is a **filter query**: a list of conditions on metadata, people, keywords, folders or file state, which PhotoDeepView checks and then applies exactly, without AI. Example:
+
+```
+? person:Marie and rating>=4
+```
+
+shows the photos where Marie was recognised and that have at least 4 stars.
+
+![Filter query](../images/en/requete-filtres.png)
+
+The words of the language are those of the interface language (in English: `person`, `lens`, `and`, `or`, `not`, `sort`…). When the interface is in French, the French words (`personne`, `objectif`, `et`, `ou`, `pas`, `tri`…) are accepted too, and the English words are accepted whatever the interface language. Capitals and accents do not matter: `YEAR=2026` is the same as `year=2026`.
+
+#### One condition
+
+A condition is written **field**, **operator**, **value**, with no space around the operator:
+
+| Operator | Meaning | Example |
+|---|---|---|
+| `:` | matches (text: contains; number: equals) | `lens:85`, `iso:3200` |
+| `=` | is exactly | `person=Marie`, `year=2026` |
+| `!=` | is not | `type!=raw` |
+| `<` `>` `<=` `>=` | smaller, greater… (numbers and dates) | `focal<35`, `date>=2026-05` |
+| `~` | contains (text) | `description~"sunset"` |
+
+- **Quotation marks**: a value that contains spaces or signs of the language goes in quotation marks: `camera:"Z 8"`, `person:"Anne-Marie Dupont"`. For a quotation mark inside the value, double it: `name:"photo ""final"""`.
+- **Any value**: `*` means "has a value". `person:*` = at least one named person; `not keyword:*` = no keyword.
+- Texts are compared regardless of capitals and accents: `camera:xt5`, `camera:x-t5` and `camera:X-T5`… search the camera name.
+
+#### Combining conditions
+
+| Written | Word | Meaning |
+|---|---|---|
+| (space) or `&&` | `and` | both conditions |
+| `\|\|` | `or` | one or the other |
+| `!` | `not` | the opposite of the next condition |
+| `( … )` | | groups conditions |
+
+Two conditions separated by a simple space are joined by **and**. `and` comes before `or`: `a or b and c` reads `a or (b and c)`; use parentheses when in doubt.
+
+#### Sorting
+
+`sort:field+` (ascending) or `sort:field-` (descending), at the end of the query. Sort fields: `date`, `name`, `rating`, `iso`, `focal`, `aperture`, `shutter`, `faces`, `width`. Photos with no value always come last. With no sort, the most recently indexed photos come first.
+
+#### The fields
+
+| Field (synonyms) | Type | Examples |
+|---|---|---|
+| `camera` (`body`) | text: make and model | `camera:"Z 8"`, `camera:fujifilm` |
+| `lens` | text: model, focal length | `lens:56mm`, `lens:"24-70"` |
+| `focal` (`focallength`) | number (mm) | `focal:85`, `focal<35`, `focal>=200mm` |
+| `focal35` (`equivalent`) | number (mm, 35 mm equivalent) | `focal35:50` |
+| `aperture` (`fnumber`) | number | `aperture<=2.8`, `aperture:f/1.8` |
+| `iso` | number | `iso>=3200`, `iso:100` |
+| `shutter` (`speed`, `exposure`) | duration | `shutter<=1/1000`, `shutter>=1s` |
+| `rating` (`stars`) | 0 to 5 | `rating>=4`, `rating=0` |
+| `label` (`colorlabel`) | text: colour label | `label:red` |
+| `width`, `height` | pixels | `width>=6000` |
+| `orientation` | `landscape`, `portrait`, `square`, `panorama` | `orientation:portrait` |
+| `ratio` (`aspect`) | proportions | `ratio:3:2`, `ratio:16:9`, `ratio:panorama` |
+| `date` (`taken`) | day, month or year taken | `date:2026-05`, `date>=2025-12-24` |
+| `year` | year taken | `year=2026`, `year<2020` |
+| `month` | 1 to 12 or its name | `month:july`, `month>=6` |
+| `person` (`who`) | name of a recognised person | `person:Marie`, `person:*` |
+| `faces` | number of faces | `faces>=3`, `faces=0` |
+| `keyword` (`tag`) | keyword (sub-keywords included) | `keyword:Travel`, `keyword~ital` |
+| `series` | series or project | `series:"Expo 2026"` |
+| `catalog` (`lightroom`) | Lightroom catalog | `catalog:Weddings`, `catalog:*` |
+| `folder` (`location`) | folder, subfolders included | `folder:"D:\Photos\2026"`, `folder~holidays` |
+| `name` (`file`, `filename`) | file name | `name:DSCF`, `name=IMG_0001.JPG` |
+| `type` | `raw`, `jpeg` (`jpg`), `heic` (`heif`), `other` | `type:raw` |
+| `state` (`status`) | `available` (`online`), `offline`, `moved`, `missing` | `state:offline` |
+| `description` | text of the description | `description~"straw hat"` |
+| `elements` (`content`) | elements spotted by the AI ([section 4a](#4a-detailed-content-analysis)) | `elements:bicycle` |
+| `described` | `yes`, `no`: described by the AI | `described:no` |
+| `edited` | `yes`, `no`: record corrected by hand | `edited:yes` |
+| `gps` (`geotagged`) | `yes`, `no`: GPS coordinates | `gps:no` |
+
+`person:` and `keyword:` ask for the exact name (regardless of capitals and accents); use `~` for part of the name: `person~mar` finds Marie and Martin. `keyword:Travel` also finds the photos of sub-keywords ("Travel › Italy"). The values `landscape` and `portrait` also accept `horizontal` and `vertical`; `yes` and `no` also accept `true` and `false`.
+
+#### Simple examples
+
+| Query | What it shows |
+|---|---|
+| `? rating>=4` | photos with 4 or 5 stars |
+| `? person:Marie` | photos where Marie is recognised |
+| `? lens:85` | photos taken with a lens whose name contains "85" |
+| `? iso>=6400` | high-sensitivity photos |
+| `? year=2025` | photos taken in 2025 |
+| `? type:raw` | RAW files |
+| `? described:no` | photos not yet described by the AI |
+| `? gps:no` | photos with no GPS coordinates |
+| `? state:missing` | photos whose original is no longer in its place |
+| `? faces=0 sort:date-` | photos with no face, most recent first |
+
+#### More complex examples
+
+| Query | What it shows |
+|---|---|
+| `? lens:85mm and iso>=3200` | portraits at 85 mm in low light |
+| `? person:Marie and rating>=4 not keyword:wedding` | Marie's best photos, weddings excluded |
+| `? camera:"Z 8" and (focal<35 or orientation:landscape) sort:date-` | wide-angle or landscape photos taken with the Nikon Z 8, most recent first |
+| `? faces>=1 and not person:*` | photos with faces that no name identifies yet: ideal for the People window |
+| `? date>=2026-06 and date<=2026-08 and keyword:Italy and rating>=3` | the best of summer 2026 in Italy |
+| `? (person:Marie or person:Paul) and not faces>2` | Marie or Paul, without group photos |
+| `? state:offline and type:raw and year<2020` | old RAW files left on an unplugged drive |
+| `? folder~holidays and not series:* sort:name+` | photos from holiday folders not yet sorted into a series, by name |
+| `? catalog:* and described:no` | photos from a Lightroom catalog that are still waiting for their description |
+| `? orientation:portrait and ratio:4:5 and rating=5` | 5-star vertical 4:5 photos, ready for Instagram |
+| `? month:december and description~"snow"` | December photos whose description mentions snow |
+| `? aperture<=1.8 and shutter<=1/2000 sort:aperture+` | wide-aperture, fast-shutter photos, from the widest to the least wide |
+
+#### Combining with natural-language search
+
+After a vertical bar `|`, write an ordinary search: it only covers the photos that meet the filters.
+
+```
+? year=2026 and person:Léa | children playing on the beach
+```
+
+searches for "children playing on the beach", in natural language if it is turned on, among the 2026 photos where Léa is recognised. A double bar `||` remains the "or" of the filter language. The **Advanced search** criteria are added to the filters when they are active.
+
+#### Assisted typing and help
+
+- While you type, a list suggests the **fields**, the **words of the language** and the **known values** from the database (names of people, cameras, lenses, keywords, series, catalogs, folders); ↑ and ↓ choose, **Tab** or **Enter** inserts, **Esc** closes the list.
+- An error is shown under the box, with the place at fault: `iso>=lots` gives "A number is expected" and the line suggests an example. The query is not run while it contains an error.
+- The **?** button in the box opens the help: ready-to-try examples (**Try** button), the operators and the list of fields.
+
+![Assisted typing](../images/en/auto-completion.png)
+
+![Filter language help](../images/en/aide-filtres.png)
+
+#### My queries
+
+The **★** button on the right of the search box keeps your queries:
+
+- **Save the query shown…** gives it a name ("Marie's best"). A name already in use is replaced.
+- Each saved query has its own submenu: **Show photos** runs it again, **Make it a smart collection** turns it into a [collection](#smart-collections), **Add to the AI description priorities** turns it into a rule of the [description priorities](#ai-description-priorities), **Delete the query** erases it.
+
+![My queries](../images/en/mes-requetes.png)
+
+Queries are saved in a form that does not depend on the language: switch the interface to French and `person:Marie and rating>=4` is shown as `personne:Marie et note>=4`. They are part of the [human work backup](#human-work-backup). An AI priority rule can also contain a filter query directly (the **Filter query** field of the rule).
+
+#### Security
+
+A filter query can only **read** the database, never change it:
+
+- it is fully parsed and checked before being run: only the fields, operators and words listed above are accepted, and each value must have the right type (a number for `iso`, a date for `date`…);
+- values are never inserted into a database command: they are passed separately, as plain data. Typing `name:"'; DROP TABLE photos; --"` simply looks for a file with that name;
+- the query runs on a **read-only** connection;
+- a query is limited to 1000 characters, 40 conditions and 8 levels of parentheses; it is stopped after 5 seconds and returns at most 100,000 photos;
+- saved queries, and those of a collection, a priority rule or an imported backup, are checked again each time they are loaded; an invalid query is ignored.
+
+There is no "SQL" mode: you cannot write a direct command for the database.
 
 ### Filtering by location
 
@@ -771,12 +930,31 @@ In the list, a **Drive offline** or **Missing** badge marks these photos. The st
 
 - **Show in the list** shows the photos concerned;
 - **Prepare for offline viewing** computes the previews of a connected drive's photos right away, before you unplug it;
-- **Search the photo folders** or **Search another folder…** finds missing photos: a file with the same name, the same size and **identical content** (SHA-256 fingerprint). The photos found become **Moved** and the list of files found is shown (it comes back the next time you open the window until you confirm). **Relink to their new location…** updates the paths in the database, after confirmation; the photos become **Available** again. Records, descriptions, keywords, faces and series are kept;
+- **Search the photo folders** or **Search another folder…** finds missing photos, in three stages, from the fastest to the surest:
+  1. **same name, same size, same date** taken (EXIF). If several files fit, their content decides;
+  2. **same date and same image**: a renamed or re-saved file whose visual signature is almost identical. These files are marked "to check";
+  3. **identical content**: same size and same SHA-256 fingerprint, whatever the name.
+
+  The photos found become **Moved** and the list of files found is shown, with the stage that found them (it comes back the next time you open the window until you confirm). Each line has a checkbox: those found by image are **unticked** at first, check them before ticking them. **Relink to their new location…** updates the paths of the ticked photos, after confirmation; they become **Available** again. Records, descriptions, keywords, faces and series are kept;
+- **Photo locations…** opens the folder mapping table ([below](#photo-locations)), faster when a whole folder or drive has changed path;
 - **Move missing photos to the trash…** removes them from the list, after confirmation. Their records can be restored for 30 days ([The trash](#the-trash)).
 
 ![Check files](../images/en/verifier-fichiers.png)
 
 **No file is moved, renamed or deleted**: only the paths stored in the database change, and only if you confirm.
+
+### Photo locations
+
+When a whole folder changes place (new drive, renamed NAS, photos moved from the Mac to the PC), there is no need to search for files one by one: **File › Backup and transfer › Photo locations…** (or the button of the same name in **Check files**) opens a **mapping table**.
+
+![Photo locations](../images/en/emplacements.png)
+
+- Each line pairs an **original folder** (as stored in the database, with its number of photos) with a **folder on this computer** (**Choose…** button). For example `/Volumes/Photos` → `D:\Photos`, or `\\NAS\Archives` → `/Volumes/Archives`. The `/` and `\` separators are adapted. PhotoDeepView suggests the folder when it recognises it (same folder name on a connected drive, or a mapping already used).
+- **Preview** checks, **without changing anything**, what the change will give: for each line, the number of photos **found** and **not found** at the new location, the **conflicts** (the new path is already in the database for another photo) and the **Lightroom catalogs** found. The window also lists the photos that will stay missing for lack of a mapping, and in which folders.
+- Folders on other computers of the network (`\\server\…`) are not checked unless you tick the box provided: Windows would send your session identity to those computers.
+- **Apply** first makes a **copy of the database** next to it (`….avant-emplacements-YYYYMMDD-HHMMSS.bak`), then updates the paths of the photos and of the folders to index. Photos found become **Available** again; a path in conflict is left as it is. Records, descriptions, faces, series and keywords are kept, and no file is touched.
+
+The mappings applied are remembered and suggested next time, here as when importing an archive.
 
 ## 8g. Publishing texts
 
@@ -874,7 +1052,7 @@ The **File › Backup and transfer** menu lets you keep a copy of the database, 
 
 **Export a database archive…** saves a `.pdvarchive` file: a complete, consistent copy of the database (descriptions, edited records, analyses, chat, people, series, collections), plus a description of the folders where the photos are. The **photos themselves are not in the archive**: copy them separately (external drive, NAS…). An existing archive is never overwritten. Export works during indexing.
 
-**Import an archive…** opens a window showing what the archive contains (number of photos, date, original system) and its **root folders**, for example `/Users/michel/Pictures`. For each one, tell PhotoDeepView where these photos are on this computer (**Choose…** button), for example `D:\Photos` on Windows. All paths are adapted, separators included (`/` on Mac, `\` on Windows); an empty field keeps the paths as they are. Then choose:
+**Import an archive…** opens a window showing what the archive contains (number of photos, date, original system) and its **root folders**, for example `/Users/michel/Pictures`. For each one, tell PhotoDeepView where these photos are on this computer (**Choose…** button), for example `D:\Photos` on Windows. All paths are adapted, separators included (`/` on Mac, `\` on Windows); an empty field keeps the paths as they are. The **Preview** button shows, before the import, how many photos and Lightroom catalogs will be found with these folders, and which ones will stay missing (see [Photo locations](#photo-locations)). Then choose:
 
 - **Replace the open database**: it is first **backed up** next to itself (`….avant-import-YYYYMMDD-HHMMSS.bak`), then replaced;
 - **Create a new database**: you choose the file, which must not exist yet.

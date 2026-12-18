@@ -111,7 +111,7 @@ Avec le bouton **Recherche avancée** au-dessus de la liste, ou directement dans
 Commencez la recherche par `?` : `? personne:Marie et note>=4 pas motclé:mariage`. C'est le **langage de filtres** : des conditions sur la note, les personnes, l'appareil, l'objectif, les dates, les dossiers, l'état des fichiers…, combinées avec `et`, `ou`, `pas` et des parenthèses, et un tri (`tri:date-`). Le bouton **?** dans le champ ouvre l'aide avec des exemples, et une liste propose les champs et les valeurs pendant la saisie ([guide](guide-utilisateur.md#langage-de-filtres)).
 
 **Puis-je garder mes requêtes ?**
-Oui : bouton **★** › **Enregistrer la requête actuelle…**. Une requête enregistrée se relance, devient une collection intelligente ou un critère des priorités de l'IA, et fait partie de la sauvegarde du travail humain. Elle s'affiche dans la langue de l'interface.
+Oui : bouton **★** › **Enregistrer la requête affichée…**. Une requête enregistrée se relance, devient une collection intelligente ou un critère des priorités de l'IA, et fait partie de la sauvegarde du travail humain. Elle s'affiche dans la langue de l'interface.
 
 **Une requête de filtres peut-elle abîmer ma base ?**
 Non. Elle est vérifiée entièrement avant d'être exécutée (seuls les champs et mots connus sont acceptés), ses valeurs ne sont jamais mélangées à une commande, et elle s'exécute en lecture seule, avec une limite de temps et de taille. Il n'y a pas de mode SQL.

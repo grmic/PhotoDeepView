@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.6.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.7.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -107,6 +107,15 @@ They were indexed before version 1.8 and do not have their dominant colours yet:
 **How do I search by camera, lens, focal length or aperture?**
 With the **Advanced search** button above the list, or directly in the search box: `85mm f/1.8`, `ISO 3200+`, `1/1000 s`, `portrait format`. These criteria are added to the classic search as well as to natural language ([guide](user-guide.md#advanced-search)).
 
+**How do I make a precise search, for example "Marie, 4 stars, not at the wedding"?**
+Start the search with `?`: `? person:Marie and rating>=4 not keyword:wedding`. This is the **filter language**: conditions on rating, people, camera, lens, dates, folders, file state…, combined with `and`, `or`, `not` and parentheses, and a sort (`sort:date-`). The **?** button in the box opens the help with examples, and a list suggests fields and values as you type ([guide](user-guide.md#filter-language)).
+
+**Can I keep my queries?**
+Yes: **★** button › **Save the query shown…**. A saved query can be run again, becomes a smart collection or an AI priority criterion, and is part of the human work backup. It is shown in the interface language.
+
+**Can a filter query damage my database?**
+No. It is fully checked before being run (only known fields and words are accepted), its values are never mixed into a command, and it runs read-only, with a time and size limit. There is no SQL mode.
+
 **Can I have the 2026 photos, or a folder, described first?**
 Yes: **AI priorities…**, next to the indexing button. Add criteria (year, folder, rating, Lightroom catalog, series, people, file type…), in the order you want, and choose whether to continue with the other photos afterwards or to stop ([guide](user-guide.md#ai-description-priorities)).
 
@@ -142,7 +151,7 @@ Databases created with **File › New database…** are where you saved them.
 A single database is enough for a whole photo library, even with several folders. Separate databases are useful to keep things apart, for example one per external drive or per project.
 
 **I moved my photos.**
-**File › Check files…**, then **Search another folder…** pointing to the new location: the photos found (same name, same size, same content) are relinked to their new path, with their records, descriptions, keywords and faces ([guide](user-guide.md#8f-external-drives-and-missing-files)). Remember to add the new folder to the photo folders too.
+If a whole folder or drive has changed path, **File › Backup and transfer › Photo locations…**: give the new folder for each old one, check the **Preview** (photos and catalogs found, conflicts), then **Apply** ([guide](user-guide.md#photo-locations)). For isolated files, **File › Check files…**, then **Search another folder…**: the photos found (same name, size and date, same image, or same content) are relinked to their new path, with their records, descriptions, keywords and faces ([guide](user-guide.md#8f-external-drives-and-missing-files)). Remember to add the new folder to the photo folders too.
 
 **My photos are on an external drive.**
 When the drive is unplugged, its photos can still be viewed (record, thumbnail, preview) and are marked **Offline**. Previews are prepared after each indexing run; **File › Check files… › Prepare for offline viewing** computes them right away.

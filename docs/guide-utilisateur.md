@@ -457,7 +457,7 @@ cherche « enfants qui jouent sur la plage », en langage naturel si elle est ac
 
 Le bouton **★** à droite du champ de recherche garde vos requêtes :
 
-- **Enregistrer la requête actuelle…** lui donne un nom (« Meilleures de Marie »). Un nom déjà utilisé est remplacé.
+- **Enregistrer la requête affichée…** lui donne un nom (« Meilleures de Marie »). Un nom déjà utilisé est remplacé.
 - Chaque requête enregistrée a son sous-menu : **Afficher** la relance, **Créer une collection intelligente** en fait une [collection](#collections-intelligentes), **Ajouter aux priorités de l'IA** en fait une règle de [priorité de description](#priorités-de-la-description-par-lia), **Supprimer** l'efface.
 
 ![Mes requêtes](images/mes-requetes.png)
