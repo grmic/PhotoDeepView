@@ -76,6 +76,12 @@
                                        Increment="256" FormatString="0" Width="180" HorizontalAlignment="Left" />
                         <TextBlock Text="{x:Static r:Strings.SettingsImageMaxSideHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
 
+                        <!-- 2.5 : passe rapide sur plusieurs cœurs -->
+                        <TextBlock Text="{x:Static r:Strings.SettingsQuickPassThreads}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <NumericUpDown Value="{Binding QuickPassThreads}" Minimum="1" Maximum="{Binding MaxQuickPassThreads}"
+                                       Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left" />
+                        <TextBlock Text="{Binding QuickPassThreadsHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
                         <CheckBox IsChecked="{Binding AnalyzeContentDuringIndexing}" Content="{x:Static r:Strings.SettingsAnalyzeContent}" Margin="0,8,0,0" />
                         <TextBlock Text="{x:Static r:Strings.SettingsAnalyzeContentHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
 

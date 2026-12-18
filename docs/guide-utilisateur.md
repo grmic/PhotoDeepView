@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.4.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.5.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -116,6 +116,8 @@ Le bandeau affiche d'abord « Passe rapide (sans IA) : … », puis « Descripti
 **Lancer l'IA plus tard.** Le menu **Fichier › Décrire les photos sans description** lance la passe IA sur toutes les photos de la base qui attendent leur description. Vous pouvez par exemple le faire la nuit. Les photos d'un disque débranché sont laissées pour plus tard.
 
 **Arrêter et reprendre.** **Arrêter** conserve les descriptions déjà faites. En relançant, l'IA continue là où elle s'était arrêtée.
+
+**Plusieurs photos à la fois.** La passe rapide (et toute indexation sans IA) traite plusieurs photos en même temps, une par cœur utilisé : par défaut la moitié des cœurs de l'ordinateur. Le bandeau l'indique (« — 6 photos à la fois »). Le nombre se règle dans **Paramètres › Modèle d'IA › Cœurs utilisés par la passe rapide** : plus de cœurs va plus vite, mais l'ordinateur reste moins disponible pour autre chose. La description par l'IA garde une photo à la fois par serveur : le modèle occupe déjà toute la puce graphique.
 
 **Dossiers prioritaires.** Le bouton **↑** au début de chaque ligne de dossier monte ce dossier dans la liste. L'IA décrit les photos dans l'ordre de la liste, le premier dossier d'abord.
 
@@ -851,6 +853,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
   - La recherche et le chat utilisent toujours le serveur principal. La langue, les prompts et la taille d'image sont les mêmes pour tous.
   - Décochez **Activé** pour mettre un serveur de côté sans le supprimer.
 - **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire. Ce réglage peut aussi être choisi à côté du bouton d'indexation (**Image envoyée :**).
+- **Cœurs utilisés par la passe rapide** : nombre de photos traitées en même temps sans IA, la moitié des cœurs par défaut, de 1 au nombre de cœurs de l'ordinateur.
 - **Analyser le contenu en détail pendant l'indexation** : après la description, le modèle fait l'inventaire des éléments visibles des photos qui n'en ont pas encore (section 4 bis). Désactivée par défaut, car l'indexation prend alors environ deux fois plus de temps.
 - **Chercher les visages pendant l'indexation (Personnes)** : cochée par défaut. Les visages sont cherchés sur votre ordinateur, sans le modèle d'IA (section 8 ter).
 - **Empêcher la mise en veille de l'ordinateur pendant l'indexation et les autres tâches** : coché par défaut. L'écran peut s'éteindre, mais l'ordinateur reste actif jusqu'à la fin de la tâche. Sur un Mac portable, laissez l'écran ouvert.

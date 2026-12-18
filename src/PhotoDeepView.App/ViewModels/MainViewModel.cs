@@ -667,7 +667,10 @@ public partial class MainViewModel : ViewModelBase
             // Un pipeline par serveur d'IA (chacun sa connexion à la base) ; sans IA, un seul suffit.
             using var servers = new VisionWorkerSet(ai ? Settings.BackgroundVisionServers : [Settings.Vision]);
             var workers = new List<IndexingPipeline>();
-            foreach (var (settings, client) in servers.Servers)
+            // Sans IA (passe rapide), plusieurs photos à la fois sur cet ordinateur (2.5) : un pipeline par photo
+            // traitée en même temps, chacun avec sa connexion à la base. Avec IA, un pipeline par serveur.
+            var slots = ai ? servers.Servers : Enumerable.Repeat(servers.Servers[0], Settings.EffectiveQuickPassThreads).ToList();
+            foreach (var (settings, client) in slots)
             {
                 var db = new PhotoDatabase(DatabasePath);
                 databases.Add(db);
@@ -680,7 +683,7 @@ public partial class MainViewModel : ViewModelBase
                     FaceDetector = Settings.DetectFacesDuringIndexing ? Core.Faces.FaceAnalyzer.Shared : null,
                 });
             }
-            TaskTitle = title + servers.Summary;
+            TaskTitle = title + (ai ? servers.Summary : workers.Count > 1 ? L.F(" — {0} photos à la fois", workers.Count) : string.Empty);
 
             var progress = new Progress<IndexingProgress>(p =>
             {

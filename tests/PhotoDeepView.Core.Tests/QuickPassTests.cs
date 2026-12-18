@@ -108,6 +108,59 @@ public class QuickPassTests
     }
 
     [Fact]
+    public async Task The_quick_pass_processes_several_photos_at_once_without_errors()
+    {
+        using var tmp = new TempFolder();
+        var paths = await PhotosAsync(tmp, 12);
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var connections = Enumerable.Range(0, 4).Select(_ => new PhotoDatabase(db.FilePath)).ToList();
+        try
+        {
+            var workers = connections.Select(c => new IndexingPipeline(c, new PhotoScanner(), new PhotoMetadataReader(), new MagickImagePreparer(),
+                null, new VisionSettings(), null, new ColorAnalyzer()) { Fingerprinter = new Duplicates.VisualFingerprinter() }).ToList();
+            var progress = new ListProgress<IndexingProgress>();
+            var running = 0;
+            var maxRunning = 0;
+            var concurrency = new SyncActivity(a =>
+            {
+                running += a.Finished ? -1 : 1;
+                maxRunning = Math.Max(maxRunning, running);
+            });
+
+            await IndexingPipeline.RunParallelAsync(workers, paths, progress, TestContext.Current.CancellationToken, activity: concurrency);
+
+            Assert.Equal(12, progress.Items.Count);
+            Assert.All(progress.Items, p => Assert.Null(p.Error));
+            Assert.All(paths, p => Assert.Equal(PhotoStatus.MetadataExtracted, db.GetByPath(p)!.Status));
+            Assert.All(paths, p => Assert.NotEqual(ColorMode.Unknown, db.GetByPath(p)!.ColorMode));
+            Assert.True(maxRunning > 1, $"au plus {maxRunning} photo(s) à la fois");
+        }
+        finally
+        {
+            foreach (var c in connections) c.Dispose();
+        }
+    }
+
+    private sealed class SyncActivity(Action<WorkerActivity> action) : IProgress<WorkerActivity>
+    {
+        private readonly object _lock = new();
+
+        public void Report(WorkerActivity value)
+        {
+            lock (_lock) action(value);
+        }
+    }
+
+    [Fact]
+    public void The_quick_pass_uses_half_the_cores_by_default()
+    {
+        Assert.Equal(Math.Max(1, Environment.ProcessorCount / 2), new Settings.AppSettings().EffectiveQuickPassThreads);
+        Assert.Equal(Settings.AppSettings.DefaultQuickPassThreads, new Settings.AppSettings { QuickPassThreads = -3 }.EffectiveQuickPassThreads);
+        Assert.Equal(Environment.ProcessorCount, new Settings.AppSettings { QuickPassThreads = 10_000 }.EffectiveQuickPassThreads);
+        Assert.Equal(1, new Settings.AppSettings { QuickPassThreads = 1 }.EffectiveQuickPassThreads);
+    }
+
+    [Fact]
     public void The_ai_pass_follows_the_order_of_the_folder_list()
     {
         var sep = Path.DirectorySeparatorChar;

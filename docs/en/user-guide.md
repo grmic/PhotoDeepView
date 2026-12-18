@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.4.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.5.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -118,6 +118,8 @@ The banner first shows "Quick pass (no AI): …", then "AI description: N photo(
 **Start the AI later.** The **File › Describe photos without description** menu starts the AI pass on all photos in the database that are waiting for a description. You can do it at night, for example. Photos on an unplugged drive are left for later.
 
 **Stop and resume.** **Stop** keeps the descriptions already made. When you start again, the AI continues where it stopped.
+
+**Several photos at a time.** The quick pass (and any indexing without AI) processes several photos at the same time, one per core used: by default half of the computer's cores. The banner shows it (" — 6 photos at a time"). Set the number in **Settings › AI model › Cores used by the quick pass**: more cores is faster, but the computer is less available for other work. AI description keeps one photo at a time per server: the model already uses the whole graphics chip.
 
 **Priority folders.** The **↑** button at the start of each folder row moves that folder up the list. The AI describes photos in the order of the list, the first folder first.
 
@@ -860,6 +862,7 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
   - Search and chat always use the main server. Language, prompts and image size are the same for all.
   - Untick **Enabled** to set a server aside without deleting it.
 - **Size of the image sent to the model**: long side in pixels, 1536 by default, from 512 to 4096. It is used for the description, the chat, the detailed analysis and checking results by looking at the pictures. Larger gives the model more detail, but takes more time and memory. It can also be chosen next to the indexing button (**Image sent:**).
+- **Cores used by the quick pass**: number of photos processed at the same time without AI, half of the cores by default, from 1 to the number of cores of the computer.
 - **Analyse content in detail during indexing**: after the description, the model makes the inventory of visible elements of photos that do not have one yet (section 4a). Off by default, because indexing then takes about twice as long.
 - **Find faces during indexing (People)**: ticked by default. Faces are found on your computer, without the AI model (section 8b).
 - **Prevent the computer from sleeping during indexing and other tasks**: ticked by default. The display may turn off, but the computer stays awake until the task ends. On a Mac laptop, leave the lid open.
