@@ -88,6 +88,7 @@ public partial class MainViewModel : ViewModelBase
         PhotoFolders.CollectionChanged += (_, _) => SavePhotoFolders();
         DescribeWithAi = Settings.DescribeWithAi;
         ModelGate.Shared.InteractiveChanged += OnInteractiveChanged;
+        WatchServerHealth();
         string? databaseError = null;
         try
         {
@@ -224,11 +225,13 @@ public partial class MainViewModel : ViewModelBase
         TaskTotal = total;
         TaskDone = 0;
         TaskDetail = string.Empty;
+        BlockSleep(title);
         return _cts.Token;
     }
 
     private void EndTask()
     {
+        AllowSleep();
         IsRunning = false;
         _pause.Resume();
         IsPaused = false;
@@ -584,9 +587,13 @@ public partial class MainViewModel : ViewModelBase
         {
             Status = L.F("Arrêté. Les {0} photo(s) déjà traitée(s) sont enregistrées ; relancez pour continuer là où vous vous êtes arrêté.", _indexedSoFar);
         }
+        catch (Core.Vision.ServerUnavailableException ex)
+        {
+            Status = ServerGaveUpMessage(ex, _indexedSoFar);
+        }
         catch (Exception ex)
         {
-            Status = L.F("Erreur : {0}", ex.Message);
+            Status = Errors.Show(ex, TaskTitle);
         }
         finally
         {
@@ -758,7 +765,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = L.F("Erreur : {0}", ex.Message);
+            Status = Errors.Show(ex, TaskTitle);
         }
         finally
         {
@@ -862,7 +869,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = L.F("Erreur : {0}", ex.Message);
+            Status = Errors.Show(ex, TaskTitle);
         }
         finally
         {
@@ -1157,7 +1164,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = L.F("Erreur : {0}", ex.Message);
+            Status = Errors.Show(ex, TaskTitle);
         }
         finally
         {
@@ -1211,7 +1218,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = L.F("Erreur : {0}", ex.Message);
+            Status = Errors.Show(ex, TaskTitle);
         }
         finally
         {

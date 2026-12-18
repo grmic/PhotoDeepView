@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.0.3. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.1.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -159,7 +159,7 @@ No. The pages only use the files of the folder created; a built-in security rule
 ## Troubleshooting
 
 **The application shows an unexpected error.**
-The details are written to `errors.log`, in the data folder. Attach this file to your report.
+The details are written to the error log: **Help › Error log…** opens the `logs` folder (one file per day, kept for 14 days). Attach that day's file to your report; it contains the paths of your photos but no API key.
 
 **Natural-language search is unavailable.**
 Open **Settings › Search** and click **Test**: the message says what is missing, for example a stopped server or a model that is not downloaded. Keyword search works in the meantime.

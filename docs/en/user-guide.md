@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.0.3. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.1.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -44,6 +44,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
 10. [Settings](#10-settings)
 11. [Supported formats](#11-supported-formats)
 12. [Troubleshooting](#12-troubleshooting)
+   - [Error log](#error-log)
    - [Checking for updates](#checking-for-updates)
 
 ## 1. Before you start
@@ -78,6 +79,15 @@ The status line shows the progress, the number of photos processed and the error
 **A task only stops when you ask.** You can search, open records, edit them or use the chat while it runs: it continues.
 
 **Automatic pause during a search or the chat.** As soon as you start a natural-language search or ask the chat a question, the running task waits after the current photo. The banner says "waiting: your search or the chat goes first". The AI model thus answers your request first, and the task resumes on its own as soon as it is done. You have nothing to do. If the model does not answer in time or the server cannot be reached, the task does not stop: the banner says so, the photo is retried after a short wait (10 seconds, then up to 2 minutes), skipped after three attempts, and the task continues with the next one.
+
+**AI server down.** If LM Studio or Ollama stops responding during indexing (application closed, computer asleep, network down), the photos are not counted as errors. PhotoDeepView checks the server at growing intervals (5 s, 10 s, 20 s, 40 s, 1 min, then every 2 min) and resumes as soon as it responds. An orange banner shows the server, the cause, the duration and the next check, for example "⚠ AI server 192.168.1.20:1234 unreachable for 3 min (Connection refused by the AI server: is LM Studio or Ollama running, with its server started?). New check in 40 s, attempt 5.", then "✓ AI server 192.168.1.20:1234: reconnected.".
+
+- A busy server (errors 429, 500, 502, 503, 504) gets two more attempts.
+- A timeout while the server is responding remains an error for that photo only (the model is too slow).
+- With several servers, a working server takes over the photo of a down server once there is nothing else left to process. After the maximum wait (30 minutes by default, see section 10), the down server gives back its photo and stops.
+- If all servers are down, indexing stops cleanly with a message. The remaining photos will be processed next time: just start indexing again.
+
+**No sleep during tasks.** By default, the computer does not go to sleep during indexing and other tasks (option in **Settings › AI model**). The display may turn off. On a Mac laptop on battery, closing the lid still puts it to sleep: leave the lid open.
 
 In both cases, everything already processed stays saved. A new indexing of the same folder resumes where you left off: unchanged photos are not processed again.
 
@@ -788,12 +798,14 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
   - Enter its type, its address (for example `http://192.168.1.30:1234` for LM Studio, `:11434` for Ollama) and its API key if it asks for one.
   - Click **Test**: its model list fills in. Choose the same model as the main server, or an equivalent vision model.
   - During indexing, detailed analysis and new descriptions, photos are shared between all enabled servers, one at a time each. With two servers of the same power, processing goes about twice as fast. The banner shows the number of servers.
-  - A server that fails does not block the others: the photos it cannot process are counted as failures, and the other servers carry on.
+  - A server that fails does not block the others: they carry on, and take over the photo it was waiting to process once nothing else is left. Only an error specific to a photo (unreadable image, model too slow for it) counts it as a failure.
   - Search and chat always use the main server. Language, prompts and image size are the same for all.
   - Untick **Enabled** to set a server aside without deleting it.
 - **Size of the image sent to the model**: long side in pixels, 1536 by default, from 512 to 4096. It is used for the description, the chat, the detailed analysis and checking results by looking at the pictures. Larger gives the model more detail, but takes more time and memory.
 - **Analyse content in detail during indexing**: after the description, the model makes the inventory of visible elements of photos that do not have one yet (section 4a). Off by default, because indexing then takes about twice as long.
 - **Find faces during indexing (People)**: ticked by default. Faces are found on your computer, without the AI model (section 8b).
+- **Prevent the computer from sleeping during indexing and other tasks**: ticked by default. The display may turn off, but the computer stays awake until the task ends. On a Mac laptop, leave the lid open.
+- **Maximum wait for an unreachable AI server (minutes)**: how long PhotoDeepView waits for a server that no longer responds (30 minutes by default); after that, indexing stops cleanly and the remaining photos will be processed next time.
 
 **Prompts**
 
@@ -852,9 +864,25 @@ See also the [FAQ](faq.md).
 - **"Connection failed" in the settings**: check that the AI server is started, that the address and port are right, and that no firewall blocks access from another computer.
 - **"Natural-language search unavailable"**: the embedding model is not downloaded in the server, or the server does not answer. Open **Settings › Search** and click **Test**: the message says what is wrong. Keyword search works in the meantime. If the message mentions a model that is not loaded, see "Model not loaded in LM Studio" in the search section.
 - **No Lightroom link**: check the catalog folder, then run indexing again. For a catalog created on the other system, add a drive mapping.
-- **Unexpected error**: it is written to the `errors.log` file in the data folder:
-  - macOS: `~/Library/Application Support/PhotoDeepView/`
-  - Windows: `%LOCALAPPDATA%\PhotoDeepView\`
+- **Unexpected error**: it is written to the error log (see below).
+
+### Error log
+
+The **Help › Error log…** menu opens the `logs` folder inside the data folder:
+
+- macOS: `~/Library/Application Support/PhotoDeepView/logs/`
+- Windows: `%LOCALAPPDATA%\PhotoDeepView\logs\`
+
+It holds one file per day, named `photodeepview-YYYY-MM-DD.log`, kept for 14 days. The screen shows a short cause; the file keeps the full detail (error type, inner errors, call stack, the photo and server concerned), as well as reconnections and retries. It contains the paths of your photos but no API key: you can attach it when reporting a problem.
+
+A few short causes shown on screen:
+
+- **Connection refused**: is LM Studio or Ollama running, with its server started?
+- **Error 404**: check the model selected in Settings.
+- **Error 401 or 403**: check the API key.
+- **Server busy or overloaded**: PhotoDeepView retries, then moves on to the next photo.
+- **Unreadable image**: the file is damaged or its format is not supported.
+- **File not found**: the photo was moved, renamed or deleted, or its drive is unplugged.
 
 ### Checking for updates
 

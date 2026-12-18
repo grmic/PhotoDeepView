@@ -82,6 +82,14 @@
                         <CheckBox IsChecked="{Binding DetectFacesDuringIndexing}" Content="{x:Static r:Strings.SettingsDetectFaces}" Margin="0,8,0,0" />
                         <TextBlock Text="{x:Static r:Strings.SettingsDetectFacesHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
 
+                        <CheckBox IsChecked="{Binding PreventSleepDuringTasks}" Content="{x:Static r:Strings.SettingsPreventSleep}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsPreventSleepHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsServerWait}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <NumericUpDown Value="{Binding ServerWaitMinutes}" Minimum="{Binding MinServerWaitMinutes}" Maximum="{Binding MaxServerWaitMinutes}"
+                                       Increment="5" FormatString="0" Width="180" HorizontalAlignment="Left" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsServerWaitHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

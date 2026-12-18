@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 2.1.0 — Fiabilité
+
+- **Reconnexion automatique aux serveurs d'IA** : si LM Studio ou Ollama ne répond plus pendant une tâche (application fermée, ordinateur en veille, réseau coupé), la photo n'est plus comptée en erreur. PhotoDeepView contrôle le serveur à intervalles croissants (5 s, 10 s, 20 s, 40 s, 1 min, puis toutes les 2 min) avec une requête légère (liste des modèles) et renvoie la demande dès qu'il répond. Un bandeau orange indique le serveur en panne, la cause, la durée et le prochain contrôle, puis « reconnecté ». Un serveur occupé (erreurs 429, 500, 502, 503, 504) a droit à deux nouvelles tentatives ; un délai dépassé avec un serveur qui répond reste une erreur pour cette photo (modèle trop lent).
+- **Plusieurs serveurs** : quand il n'y a plus de photos à distribuer, un serveur qui fonctionne reprend la photo d'un serveur en panne. Au-delà de l'attente maximale (Paramètres › IA, 30 minutes par défaut), un serveur en panne rend sa photo et s'arrête ; si tous sont en panne, l'indexation s'arrête proprement et les photos restantes sont traitées à la prochaine.
+- **Pas de mise en veille pendant les tâches** (Paramètres › IA, coché par défaut) : macOS `caffeinate`, Windows `SetThreadExecutionState`, Linux `systemd-inhibit`. L'écran peut s'éteindre. Sur un Mac portable, fermer l'écran met encore en veille sur batterie.
+- **Journal des erreurs** (Aide › Journal des erreurs…) : l'interface affiche une cause courte en français (connexion refusée, modèle introuvable, clé d'API refusée, serveur occupé, image illisible, fichier introuvable…), le détail complet (type d'erreur, erreurs internes, pile d'appels, fichier et serveur concernés) va dans un fichier par jour du dossier `logs` des données, gardé 14 jours. Les reconnexions et nouvelles tentatives y sont aussi notées. Remplace l'ancien `errors.log`.
+- Correction : un serveur qui tombait pendant une demande pouvait, avec plusieurs serveurs, bloquer la fin de l'indexation.
+
 ## 2.0.3
 
 - **« Chercher l'original à nouveau » montre ce qu'il fait** : une barre animée et une phrase dans la fiche (« Recherche de l'original dans la bibliothèque… », puis « L'IA locale compare l'image avec N photo(s) ressemblante(s)… »), puis le résultat : original retrouvé, confirmé par l'IA, lien probable avec son pourcentage, aucune photo ressemblante, ou signatures visuelles manquantes. Le bouton est désactivé pendant la recherche, qui ne bloque plus l'interface. Une nouvelle demande fait juger à nouveau les candidats par l'IA, et une erreur du modèle est affichée au lieu d'être ignorée.

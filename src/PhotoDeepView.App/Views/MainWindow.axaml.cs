@@ -461,7 +461,14 @@ public partial class MainWindow : Window
         // Vérification des mises à jour : uniquement sur demande, jamais automatiquement.
         var updates = new NativeMenuItem(Strings.MenuCheckUpdates);
         updates.Click += (_, _) => RunSafely(() => new UpdateWindow().ShowDialog(this));
-        bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { updates, new NativeMenuItemSeparator(), about } });
+        // Journal des erreurs (2.1) : ouvre son dossier, pour lire le détail d'une erreur ou l'envoyer.
+        var errorLog = new NativeMenuItem(Strings.MenuErrorLog);
+        errorLog.Click += (_, _) =>
+        {
+            var problem = Core.Platform.FileLauncher.OpenFolder(MainViewModel.OpenErrorLogFolder());
+            if (problem is not null) Vm.Status = problem;
+        };
+        bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { updates, errorLog, new NativeMenuItemSeparator(), about } });
         NativeMenu.SetMenu(this, bar);
     }
 
@@ -492,7 +499,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Vm.Status = L.F("Erreur : {0}", ex.Message);
+            Vm.Status = Errors.Show(ex);
         }
     }
 

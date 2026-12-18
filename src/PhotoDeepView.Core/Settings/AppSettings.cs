@@ -94,6 +94,15 @@ public sealed record AppSettings
     /// <summary>Sites web : faire confirmer par le modèle d'IA local les liens probables entre une image du web et son original.</summary>
     public bool VerifyWebOriginalsWithAi { get; init; } = true;
 
+    /// <summary>2.1 : empêcher la mise en veille de l'ordinateur pendant une tâche (indexation…). L'écran peut s'éteindre.</summary>
+    public bool PreventSleepDuringTasks { get; init; } = true;
+
+    /// <summary>2.1 : attente maximale (minutes) d'un serveur d'IA injoignable pendant une tâche, avant de le laisser de côté.</summary>
+    public int ServerWaitMinutes { get; init; } = PhotoDeepView.Core.Vision.ResiliencePolicy.DefaultMaxServerWaitMinutes;
+
+    /// <summary>Attente bornée entre 1 minute et 24 heures.</summary>
+    public TimeSpan EffectiveServerWait => TimeSpan.FromMinutes(Math.Clamp(ServerWaitMinutes, 1, 24 * 60));
+
     /// <summary>Consignes données au modèle pour les textes de publication (ton, exposition, mots-dièse à inclure…).</summary>
     public string PublishInstructions { get; init; } = string.Empty;
 

@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 2.0.3. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 2.1.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -159,7 +159,7 @@ Non. Les pages n'utilisent que les fichiers du dossier créé ; une règle de s�
 ## En cas de problème
 
 **L'application affiche une erreur inattendue.**
-Le détail est noté dans `errors.log`, dans le dossier des données. Joignez ce fichier à votre signalement.
+Le détail est noté dans le journal des erreurs : **Aide › Journal des erreurs…** ouvre le dossier `logs` (un fichier par jour, gardé 14 jours). Joignez le fichier du jour à votre signalement ; il contient les chemins de vos photos, mais aucune clé d'API.
 
 **La recherche en langage naturel est indisponible.**
 Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique ce qui manque, par exemple un serveur arrêté ou un modèle non téléchargé. La recherche classique marche en attendant.

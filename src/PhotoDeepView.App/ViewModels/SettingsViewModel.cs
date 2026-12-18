@@ -52,6 +52,8 @@ public partial class SettingsViewModel : ViewModelBase
         RerankVisually = settings.RerankVisually;
         AnalyzeContentDuringIndexing = settings.AnalyzeContentDuringIndexing;
         DetectFacesDuringIndexing = settings.DetectFacesDuringIndexing;
+        PreventSleepDuringTasks = settings.PreventSleepDuringTasks;
+        ServerWaitMinutes = Math.Clamp(settings.ServerWaitMinutes, MinServerWaitMinutes, MaxServerWaitMinutes);
         ImageMaxSide = settings.Vision.EffectiveImageMaxSide;
         foreach (var server in settings.ExtraVisionServers) ExtraServers.Add(new VisionServerItem(server));
         var embedding = settings.Embedding;
@@ -122,6 +124,15 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Analyse détaillée du contenu pendant l'indexation.</summary>
     [ObservableProperty] public partial bool AnalyzeContentDuringIndexing { get; set; }
     [ObservableProperty] public partial bool DetectFacesDuringIndexing { get; set; }
+
+    /// <summary>2.1 : pas de mise en veille pendant une tâche.</summary>
+    [ObservableProperty] public partial bool PreventSleepDuringTasks { get; set; }
+
+    /// <summary>2.1 : attente maximale d'un serveur d'IA injoignable (minutes).</summary>
+    [ObservableProperty] public partial decimal ServerWaitMinutes { get; set; }
+
+    public decimal MinServerWaitMinutes => 1;
+    public decimal MaxServerWaitMinutes => 24 * 60;
 
     /// <summary>Côté long de l'image envoyée au modèle, en pixels.</summary>
     [ObservableProperty] public partial decimal? ImageMaxSide { get; set; } = VisionSettings.DefaultImageMaxSide;
@@ -463,6 +474,8 @@ public partial class SettingsViewModel : ViewModelBase
             RerankVisually = RerankVisually,
             AnalyzeContentDuringIndexing = AnalyzeContentDuringIndexing,
             DetectFacesDuringIndexing = DetectFacesDuringIndexing,
+            PreventSleepDuringTasks = PreventSleepDuringTasks,
+            ServerWaitMinutes = (int)Math.Clamp(ServerWaitMinutes, MinServerWaitMinutes, MaxServerWaitMinutes),
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),

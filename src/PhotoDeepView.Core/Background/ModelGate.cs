@@ -88,8 +88,10 @@ public sealed class ModelGate
 }
 
 /// <summary>Client du modèle qui respecte la priorité de <see cref="ModelGate"/>.</summary>
-public sealed class PrioritizedVisionClient(IVisionClient inner, ModelGate gate, bool interactive) : IVisionClient
+public sealed class PrioritizedVisionClient(IVisionClient inner, ModelGate gate, bool interactive) : IVisionClient, IServerAware
 {
+    public bool IsWaitingForServer => inner is IServerAware aware && aware.IsWaitingForServer;
+
     public Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken cancellationToken = default) =>
         ChatAsync(image, turns, null, cancellationToken);
 

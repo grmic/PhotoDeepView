@@ -389,4 +389,9 @@
   <data name="WebCandidatesTip" xml:space="preserve">
     <value>Library photos that look like this image, with their probability and the AI's verdict. To choose one: select it together with the web image, then right-click › Link the web image to its original.</value>
   </data>
+  <data name="SettingsPreventSleep" xml:space="preserve"><value>Prevent the computer from sleeping during indexing and other tasks</value></data>
+  <data name="SettingsPreventSleepHelp" xml:space="preserve"><value>The display may turn off, but the computer stays awake until the task ends. On a Mac laptop, sleep when closing the lid is only prevented on power with an external display: leave the lid open.</value></data>
+  <data name="SettingsServerWait" xml:space="preserve"><value>Maximum wait for an unreachable AI server (minutes)</value></data>
+  <data name="SettingsServerWaitHelp" xml:space="preserve"><value>If LM Studio or Ollama stops responding (closed, computer asleep, network down), PhotoDeepView checks the server at growing intervals (5 s, 10 s, 20 s… up to 2 min) and resumes as soon as it responds. With several servers, the others keep going and take over the waiting photo. After this time, indexing stops cleanly; the remaining photos will be processed next time.</value></data>
+  <data name="MenuErrorLog" xml:space="preserve"><value>Error log…</value></data>
 </root>

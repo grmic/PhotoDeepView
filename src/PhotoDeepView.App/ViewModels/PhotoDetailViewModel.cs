@@ -167,7 +167,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or HttpRequestException or TaskCanceledException)
         {
-            if (id == _photoId) TranslationInfo = L.F("Erreur : {0}", ex.Message);
+            if (id == _photoId) TranslationInfo = Errors.Show(ex);
         }
         finally
         {
@@ -233,7 +233,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or HttpRequestException or TaskCanceledException)
         {
-            if (id == _photoId) PublishInfo = L.F("Erreur : {0}", ex.Message);
+            if (id == _photoId) PublishInfo = Errors.Show(ex);
         }
         finally
         {

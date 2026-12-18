@@ -89,6 +89,12 @@
                 </Grid>
             </Border>
 
+            <!-- 2.1 : serveur d'IA en panne, PhotoDeepView attend son retour et réessaie -->
+            <Border IsVisible="{Binding HasServerStatus}" Background="#26D08020" BorderBrush="#80D08020" BorderThickness="1"
+                    CornerRadius="6" Padding="10,6">
+                <SelectableTextBlock Text="{Binding ServerStatusText}" FontSize="12" TextWrapping="Wrap" />
+            </Border>
+
             <!-- Export en cours : à part, il tourne en même temps que l'indexation ou l'analyse -->
             <Border IsVisible="{Binding IsExporting}" Background="#2640A070" BorderBrush="#8040A070" BorderThickness="1"
                     CornerRadius="6" Padding="10,6">
