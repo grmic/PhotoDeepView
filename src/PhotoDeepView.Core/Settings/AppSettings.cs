@@ -146,6 +146,9 @@ public sealed record AppSettings
     /// <summary>2.6 : files de priorités enregistrées sous un nom.</summary>
     public List<PhotoDeepView.Core.Background.PriorityPreset> PriorityPresets { get; init; } = [];
 
+    /// <summary>2.7 : correspondances d'emplacements déjà utilisées (ancien dossier → nouveau), proposées la fois suivante.</summary>
+    public List<PhotoDeepView.Core.Backup.RootMapping> LocationMappings { get; init; } = [];
+
     /// <summary>File de priorités appliquée (vide si désactivée).</summary>
     public PhotoDeepView.Core.Background.PriorityQueue EffectiveDescriptionPriority =>
         DescriptionPriorityEnabled ? DescriptionPriority : PhotoDeepView.Core.Background.PriorityQueue.None;

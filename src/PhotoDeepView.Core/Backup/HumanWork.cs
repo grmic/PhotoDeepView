@@ -32,9 +32,12 @@ public sealed record HumanWorkFile
     public List<HumanWorkCollection> Collections { get; init; } = [];
     public List<string> Exclusions { get; init; } = [];
 
+    /// <summary>2.7 : requêtes du langage de filtres enregistrées (forme neutre).</summary>
+    public List<HumanWorkQuery> SavedQueries { get; init; } = [];
+
     [JsonIgnore]
     public bool IsEmpty => Photos.Count == 0 && Persons.Count == 0 && Series.Count == 0 && KeywordTree.Count == 0
-                           && KeywordAliases.Count == 0 && Collections.Count == 0 && Exclusions.Count == 0;
+                           && KeywordAliases.Count == 0 && Collections.Count == 0 && Exclusions.Count == 0 && SavedQueries.Count == 0;
 
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -124,6 +127,9 @@ public sealed record HumanWorkAlias(string Alias, string[]? Target);
 public sealed record HumanWorkCollection(string Name, string Query, bool NaturalLanguage, int Precision, string? Locations, string? Technical);
 
 /// <summary>Ce qu'une réapplication a trouvé (aperçu) ou fait.</summary>
+/// <summary>Requête de filtres enregistrée, en forme neutre (« ? person:Marie AND rating&gt;=4 »).</summary>
+public sealed record HumanWorkQuery(string Name, string Query);
+
 public sealed record HumanWorkReport
 {
     public int Photos { get; init; }

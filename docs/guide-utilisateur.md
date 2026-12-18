@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.6.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.7.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -22,6 +22,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
    - [Indexer un site web](#2-bis-indexer-un-site-web)
 3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
    - [Recherche avancée](#recherche-avancée)
+   - [Langage de filtres](#langage-de-filtres)
    - [Filtrer par emplacement](#filtrer-par-emplacement)
    - [Visionneuse plein écran et diaporama](#3-bis-visionneuse-plein-écran-et-diaporama)
    - [Rechercher par image](#3-ter-rechercher-par-image)
@@ -41,6 +42,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
    - [Séries et projets](#8-quinquies-séries-et-projets)
    - [Mots-clés hiérarchiques](#8-sexies-mots-clés-hiérarchiques)
    - [Disques externes et fichiers introuvables](#8-septies-disques-externes-et-fichiers-introuvables)
+      - [Emplacements des photos](#emplacements-des-photos)
    - [Textes de publication](#8-octies-textes-de-publication)
    - [Tirages et ventes](#8-nonies-tirages-et-ventes)
    - [Traductions des descriptions](#8-decies-traductions-des-descriptions)
@@ -144,6 +146,7 @@ Vous pouvez choisir quelles photos l'IA décrit en premier : d'abord les photos 
   - **catalogue Lightroom** : un catalogue précis, ou **dans un catalogue quelconque** (les photos que vous avez travaillées) ;
   - **série**, **collection** (sa recherche classique est refaite), **personnes** (avec visages, ou avec une personne nommée), **mot-clé** (sous-mots-clés compris) ;
   - **types de fichiers** (RAW, JPEG, HEIC, autres) et **indexées depuis N jours** ;
+  - une **requête de filtres** (`personne:Marie et note>=4`, sans le `?`) pour tout ce que le formulaire ne prévoit pas : voir [Langage de filtres](#langage-de-filtres). Une requête enregistrée avec ★ devient aussi un critère par **Ajouter aux priorités de l'IA** ;
   - l'**ordre à l'intérieur du critère** : ordre habituel, prises de vue les plus récentes ou les plus anciennes d'abord, ou dernières photos ajoutées d'abord.
 - Les critères s'appliquent **dans l'ordre de la liste** : flèches **↑** et **↓** pour les déplacer, **Modifier…** (ou double-clic) et **Retirer**. Une photo ne compte qu'une fois, dans le premier critère auquel elle répond. Sous chaque critère, le nombre de photos sans description qui y répondent.
 - **Ensuite** : **Puis continuer normalement avec les autres photos**, ou **Puis s'arrêter** (les autres photos attendent ; relancez plus tard ou changez de choix).
@@ -316,6 +319,162 @@ Le bouton **Recherche avancée**, au-dessus de la liste à droite, ajoute des **
 **Écrire les critères dans la recherche.** Les critères techniques écrits sans ambiguïté sont reconnus directement dans le champ : `85 mm` ou `85mm`, `24-70mm`, `f/1.8` ou `f1.8`, `ISO 3200`, `ISO 3200+` (3200 et plus), `ISO 100-400`, `1/1000 s`, `30 s`, `format portrait` (ou `format paysage`, `format carré`, `photos panoramiques`) et `3:2`. Le reste de la phrase est cherché comme d'habitude : `portrait femme 85mm f/1.8` cherche « portrait femme » parmi les photos prises au 85 mm à f/1.8. Le mot « portrait » seul reste un sujet ; seul `format portrait` désigne l'orientation. Un nom de fichier comme `DSCF2345` n'est jamais pris pour un critère.
 
 Ces valeurs viennent des métadonnées EXIF. Les photos indexées avant la 2.6 en profitent aussitôt : elles sont tirées des métadonnées déjà enregistrées, sans relire les fichiers. Une **collection intelligente** enregistre aussi les critères techniques.
+
+### Langage de filtres
+
+Pour des recherches précises et reproductibles, commencez la recherche par un **point d'interrogation** `?`. Ce qui suit est une **requête de filtres** : une liste de conditions sur les métadonnées, les personnes, les mots-clés, les dossiers ou l'état des fichiers, que PhotoDeepView vérifie puis applique exactement, sans IA. Exemple :
+
+```
+? personne:Marie et note>=4
+```
+
+montre les photos où Marie a été reconnue et qui ont au moins 4 étoiles.
+
+![Requête de filtres](images/requete-filtres.png)
+
+Les mots du langage sont ceux de la langue de l'interface (en français : `personne`, `objectif`, `et`, `ou`, `pas`, `tri`…). Une requête écrite en anglais (`person:Marie and rating>=4`) est toujours acceptée, quelle que soit la langue. Majuscules et accents sont indifférents : `annee=2026` vaut `année=2026`.
+
+#### Une condition
+
+Une condition s'écrit **champ**, **opérateur**, **valeur**, sans espace autour de l'opérateur :
+
+| Opérateur | Sens | Exemple |
+|---|---|---|
+| `:` | correspond à (texte : contient ; nombre : égal) | `objectif:85`, `iso:3200` |
+| `=` | est exactement | `personne=Marie`, `année=2026` |
+| `!=` | n'est pas | `type!=raw` |
+| `<` `>` `<=` `>=` | plus petit, plus grand… (nombres et dates) | `focale<35`, `date>=2026-05` |
+| `~` | contient (texte) | `description~"coucher de soleil"` |
+
+- **Guillemets** : une valeur qui contient des espaces ou des signes du langage se met entre guillemets : `appareil:"Z 8"`, `personne:"Anne-Marie Dupont"`. Pour un guillemet dans la valeur, doublez-le : `nom:"photo ""finale"""`.
+- **N'importe quelle valeur** : `*` signifie « a une valeur ». `personne:*` = au moins une personne nommée ; `pas motclé:*` = aucun mot-clé.
+- Les textes sont comparés sans tenir compte des majuscules ni des accents : `appareil:xt5`, `appareil:x-t5` et `appareil:X-T5`… cherchent dans le nom de l'appareil.
+
+#### Combiner des conditions
+
+| Écriture | Mot français | Sens |
+|---|---|---|
+| (espace) ou `&&` | `et` | les deux conditions |
+| `\|\|` | `ou` | l'une ou l'autre |
+| `!` | `pas`, `sauf`, `non` | le contraire de la condition suivante |
+| `( … )` | | regroupe des conditions |
+
+Deux conditions séparées par une simple espace sont reliées par **et**. `et` passe avant `ou` : `a ou b et c` se lit `a ou (b et c)` ; mettez des parenthèses en cas de doute.
+
+#### Trier
+
+`tri:champ+` (croissant) ou `tri:champ-` (décroissant), à la fin de la requête. Champs de tri : `date`, `nom`, `note`, `iso`, `focale`, `ouverture`, `vitesse`, `visages`, `largeur`. Les photos sans valeur viennent toujours en dernier. Sans tri, les photos les plus récemment indexées viennent en premier.
+
+#### Les champs
+
+| Champ (synonymes) | Type | Exemples |
+|---|---|---|
+| `appareil` (`boîtier`) | texte : marque et modèle | `appareil:"Z 8"`, `appareil:fujifilm` |
+| `objectif` (`optique`) | texte : modèle, focale | `objectif:56mm`, `objectif:"24-70"` |
+| `focale` | nombre (mm) | `focale:85`, `focale<35`, `focale>=200mm` |
+| `focale35` (`équivalent`) | nombre (mm, équivalent 24×36) | `focale35:50` |
+| `ouverture` (`diaphragme`) | nombre | `ouverture<=2.8`, `ouverture:f/1.8` |
+| `iso` | nombre | `iso>=3200`, `iso:100` |
+| `vitesse` (`pose`) | durée | `vitesse<=1/1000`, `vitesse>=1s` |
+| `note` (`étoiles`) | 0 à 5 | `note>=4`, `note=0` |
+| `étiquette` (`couleur`) | texte : étiquette de couleur | `étiquette:rouge` |
+| `largeur`, `hauteur` | pixels | `largeur>=6000` |
+| `orientation` (`format`) | `paysage`, `portrait`, `carré`, `panoramique` | `orientation:portrait` |
+| `ratio` (`proportions`) | proportions | `ratio:3:2`, `ratio:16:9`, `ratio:panoramique` |
+| `date` (`prise`) | jour, mois ou année de prise de vue | `date:2026-05`, `date>=2025-12-24` |
+| `année` (`an`) | année de prise de vue | `année=2026`, `année<2020` |
+| `mois` | 1 à 12 ou son nom | `mois:juillet`, `mois>=6` |
+| `personne` (`qui`) | nom d'une personne reconnue | `personne:Marie`, `personne:*` |
+| `visages` | nombre de visages | `visages>=3`, `visages=0` |
+| `motclé` (`mot-clé`, `mc`) | mot-clé (sous-mots-clés compris) | `motclé:Voyage`, `motclé~ital` |
+| `série` | série ou projet | `série:"Expo 2026"` |
+| `catalogue` (`lightroom`) | catalogue Lightroom | `catalogue:Mariages`, `catalogue:*` |
+| `emplacement` (`dossier`) | dossier, sous-dossiers compris | `emplacement:"D:\Photos\2026"`, `emplacement~vacances` |
+| `nom` (`fichier`) | nom du fichier | `nom:DSCF`, `nom=IMG_0001.JPG` |
+| `type` | `raw`, `jpeg`, `heic`, `autre` | `type:raw` |
+| `état` | `disponible`, `horsligne`, `déplacée`, `introuvable` | `état:horsligne` |
+| `description` | texte de la description | `description~"chapeau de paille"` |
+| `éléments` (`contenu`) | éléments repérés par l'IA ([section 4 bis](#4-bis-lanalyse-détaillée-du-contenu)) | `éléments:vélo` |
+| `décrite` | `oui`, `non` : décrite par l'IA | `décrite:non` |
+| `corrigée` (`modifiée`) | `oui`, `non` : fiche corrigée à la main | `corrigée:oui` |
+| `gps` (`localisée`) | `oui`, `non` : coordonnées GPS | `gps:non` |
+
+`personne:` et `motclé:` demandent le nom exact (sans tenir compte des majuscules et accents) ; utilisez `~` pour une partie du nom : `personne~mar` trouve Marie et Martin. `motclé:Voyage` trouve aussi les photos des sous-mots-clés (« Voyage › Italie »).
+
+#### Exemples simples
+
+| Requête | Ce qu'elle montre |
+|---|---|
+| `? note>=4` | les photos de 4 ou 5 étoiles |
+| `? personne:Marie` | les photos où Marie est reconnue |
+| `? objectif:85` | les photos prises avec un objectif dont le nom contient « 85 » |
+| `? iso>=6400` | les photos en haute sensibilité |
+| `? année=2025` | les photos prises en 2025 |
+| `? type:raw` | les fichiers RAW |
+| `? décrite:non` | les photos pas encore décrites par l'IA |
+| `? gps:non` | les photos sans coordonnées GPS |
+| `? état:introuvable` | les photos dont l'original n'est plus à sa place |
+| `? visages=0 tri:date-` | les photos sans visage, de la plus récente à la plus ancienne |
+
+#### Exemples plus complexes
+
+| Requête | Ce qu'elle montre |
+|---|---|
+| `? objectif:85mm et iso>=3200` | portraits au 85 mm en faible lumière |
+| `? personne:Marie et note>=4 pas motclé:mariage` | les meilleures photos de Marie, hors mariages |
+| `? appareil:"Z 8" et (focale<35 ou orientation:paysage) tri:date-` | grand-angle ou photos horizontales prises au Nikon Z 8, les plus récentes d'abord |
+| `? visages>=1 et pas personne:*` | photos avec des visages qu'aucun nom n'identifie encore : idéal pour la fenêtre Personnes |
+| `? date>=2026-06 et date<=2026-08 et motclé:Italie et note>=3` | le meilleur de l'été 2026 en Italie |
+| `? (personne:Marie ou personne:Paul) et pas visages>2` | Marie ou Paul, sans les photos de groupe |
+| `? état:horsligne et type:raw et année<2020` | les anciens RAW restés sur un disque débranché |
+| `? emplacement~vacances et pas série:* tri:nom+` | les photos des dossiers de vacances pas encore classées en série, par nom |
+| `? catalogue:* et décrite:non` | les photos d'un catalogue Lightroom qui attendent encore leur description |
+| `? orientation:portrait et ratio:4:5 et note=5` | les verticales 4:5 de 5 étoiles, prêtes pour Instagram |
+| `? mois:décembre et description~"neige"` | les photos de décembre dont la description parle de neige |
+| `? ouverture<=1.8 et vitesse<=1/2000 tri:ouverture+` | photos à grande ouverture et vitesse rapide, des plus ouvertes aux moins ouvertes |
+
+#### Combiner avec la recherche en langage naturel
+
+Après une barre verticale `|`, écrivez une recherche ordinaire : elle ne porte que sur les photos qui remplissent les filtres.
+
+```
+? année=2026 et personne:Léa | enfants qui jouent sur la plage
+```
+
+cherche « enfants qui jouent sur la plage », en langage naturel si elle est activée, parmi les photos de 2026 où Léa est reconnue. Une barre double `||` reste le « ou » du langage de filtres. Les critères de la **Recherche avancée** s'ajoutent aux filtres quand ils sont actifs.
+
+#### Saisie assistée et aide
+
+- Pendant la saisie, une liste propose les **champs**, les **mots du langage** et les **valeurs connues** de la base (noms des personnes, appareils, objectifs, mots-clés, séries, catalogues, dossiers) ; ↑ et ↓ choisissent, **Tab** ou **Entrée** insère, **Échap** ferme la liste.
+- Une erreur est signalée sous le champ, avec l'endroit en cause : `iso>=beaucoup` donne « Un nombre est attendu » et la ligne propose un exemple. La requête n'est pas lancée tant qu'elle contient une erreur.
+- Le bouton **?** dans le champ ouvre l'aide : des exemples prêts à essayer (bouton **Essayer**), les opérateurs et la liste des champs.
+
+![Saisie assistée](images/auto-completion.png)
+
+![Aide du langage de filtres](images/aide-filtres.png)
+
+#### Mes requêtes
+
+Le bouton **★** à droite du champ de recherche garde vos requêtes :
+
+- **Enregistrer la requête affichée…** lui donne un nom (« Meilleures de Marie »). Un nom déjà utilisé est remplacé.
+- Chaque requête enregistrée a son sous-menu : **Afficher** la relance, **Créer une collection intelligente** en fait une [collection](#collections-intelligentes), **Ajouter aux priorités de l'IA** en fait une règle de [priorité de description](#priorités-de-la-description-par-lia), **Supprimer** l'efface.
+
+![Mes requêtes](images/mes-requetes.png)
+
+Les requêtes sont enregistrées sous une forme indépendante de la langue : passez l'interface en anglais et `personne:Marie et note>=4` s'affiche `person:Marie and rating>=4`. Elles font partie de la [sauvegarde du travail humain](#sauvegarde-du-travail-humain). Une règle de priorité de l'IA peut aussi contenir directement une requête de filtres (champ **Requête de filtres** de la règle).
+
+#### Sécurité
+
+Une requête de filtres ne peut que **lire** la base, jamais la modifier :
+
+- elle est entièrement analysée et vérifiée avant d'être exécutée : seuls les champs, opérateurs et mots de la liste ci-dessus sont acceptés, et chaque valeur doit avoir le bon type (un nombre pour `iso`, une date pour `date`…) ;
+- les valeurs ne sont jamais insérées dans une commande de la base : elles lui sont passées à part, comme de simples données. Taper `nom:"'; DROP TABLE photos; --"` cherche simplement un fichier qui porterait ce nom ;
+- la requête s'exécute sur une connexion en **lecture seule** ;
+- une requête est limitée à 1000 caractères, 40 conditions et 8 niveaux de parenthèses ; elle est arrêtée au-delà de 5 secondes et donne au plus 100 000 photos ;
+- les requêtes enregistrées, celles d'une collection, d'une règle de priorité ou d'une sauvegarde importée sont vérifiées de nouveau à chaque chargement ; une requête invalide est ignorée.
+
+Il n'y a pas de mode « SQL » : on ne peut pas écrire de commande directe pour la base.
 
 ### Filtrer par emplacement
 
@@ -762,12 +921,31 @@ Dans la liste, un repère **Disque hors ligne** ou **Introuvable** signale ces p
 
 - **Afficher dans la liste** montre les photos concernées ;
 - **Préparer la consultation hors ligne** calcule tout de suite les aperçus des photos d'un disque branché, avant de le débrancher ;
-- **Chercher dans les dossiers de photos** ou **Chercher dans un autre dossier…** retrouve les photos introuvables : un fichier de même nom, de même taille et de **contenu identique** (empreinte SHA-256). Les photos retrouvées passent à **Déplacée** et la liste des fichiers retrouvés s'affiche (elle revient à la prochaine ouverture de la fenêtre tant que vous n'avez pas confirmé). **Relier à leur nouvel emplacement…** met à jour les chemins dans la base, après confirmation ; les photos redeviennent **Disponible**. Fiches, descriptions, mots-clés, visages et séries sont gardés ;
+- **Chercher dans les dossiers de photos** ou **Chercher dans un autre dossier…** retrouve les photos introuvables, en trois étapes, de la plus rapide à la plus sûre :
+  1. **même nom, même taille, même date** de prise de vue (EXIF). Si plusieurs fichiers conviennent, leur contenu départage ;
+  2. **même date et même image** : un fichier renommé ou réenregistré dont la signature visuelle est presque identique. Ces fichiers sont marqués « à vérifier » ;
+  3. **contenu identique** : même taille et même empreinte SHA-256, quel que soit le nom.
+
+  Les photos retrouvées passent à **Déplacée** et la liste des fichiers retrouvés s'affiche, avec l'étape qui les a trouvés (elle revient à la prochaine ouverture de la fenêtre tant que vous n'avez pas confirmé). Chaque ligne a une case : celles trouvées par l'image sont **décochées** au départ, vérifiez-les avant de les cocher. **Relier à leur nouvel emplacement…** met à jour les chemins des photos cochées, après confirmation ; elles redeviennent **Disponible**. Fiches, descriptions, mots-clés, visages et séries sont gardés ;
+- **Emplacements des photos…** ouvre la table de correspondance des dossiers ([ci-dessous](#emplacements-des-photos)), plus rapide quand tout un dossier ou un disque a changé de chemin ;
 - **Mettre les introuvables à la corbeille…** les retire de la liste, après confirmation. Leurs fiches restent restaurables pendant 30 jours ([La corbeille](#la-corbeille)).
 
 ![Vérifier les fichiers](images/verifier-fichiers.png)
 
 **Aucun fichier n'est déplacé, renommé ni supprimé** : seuls les chemins enregistrés dans la base changent, et seulement si vous le confirmez.
+
+### Emplacements des photos
+
+Quand un dossier entier change de place (nouveau disque, NAS renommé, photos passées du Mac au PC), inutile de chercher les fichiers un par un : **Fichier › Sauvegarde et transfert › Emplacements des photos…** (ou le bouton du même nom dans **Vérifier les fichiers**) ouvre une **table de correspondance**.
+
+![Emplacements des photos](images/emplacements.png)
+
+- Chaque ligne associe un **dossier d'origine** (tel qu'il est enregistré dans la base, avec son nombre de photos) à un **dossier sur cet ordinateur** (bouton **Choisir…**). Par exemple `/Volumes/Photos` → `D:\Photos`, ou `\\NAS\Archives` → `/Volumes/Archives`. Les séparateurs `/` et `\` sont adaptés. PhotoDeepView propose le dossier quand il le reconnaît (même nom de dossier sur un disque branché, ou correspondance déjà utilisée).
+- **Aperçu** vérifie, **sans rien modifier**, ce que donnera le changement : pour chaque ligne, le nombre de photos **retrouvées** et **introuvables** au nouvel emplacement, les **conflits** (le nouveau chemin est déjà dans la base pour une autre photo) et les **catalogues Lightroom** retrouvés. La fenêtre indique aussi les photos qui resteront introuvables faute de correspondance, et dans quels dossiers.
+- Les dossiers sur d'autres ordinateurs du réseau (`\\serveur\…`) ne sont pas vérifiés, sauf si vous cochez la case prévue : Windows enverrait l'identité de votre session à ces ordinateurs.
+- **Appliquer** fait d'abord une **copie de la base** à côté d'elle (`….avant-emplacements-AAAAMMJJ-HHMMSS.bak`), puis met à jour les chemins des photos et des dossiers à indexer. Les photos retrouvées redeviennent **Disponible** ; un chemin en conflit est laissé tel quel. Fiches, descriptions, visages, séries et mots-clés sont gardés, et aucun fichier n'est touché.
+
+Les correspondances appliquées sont retenues et proposées la fois suivante, ici comme à l'import d'une archive.
 
 ## 8 octies. Textes de publication
 
@@ -865,7 +1043,7 @@ Le menu **Fichier › Sauvegarde et transfert** permet de garder une copie de la
 
 **Exporter une archive de la base…** enregistre un fichier `.pdvarchive` : une copie complète et cohérente de la base (descriptions, fiches modifiées, analyses, chat, personnes, séries, collections), et une description des dossiers où se trouvent les photos. Les **photos elles-mêmes ne sont pas dans l'archive** : copiez-les à part (disque externe, NAS…). Une archive existante n'est jamais écrasée. L'export fonctionne pendant une indexation.
 
-**Importer une archive…** ouvre une fenêtre qui montre ce que contient l'archive (nombre de photos, date, système d'origine) et ses **dossiers racine**, par exemple `/Users/michel/Pictures`. Pour chacun, indiquez où se trouvent ces photos sur cet ordinateur (bouton **Choisir…**), par exemple `D:\Photos` sur Windows. Tous les chemins sont adaptés, séparateurs compris (`/` sur Mac, `\` sur Windows) ; un champ laissé vide garde les chemins tels quels. Choisissez ensuite :
+**Importer une archive…** ouvre une fenêtre qui montre ce que contient l'archive (nombre de photos, date, système d'origine) et ses **dossiers racine**, par exemple `/Users/michel/Pictures`. Pour chacun, indiquez où se trouvent ces photos sur cet ordinateur (bouton **Choisir…**), par exemple `D:\Photos` sur Windows. Tous les chemins sont adaptés, séparateurs compris (`/` sur Mac, `\` sur Windows) ; un champ laissé vide garde les chemins tels quels. Le bouton **Aperçu** montre, avant l'import, combien de photos et de catalogues Lightroom seront retrouvés avec ces dossiers, et lesquels resteront introuvables (voir [Emplacements des photos](#emplacements-des-photos)). Choisissez ensuite :
 
 - **Remplacer la base ouverte** : elle est d'abord **sauvegardée** à côté d'elle (`….avant-import-AAAAMMJJ-HHMMSS.bak`), puis remplacée ;
 - **Créer une nouvelle base** : vous choisissez le fichier, qui ne doit pas déjà exister.

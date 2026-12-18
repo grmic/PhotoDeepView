@@ -130,23 +130,11 @@ public static class DatabaseArchive
         var temp = Path.Combine(folder, $".pdv-import-{Guid.NewGuid():N}.db");
         try
         {
-            using (var zip = ZipFile.OpenRead(archivePath))
-            {
-                var entry = zip.GetEntry(DatabaseEntry)!;
-                // Taille annoncée vérifiée avant d'extraire (.NET refuse ensuite toute donnée au-delà) : pas de disque saturé.
-                if (FreeSpace(folder) is { } free && entry.Length > free - FreeSpaceMargin)
-                {
-                    throw new IOException(L.F("Pas assez de place sur le disque pour importer cette base ({0} Mo nécessaires).", entry.Length >> 20));
-                }
-                entry.ExtractToFile(temp);
-            }
-            if (!PhotoDatabase.IsPhotoDeepViewDatabase(temp)) throw new InvalidDataException(L.T("Ce fichier n'est pas une archive PhotoDeepView."));
-            PhotoDatabase.RejectForeignSchemaObjects(temp);
+            ExtractChecked(archivePath, folder, temp);
             int photos, remapped, conflicts, missing;
             using (var db = new PhotoDatabase(temp)) // met à jour une base plus ancienne
             {
-                db.RestoreCanonicalTriggers();
-                if (db.CountInvalidFingerprints() > 0) throw new InvalidDataException(L.T("Cette archive contient des empreintes de photo invalides : elle n'est pas importée."));
+                CheckOpened(db);
                 (remapped, conflicts) = db.RemapPaths(new PathRemapper(mappings));
                 // Avant toute vérification de fichier : vérifier qu'un fichier existe suffit à contacter un serveur réseau.
                 var network = db.GetNetworkPaths();
@@ -195,6 +183,57 @@ public static class DatabaseArchive
             TryDeleteFile(temp + "-wal");
             TryDeleteFile(temp + "-shm");
         }
+    }
+
+    /// <summary>
+    /// 2.7 : chemins des photos et des catalogues Lightroom d'une archive, pour l'aperçu de la table de correspondance.
+    /// L'archive passe les mêmes vérifications qu'à l'importation ; la copie extraite est ensuite effacée.
+    /// </summary>
+    public static (IReadOnlyList<string> Photos, IReadOnlyList<string> Catalogs) ReadContent(string archivePath)
+    {
+        var manifest = ReadManifest(archivePath);
+        if (manifest.Schema > PhotoDatabase.SchemaVersion) throw new NewerDatabaseException(manifest.Schema);
+        var folder = Path.Combine(Path.GetTempPath(), "pdv-preview-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(folder);
+        var temp = Path.Combine(folder, DatabaseEntry);
+        try
+        {
+            ExtractChecked(archivePath, folder, temp);
+            using var db = new PhotoDatabase(temp);
+            CheckOpened(db);
+            var result = (db.GetAllPaths(), db.GetLightroomCatalogs());
+            if (db.BackupPath is { } migrationCopy) TryDeleteFile(migrationCopy);
+            return result;
+        }
+        finally
+        {
+            PhotoDatabase.CloseAll(temp);
+            TryDelete(folder);
+        }
+    }
+
+    /// <summary>Extrait la base de l'archive et vérifie, sans l'ouvrir, que c'est bien une base PhotoDeepView sans règle inconnue.</summary>
+    private static void ExtractChecked(string archivePath, string folder, string temp)
+    {
+        using (var zip = ZipFile.OpenRead(archivePath))
+        {
+            var entry = zip.GetEntry(DatabaseEntry)!;
+            // Taille annoncée vérifiée avant d'extraire (.NET refuse ensuite toute donnée au-delà) : pas de disque saturé.
+            if (FreeSpace(folder) is { } free && entry.Length > free - FreeSpaceMargin)
+            {
+                throw new IOException(L.F("Pas assez de place sur le disque pour importer cette base ({0} Mo nécessaires).", entry.Length >> 20));
+            }
+            entry.ExtractToFile(temp);
+        }
+        if (!PhotoDatabase.IsPhotoDeepViewDatabase(temp)) throw new InvalidDataException(L.T("Ce fichier n'est pas une archive PhotoDeepView."));
+        PhotoDatabase.RejectForeignSchemaObjects(temp);
+    }
+
+    /// <summary>Vérifications faites une fois la base extraite ouverte (et mise à jour).</summary>
+    private static void CheckOpened(PhotoDatabase db)
+    {
+        db.RestoreCanonicalTriggers();
+        if (db.CountInvalidFingerprints() > 0) throw new InvalidDataException(L.T("Cette archive contient des empreintes de photo invalides : elle n'est pas importée."));
     }
 
     /// <summary>Espace libre du disque qui contient le dossier, ou null s'il est inconnu.</summary>

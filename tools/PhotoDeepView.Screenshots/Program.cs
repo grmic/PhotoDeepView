@@ -162,7 +162,7 @@ var importWindow = new ImportArchiveWindow(new PhotoDeepView.Core.Backup.Archive
     AppVersion = "1.5.0", Schema = PhotoDatabase.SchemaVersion, CreatedUtc = new DateTimeOffset(2026, 12, 13, 18, 0, 0, TimeSpan.Zero),
     Platform = "macOS", DatabaseName = "PhotoDeepView-Photos.db", Photos = 12480,
     Roots = [new("/Users/michel/Pictures", 11200), new("/Volumes/Archives/Scans", 1280)],
-}, vm.DatabasePath);
+}, vm.DatabasePath, Path.Combine(work, "demo.pdvarchive"), vm);
 importWindow.Show(main);
 Pump(30);
 Save(importWindow, "import-archive.png");
@@ -504,6 +504,76 @@ translateWindow.Close();
     Pump(40);
     Save(humanWindow, "travail-humain.png");
     humanWindow.Close();
+}
+
+// 2.7 : langage de filtres (requête, auto-complétion, aide, requêtes enregistrées) et emplacements des photos.
+{
+    var searchBox = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<TextBox>().First(t => t.Name == "SearchBox");
+    vm.SelectedItem = null;
+    vm.SearchText = english ? "? faces>=1 and not person:* sort:name+" : "? visages>=1 et pas personne:* tri:nom+";
+    vm.SearchCommand.Execute(null);
+    Pump(60);
+    Save(main, "requete-filtres.png");
+
+    searchBox.Focus();
+    vm.SearchText = english ? "? person:\"Eileen Collins\" and le" : "? personne:\"Eileen Collins\" et obj";
+    Pump(5);
+    searchBox.CaretIndex = searchBox.Text!.Length;
+    Pump(40);
+    Save(main, "auto-completion.png");
+    vm.SearchText = string.Empty;
+    Pump(10);
+
+    var help = new FilterHelpWindow(_ => { }) { Height = 900 };
+    help.Show(main);
+    Pump(40);
+    Save(help, "aide-filtres.png");
+    help.Close();
+
+    using (var db = new PhotoDatabase(vm.DatabasePath))
+    {
+        db.SaveQuery(english ? "Portraits with a named person" : "Portraits avec une personne nommée", "? person:* AND orientation:portrait");
+        db.SaveQuery(english ? "RAW files not yet described" : "RAW pas encore décrits", "? type:raw AND described:no");
+        db.SaveQuery(english ? "Night shots, high ISO" : "Photos de nuit, ISO élevés", "? iso>=3200 AND shutter>=1/60");
+    }
+    vm.OpenDatabase(vm.DatabasePath, create: false);
+    vm.SearchText = english ? "? iso>=3200 and shutter>=1/60" : "? iso>=3200 et vitesse>=1/60";
+    Pump(20);
+    var starButton = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<Button>().First(b => b.Name == "SavedQueriesButton");
+    starButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    Pump(40);
+    var firstName = english ? "Night shots, high ISO" : "Photos de nuit, ISO élevés";
+    var firstItem = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<MenuItem>().FirstOrDefault(m => m.Header as string == firstName);
+    Console.WriteLine(firstItem is null ? "menu des requêtes introuvable" : "menu des requêtes ouvert");
+    if (firstItem is not null)
+    {
+        firstItem.IsSubMenuOpen = true;
+        Pump(30);
+    }
+    Save(main, "mes-requetes.png");
+    Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<Avalonia.Controls.Primitives.Popup>().ToList().ForEach(p => p.IsOpen = false);
+    vm.SearchText = string.Empty;
+    Pump(10);
+
+    // Les scans du disque « Archives 2019 » sont maintenant sur un NAS monté ailleurs.
+    var nas = Path.Combine(work, "NAS", "Archives 2019");
+    Directory.CreateDirectory(nas);
+    for (var i = 1; i <= 3; i++) File.WriteAllText(Path.Combine(nas, $"scan-{i:0000}.jpg"), "demo");
+    var mappingWindow = new LocationMappingWindow(vm);
+    mappingWindow.Show(main);
+    Pump(30);
+    var editor = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(mappingWindow).OfType<PhotoDeepView.App.Controls.MappingEditor>().First();
+    var archivesBox = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(editor).OfType<TextBox>()
+        .First(t => Avalonia.VisualTree.VisualExtensions.GetVisualParent(t) is not null && Grid.GetRow(t) == 1 + 2 * editor.RootIndexOf("Archives 2019"));
+    archivesBox.Text = nas;
+    _ = editor.RunPreviewAsync();
+    for (var i = 0; i < 40; i++)
+    {
+        Thread.Sleep(30);
+        Pump(5);
+    }
+    Save(mappingWindow, "emplacements.png");
+    mappingWindow.Close();
 }
 
 // Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).

@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 26;
+    public const int SchemaVersion = 27;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -449,6 +449,19 @@ public sealed partial class PhotoDatabase : IDisposable
             AddColumnIfMissing("photos", "moved_to", "TEXT", tx);
             AddColumnIfMissing("collections", "tech_filter", "TEXT", tx);
             if (current >= 1) BackfillTech(tx);
+        }
+
+        if (current < 27)
+        {
+            // 2.7 : requêtes du langage de filtres enregistrées par l'utilisateur, en forme neutre (indépendante de la langue).
+            Execute("""
+                CREATE TABLE IF NOT EXISTS saved_queries (
+                    id          INTEGER PRIMARY KEY,
+                    name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    query       TEXT NOT NULL,
+                    created_utc TEXT NOT NULL
+                );
+                """, tx);
         }
 
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
@@ -1158,6 +1171,7 @@ public sealed partial class PhotoDatabase : IDisposable
         TechnicalFilter? technical = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Nom de collection vide.", nameof(name));
+        query = Core.Search.Filters.FilterQuery.Neutralize(query); // 2.7 : requête de filtres enregistrée sans dépendre de la langue
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """
             INSERT INTO collections(name, query, natural, precision, created_utc, locations, tech_filter)

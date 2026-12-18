@@ -9,19 +9,20 @@ public sealed record RootMapping(string From, string To);
 /// </summary>
 public sealed class PathRemapper
 {
-    private readonly List<(string[] From, string To, char Separator)> _rules;
+    private readonly List<(string[] From, string To, char Separator, int Index)> _rules;
 
     public PathRemapper(IEnumerable<RootMapping> mappings)
     {
         _rules = mappings
-            .Where(m => !string.IsNullOrWhiteSpace(m.From) && !string.IsNullOrWhiteSpace(m.To))
-            .Select(m =>
+            .Select((m, i) => (m, i))
+            .Where(x => !string.IsNullOrWhiteSpace(x.m.From) && !string.IsNullOrWhiteSpace(x.m.To))
+            .Select(x =>
             {
-                var to = m.To.Trim();
+                var to = x.m.To.Trim();
                 var separator = SeparatorOf(to);
                 // Garde « / » ou « C:\ » tels quels, enlève seulement la barre finale d'un dossier.
                 if (to.Length > 1 && (to[^1] is '/' or '\\') && !(to.Length == 3 && to[1] == ':')) to = to[..^1];
-                return (Segments(m.From), to, separator);
+                return (Segments(x.m.From), to, separator, x.i);
             })
             .Where(r => r.Item1.Length > 0)
             .OrderByDescending(r => r.Item1.Length) // le dossier le plus précis l'emporte
@@ -31,10 +32,13 @@ public sealed class PathRemapper
     public bool IsEmpty => _rules.Count == 0;
 
     /// <summary>Nouveau chemin, ou null si le chemin n'est sous aucun des dossiers à remplacer.</summary>
-    public string? Map(string path)
+    public string? Map(string path) => MapWithRule(path).Path;
+
+    /// <summary>Nouveau chemin et numéro (dans la liste donnée au constructeur) de la correspondance appliquée ; (null, -1) sinon.</summary>
+    public (string? Path, int Rule) MapWithRule(string path)
     {
         var segments = Segments(path);
-        foreach (var (from, to, separator) in _rules)
+        foreach (var (from, to, separator, index) in _rules)
         {
             if (segments.Length < from.Length) continue;
             var match = true;
@@ -44,10 +48,10 @@ public sealed class PathRemapper
             }
             if (!match) continue;
             var rest = string.Join(separator, segments.Skip(from.Length));
-            if (rest.Length == 0) return to;
-            return to.EndsWith(separator) ? to + rest : to + separator + rest;
+            if (rest.Length == 0) return (to, index);
+            return (to.EndsWith(separator) ? to + rest : to + separator + rest, index);
         }
-        return null;
+        return (null, -1);
     }
 
     /// <summary>Séparateur d'un chemin : « \ » pour un chemin Windows (lettre de lecteur, partage réseau ou barres inverses), sinon « / ».</summary>

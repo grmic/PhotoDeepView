@@ -10,6 +10,7 @@ using PhotoDeepView.Core.Lightroom;
 using PhotoDeepView.Core.Metadata;
 using PhotoDeepView.Core.Models;
 using PhotoDeepView.Core.Search;
+using PhotoDeepView.Core.Search.Filters;
 using PhotoDeepView.Core.Scanning;
 using PhotoDeepView.Core.Settings;
 using PhotoDeepView.Core.Storage;
@@ -97,6 +98,7 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             LoadCollections();
+            LoadSavedQueries();
         }
         catch (Exception ex) when (ex is InvalidDataException or NewerDatabaseException)
         {
@@ -283,7 +285,7 @@ public partial class MainViewModel : ViewModelBase
         _suppressLiveSearch = true;
         NaturalLanguageSearch = value.NaturalLanguage;
         SearchPrecisionLevel = value.Precision;
-        SearchText = value.Query;
+        SearchText = FilterQuery.Localize(value.Query); // 2.7 : requête de filtres réécrite dans la langue de l'interface
         // Filtre « Emplacements » de la collection ; sans filtre enregistré, tous les emplacements.
         RefreshLocations(value.Locations ?? new Core.Locations.LocationFilter(Locations.Select(l => l.Root).ToList(), true));
         AdvancedFilter = value.Technical ?? TechnicalFilter.None; // 2.6 : critères techniques de la collection
@@ -447,8 +449,11 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSearchTextChanged(string value)
     {
         OnPropertyChanged(nameof(CanSaveCollection));
+        OnPropertyChanged(nameof(IsFilterQuery));
         _typingCts?.Cancel();
-        if (_suppressLiveSearch || (IsNaturalLanguageMode && !string.IsNullOrWhiteSpace(value))) return;
+        ValidateFilterWhileTyping(value);
+        // 2.7 : une requête de filtres ne s'exécute qu'avec Entrée (ou « Rechercher »).
+        if (_suppressLiveSearch || FilterQuery.IsFilter(value) || (IsNaturalLanguageMode && !string.IsNullOrWhiteSpace(value))) return;
         var cts = _typingCts = new CancellationTokenSource();
         _ = FilterAfterTypingAsync(cts.Token);
     }
@@ -536,6 +541,7 @@ public partial class MainViewModel : ViewModelBase
         SaveSettings(Settings.WithDatabase(path));
         StartHousekeeping();
         LoadCollections();
+        LoadSavedQueries();
         RefreshLocations();
         SelectedItem = null;
         SearchText = string.Empty;
@@ -756,6 +762,7 @@ public partial class MainViewModel : ViewModelBase
         {
             using var db = new PhotoDatabase(DatabasePath);
             var photo = db.GetById(id);
+            if (FilterQuery.IsFilter(SearchText)) return; // 2.7 : résultats d'une requête de filtres : refaire la recherche
             if (photo is null || !db.Matches(id, SearchText, CurrentLocationScope, ActiveAdvancedFilter)) return;
             if (HoldIndexedPhoto(id)) return; // liste figée : « N nouvelles images »
             // Recherche en langage naturel affichée : son classement ne doit pas être bousculé.
@@ -1375,7 +1382,11 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private async Task SearchAsync()
     {
-        if (NaturalLanguageSearch && SemanticSearchAvailable && !string.IsNullOrWhiteSpace(SearchText))
+        if (FilterQuery.IsFilter(SearchText))
+        {
+            await FilterSearchAsync();
+        }
+        else if (NaturalLanguageSearch && SemanticSearchAvailable && !string.IsNullOrWhiteSpace(SearchText))
         {
             await NaturalLanguageSearchAsync(SearchText.Trim());
         }
@@ -1444,7 +1455,7 @@ public partial class MainViewModel : ViewModelBase
     /// Recherche en langage naturel : met d'abord à jour les embeddings manquants, puis classe
     /// les photos par ressemblance avec la description saisie (sens et mots-clés).
     /// </summary>
-    private async Task NaturalLanguageSearchAsync(string query)
+    private async Task NaturalLanguageSearchAsync(string query, IReadOnlySet<long>? restrict = null)
     {
         // Toute la recherche (embeddings compris) passe avant les tâches de fond, qui reprennent ensuite seules.
         using var priority = ModelGate.Shared.BeginInteractive();
@@ -1460,7 +1471,7 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             // Personnes nommées dans la phrase (« Marie à la plage ») : seules leurs photos sont gardées.
-            HashSet<long>? onlyPhotos = null;
+            HashSet<long>? onlyPhotos = restrict is null ? null : [.. restrict]; // 2.7 : photos d'une requête de filtres
             using (var db = new PhotoDatabase(DatabasePath))
             {
                 var persons = Core.Faces.PersonQuery.Find(query, db.GetPersons());

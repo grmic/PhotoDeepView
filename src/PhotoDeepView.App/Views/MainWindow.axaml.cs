@@ -41,6 +41,7 @@ public partial class MainWindow : Window
         // Recherche par image : une photo déposée sur la liste (depuis le Finder, l'Explorateur, un navigateur…).
         ResultsList.AddHandler(DragDrop.DragOverEvent, ResultsList_DragOver);
         ResultsList.AddHandler(DragDrop.DropEvent, ResultsList_Drop);
+        InitFilterUi();
     }
 
     private static readonly FilePickerFileType ImageFileType = new(L.T("Images"))
@@ -274,7 +275,7 @@ public partial class MainWindow : Window
             Vm.Status = ex.Message;
             return;
         }
-        var choice = await new ImportArchiveWindow(manifest, Vm.DatabasePath).ShowDialog<ImportChoice?>(this);
+        var choice = await new ImportArchiveWindow(manifest, Vm.DatabasePath, archive, Vm).ShowDialog<ImportChoice?>(this);
         if (choice is null) return;
         var destination = Vm.DatabasePath;
         if (!choice.ReplaceCurrent)
@@ -445,7 +446,10 @@ public partial class MainWindow : Window
         priorities.Click += (_, _) => ShowPriorityWindow();
         var describeShown = new NativeMenuItem(L.T("Décrire d'abord les photos affichées"));
         describeShown.Click += (_, _) => RunSafely(() => Vm.DescribeFirstAsync(Vm.Results.Select(r => r.Photo.Id).ToList()));
-        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive, new NativeMenuItemSeparator(), humanWork } };
+        // 2.7 : table de correspondance des emplacements.
+        var locations = new NativeMenuItem(L.T("Emplacements des photos…"));
+        locations.Click += (_, _) => new LocationMappingWindow(Vm).Show(this);
+        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive, new NativeMenuItemSeparator(), humanWork, locations } };
         var slideshow = new NativeMenuItem(Strings.MenuSlideshow);
         slideshow.Click += (_, _) => ShowViewer(play: true);
         // 2.2 : durée des réponses par modèle et par serveur, et test de vitesse.

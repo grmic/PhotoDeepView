@@ -61,6 +61,7 @@ public sealed partial class PhotoDatabase
             Collections = GetCollections().Select(c => new HumanWorkCollection(c.Name, c.Query, c.NaturalLanguage, c.Precision,
                 c.Locations?.Serialize(), c.Technical?.Serialize())).ToList(),
             Exclusions = GetExclusions().ToList(),
+            SavedQueries = GetSavedQueries().Select(q => new HumanWorkQuery(q.Name, q.Query)).ToList(),
         };
     }
 
@@ -273,6 +274,11 @@ public sealed partial class PhotoDatabase
                 Core.Search.TechnicalFilter.Deserialize(c.Technical));
         }
         if (file.Exclusions.Count > 0) AddExclusions(file.Exclusions);
+        var queries = GetSavedQueries().Select(q => FoldText(q.Name)).ToHashSet(StringComparer.Ordinal);
+        foreach (var q in file.SavedQueries.Where(q => !queries.Contains(FoldText(q.Name))))
+        {
+            TrySaveQuery(q.Name, q.Query); // revérifiée comme si elle était tapée : une requête refusée est ignorée
+        }
 
         return Report(file, matches) with { Applied = applied, Conflicts = conflicts, PendingFaces = pending };
     }

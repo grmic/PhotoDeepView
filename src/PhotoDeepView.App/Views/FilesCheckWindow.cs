@@ -162,6 +162,12 @@ public sealed class FilesCheckWindow : Window
                     var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L.T("Où chercher les fichiers déplacés ?") });
                     if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } folder) await SearchMovedAsync(missing, [folder]);
                 }),
+                // 2.7 : tout un dossier a changé de place (disque renommé, autre ordinateur) : table de correspondance.
+                Action(L.T("Emplacements des photos…"), () =>
+                {
+                    new LocationMappingWindow(_main).Show(this);
+                    return Task.CompletedTask;
+                }),
                 Action(L.T("Mettre les introuvables à la corbeille…"), () => ForgetAsync(missing)),
             },
         });
@@ -226,7 +232,7 @@ public sealed class FilesCheckWindow : Window
         _movedPanel.Children.Clear();
         if (_moved.Count == 0)
         {
-            _info.Text = L.T("Aucun des fichiers introuvables n'a été retrouvé dans ce(s) dossier(s) (même nom, même taille et même contenu).");
+            _info.Text = L.T("Aucun des fichiers introuvables n'a été retrouvé dans ce(s) dossier(s) (ni par le nom, la taille et la date, ni par l'image, ni par le contenu).");
             return;
         }
         _info.Text = string.Empty;
@@ -240,26 +246,39 @@ public sealed class FilesCheckWindow : Window
     {
         _movedPanel.Children.Clear();
         _movedPanel.Children.Add(Heading(L.F("{0} fichier(s) retrouvé(s)", _moved.Count)));
+        _movedChecks.Clear();
         foreach (var m in _moved.Take(200))
         {
-            _movedPanel.Children.Add(new TextBlock
+            // 2.7 : une photo reconnue seulement à l'image (fichier différent) n'est pas cochée : à vérifier.
+            var check = new CheckBox
             {
-                Text = m.OldPath + "\n→ " + m.NewPath,
-                FontSize = 12, TextWrapping = TextWrapping.Wrap,
-            });
+                IsChecked = m.Match != MovedMatch.Visual,
+                Content = new TextBlock
+                {
+                    Text = m.OldPath + "\n→ " + m.NewPath + "\n(" + m.MatchLabel + ")",
+                    FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                },
+            };
+            _movedChecks.Add((check, m));
+            _movedPanel.Children.Add(check);
         }
         if (_moved.Count > 200) _movedPanel.Children.Add(new TextBlock { Text = L.F("… et {0} autre(s).", _moved.Count - 200), FontSize = 12 });
         _movedPanel.Children.Add(Action(L.T("Relier à leur nouvel emplacement…"), RelinkAsync, accent: true));
     }
 
+    private readonly List<(CheckBox Check, MovedFile File)> _movedChecks = [];
+
     private async Task RelinkAsync()
     {
+        var chosen = _movedChecks.Count == 0 ? _moved
+            : _movedChecks.Where(c => c.Check.IsChecked == true).Select(c => c.File).Concat(_moved.Skip(200)).ToList();
+        if (chosen.Count == 0) return;
         var choice = await new RedescribeWindow(L.T("Relier les photos"),
-            L.F("Relier {0} photo(s) à leur nouvel emplacement ?", _moved.Count),
+            L.F("Relier {0} photo(s) à leur nouvel emplacement ?", chosen.Count),
             L.T("Seuls les chemins enregistrés dans la base changent : les fiches, descriptions, mots-clés, visages et séries sont gardés. Aucun fichier n'est déplacé ni modifié."),
             string.Empty, 0, L.T("Relier"), L.T("Relier"), L.T("Relier")).ShowDialog<RedescribeChoice>(this);
         if (choice == RedescribeChoice.Cancel) return;
-        var done = _main.RelinkMoved(_moved);
+        var done = _main.RelinkMoved(chosen);
         _info.Text = L.F("{0} photo(s) reliée(s).", done);
         await CheckAsync();
     }
