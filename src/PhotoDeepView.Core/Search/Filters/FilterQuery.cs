@@ -70,6 +70,24 @@ public sealed class FilterQuery
     /// <summary>Texte libre après « | », cherché comme d'habitude (classique ou langage naturel).</summary>
     public string Text { get; }
 
+    /// <summary>
+    /// 2.9 : copie de la requête dont les valeurs de texte et le texte libre passent par <paramref name="map"/>
+    /// (anonymisation : noms des personnes, dossiers). Les guillemets sont remis au besoin par <see cref="ToNeutral"/>.
+    /// </summary>
+    public FilterQuery MapText(Func<string, string> map)
+    {
+        FilterNode Map(FilterNode node) => node switch
+        {
+            FilterAnd and => new FilterAnd(and.Items.Select(Map).ToList()),
+            FilterOr or => new FilterOr(or.Items.Select(Map).ToList()),
+            FilterNot not => new FilterNot(Map(not.Item)),
+            FilterCondition { Field.Kind: FilterKind.Text, Value.EnumId: null } c when map(c.Value.Neutral) is var v && v != c.Value.Neutral
+                => c with { Value = new FilterValue(v, v) },
+            _ => node,
+        };
+        return new FilterQuery(Root is null ? null : Map(Root), Sort, map(Text));
+    }
+
     /// <summary>Vrai si la saisie est une requête du langage de filtres (elle commence par « ? »).</summary>
     public static bool IsFilter(string? input) => input is not null && input.TrimStart().StartsWith(Prefix);
 

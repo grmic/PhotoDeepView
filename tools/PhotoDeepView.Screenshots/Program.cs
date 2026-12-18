@@ -601,6 +601,15 @@ translateWindow.Close();
     compareWindow.Close();
 }
 
+// 2.9 : archive à partager.
+{
+    var shareWindow = new ShareArchiveWindow(vm.PhotoCount(), vm.Results.Select(r => r.Photo.Id).ToList(), []);
+    shareWindow.Show(main);
+    Pump(40);
+    Save(shareWindow, "archive-partage.png");
+    shareWindow.Close();
+}
+
 // Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).
 if (Environment.GetEnvironmentVariable("PDV_HTML_DEMO") is { Length: > 0 } htmlFolder)
 {

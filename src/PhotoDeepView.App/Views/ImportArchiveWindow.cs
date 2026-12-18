@@ -35,6 +35,9 @@ public sealed class ImportArchiveWindow : Window
         var culture = CultureInfo.GetCultureInfo(L.Language);
         var info = L.F("Base « {0} » : {1} photo(s), archivée le {2} sur {3} (PhotoDeepView {4}).",
             manifest.DatabaseName, manifest.Photos, manifest.CreatedUtc.ToLocalTime().ToString("g", culture), manifest.Platform, manifest.AppVersion);
+        // 2.9 : archive à partager.
+        if (manifest.Anonymized.Count > 0) info += " " + L.F("Archive anonymisée : {0}.", string.Join(", ", manifest.Anonymized));
+        if (manifest.Previews > 0) info += " " + L.F("{0} aperçu(s) joint(s) : les photos se consultent même sans leurs fichiers.", manifest.Previews);
 
         // 2.7 : table de correspondance avec aperçu (photos et catalogues retrouvés, introuvables, conflits).
         // Même dossier présent ici (même machine, disque partagé) : rien à changer. Un dossier réseau (\\serveur\…)

@@ -27,7 +27,8 @@ public static class FaceClustering
     /// <summary>Ressemblance minimale pour proposer un visage non nommé comme une personne nommée.</summary>
     public const float SuggestionThreshold = 0.40f;
 
-    public static float Similarity(float[] a, float[] b) => TensorPrimitives.Dot<float>(a, b);
+    /// <remarks>0 si une empreinte manque (archive anonymisée, 2.9) ou n'a pas la même taille.</remarks>
+    public static float Similarity(float[] a, float[] b) => a.Length == 0 || a.Length != b.Length ? 0f : TensorPrimitives.Dot<float>(a, b);
 
     /// <summary>Groupes d'au moins <paramref name="minSize"/> visages non nommés et non ignorés, les plus grands d'abord.</summary>
     public static IReadOnlyList<FaceCluster> Cluster(IReadOnlyList<FaceRow> faces, int minSize = 2, float threshold = ClusterThreshold)

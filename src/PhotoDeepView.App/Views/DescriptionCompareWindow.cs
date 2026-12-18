@@ -294,8 +294,8 @@ public sealed class DescriptionCompareWindow : Window
         var p = row.Proposal;
         _photoTitle.Text = p.FileName + (row.Flags.Length > 0 ? " — " + row.Flags : string.Empty);
         _oldTitle.Text = L.F("Description en place — {0}{1}", p.OldModel ?? L.T("modèle inconnu"),
-            p.OldDescribedUtc is { } d ? ", " + d.ToLocalTime().ToString("d", CultureInfo.CurrentCulture) : string.Empty);
-        _newTitle.Text = L.F("Proposition — {0}, {1}", p.Model, p.CreatedUtc.ToLocalTime().ToString("d", CultureInfo.CurrentCulture));
+            p.OldDescribedUtc is { } d ? ", " + d.ToLocalTime().ToString("d", CultureInfo.GetCultureInfo(L.Language)) : string.Empty);
+        _newTitle.Text = L.F("Proposition — {0}, {1}", p.Model, p.CreatedUtc.ToLocalTime().ToString("d", CultureInfo.GetCultureInfo(L.Language)));
         Fill(_oldText, row.Diff.OldSide, Color.FromArgb(90, 220, 60, 60), strike: true);
         Fill(_newText, row.Diff.NewSide, Color.FromArgb(90, 60, 180, 80), strike: false);
         _acceptOne.IsEnabled = !p.Outdated;

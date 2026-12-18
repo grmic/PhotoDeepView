@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 2.9.0 — Archive à partager, anonymisée et chiffrée
+
+- **Fichier › Sauvegarde et transfert › Exporter une archive à partager…** : toute la base, les photos affichées ou la sélection, dans une archive `.pdvarchive` préparée sur une copie (la base ouverte n'est jamais modifiée).
+- **Anonymisation** (chaque point se décoche) : noms des personnes remplacés par « Personne 1 »… partout (visages, descriptions, analyses, chat, textes de publication, traductions, mots-clés, séries, requêtes) ; empreintes et images des visages retirées ; GPS et lieux retirés ; numéros de série, propriétaire, auteur, copyright et contacts retirés des métadonnées ; acheteurs et lieux de vente retirés ; dossiers racine masqués ou tous les noms de dossiers et de fichiers remplacés. Toujours retirés : corbeille, dossiers exclus, adresses des serveurs d'IA. Index plein texte reconstruit et base compactée : rien de retiré ne reste dans le fichier.
+- **Aperçus** joints (512, 1024 ou 1600 px), réencodés sans aucune métadonnée ; à l'import, ils permettent de consulter les photos sans leurs fichiers.
+- **Chiffrement AES-256-GCM** par mot de passe (PBKDF2-SHA-256, 600 000 itérations, blocs authentifiés : archive modifiée ou tronquée refusée). À l'import, le mot de passe est demandé ; l'archive déchiffrée temporaire est effacée ensuite.
+- Import : noms d'aperçus, tailles et formats vérifiés (seuls des JPEG nommés par une empreinte valide sont acceptés).
+- Pas de changement de schéma (28).
+
 ## 2.8.0 — Comparer les descriptions entre modèles
 
 - **Fichier › Comparer les descriptions entre modèles…** (et clic droit › **Comparer avec le modèle actuel…**) : après un changement de modèle d'IA, le modèle actuel rédige des **propositions** pour des photos déjà décrites (décrites par un autre modèle, sélection, photos affichées ou décrites par un modèle précis), **sans rien remplacer**. La fenêtre montre l'ancienne et la nouvelle description côte à côte, texte retiré et ajouté en couleur, avec le pourcentage de texte commun ; tri par écart. Prendre la nouvelle ou garder l'ancienne, photo par photo ou par lot (cases à cocher).

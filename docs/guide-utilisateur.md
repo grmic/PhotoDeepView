@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.8.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.9.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -49,6 +49,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
    - [Traductions des descriptions](#8-decies-traductions-des-descriptions)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
    - [Sauvegarder et transférer la base](#sauvegarder-et-transférer-la-base)
+   - [Partager une archive anonymisée et chiffrée](#partager-une-archive-anonymisée-et-chiffrée)
    - [Sauvegarde du travail humain](#sauvegarde-du-travail-humain)
    - [Statistiques](#statistiques-de-la-base)
    - [Performances des modèles](#9-bis-performances-des-modèles)
@@ -1079,6 +1080,29 @@ La base importée s'ouvre ensuite. La ligne d'état indique combien de chemins o
 ![Importer une archive](images/import-archive.png)
 
 Pour revenir en arrière après un import, ouvrez la copie `.bak` (Fichier › Ouvrir une base…, après l'avoir renommée en `.db`).
+
+### Partager une archive anonymisée et chiffrée
+
+Pour confier votre travail à quelqu'un (un éditeur, un graphiste, un autre photographe, l'assistance) sans livrer votre vie privée, **Fichier › Sauvegarde et transfert › Exporter une archive à partager…** prépare une archive `.pdvarchive` adaptée.
+
+![Archive à partager](images/archive-partage.png)
+
+- **Photos** : toute la base, les photos affichées (le résultat d'une recherche ou d'une [requête de filtres](#langage-de-filtres)) ou les photos sélectionnées. Les autres photos, et les personnes qui n'apparaissent sur aucune photo partagée, ne sont pas dans l'archive.
+- **Anonymiser** (coché par défaut), sur une **copie** de la base :
+  - les **noms des personnes** deviennent « Personne 1 », « Personne 2 »… partout : visages, descriptions, analyses, réponses du chat gardées, textes de publication, traductions, mots-clés, séries, requêtes enregistrées ;
+  - les **empreintes et images des visages** sont retirées (les cadres et les pseudonymes restent) ;
+  - les **coordonnées GPS** et les **lieux** des métadonnées (ville, région, pays) sont retirés ;
+  - les **numéros de série** du boîtier et de l'objectif, le **propriétaire** de l'appareil, l'**auteur**, le **copyright** et les coordonnées de contact sont retirés des métadonnées ;
+  - les **acheteurs**, lieux et notes des tirages et ventes sont retirés (formats, éditions et prix restent) ;
+  - les **chemins** : dossiers racine masqués (« /PhotoDeepView/Dossier 1/2024/IMG_0001.jpg », choix par défaut), ou plus aucun nom de dossier ni de fichier d'origine (« photo-000123.jpg »), ou gardés tels quels. Les catalogues Lightroom deviennent « Catalogue 1 ».
+
+  Sont toujours retirés d'une archive à partager : la corbeille, les dossiers exclus, les adresses de vos serveurs d'IA et les mesures de vitesse. La copie est ensuite **compactée** : les données retirées ne restent pas cachées dans le fichier.
+- **Aperçus** (1024 px par défaut ; 512 px, 1600 px ou aucun) : une image de chaque photo, réencodée **sans aucune métadonnée** (ni GPS, ni numéro de série). Celui qui importe l'archive voit les photos dans la liste, la fiche et la visionneuse, sans les fichiers d'origine.
+- **Chiffrer avec un mot de passe** (coché par défaut) : l'archive est chiffrée en **AES-256** (mode GCM, clé tirée du mot de passe par PBKDF2-SHA-256, 600 000 itérations). Au moins 8 caractères ; une archive modifiée, tronquée ou ouverte avec un mauvais mot de passe est refusée. **Sans le mot de passe, l'archive ne peut pas être ouverte**, et il n'existe aucun moyen de le retrouver. Transmettez-le par un autre moyen que l'archive (téléphone, message séparé).
+
+La base ouverte n'est **jamais modifiée**. Les descriptions peuvent encore citer des lieux (« devant la cathédrale de Lausanne ») ou des détails écrits en toutes lettres : relisez-les avant de partager si c'est important.
+
+**Ouvrir une archive à partager** : **Importer une archive…** comme d'habitude. Si elle est chiffrée, PhotoDeepView demande le mot de passe. La fenêtre d'import indique si l'archive est anonymisée et combien d'aperçus elle contient. Après l'import, les aperçus sont rangés avec les aperçus de consultation hors ligne : les photos s'affichent même si leurs fichiers ne sont pas sur cet ordinateur. Comme toute archive reçue, elle est vérifiée avant l'import (règles inconnues, empreintes invalides, noms d'aperçus piégés, fichiers qui ne sont pas des JPEG : refusés).
 
 ### Sauvegarde du travail humain
 
