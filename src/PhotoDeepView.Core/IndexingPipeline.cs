@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using PhotoDeepView.Core.Diagnostics;
 using PhotoDeepView.Core.Localization;
 using PhotoDeepView.Core.Hashing;
 using PhotoDeepView.Core.Imaging;
@@ -35,6 +37,12 @@ public sealed class IndexingPipeline(
     public bool AnalyzeContent { get; init; }
 
     private PhotoDatabase Database => database;
+
+    /// <summary>Le serveur d'IA de ce pipeline est en panne et le client attend son retour.</summary>
+    internal bool IsWaitingForServer => visionClient is IServerAware aware && aware.IsWaitingForServer;
+
+    /// <summary>Adresse du serveur d'IA, pour le journal des erreurs.</summary>
+    private string? ServerName => visionClient is null ? null : visionSettings.Endpoint.Authority;
 
     /// <summary>Empreinte visuelle (doublons et photos semblables), calculée en local pendant l'indexation.</summary>
     public Duplicates.VisualFingerprinter? Fingerprinter { get; init; }
@@ -99,11 +107,15 @@ public sealed class IndexingPipeline(
             {
                 throw; // Arrêt demandé par l'utilisateur
             }
+            catch (ServerUnavailableException)
+            {
+                throw; // serveur d'IA absent trop longtemps : la photo sera reprise à la prochaine indexation
+            }
             catch (Exception ex)
             {
                 // Un délai dépassé (le client HTTP lève alors une OperationCanceledException) ou un serveur occupé
                 // n'arrête pas l'indexation : la photo est comptée en erreur et reprise à la prochaine indexation.
-                var message = ex is OperationCanceledException ? L.T("Le modèle n'a pas répondu à temps.") : ex.Message;
+                var message = ErrorLog.Report(L.T("Indexation"), ex, path);
                 progress?.Report(new IndexingProgress(++processed, path, message, database.GetByPath(path)?.Id));
             }
         }
@@ -113,6 +125,9 @@ public sealed class IndexingPipeline(
     /// Indexe des photos avec plusieurs pipelines en parallèle, une photo à la fois chacun : en général un par serveur
     /// d'IA (chacun avec sa propre connexion à la base et son propre client). Les chemins sont distribués au fil de l'eau ;
     /// une erreur sur une photo n'arrête rien, seul le jeton d'arrêt interrompt l'indexation.
+    /// Un serveur en panne garde sa photo pendant qu'il attend son retour ; quand il n'y a plus rien à distribuer,
+    /// un autre serveur la reprend. Un serveur absent trop longtemps rend sa photo et s'arrête ; si tous le sont,
+    /// <see cref="ServerUnavailableException"/> remonte (les photos restantes seront traitées à la prochaine indexation).
     /// </summary>
     public static async Task RunParallelAsync(IReadOnlyList<IndexingPipeline> workers, IEnumerable<string> paths,
         IProgress<IndexingProgress>? progress = null, CancellationToken cancellationToken = default, PauseController? pause = null)
@@ -121,10 +136,14 @@ public sealed class IndexingPipeline(
         var excluded = new HashSet<string>(workers[0].Database.GetExclusions(), StringComparer.OrdinalIgnoreCase);
         using var source = paths.GetEnumerator();
         var sourceLock = new object();
+        var returned = new ConcurrentQueue<string>(); // photos rendues par un serveur en panne
         var processed = 0;
+        var slots = workers.Select(w => new WorkerSlot(w, cancellationToken)).ToList();
+        ServerUnavailableException? lastUnavailable = null;
 
         bool TryNext(out string path)
         {
+            if (returned.TryDequeue(out path!)) return true;
             lock (sourceLock)
             {
                 while (source.MoveNext())
@@ -140,33 +159,98 @@ public sealed class IndexingPipeline(
             return false;
         }
 
-        async Task Work(IndexingPipeline worker)
+        async Task Work(WorkerSlot slot)
         {
+            var worker = slot.Worker;
             while (true)
             {
                 if (pause is not null) await pause.WaitIfPausedAsync(cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!TryNext(out var path)) return;
+                if (slot.Abandoned) return;
+                if (!TryNext(out var path))
+                {
+                    // Plus rien à distribuer. Tant qu'un autre serveur travaille, rester disponible : s'il tombe en panne,
+                    // sa photo est reprise ici au lieu d'attendre son retour.
+                    var others = slots.Where(o => !ReferenceEquals(o, slot) && o.Busy && !o.Abandoned).ToList();
+                    if (others.Count == 0 && returned.IsEmpty) return;
+                    others.FirstOrDefault(o => o.Worker.IsWaitingForServer)?.Abandon();
+                    await Task.Delay(100, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+                slot.Busy = true;
                 try
                 {
-                    var id = await worker.ProcessAsync(path, cancellationToken).ConfigureAwait(false);
+                    var id = await worker.ProcessAsync(path, slot.Token).ConfigureAwait(false);
                     progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, PhotoId: id));
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     throw;
                 }
+                catch (OperationCanceledException) when (slot.Abandoned)
+                {
+                    returned.Enqueue(path); // un autre serveur la reprend
+                    return;
+                }
+                catch (ServerUnavailableException ex)
+                {
+                    lastUnavailable = ex;
+                    returned.Enqueue(path);
+                    slot.Abandon();
+                    return;
+                }
                 catch (Exception ex)
                 {
-                    var message = ex is OperationCanceledException ? L.T("Le modèle n'a pas répondu à temps.") : ex.Message;
+                    var message = ErrorLog.Report(L.T("Indexation"), ex, worker.ServerName is { } server ? $"{path} ({server})" : path);
                     progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, message,
                         worker.Database.GetByPath(path)?.Id));
+                }
+                finally
+                {
+                    slot.Busy = false;
                 }
             }
         }
 
-        // Chaque pipeline sur son propre fil : la lecture des métadonnées et la préparation des images avancent aussi en parallèle.
-        await Task.WhenAll(workers.Select(w => Task.Run(() => Work(w), cancellationToken))).ConfigureAwait(false);
+        try
+        {
+            // Chaque pipeline sur son propre fil : la lecture des métadonnées et la préparation des images avancent aussi en parallèle.
+            await Task.WhenAll(slots.Select(s => Task.Run(() => Work(s), cancellationToken))).ConfigureAwait(false);
+        }
+        finally
+        {
+            foreach (var slot in slots) slot.Dispose();
+        }
+        // Tous les serveurs ont abandonné : des photos restent pour la prochaine indexation.
+        if (!returned.IsEmpty && lastUnavailable is not null) throw lastUnavailable;
+    }
+
+    /// <summary>Un pipeline de <see cref="RunParallelAsync"/> et son propre jeton, pour lui reprendre sa photo.</summary>
+    private sealed class WorkerSlot(IndexingPipeline worker, CancellationToken cancellationToken) : IDisposable
+    {
+        private readonly CancellationTokenSource _abandon = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        private volatile bool _busy;
+        private volatile bool _abandoned;
+
+        public IndexingPipeline Worker { get; } = worker;
+        public CancellationToken Token => _abandon.Token;
+        public bool Busy { get => _busy; set => _busy = value; }
+        public bool Abandoned => _abandoned;
+
+        public void Abandon()
+        {
+            _abandoned = true;
+            try
+            {
+                _abandon.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Indexation déjà terminée.
+            }
+        }
+
+        public void Dispose() => _abandon.Dispose();
     }
 
     internal async Task<long> ProcessAsync(string path, CancellationToken cancellationToken)

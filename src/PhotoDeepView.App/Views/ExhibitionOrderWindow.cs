@@ -136,7 +136,7 @@ public sealed class ExhibitionOrderWindow : Window
         }
         catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or HttpRequestException or IOException or TaskCanceledException)
         {
-            _info.Text = L.F("Erreur : {0}", ex.Message);
+            _info.Text = Errors.Show(ex);
         }
         finally
         {

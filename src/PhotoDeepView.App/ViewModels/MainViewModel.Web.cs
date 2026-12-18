@@ -113,7 +113,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Status = L.F("Erreur : {0}", ex.Message);
+            Status = Errors.Show(ex, TaskTitle);
         }
         finally
         {
@@ -219,7 +219,7 @@ public partial class MainViewModel
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            message = L.F("Erreur : {0}", ex.Message);
+            message = Errors.Show(ex, TaskTitle);
         }
         finally
         {
@@ -368,7 +368,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Status = L.F("Erreur : {0}", ex.Message);
+            Status = Errors.Show(ex, TaskTitle);
         }
         finally
         {

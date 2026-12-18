@@ -154,7 +154,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Status = L.F("Erreur : {0}", ex.Message);
+            Status = Errors.Show(ex, TaskTitle);
         }
         finally
         {

@@ -16,20 +16,12 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        // Filet de sécurité : une erreur imprévue dans l'interface est notée dans errors.log
-        // (dossier des données) au lieu de fermer l'application.
+        // Filet de sécurité : une erreur imprévue dans l'interface est notée dans le journal des erreurs
+        // (Aide › Journal des erreurs) au lieu de fermer l'application.
         Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
-            try
-            {
-                var folder = Core.Settings.SettingsStore.DefaultDataFolder;
-                System.IO.Directory.CreateDirectory(folder);
-                System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "errors.log"),
-                    $"{System.DateTime.Now:O} {e.Exception}{System.Environment.NewLine}");
-            }
-            catch (System.IO.IOException)
-            {
-            }
+            Core.Diagnostics.ErrorLog.Shared?.Write("ERREUR", Core.Localization.L.T("Interface"), null,
+                Core.Diagnostics.ErrorText.Short(e.Exception), e.Exception);
             e.Handled = true;
         };
 

@@ -81,6 +81,10 @@ public static class FileLauncher
         : File.Exists(path) ? Start(OpenCommand(path, Current))
         : L.F("Fichier introuvable : {0}", path);
 
+    /// <summary>Ouvre un dossier dans le Finder ou l'Explorateur (journal des erreurs). Renvoie un message d'erreur, ou null.</summary>
+    public static string? OpenFolder(string folder) =>
+        Directory.Exists(folder) ? Start(OpenCommand(folder, Current)) : L.F("Dossier introuvable : {0}", folder);
+
     private static string? Start(ProcessStartInfo command)
     {
         try

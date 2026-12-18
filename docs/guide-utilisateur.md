@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.0.3. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.1.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -42,6 +42,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
 10. [Paramètres](#10-paramètres)
 11. [Formats pris en charge](#11-formats-pris-en-charge)
 12. [En cas de problème](#12-en-cas-de-problème)
+   - [Journal des erreurs](#journal-des-erreurs)
    - [Rechercher une mise à jour](#rechercher-une-mise-à-jour)
 
 ## 1. Avant de commencer
@@ -76,6 +77,15 @@ La ligne d'état indique la progression, le nombre de photos traitées et d'erre
 **Une tâche ne s'arrête que si vous le demandez.** Vous pouvez chercher, ouvrir des fiches, les modifier ou utiliser le chat pendant qu'elle tourne : elle continue.
 
 **Pause automatique pendant une recherche ou le chat.** Dès que vous lancez une recherche en langage naturel ou posez une question au chat, la tâche en cours se met en attente après la photo en cours. Le bandeau indique « en attente : votre recherche ou le chat passe d'abord ». Le modèle d'IA répond ainsi d'abord à votre demande, et la tâche reprend toute seule dès qu'elle est terminée. Vous n'avez rien à faire. Si le modèle ne répond pas à temps ou si le serveur est injoignable, la tâche ne s'arrête pas : le bandeau l'indique, la photo est réessayée après une courte attente (10 secondes, puis jusqu'à 2 minutes), puis passée après trois essais, et la tâche continue avec la suivante.
+
+**Serveur d'IA en panne.** Si LM Studio ou Ollama ne répond plus pendant l'indexation (application fermée, ordinateur en veille, réseau coupé), les photos ne sont pas comptées en erreur. PhotoDeepView contrôle le serveur à intervalles croissants (5 s, 10 s, 20 s, 40 s, 1 min, puis toutes les 2 min) et reprend dès qu'il répond. Un bandeau orange indique le serveur, la cause, la durée et le prochain contrôle, par exemple « ⚠ Serveur d'IA 192.168.1.20:1234 injoignable depuis 3 min (Connexion refusée par le serveur d'IA : LM Studio ou Ollama est-il lancé, avec le serveur démarré ?). Nouveau contrôle dans 40 s, essai 5. », puis « ✓ Serveur d'IA 192.168.1.20:1234 : reconnecté. ».
+
+- Un serveur occupé (erreurs 429, 500, 502, 503, 504) a droit à deux nouvelles tentatives.
+- Un délai dépassé alors que le serveur répond reste une erreur pour cette photo seulement (le modèle est trop lent).
+- Avec plusieurs serveurs, un serveur qui fonctionne reprend la photo d'un serveur en panne quand il n'y a plus rien d'autre à traiter. Au-delà de l'attente maximale (30 minutes par défaut, voir la section 10), le serveur en panne rend sa photo et s'arrête.
+- Si tous les serveurs sont en panne, l'indexation s'arrête proprement avec un message. Les photos restantes seront traitées la prochaine fois : relancez simplement l'indexation.
+
+**Pas de mise en veille pendant les tâches.** Par défaut, l'ordinateur ne se met pas en veille pendant l'indexation et les autres tâches (option dans **Paramètres › Modèle d'IA**). L'écran peut s'éteindre. Sur un Mac portable sur batterie, fermer l'écran met quand même en veille : laissez l'écran ouvert.
 
 Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvelle indexation du même dossier reprend là où vous en étiez : les photos inchangées ne sont pas retraitées.
 
@@ -779,12 +789,14 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
   - Indiquez son type, son adresse (par exemple `http://192.168.1.30:1234` pour LM Studio, `:11434` pour Ollama) et sa clé d'API s'il en demande une.
   - Cliquez sur **Tester** : la liste de ses modèles se remplit. Choisissez le même modèle que le serveur principal, ou un modèle vision équivalent.
   - Pendant l'indexation, l'analyse détaillée et les nouvelles descriptions, les photos se répartissent entre tous les serveurs activés, une à la fois chacun. Avec deux serveurs de même puissance, le traitement va environ deux fois plus vite. Le bandeau indique le nombre de serveurs.
-  - Un serveur en panne ne bloque pas les autres : les photos qu'il n'arrive pas à traiter sont comptées en échec, et les autres serveurs continuent.
+  - Un serveur en panne ne bloque pas les autres : ils continuent, et reprennent la photo qu'il attendait de traiter quand il n'y a plus rien d'autre à distribuer. Seule une erreur propre à une photo (image illisible, modèle trop lent pour elle) la compte en échec.
   - La recherche et le chat utilisent toujours le serveur principal. La langue, les prompts et la taille d'image sont les mêmes pour tous.
   - Décochez **Activé** pour mettre un serveur de côté sans le supprimer.
 - **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire.
 - **Analyser le contenu en détail pendant l'indexation** : après la description, le modèle fait l'inventaire des éléments visibles des photos qui n'en ont pas encore (section 4 bis). Désactivée par défaut, car l'indexation prend alors environ deux fois plus de temps.
 - **Chercher les visages pendant l'indexation (Personnes)** : cochée par défaut. Les visages sont cherchés sur votre ordinateur, sans le modèle d'IA (section 8 ter).
+- **Empêcher la mise en veille de l'ordinateur pendant l'indexation et les autres tâches** : coché par défaut. L'écran peut s'éteindre, mais l'ordinateur reste actif jusqu'à la fin de la tâche. Sur un Mac portable, laissez l'écran ouvert.
+- **Attente maximale d'un serveur d'IA injoignable (minutes)** : durée pendant laquelle PhotoDeepView attend un serveur qui ne répond plus (30 minutes par défaut) ; au-delà, l'indexation s'arrête proprement et les photos restantes seront traitées à la prochaine.
 
 **Prompts**
 
@@ -844,9 +856,25 @@ Voir aussi la [FAQ](faq.md).
 - **« Échec de la connexion » dans les paramètres** : vérifiez que le serveur d'IA est démarré, que l'adresse et le port sont justes, et qu'aucun pare-feu ne bloque l'accès depuis un autre ordinateur.
 - **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas téléchargé dans le serveur, ou le serveur ne répond pas. Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique le problème. La recherche par mots-clés fonctionne en attendant. Si le message parle d'un modèle non chargé, voyez « Modèle non chargé dans LM Studio » à la section sur la recherche.
 - **Aucun lien Lightroom** : vérifiez le dossier des catalogues, puis relancez une indexation. Pour un catalogue créé sur l'autre système, ajoutez une correspondance de disques.
-- **Erreur inattendue** : elle est notée dans le fichier `errors.log` du dossier des données :
-  - macOS : `~/Library/Application Support/PhotoDeepView/`
-  - Windows : `%LOCALAPPDATA%\PhotoDeepView\`
+- **Erreur inattendue** : elle est notée dans le journal des erreurs (voir ci-dessous).
+
+### Journal des erreurs
+
+Le menu **Aide › Journal des erreurs…** ouvre le dossier `logs` du dossier des données :
+
+- macOS : `~/Library/Application Support/PhotoDeepView/logs/`
+- Windows : `%LOCALAPPDATA%\PhotoDeepView\logs\`
+
+Il contient un fichier par jour, nommé `photodeepview-AAAA-MM-JJ.log`, gardé 14 jours. L'écran affiche une cause courte ; le fichier garde le détail complet (type d'erreur, erreurs internes, pile d'appels, photo et serveur concernés), ainsi que les reconnexions et les nouvelles tentatives. Il contient les chemins de vos photos, mais aucune clé d'API : vous pouvez le joindre à un signalement de problème.
+
+Quelques causes courtes affichées à l'écran :
+
+- **Connexion refusée** : LM Studio ou Ollama est-il lancé, avec le serveur démarré ?
+- **Erreur 404** : vérifiez le modèle choisi dans Paramètres.
+- **Erreur 401 ou 403** : vérifiez la clé d'API.
+- **Serveur occupé ou surchargé** : PhotoDeepView réessaie, puis passe à la photo suivante.
+- **Image illisible** : le fichier est abîmé ou son format n'est pas pris en charge.
+- **Fichier introuvable** : la photo a été déplacée, renommée ou supprimée, ou son disque est débranché.
 
 ### Rechercher une mise à jour
 
