@@ -40,6 +40,8 @@ public partial class MainViewModel
             {
                 using var db = new PhotoDatabase(path);
                 db.PurgeTrash(days);
+                // 2.10.1 : photos indexées avant la 2.10 classées d'après leurs métadonnées enregistrées, sans relire les fichiers.
+                db.ClassifyNaturesFromStoredMetadata();
             });
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)

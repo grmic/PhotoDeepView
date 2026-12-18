@@ -293,3 +293,39 @@ public class Version210Tests
         Assert.Empty(db.CountByNature());
     }
 }
+
+/// <summary>2.10.1 : les photos déjà indexées sont classées sans relire leurs fichiers.</summary>
+public class Version2101Tests
+{
+    [Fact]
+    public void Already_indexed_photos_are_classified_from_stored_metadata_without_their_files()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        long Add(string path, params MetadataEntry[] entries)
+        {
+            db.UpsertPhoto(new PhotoRecord { Path = path, Sha256 = path, SizeBytes = 1, ModifiedUtc = DateTimeOffset.UnixEpoch });
+            var id = db.GetByPath(path)!.Id;
+            db.ReplaceMetadata(id, entries);
+            return id;
+        }
+        // Les fichiers n'existent pas : seules les métadonnées de la base sont lues.
+        var camera = Add("/absent/a.jpg", new("Exif IFD0", "Make", "Canon"), new("Exif IFD0", "Model", "EOS R5"), new("Exif SubIFD", "ISO Speed Ratings", "200"));
+        var drawing = Add("/absent/b.png", new MetadataEntry("PNG-tEXt", "Software", "Procreate"));
+        var raw = Add("/absent/c.CR3");
+        var nothing = Add("/absent/d.jpg", new MetadataEntry("JPEG", "Image Width", "800"));
+        db.SetNatureByUser(nothing, ImageNature.Document); // déjà classée : pas touchée
+
+        Assert.Equal(3, db.ClassifyNaturesFromStoredMetadata(TestContext.Current.CancellationToken, batchSize: 2));
+        Assert.Equal(ImageNature.Photo, db.GetNature(camera).Nature);
+        Assert.Equal(ImageNature.Illustration, db.GetNature(drawing).Nature);
+        Assert.Equal(ImageNature.Photo, db.GetNature(raw).Nature);
+        Assert.Equal(ImageNature.Document, db.GetNature(nothing).Nature);
+        Assert.True(db.HasNatureCheck(camera));
+        Assert.Equal(0, db.ClassifyNaturesFromStoredMetadata(TestContext.Current.CancellationToken)); // une seule fois
+
+        // L'avis du modèle s'ajoute ensuite comme d'habitude.
+        db.SetAiNature(drawing, ImageNature.Drawing, "qwen");
+        Assert.Equal(ImageNature.Drawing, db.GetNature(drawing).Nature);
+    }
+}

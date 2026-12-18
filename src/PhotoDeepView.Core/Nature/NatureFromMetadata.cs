@@ -57,6 +57,15 @@ public static partial class NatureFromMetadata
         return set;
     }
 
+    /// <summary>Balises lues par le classement : seules celles-ci sont relues dans la base pour les photos déjà indexées.</summary>
+    public static readonly IReadOnlyList<string> Tags =
+    [
+        "Make", "Model", "Exposure Time", "F-Number", "ISO Speed Ratings", "Focal Length",
+        "Software", "xmp:CreatorTool", "Creator Tool", "Textual Data", "Comment", "User Comment", "exif:UserComment",
+        "Originating Program", "Host Computer", "Image Width", "Image Height", "Exif Image Width", "Exif Image Height",
+        "Iptc4xmpExt:DigitalSourceType", "Digital Source Type",
+    ];
+
     /// <summary>Le meilleur indice des métadonnées, ou null si elles ne disent rien.</summary>
     public static NatureClue? Classify(string path, IReadOnlyList<MetadataEntry> entries, C2paProbe.Result? c2pa = null)
     {

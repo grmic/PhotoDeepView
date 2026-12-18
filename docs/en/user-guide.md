@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.10.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.10.1. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -663,7 +663,7 @@ The surest clue wins, and confidence rises when two clues agree. Under the recor
 
 **Correcting.** Choose another value in the **Kind** list, then **Save record**: your choice is kept, even after a new indexing or a new description, and is part of the [human work backup](#human-work-backup). **Automatic** gives control back to the clues.
 
-**Photos already indexed.** Photos indexed before version 2.10 get their kind at the next indexing of their folder (the metadata is read again and the image analysed, only once). The AI model's clue arrives with new descriptions.
+**Photos already indexed.** At startup, PhotoDeepView classifies photos indexed before version 2.10 in the background, from the metadata already stored in the database. No file is read again and there is nothing to restart. The local image analysis only runs for new or changed photos, and the AI model's clue arrives with new descriptions.
 
 **Searching.** In the [filter language](#filter-language), `? nature:photo` shows the real photos and `? not nature:photo` everything else; the values are `photo`, `illustration`, `drawing` (or `painting`), `screenshot`, `document`, `ai` and `unknown`. The field also works in the [AI description priorities](#ai-description-priorities) (for example "Describe the real photos first") and the **Image kind** attribute (group Other) in exports.
 

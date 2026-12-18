@@ -133,6 +133,81 @@ public sealed partial class PhotoDatabase
             r.IsDBNull(10) ? null : (ImageNature)r.GetInt64(10), r.IsDBNull(11) ? null : r.GetString(11), r.GetInt64(12) != 0);
     }
 
+    /// <summary>
+    /// Photos indexées avant la 2.10 : nature déduite des métadonnées déjà enregistrées, par lots, sans relire
+    /// les fichiers (2.10.1). Quelques secondes pour 100 000 photos ; l'avis du modèle d'IA s'ajoute aux nouvelles descriptions.
+    /// </summary>
+    /// <returns>Nombre de photos classées.</returns>
+    public int ClassifyNaturesFromStoredMetadata(CancellationToken cancellationToken = default, int batchSize = 2000)
+    {
+        var tags = NatureFromMetadata.Tags;
+        var tagList = string.Join(", ", tags.Select((_, i) => "$t" + i));
+        var done = 0;
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var photos = new List<(long Id, string Path)>();
+            using (var cmd = _connection.CreateCommand())
+            {
+                cmd.CommandText = "SELECT id, path FROM photos WHERE id NOT IN (SELECT photo_id FROM photo_nature) ORDER BY id LIMIT $n;";
+                cmd.Parameters.AddWithValue("$n", batchSize);
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) photos.Add((r.GetInt64(0), r.GetString(1)));
+            }
+            if (photos.Count == 0) break;
+
+            var entries = photos.ToDictionary(p => p.Id, _ => new List<Models.MetadataEntry>());
+            using (var cmd = _connection.CreateCommand())
+            {
+                cmd.CommandText = $"SELECT photo_id, directory, tag, value FROM metadata WHERE photo_id BETWEEN $a AND $b AND tag IN ({tagList}) ORDER BY rowid;";
+                cmd.Parameters.AddWithValue("$a", photos[0].Id);
+                cmd.Parameters.AddWithValue("$b", photos[^1].Id);
+                for (var i = 0; i < tags.Count; i++) cmd.Parameters.AddWithValue("$t" + i, tags[i]);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    if (entries.TryGetValue(r.GetInt64(0), out var list))
+                    {
+                        list.Add(new Models.MetadataEntry(r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3)));
+                    }
+                }
+            }
+
+            using var tx = _connection.BeginTransaction();
+            using (var cmd = _connection.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = """
+                    INSERT OR IGNORE INTO photo_nature (photo_id, nature, confidence, source, reason, meta_nature, meta_confidence, meta_reason,
+                        checked_utc, updated_utc)
+                    VALUES ($id, $n, $c, $s, $r, $mn, $mc, $r, $now, $now);
+                    """;
+                var id = cmd.Parameters.Add("$id", SqliteType.Integer);
+                var n = cmd.Parameters.Add("$n", SqliteType.Integer);
+                var c = cmd.Parameters.Add("$c", SqliteType.Real);
+                var s = cmd.Parameters.Add("$s", SqliteType.Integer);
+                var reason = cmd.Parameters.Add("$r", SqliteType.Text);
+                var mn = cmd.Parameters.Add("$mn", SqliteType.Integer);
+                var mc = cmd.Parameters.Add("$mc", SqliteType.Real);
+                cmd.Parameters.AddWithValue("$now", Now());
+                foreach (var (photoId, path) in photos)
+                {
+                    var clue = NatureFromMetadata.Classify(path, entries[photoId]);
+                    id.Value = photoId;
+                    n.Value = (int)(clue?.Nature ?? ImageNature.Unknown);
+                    c.Value = clue?.Confidence ?? 0;
+                    s.Value = (int)(clue?.Source ?? NatureSource.None);
+                    reason.Value = (object?)clue?.Reason ?? DBNull.Value;
+                    mn.Value = clue is null ? DBNull.Value : (int)clue.Nature;
+                    mc.Value = clue is null ? DBNull.Value : clue.Confidence;
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            tx.Commit();
+            done += photos.Count;
+        }
+        return done;
+    }
+
     /// <summary>Nombre de photos par nature (statistiques).</summary>
     public IReadOnlyDictionary<ImageNature, int> CountByNature()
     {

@@ -475,21 +475,15 @@ public sealed class IndexingPipeline(
         return Nature.NatureFromMetadata.Classify(path, entries, raw ? null : Nature.C2paProbe.Scan(path));
     }
 
-    /// <summary>Photo indexée avant la 2.10 : sa nature est cherchée une fois (métadonnées relues, image analysée).</summary>
-    private async Task ClassifyNatureIfMissingAsync(long id, string path, CancellationToken cancellationToken)
+    /// <summary>
+    /// Photo indexée avant la 2.10 et pas encore classée : nature déduite des métadonnées déjà enregistrées, sans relire
+    /// le fichier ni l'image (2.10.1 : relire 100 000 fichiers ressemblait à une réindexation complète).
+    /// </summary>
+    private Task ClassifyNatureIfMissingAsync(long id, string path, CancellationToken cancellationToken)
     {
-        if (database.HasNatureCheck(id)) return;
-        IReadOnlyList<MetadataEntry> entries;
-        try
-        {
-            entries = metadataReader.Read(path).Entries;
-        }
-        catch (Exception ex) when (ex is IOException or MetadataExtractor.ImageProcessingException or UnauthorizedAccessException)
-        {
-            entries = database.GetMetadata(id);
-        }
-        var look = colorAnalyzer is null ? null : (await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false)).Look;
-        database.SetNatureClues(id, NatureFromFile(path, entries), look);
+        _ = cancellationToken;
+        if (!database.HasNatureCheck(id)) database.SetNatureClues(id, Nature.NatureFromMetadata.Classify(path, database.GetMetadata(id)), null);
+        return Task.CompletedTask;
     }
 
     private void LinkLightroom(long photoId, string path, DateTimeOffset? takenAt, string? cameraModel)
