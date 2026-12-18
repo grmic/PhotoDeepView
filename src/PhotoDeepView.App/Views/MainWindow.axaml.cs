@@ -26,6 +26,8 @@ public partial class MainWindow : Window
             if (DataContext is MainViewModel vm)
             {
                 vm.Chat.Lines.CollectionChanged += (_, _) => ChatScroll.ScrollToEnd();
+                vm.NatureAnalysisSuggested += (_, count) => RunSafely(() => AskNatureAnalysisAsync(count));
+                vm.OfflinePreviewsSuggested += (_, count) => RunSafely(() => AskOfflinePreviewsAsync(count));
                 vm.PropertyChanged += (_, e) =>
                 {
                     // Le menu n'est construit qu'une fois : on met seulement à jour la liste des bases récentes,
@@ -486,6 +488,8 @@ public partial class MainWindow : Window
         var analyzeAll = new NativeMenuItem(Strings.MenuAnalyzeAllContent);
         analyzeAll.Click += (_, _) => RunSafely(ConfirmAnalyzeAllAsync);
         var duplicates = new NativeMenuItem(Strings.MenuDuplicates);
+        var nature = new NativeMenuItem(Strings.MenuAnalyzeNature);
+        nature.Click += (_, _) => RunSafely(Vm.AnalyzeNatureAsync);
         duplicates.Click += (_, _) => ShowDuplicates();
         var people = new NativeMenuItem(Strings.MenuPeople);
         people.Click += (_, _) => ShowPeople();
@@ -568,6 +572,7 @@ public partial class MainWindow : Window
             compare,
             prepare,
             analyzeAll,
+            nature,
             translate,
             searchByImage,
             colorSearch,
@@ -647,7 +652,10 @@ public partial class MainWindow : Window
     {
         var window = new SettingsWindow
         {
-            DataContext = new SettingsViewModel(Vm.Settings, MainViewModel.DataFolder, Vm.DatabasePath, Vm.GetExclusions()),
+            DataContext = new SettingsViewModel(Vm.Settings, MainViewModel.DataFolder, Vm.DatabasePath, Vm.GetExclusions())
+            {
+                CurrentSettings = () => Vm.Settings,
+            },
         };
         if (await window.ShowDialog<AppSettings?>(this) is { } result)
         {
@@ -817,6 +825,41 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Analyse détaillée de toutes les photos qui n'ont pas encore d'inventaire (reprend après un arrêt).</summary>
+    /// <summary>
+    /// 2.10.2 : des photos n'ont pas de nature d'après leurs métadonnées. Lire leurs images n'est jamais lancé sans
+    /// accord : maintenant, plus tard (Fichier › Déterminer la nature des photos), ou ne plus le proposer.
+    /// </summary>
+    private async Task AskNatureAnalysisAsync(int count)
+    {
+        var window = new RedescribeWindow(Strings.NatureAskTitle, string.Format(Strings.NatureAskMessage, count), Strings.NatureAskDetail,
+            string.Empty, 1, Strings.NatureAskNow, Strings.NatureAskNow, Strings.NatureAskNever) { CancelLabel = Strings.NatureAskLater };
+        switch (await window.ShowDialog<RedescribeChoice>(this))
+        {
+            case RedescribeChoice.KeepUserEdited:
+                await Vm.AnalyzeNatureAsync();
+                break;
+            case RedescribeChoice.All:
+                Vm.DeclineNatureAnalysis();
+                break;
+        }
+    }
+
+    /// <summary>2.10.2 : beaucoup d'aperçus hors ligne manquent ; les préparer lit les fichiers, donc on demande.</summary>
+    private async Task AskOfflinePreviewsAsync(int count)
+    {
+        var window = new RedescribeWindow(Strings.PreviewsAskTitle, string.Format(Strings.PreviewsAskMessage, count), Strings.PreviewsAskDetail,
+            string.Empty, 1, Strings.PreviewsAskNow, Strings.PreviewsAskNow, Strings.PreviewsAskNever) { CancelLabel = Strings.NatureAskLater };
+        switch (await window.ShowDialog<RedescribeChoice>(this))
+        {
+            case RedescribeChoice.KeepUserEdited:
+                await Vm.ComputePendingPreviewsAsync();
+                break;
+            case RedescribeChoice.All:
+                Vm.SetOfflinePreviews(false);
+                break;
+        }
+    }
+
     private async Task ConfirmAnalyzeAllAsync()
     {
         if (Vm.IsRunning)

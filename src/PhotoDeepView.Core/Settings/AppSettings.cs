@@ -110,6 +110,12 @@ public sealed record AppSettings
     /// <summary>Sites web : faire confirmer par le modèle d'IA local les liens probables entre une image du web et son original.</summary>
     public bool VerifyWebOriginalsWithAi { get; init; } = true;
 
+    /// <summary>
+    /// 2.10.2 : l'utilisateur ne veut pas qu'on lui propose de lire les images des photos dont la nature est inconnue
+    /// (proposition faite au démarrage ; le menu Fichier › Déterminer la nature des photos reste disponible).
+    /// </summary>
+    public bool NatureAnalysisDeclined { get; init; }
+
     /// <summary>2.1 : empêcher la mise en veille de l'ordinateur pendant une tâche (indexation…). L'écran peut s'éteindre.</summary>
     public bool PreventSleepDuringTasks { get; init; } = true;
 

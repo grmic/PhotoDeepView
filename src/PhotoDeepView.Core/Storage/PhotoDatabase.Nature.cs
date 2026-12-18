@@ -208,6 +208,39 @@ public sealed partial class PhotoDatabase
         return done;
     }
 
+    /// <summary>
+    /// Photos dont la nature reste inconnue (ni métadonnées, ni IA, ni choix à la main) et dont l'image n'a pas encore
+    /// été analysée : candidates à « Déterminer la nature des photos » (2.10.2), qui lit leurs images.
+    /// </summary>
+    public IReadOnlyList<long> IdsWithUndeterminedNature()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT p.id FROM photos p LEFT JOIN photo_nature n ON n.photo_id = p.id
+            WHERE n.photo_id IS NULL OR (n.nature = 0 AND n.user_edited = 0 AND n.look_nature IS NULL AND n.look_reason IS NULL)
+            ORDER BY p.id;
+            """;
+        using var r = cmd.ExecuteReader();
+        var ids = new List<long>();
+        while (r.Read()) ids.Add(r.GetInt64(0));
+        return ids;
+    }
+
+    /// <summary>Résultat de l'analyse locale de l'image (null : rien de net, noté pour ne pas recommencer).</summary>
+    public void SetNatureLook(long photoId, NatureClue? look)
+    {
+        using var tx = _connection.BeginTransaction();
+        EnsureNatureRow(photoId, tx);
+        Execute("""
+            UPDATE photo_nature SET look_nature = $ln, look_confidence = $lc, look_reason = $lr, checked_utc = coalesce(checked_utc, $now)
+            WHERE photo_id = $id;
+            """, tx,
+            ("$id", photoId), ("$ln", look is null ? DBNull.Value : (int)look.Nature), ("$lc", look is null ? DBNull.Value : look.Confidence),
+            ("$lr", look?.Reason ?? "none"), ("$now", Now()));
+        RecomputeNature(photoId, tx);
+        tx.Commit();
+    }
+
     /// <summary>Nombre de photos par nature (statistiques).</summary>
     public IReadOnlyDictionary<ImageNature, int> CountByNature()
     {

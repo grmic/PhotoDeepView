@@ -53,6 +53,12 @@ public partial class RedescribeWindow : Window
         KeepButton.Content = userEdited > 0 ? keepLabel : actionLabel;
     }
 
+    /// <summary>Libellé du bouton d'annulation (par exemple « Plus tard »).</summary>
+    public string CancelLabel
+    {
+        set => CancelButton.Content = value;
+    }
+
     private void Keep_Click(object? sender, RoutedEventArgs e) => Close(RedescribeChoice.KeepUserEdited);
     private void All_Click(object? sender, RoutedEventArgs e) => Close(RedescribeChoice.All);
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(RedescribeChoice.Cancel);

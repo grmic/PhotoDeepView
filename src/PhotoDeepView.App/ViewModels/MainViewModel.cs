@@ -79,6 +79,11 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         Settings = SettingsStore.Load();
+        if (SettingsStore.LastBackup is { } unreadable)
+        {
+            Status = L.F("Paramètres illisibles, valeurs par défaut utilisées. L'ancien fichier est conservé : {0}", unreadable);
+            Core.Diagnostics.ErrorLog.Note("ERREUR", L.T("Paramètres"), unreadable, Status);
+        }
         if (!string.IsNullOrWhiteSpace(Settings.DatabasePath) && !File.Exists(Settings.DatabasePath))
         {
             // Base déplacée ou disque débranché : on revient à la base par défaut sans perdre la liste des récentes.

@@ -79,6 +79,18 @@
   <data name="IncludeSubfolders" xml:space="preserve"><value>Inclure les sous-dossiers</value></data>
   <data name="NatureLabel" xml:space="preserve"><value>Nature</value></data>
   <data name="NatureTip" xml:space="preserve"><value>Automatique : PhotoDeepView déduit la nature des métadonnées, de la réponse du modèle d'IA et d'une analyse de l'image. Un autre choix est gardé, même après une réindexation.</value></data>
+  <data name="MenuAnalyzeNature" xml:space="preserve"><value>Déterminer la nature des photos (analyse des images)…</value></data>
+  <data name="NatureAskTitle" xml:space="preserve"><value>Nature des photos</value></data>
+  <data name="NatureAskMessage" xml:space="preserve"><value>{0} photo(s) n'ont pas de nature d'après leurs métadonnées (pas d'appareil photo dans l'EXIF, aucun logiciel reconnu).</value></data>
+  <data name="NatureAskDetail" xml:space="preserve"><value>PhotoDeepView peut lire une version réduite de leurs images pour reconnaître les dessins, les graphismes et les pages de documents. Les fichiers ne sont pas modifiés et l'analyse peut être arrêtée. Le modèle d'IA donnera aussi son avis lors des prochaines descriptions.</value></data>
+  <data name="NatureAskNow" xml:space="preserve"><value>Analyser maintenant</value></data>
+  <data name="NatureAskLater" xml:space="preserve"><value>Plus tard</value></data>
+  <data name="NatureAskNever" xml:space="preserve"><value>Ne plus proposer</value></data>
+  <data name="PreviewsAskTitle" xml:space="preserve"><value>Aperçus hors ligne</value></data>
+  <data name="PreviewsAskMessage" xml:space="preserve"><value>{0} photo(s) sur des disques externes n'ont pas encore d'aperçu pour la consultation hors ligne.</value></data>
+  <data name="PreviewsAskDetail" xml:space="preserve"><value>Préparer ces aperçus (1600 px) lit chaque fichier : cela peut prendre longtemps. Les fichiers ne sont pas modifiés et la préparation peut être arrêtée. « Ne plus préparer » décoche l'option dans la fenêtre Vérifier les fichiers.</value></data>
+  <data name="PreviewsAskNow" xml:space="preserve"><value>Préparer maintenant</value></data>
+  <data name="PreviewsAskNever" xml:space="preserve"><value>Ne plus préparer</value></data>
   <data name="ColorMode" xml:space="preserve"><value>Rendu</value></data>
   <data name="SettingsRefreshModels" xml:space="preserve"><value>Actualiser la liste</value></data>
   <data name="SettingsModelHelp" xml:space="preserve"><value>Liste des modèles installés sur le serveur. Cliquez sur « Actualiser la liste » après avoir changé de serveur.</value></data>

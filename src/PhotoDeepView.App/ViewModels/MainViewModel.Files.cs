@@ -35,6 +35,18 @@ public partial class MainViewModel
     }
 
     private readonly HashSet<long> _previewAttempted = [];
+
+    /// <summary>Au-delà, la préparation des aperçus hors ligne est proposée au lieu d'être lancée.</summary>
+    public const int AutomaticPreviewLimit = 200;
+
+    private bool _previewsSuggested;
+    private IReadOnlyList<long> _pendingPreviews = [];
+
+    /// <summary>Beaucoup d'aperçus hors ligne manquent : la fenêtre demande quoi faire (le nombre est donné).</summary>
+    public event EventHandler<int>? OfflinePreviewsSuggested;
+
+    /// <summary>Réponse « Préparer maintenant » à la question des aperçus hors ligne.</summary>
+    public Task ComputePendingPreviewsAsync() => ComputeOfflinePreviewsAsync(_pendingPreviews);
     private bool _afterTaskRunning;
 
     /// <summary>Après chaque tâche de fond : mots-clés à jour, puis aperçus hors ligne s'il en manque.</summary>
@@ -55,7 +67,16 @@ public partial class MainViewModel
                     .Where(r => File.Exists(r.Path) && !File.Exists(OfflineImages.Previews.PathFor(new Core.Models.PhotoRecord { Path = r.Path, Sha256 = r.Sha256 })))
                     .Select(r => r.Id).ToList();
             });
-            if (missing.Count > 0 && !IsRunning) await ComputeOfflinePreviewsAsync(missing);
+            if (missing.Count == 0 || IsRunning) return;
+            // 2.10.2 : un petit nombre (photos qui viennent d'être indexées) se prépare tout seul ; un gros lot lit des
+            // milliers de fichiers et n'est jamais lancé sans accord (une question par session).
+            if (missing.Count <= AutomaticPreviewLimit) await ComputeOfflinePreviewsAsync(missing);
+            else if (!_previewsSuggested)
+            {
+                _previewsSuggested = true;
+                _pendingPreviews = missing;
+                OfflinePreviewsSuggested?.Invoke(this, missing.Count);
+            }
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
         {

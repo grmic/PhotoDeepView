@@ -660,6 +660,8 @@ L'indice le plus sûr l'emporte, et la confiance monte quand deux indices disent
 
 **Corriger.** Choisissez une autre valeur dans la liste **Nature** puis **Enregistrer la fiche** : votre choix est gardé, même après une réindexation ou une nouvelle description, et fait partie de la [sauvegarde du travail humain](#sauvegarde-du-travail-humain). Tant que vous n'avez rien choisi, la liste affiche **Automatique** suivi de la nature détectée, par exemple « Automatique (Photo) » ; choisir **Automatique** rend la main aux indices.
 
+**Nature non déterminée.** Une photo sans appareil dans l'EXIF, sans logiciel connu et pas encore décrite par l'IA reste « non déterminée » : la passe rapide ne relit pas les images des photos déjà indexées. Au démarrage, PhotoDeepView propose une fois d'analyser ces images (version réduite, fichiers non modifiés) : **Analyser maintenant**, **Plus tard** (redemandé au prochain démarrage) ou **Ne plus proposer**. La même analyse se lance à tout moment par **Fichier › Déterminer la nature des photos (analyse des images)…**. Une image sans indice net après l'analyse reste « non déterminée », sans être réanalysée.
+
 **Photos déjà indexées.** Au démarrage, PhotoDeepView classe en arrière-plan les photos indexées avant la version 2.10, d'après les métadonnées déjà enregistrées dans la base : aucun fichier n'est relu et il n'y a rien à relancer. L'analyse locale de l'image ne se fait que pour les photos nouvelles ou modifiées, et l'indice du modèle d'IA arrive avec les nouvelles descriptions.
 
 **Chercher.** Dans le [langage de filtres](#langage-de-filtres), `? nature:photo` montre les vraies photos et `? pas nature:photo` tout le reste ; les valeurs sont `photo`, `illustration`, `dessin` (ou `peinture`), `capture`, `document`, `ia` et `inconnue`. Le champ marche aussi dans les [priorités de la description](#priorités-de-la-description-par-lia) (par exemple « Décrire d'abord les vraies photos ») et l'attribut **Nature de l'image** (groupe Divers) dans les exports.
@@ -969,7 +971,7 @@ Dans la liste, un repère **Disque hors ligne** ou **Introuvable** signale ces p
 **Fichier › Vérifier les fichiers…** fait le point sur toute la base et enregistre l'état de chaque photo : disponibles, disque hors ligne (par disque), déplacées et introuvables. Pour chaque groupe :
 
 - **Afficher dans la liste** montre les photos concernées ;
-- **Préparer la consultation hors ligne** calcule tout de suite les aperçus des photos d'un disque branché, avant de le débrancher ;
+- **Préparer la consultation hors ligne** calcule tout de suite les aperçus des photos d'un disque branché, avant de le débrancher. Quand l'option est active, les aperçus manquants se préparent seuls après chaque tâche s'il y en a peu (200 au plus) ; au-delà, PhotoDeepView demande d'abord : **Préparer maintenant**, **Plus tard** (redemandé au prochain démarrage) ou **Ne plus préparer** (décoche l'option) ;
 - **Chercher dans les dossiers de photos** ou **Chercher dans un autre dossier…** retrouve les photos introuvables, en trois étapes, de la plus rapide à la plus sûre :
   1. **même nom, même taille, même date** de prise de vue (EXIF). Si plusieurs fichiers conviennent, leur contenu départage ;
   2. **même date et même image** : un fichier renommé ou réenregistré dont la signature visuelle est presque identique. Ces fichiers sont marqués « à vérifier » ;
@@ -1201,7 +1203,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
   - La recherche et le chat utilisent toujours le serveur principal. La langue, les prompts et la taille d'image sont les mêmes pour tous.
   - Décochez **Activé** pour mettre un serveur de côté sans le supprimer.
 - **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire. Ce réglage peut aussi être choisi à côté du bouton d'indexation (**Image envoyée :**).
-- **Cœurs utilisés par la passe rapide** : nombre de photos traitées en même temps sans IA, la moitié des cœurs par défaut, de 1 au nombre de cœurs de l'ordinateur.
+- **Cœurs utilisés par la passe rapide** : nombre de photos traitées en même temps sans IA, la moitié des cœurs par défaut, de 1 au nombre de cœurs de l'ordinateur. Le nouveau nombre s'applique à la prochaine indexation lancée, pas à celle en cours.
 - **Analyser le contenu en détail pendant l'indexation** : après la description, le modèle fait l'inventaire des éléments visibles des photos qui n'en ont pas encore (section 4 bis). Désactivée par défaut, car l'indexation prend alors environ deux fois plus de temps.
 - **Chercher les visages pendant l'indexation (Personnes)** : cochée par défaut. Les visages sont cherchés sur votre ordinateur, sans le modèle d'IA (section 8 ter).
 - **Empêcher la mise en veille de l'ordinateur pendant l'indexation et les autres tâches** : coché par défaut. L'écran peut s'éteindre, mais l'ordinateur reste actif jusqu'à la fin de la tâche. Sur un Mac portable, laissez l'écran ouvert.

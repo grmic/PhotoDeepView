@@ -44,6 +44,7 @@ public partial class MainViewModel
                 return db.ClassifyNaturesFromStoredMetadata();
             });
             if (classified > 0) Detail.ReloadNature(); // la fiche affichée était peut-être encore sans nature
+            await SuggestNatureAnalysisAsync();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
         {

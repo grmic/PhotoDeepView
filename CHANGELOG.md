@@ -4,6 +4,9 @@
 
 - La liste **Nature** de la fiche affiche la nature détectée, par exemple « Automatique (Photo) », au lieu d'un simple « Automatique ».
 - La fiche affichée se met à jour quand le classement des photos déjà indexées se termine, au démarrage.
+- **Nature non déterminée** (photos sans appareil dans l'EXIF) : au démarrage, PhotoDeepView propose une fois d'analyser ces images (Analyser maintenant, Plus tard, Ne plus proposer). Aussi dans **Fichier › Déterminer la nature des photos (analyse des images)…**.
+- **Aperçus hors ligne** : au-delà de 200 aperçus manquants, PhotoDeepView demande avant de les préparer (Préparer maintenant, Plus tard, Ne plus préparer) au lieu de relancer seul la préparation sur toutes les photos des disques externes à chaque démarrage.
+- **Paramètres** : enregistrer la fenêtre Paramètres n'annule plus les réglages changés ailleurs pendant qu'elle était ouverte ; le nombre de cœurs est enregistré tel quel ; deux enregistrements simultanés ne se gênent plus ; un fichier de réglages illisible est mis de côté (settings.json.illisible-…) et signalé dans le journal au lieu d'être remplacé en silence par les valeurs par défaut.
 
 ## 2.10.1 — Nature des photos déjà indexées sans réindexation
 
