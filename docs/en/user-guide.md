@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.2.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.2.1. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -104,7 +104,7 @@ In both cases, everything already processed stays saved. A new indexing of the s
 
 ### Following the indexing
 
-During indexing, the blue banner shows the speed next to the counter, for example "12 images/min (last 5 min) · 10 since start". Paused time is not counted.
+During indexing, the blue banner shows the speed next to the counter, for example "12 images/min (last 5 min) · 10 since start". Only photos described by the model count (or indexed, without AI): photos already described, simply skipped, do not count, and neither does paused time.
 
 - **One line per AI server**: its address, its IP address in brackets, the full path of the current photo and its speed, for example "192.168.1.20:1234 (192.168.1.20)  /full/path/photo.jpg  6 images/min · 42 photo(s)". Without AI, the line reads "this computer (no AI)".
 - **Errors** only appear if there are any, with their number and the last one.

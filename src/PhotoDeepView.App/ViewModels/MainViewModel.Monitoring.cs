@@ -148,10 +148,13 @@ public partial class MainViewModel
 
     // --- Vitesse et photo en cours (points 1, 6, 9) ---
 
+    private readonly Dictionary<string, DateTimeOffset> _photoStarts = new(StringComparer.Ordinal);
+
     /// <summary>Début d'une indexation : un compteur de vitesse et une ligne par serveur.</summary>
     private Progress<WorkerActivity> StartMonitoring(IEnumerable<string> servers)
     {
         _meter = new ThroughputMeter();
+        _photoStarts.Clear();
         WorkerLines.Clear();
         foreach (var server in servers.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -165,12 +168,15 @@ public partial class MainViewModel
             var line = WorkerLines.FirstOrDefault(l => string.Equals(l.Server, a.Server, StringComparison.OrdinalIgnoreCase));
             if (a.Finished)
             {
-                _meter.Finished(a.Server);
+                // Seules les photos réellement traitées comptent (décrites par l'IA, ou indexées sans IA) : les photos
+                // déjà décrites et inchangées sont sautées en une fraction de seconde et fausseraient la vitesse.
+                var started = _photoStarts.Remove(a.Path, out var at) ? at : (DateTimeOffset?)null;
+                if (a.Counted) _meter.Finished(a.Server, started);
                 line?.End(a.Path);
             }
             else
             {
-                _meter.Started(a.Server);
+                _photoStarts[a.Path] = DateTimeOffset.Now;
                 line?.Begin(a.Path);
             }
             RefreshSpeed();

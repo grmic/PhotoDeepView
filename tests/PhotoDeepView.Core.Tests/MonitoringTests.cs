@@ -46,14 +46,12 @@ public class MonitoringTests
     {
         var clock = new Clock();
         var meter = new ThroughputMeter(() => clock.Now);
-        meter.Started("a:1");
-        meter.Started("b:1");
         // a finit une photo toutes les 10 s, b toutes les 30 s, pendant 2 minutes.
         for (var s = 1; s <= 120; s++)
         {
             clock.Advance(1);
-            if (s % 10 == 0) meter.Finished("a:1");
-            if (s % 30 == 0) meter.Finished("b:1");
+            if (s % 10 == 0) meter.Finished("a:1", clock.Now.AddSeconds(-10));
+            if (s % 30 == 0) meter.Finished("b:1", clock.Now.AddSeconds(-30));
         }
 
         var a = meter.Measure("a:1");
@@ -74,7 +72,6 @@ public class MonitoringTests
     {
         var clock = new Clock();
         var meter = new ThroughputMeter(() => clock.Now);
-        meter.Started("a:1");
         // 10 minutes à 6 images/min…
         for (var i = 0; i < 60; i++)
         {
@@ -104,12 +101,30 @@ public class MonitoringTests
     {
         var clock = new Clock();
         var meter = new ThroughputMeter(() => clock.Now);
-        meter.Started("a:1");
         clock.Advance(20);
         Assert.Null(meter.Measure().Overall);
         Assert.Equal("—", ThroughputMeter.Format(null, CultureInfo.InvariantCulture));
         Assert.Equal("12", ThroughputMeter.Format(12.4, CultureInfo.InvariantCulture));
         Assert.Equal("2,5", ThroughputMeter.Format(2.46, CultureInfo.GetCultureInfo("fr-FR")));
+    }
+
+    [Fact]
+    public void Skipped_photos_count_neither_in_number_nor_in_time()
+    {
+        var clock = new Clock();
+        var meter = new ThroughputMeter(() => clock.Now);
+        // 3 minutes à sauter des photos déjà décrites (rien n'est passé au compteur), puis 1 photo toutes les 20 s.
+        clock.Advance(180);
+        for (var i = 0; i < 6; i++)
+        {
+            var start = clock.Now;
+            clock.Advance(20);
+            meter.Finished("a:1", start);
+        }
+        var speed = meter.Measure();
+        Assert.Equal(6, speed.Done);
+        Assert.Equal(3, speed.Overall!.Value, 1);
+        Assert.Equal(3, speed.Recent!.Value, 1);
     }
 
     private static async Task<(PhotoDatabase Db, List<string> Paths)> LibraryAsync(TempFolder tmp, int count)
@@ -153,6 +168,15 @@ public class MonitoringTests
             Assert.True(started < finished);
             Assert.Equal(events[started].Server, events[finished].Server);
         }
+
+        Assert.All(events.Where(e => e.Finished), e => Assert.True(e.Counted));
+
+        // Deuxième passage : tout est déjà décrit, rien ne compte dans la vitesse.
+        events.Clear();
+        await IndexingPipeline.RunParallelAsync([Worker(db1, "192.168.1.20:1234", "qwen")], paths,
+            null, TestContext.Current.CancellationToken, activity: new SyncProgress<WorkerActivity>(events.Add));
+        Assert.Equal(4, events.Count(e => e.Finished));
+        Assert.All(events, e => Assert.False(e.Counted));
 
         var stats = db.GetModelStats();
         Assert.Equal(4, stats.Where(s => s.Task == PhotoDatabase.TimingDescription).Sum(s => s.Count));

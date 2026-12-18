@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.2.1
+
+- **Vitesse d'indexation corrigée** : les photos déjà décrites et inchangées, sautées en une fraction de seconde, étaient comptées comme des images traitées, ce qui donnait des chiffres impossibles (plus de 1000 images/min). Seules les photos décrites ou analysées par le modèle comptent maintenant (ou indexées, sans IA), et la moyenne « depuis le début » part de la première d'entre elles. Les mesures de la fenêtre Performances des modèles n'étaient pas touchées : elles ne portent que sur les vraies réponses du modèle.
+
 ## 2.2.0 — Suivi et confort
 
 - **Vitesse en direct** : pendant l'indexation, le bandeau affiche à côté du compteur le nombre d'images par minute sur les 5 dernières minutes et depuis le début (le temps de pause n'est pas compté).

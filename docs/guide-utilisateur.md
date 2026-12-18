@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.2.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.2.1. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -102,7 +102,7 @@ Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvell
 
 ### Suivre l'indexation
 
-Pendant l'indexation, le bandeau bleu donne la vitesse à côté du compteur, par exemple « 12 images/min (5 dernières min) · 10 depuis le début ». Le temps de pause n'est pas compté.
+Pendant l'indexation, le bandeau bleu donne la vitesse à côté du compteur, par exemple « 12 images/min (5 dernières min) · 10 depuis le début ». Seules les photos décrites par le modèle comptent (ou indexées, sans IA) : les photos déjà décrites, simplement sautées, ne comptent pas, et le temps de pause non plus.
 
 - **Une ligne par serveur d'IA** : son adresse, son adresse IP entre parenthèses, le chemin complet de la photo en cours et sa vitesse, par exemple « 192.168.1.20:1234 (192.168.1.20)  /chemin/complet/photo.jpg  6 images/min · 42 photo(s) ». Sans IA, la ligne s'appelle « cet ordinateur (sans IA) ».
 - **Les erreurs** n'apparaissent que s'il y en a, avec leur nombre et la dernière.
