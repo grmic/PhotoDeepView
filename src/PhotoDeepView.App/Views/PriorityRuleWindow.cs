@@ -107,7 +107,7 @@ public sealed class PriorityRuleWindow : Window
                 Row(L.T("Mot-clé"), _keyword),
                 Section(L.T("Fichiers")),
                 Row(L.T("Types de fichiers"), new WrapPanel { ItemSpacing = 12, Children = { _raw, _jpeg, _heic, _other } }),
-                Row(L.T("Indexées depuis (jours, 0 = peu importe)"), _added),
+                Row(L.T("Indexées depuis"), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _added, new TextBlock { Text = L.T("jours (0 = peu importe)"), VerticalAlignment = VerticalAlignment.Center } } }),
                 Section(L.T("Ordre à l'intérieur du critère")),
                 _order,
             },

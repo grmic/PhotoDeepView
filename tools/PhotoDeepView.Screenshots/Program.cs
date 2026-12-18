@@ -437,6 +437,75 @@ translateWindow.Close();
     Pump(10);
 }
 
+// 2.6 : recherche avancée, priorités de l'IA, corbeille et sauvegarde du travail humain.
+{
+    vm.AdvancedFilter = new PhotoDeepView.Core.Search.TechnicalFilter { Camera = "X-T5", Orientation = PhotoDeepView.Core.Search.PhotoOrientation.Landscape };
+    Pump(10);
+    var (advCameras, advLenses) = vm.GetTechnicalChoices();
+    var advancedWindow = new AdvancedSearchWindow(vm.AdvancedFilter, advCameras, advLenses);
+    advancedWindow.Show(main);
+    Pump(60);
+    Save(advancedWindow, "recherche-avancee.png");
+    advancedWindow.Close();
+    vm.AdvancedFilter = PhotoDeepView.Core.Search.TechnicalFilter.None;
+    Pump(20);
+
+    vm.SaveDescriptionPriority(new PhotoDeepView.Core.Background.PriorityQueue
+    {
+        Rules =
+        [
+            new PhotoDeepView.Core.Background.PriorityRule { Name = english ? "Photos of 2026" : "Photos de 2026",
+                Technical = new PhotoDeepView.Core.Search.TechnicalFilter { DateFrom = new DateOnly(2026, 1, 1), DateTo = new DateOnly(2026, 12, 31) },
+                Order = PhotoDeepView.Core.Background.PriorityOrder.NewestTaken },
+            new PhotoDeepView.Core.Background.PriorityRule { Name = english ? "Worked in Lightroom, 4 stars and up" : "Travaillées dans Lightroom, 4 étoiles et plus",
+                LightroomCatalog = "*", MinRating = 4 },
+            new PhotoDeepView.Core.Background.PriorityRule { Name = english ? "RAW files from the X-T5" : "Fichiers RAW du X-T5",
+                Technical = new PhotoDeepView.Core.Search.TechnicalFilter { Camera = "X-T5" }, FileTypes = PhotoDeepView.Core.Background.PriorityFileTypes.Raw },
+        ],
+    }, enabled: true);
+    vm.SavePriorityPreset(english ? "Exhibition preparation" : "Préparation d'exposition", vm.DescriptionPriority);
+    var priorityWindow = new PriorityWindow(vm);
+    priorityWindow.Show(main);
+    for (var i = 0; i < 30; i++)
+    {
+        Thread.Sleep(30);
+        Pump(5);
+    }
+    Save(priorityWindow, "priorites-ia.png");
+    priorityWindow.Close();
+    var ruleWindow = new PriorityRuleWindow(vm, vm.DescriptionPriority.Rules[0]) { Height = 1200 };
+    ruleWindow.Show(main);
+    Pump(40);
+    Save(ruleWindow, "critere-priorite.png");
+    ruleWindow.Close();
+    vm.SaveDescriptionPriority(new PhotoDeepView.Core.Background.PriorityQueue(), enabled: true);
+
+    using (var db = new PhotoDatabase(vm.DatabasePath))
+    {
+        db.MoveToTrash([db.GetByPath(Path.Combine(photos, N("plage-coucher-de-soleil-web.jpg")))!.Id], english ? "Removed from the index" : "Retirée de l'index");
+        db.MoveToTrash([db.GetByPath(Path.Combine(photos, N("astronaute-portrait.jpg")))!.Id], english ? "Removed and excluded" : "Retirée et exclue");
+    }
+    var trashWindow = new TrashWindow(vm);
+    trashWindow.Show(main);
+    Pump(40);
+    Save(trashWindow, "corbeille.png");
+    trashWindow.Close();
+    using (var db = new PhotoDatabase(vm.DatabasePath))
+    {
+        foreach (var entry in db.GetTrash()) db.RestoreFromTrash(entry.Id);
+        var astronautId = db.GetByPath(Path.Combine(photos, N("astronaute.jpg")))!.Id;
+        db.UpdateByUser(astronautId, db.GetById(astronautId)!.Description, null, "X-T5", null, null, PhotoDeepView.Core.Models.ColorMode.Color);
+        PhotoDeepView.Core.Backup.HumanWorkBackup.Run(db, vm.HumanWorkFolder, now: new DateTimeOffset(2026, 12, 17, 18, 0, 0, TimeSpan.Zero));
+        db.AddAnnotation(astronautId, english ? "Caption" : "Légende", "?", english ? "Eileen Collins, first woman to pilot the Space Shuttle." : "Eileen Collins, première femme pilote de la navette spatiale.", null);
+        PhotoDeepView.Core.Backup.HumanWorkBackup.Run(db, vm.HumanWorkFolder, now: new DateTimeOffset(2026, 12, 18, 9, 0, 0, TimeSpan.Zero));
+    }
+    var humanWindow = new HumanWorkWindow(vm);
+    humanWindow.Show(main);
+    Pump(40);
+    Save(humanWindow, "travail-humain.png");
+    humanWindow.Close();
+}
+
 // Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).
 if (Environment.GetEnvironmentVariable("PDV_HTML_DEMO") is { Length: > 0 } htmlFolder)
 {

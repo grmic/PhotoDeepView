@@ -98,46 +98,15 @@ public partial class MainWindow : Window
     private FilesCheckWindow? _filesCheckWindow;
 
     /// <summary>Fichier › Vérifier les fichiers… (fenêtre non modale, une seule à la fois).</summary>
-    private TechnicalFilterEditor? _advancedEditor;
-
-    /// <summary>2.6 : panneau « Recherche avancée », sous le bouton.</summary>
-    private void Advanced_Click(object? sender, RoutedEventArgs e)
+    /// <summary>2.6 : fenêtre « Recherche avancée » (critères techniques).</summary>
+    private void Advanced_Click(object? sender, RoutedEventArgs e) => RunSafely(async () =>
     {
-        if (sender is not Control anchor) return;
-        var editor = _advancedEditor ??= new TechnicalFilterEditor();
         var (cameras, lenses) = Vm.GetTechnicalChoices();
-        editor.SetChoices(cameras, lenses);
-        editor.Load(Vm.AdvancedFilter);
-        var flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedRight };
-        var apply = new Button { Content = L.T("Appliquer"), Classes = { "accent" }, IsDefault = true };
-        apply.Click += (_, _) =>
+        if (await new AdvancedSearchWindow(Vm.AdvancedFilter, cameras, lenses).ShowDialog<Core.Search.TechnicalFilter?>(this) is { } filter)
         {
-            flyout.Hide();
-            RunSafely(() => Vm.ApplyAdvancedFilterAsync(editor.Read()));
-        };
-        var clear = new Button { Content = L.T("Effacer les critères") };
-        clear.Click += (_, _) =>
-        {
-            editor.Clear();
-            flyout.Hide();
-            RunSafely(() => Vm.ApplyAdvancedFilterAsync(Core.Search.TechnicalFilter.None));
-        };
-        flyout.Content = new StackPanel
-        {
-            Spacing = 10, MaxWidth = 640,
-            Children =
-            {
-                new TextBlock
-                {
-                    Text = L.T("Ces critères s'ajoutent à la recherche classique comme à la recherche en langage naturel. Vous pouvez aussi les écrire dans le champ de recherche : « 85 mm », « 24-70mm », « f/1.8 », « ISO 3200+ », « 1/1000 s », « format portrait », « 3:2 »."),
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 12, Opacity = 0.7,
-                },
-                editor,
-                new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Children = { clear, apply } },
-            },
-        };
-        flyout.ShowAt(anchor);
-    }
+            await Vm.ApplyAdvancedFilterAsync(filter);
+        }
+    });
 
     private PriorityWindow? _priorityWindow;
 

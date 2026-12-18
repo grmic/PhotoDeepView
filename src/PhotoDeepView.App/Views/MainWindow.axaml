@@ -228,8 +228,10 @@
                 <!-- Affichage de la liste : liste détaillée ou grille de vignettes avec zoom -->
                 <DockPanel DockPanel.Dock="Top" Margin="0,4,0,4">
                     <!-- 2.6 : recherche avancée (appareil, objectif, focale, ouverture, ISO, vitesse, dates, format, visages, état du fichier) -->
-                    <Button DockPanel.Dock="Right" Content="{Binding AdvancedSummary}" Classes.accent="{Binding IsAdvancedActive}"
-                            Margin="8,0,0,0" MaxWidth="420" Click="Advanced_Click" ToolTip.Tip="{Binding AdvancedSummary}" />
+                    <Button DockPanel.Dock="Right" Classes.accent="{Binding IsAdvancedActive}"
+                            Margin="8,0,0,0" MaxWidth="240" Click="Advanced_Click" ToolTip.Tip="{Binding AdvancedSummary}">
+                        <TextBlock Text="{Binding AdvancedSummary}" TextTrimming="CharacterEllipsis" />
+                    </Button>
                     <!-- Filtre « Emplacements » : dossiers, disques et sites web dont les photos sont affichées -->
                     <DropDownButton DockPanel.Dock="Right" Content="{Binding LocationsSummary}" IsVisible="{Binding HasLocations}"
                                     Classes.accent="{Binding IsLocationFilterActive}" Margin="8,0,0,0"

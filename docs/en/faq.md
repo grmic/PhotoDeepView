@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.5.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.6.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -15,6 +15,17 @@ The published versions are not signed with a paid certificate. On a Mac, open **
 
 **Are descriptions already written translated when I change language?**
 No. To redo them in the other language, select the photos, right-click › **Describe again with the current prompt…**. Natural-language search with bge-m3 understands both languages, so it is not needed for searching.
+
+## Backup and files
+
+**I deleted photos from the index by mistake.**
+They are in **File › Trash…** for 30 days, with their whole record: **Restore** puts them back as they were ([guide](user-guide.md#the-trash)). The photo files themselves are never deleted.
+
+**If I have to rebuild the database, do I lose my corrections and people's names?**
+No. Your human work (names, corrections, series, keywords, prints, collections…) is backed up automatically every day it changes, in a JSON file linked to the photos by the fingerprint of their content. **File › Backup and transfer › Human work…** reapplies it to the new database, after a preview ([guide](user-guide.md#human-work-backup)).
+
+**A photo is marked "Drive offline" or "Missing".**
+"Drive offline": its drive is not connected, nothing is lost. "Missing": the drive is there but the file is no longer at its path; **File › Check files…** looks for it by name, size and content, and links it to its new location ([guide](user-guide.md#8f-external-drives-and-missing-files)).
 
 ## Privacy and safety
 
@@ -92,6 +103,12 @@ They were indexed before version 1.8 and do not have their dominant colours yet:
 
 **How do I see how many photos I have per year, or browse my photos by date?**
 **File › Timeline…**: a chart by year; click a bar to see the months, then the days, and double-click to show the period's photos in the main window ([user guide, section 3d](user-guide.md#3d-timeline)).
+
+**How do I search by camera, lens, focal length or aperture?**
+With the **Advanced search** button above the list, or directly in the search box: `85mm f/1.8`, `ISO 3200+`, `1/1000 s`, `portrait format`. These criteria are added to the classic search as well as to natural language ([guide](user-guide.md#advanced-search)).
+
+**Can I have the 2026 photos, or a folder, described first?**
+Yes: **AI priorities…**, next to the indexing button. Add criteria (year, folder, rating, Lightroom catalog, series, people, file type…), in the order you want, and choose whether to continue with the other photos afterwards or to stop ([guide](user-guide.md#ai-description-priorities)).
 
 ## Duplicates and people
 

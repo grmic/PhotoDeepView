@@ -20,13 +20,13 @@ public sealed class TechnicalFilterEditor : UserControl
     private readonly TextBox _apMin = Small("f/"), _apMax = Small("f/");
     private readonly TextBox _isoMin = Small("ISO"), _isoMax = Small("ISO");
     private readonly TextBox _shutterMin = Small("1/1000"), _shutterMax = Small("1/30");
-    private readonly TextBox _dateFrom = Small(L.T("2026 ou 2026-05-01")), _dateTo = Small(L.T("2026-12-31"));
+    private readonly TextBox _dateFrom = new() { PlaceholderText = L.T("2026 ou 2026-05-01"), Width = 170, HorizontalAlignment = HorizontalAlignment.Left }, _dateTo = new() { PlaceholderText = L.T("2026-12-31"), Width = 170, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly ComboBox _orientation = new() { MinWidth = 160 };
     private readonly ComboBox _ratio = new() { MinWidth = 160 };
     private readonly ComboBox _faces = new() { MinWidth = 160 };
     private readonly ComboBox _state = new() { MinWidth = 160 };
 
-    private static TextBox Small(string watermark) => new() { PlaceholderText = watermark, Width = 110 };
+    private static TextBox Small(string watermark) => new() { PlaceholderText = watermark, Width = 92 };
 
     public TechnicalFilterEditor(bool showFileState = true)
     {

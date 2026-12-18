@@ -133,6 +133,10 @@ Le bandeau affiche d'abord « Passe rapide (sans IA) : … », puis « Descripti
 
 Vous pouvez choisir quelles photos l'IA décrit en premier : d'abord les photos de 2026, puis celles d'un dossier, puis les photos notées 4 étoiles et plus, etc. Le bouton **Priorités de l'IA…**, à gauche de **Lancer l'indexation** (ou **Fichier › Priorités de la description par l'IA…**), ouvre la file de priorités.
 
+![Priorités de la description par l'IA](images/priorites-ia.png)
+
+![Modifier un critère de priorité](images/critere-priorite.png)
+
 - **Ajouter un critère…** ouvre un formulaire. Une photo répond au critère si elle remplit **toutes** les conditions renseignées ; les conditions laissées vides sont ignorées. Conditions possibles :
   - **date de prise de vue** (« 2026 », « 2026-05 » ou « 2026-05-01 »), **appareil**, **objectif**, focale, ouverture, ISO, vitesse, orientation, format, visages : ce sont les critères de la [recherche avancée](#recherche-avancée) ;
   - **emplacements** : un ou plusieurs dossiers ; ou **seulement les photos des disques externes branchés en ce moment**, pour profiter d'un disque tant qu'il est là ;
@@ -297,6 +301,8 @@ Choisissez « Désactivée » pour ne garder que la recherche par mots-clés. Si
 ### Recherche avancée
 
 Le bouton **Recherche avancée**, au-dessus de la liste à droite, ajoute des **critères techniques** à la recherche, classique ou en langage naturel :
+
+![Recherche avancée](images/recherche-avancee.png)
 
 - **Appareil** et **objectif** : une partie du nom suffit (« x-t5 », « canon r5 », « 56mm », « 24-70 ») ; les appareils et objectifs de la base sont proposés pendant la saisie ;
 - **Focale** (mm), **ouverture** (f/), **ISO** et **vitesse** : de… à…, l'une des deux bornes suffit. Vitesse en secondes ou en fraction : « 1/1000 » (la plus rapide) à « 1/30 » (la plus lente), ou « 2 » pour 2 secondes ;
@@ -557,6 +563,8 @@ La liste des exclusions se consulte et se modifie dans **Paramètres › Exclusi
 ### La corbeille
 
 Une photo supprimée de l'index n'est pas perdue tout de suite : **Fichier › Corbeille…** la garde avec **toute sa fiche** (description, corrections, inventaire, réponses du chat, mots-clés, visages nommés, séries, tirages et ventes, textes de publication, traductions) pendant **30 jours**, puis l'efface de la base. Le délai se règle dans la fenêtre (de 1 à 365 jours).
+
+![La corbeille](images/corbeille.png)
 
 - **Restaurer** remet les photos choisies telles qu'elles étaient, à leur place dans les séries. Si une photo a été indexée à nouveau entre-temps, son travail humain (corrections, noms, mots-clés…) est réappliqué sur la nouvelle fiche, et elle est retirée des exclusions.
 - **Effacer définitivement…** et **Vider la corbeille…** effacent les fiches de la base, après confirmation. Une [sauvegarde du travail humain](#sauvegarde-du-travail-humain) peut encore les réappliquer si les photos sont indexées à nouveau.
@@ -873,6 +881,8 @@ Pour revenir en arrière après un import, ouvrez la copie `.bak` (Fichier › O
 ### Sauvegarde du travail humain
 
 **Le principe.** PhotoDeepView peut reconstruire sa base à partir des originaux, mais ne doit jamais dépendre de l'IA pour préserver votre travail. Tout ce que vous avez fait vous-même est donc sauvegardé à part, dans un fichier lisible, et peut être réappliqué indépendamment d'une réindexation :
+
+![Sauvegarde du travail humain](images/travail-humain.png)
 
 - les **noms des personnes** (et les visages écartés) ;
 - les **fiches corrigées** à la main (description, date, appareil, lieu, rendu couleur) et les **inventaires corrigés** ;
