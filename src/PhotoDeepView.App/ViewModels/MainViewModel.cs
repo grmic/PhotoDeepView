@@ -78,6 +78,7 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
+        PhotoItemViewModel.OnDemand = () => ThumbnailsWanted ? (CurrentThumbnails, _thumbnailsCts.Token) : null;
         Settings = SettingsStore.Load();
         if (SettingsStore.LastBackup is { } unreadable)
         {
@@ -778,6 +779,9 @@ public partial class MainViewModel : ViewModelBase
     /// La photo sélectionnée n'est pas remplacée, pour ne pas perdre une modification en cours dans sa fiche.
     /// </summary>
     private readonly List<long> _indexedToShow = [];
+
+    /// <summary>Au-delà, les nouvelles photos d'un groupe sont annoncées (« N nouvelles images ») au lieu d'être insérées.</summary>
+    private const int MaxInsertedPerBatch = 50;
     private bool _indexedFlushScheduled;
 
     /// <summary>
@@ -824,6 +828,15 @@ public partial class MainViewModel : ViewModelBase
             {
                 if (wanted.Contains(Results[i].Photo.Id)) positions.TryAdd(Results[i].Photo.Id, i);
             }
+            // 2.10.5 : un gros groupe de nouvelles photos n'est pas inséré une à une en tête d'une liste de 100 000
+            // lignes (chaque insertion décale toute la liste et redessine) : il passe par « N nouvelles images ».
+            var fresh = photos.Count(p => !positions.ContainsKey(p.Id));
+            if (fresh > MaxInsertedPerBatch)
+            {
+                foreach (var photo in photos.Where(p => !positions.ContainsKey(p.Id))) _pendingNew.Add(photo.Id);
+                PendingNewCount = _pendingNew.Count;
+                photos = photos.Where(p => positions.ContainsKey(p.Id)).ToList();
+            }
             var inserted = 0;
             foreach (var photo in photos)
             {
@@ -839,7 +852,6 @@ public partial class MainViewModel : ViewModelBase
                     Results.Insert(0, item);
                     inserted++;
                 }
-                if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token);
             }
         }
         catch (Microsoft.Data.Sqlite.SqliteException)
@@ -1970,12 +1982,19 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// 2.10.6 : les vignettes ne sont plus chargées pour toute la liste (100 000 images en mémoire), mais à la demande,
+    /// quand une ligne s'affiche (<see cref="PhotoItemViewModel.OnDemand"/>). Ici, seules les lignes déjà à l'écran
+    /// sont rechargées, par exemple à une taille plus grande.
+    /// </summary>
     private void LoadThumbnails()
     {
         var token = _thumbnailsCts.Token;
+        PhotoItemViewModel.OnDemand = () => ThumbnailsWanted ? (CurrentThumbnails, _thumbnailsCts.Token) : null;
         foreach (var item in Results.ToList())
         {
-            _ = item.LoadThumbnailAsync(CurrentThumbnails, token);
+            if (item.HasThumbnail) _ = item.LoadThumbnailAsync(CurrentThumbnails, token);
+            else item.RequestThumbnail();
         }
     }
 }
