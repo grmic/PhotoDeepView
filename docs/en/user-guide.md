@@ -975,6 +975,8 @@ Your photos can be on an external drive or a network share (NAS). For a photogra
 
 In the list, a **Drive offline** or **Missing** badge marks these photos. The state recorded at the last check is also a criterion in the [advanced search](#advanced-search) (**File** choice).
 
+**Empty or damaged files.** A 0-byte file, or one whose beginning contains only zeros (interrupted copy, damaged drive), no longer contains an image. Indexing reports it once ("Empty file" or "Damaged file") and then no longer reads it until its size and date change. PhotoDeepView never modifies it: if you have a copy, put it back in its place and it will be indexed normally.
+
 **Viewing unplugged photos.** After each indexing run, PhotoDeepView keeps a 1600-pixel preview of the photos on external drives, in its data folder. The record and the full-screen viewer show it when the drive is unplugged, with a message saying so. This setting can be turned off in the **Check files** window.
 
 **File › Check files…** reviews the whole database and records the state of each photo: available, drive offline (by drive), moved and missing. For each group:

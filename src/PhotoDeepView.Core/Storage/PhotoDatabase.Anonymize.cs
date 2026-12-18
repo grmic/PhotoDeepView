@@ -227,6 +227,7 @@ public sealed partial class PhotoDatabase
         }
         Execute("UPDATE lightroom_refs SET lr_path = (SELECT path FROM photos WHERE photos.id = lightroom_refs.photo_id);", tx);
         Execute("DELETE FROM exclusions;", tx);
+        Execute("DELETE FROM damaged_files;", tx); // 2.10.8 : chemins des fichiers abîmés
         Execute("UPDATE collections SET locations = NULL;", tx);
         Execute("DELETE FROM metadata WHERE directory = 'File' OR directory LIKE 'File %';", tx);
 

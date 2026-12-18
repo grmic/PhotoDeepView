@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 30;
+    public const int SchemaVersion = 31;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -547,6 +547,21 @@ public sealed partial class PhotoDatabase : IDisposable
                     updated_utc     TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS ix_photo_nature_nature ON photo_nature(nature);
+                """, tx);
+        }
+
+        if (current < 31)
+        {
+            // 2.10.8 : fichiers vides ou abîmés (début rempli de zéros), notés pour ne plus les relire à chaque indexation
+            // tant que leur taille et leur date ne changent pas. Les fichiers eux-mêmes ne sont jamais touchés.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS damaged_files (
+                    path         TEXT PRIMARY KEY,
+                    size_bytes   INTEGER NOT NULL,
+                    modified_utc TEXT NOT NULL,
+                    reason       TEXT NOT NULL,
+                    checked_utc  TEXT NOT NULL
+                );
                 """, tx);
         }
 
@@ -2016,9 +2031,20 @@ public sealed partial class PhotoDatabase : IDisposable
             check.CommandText = "PRAGMA application_id;";
             // Seulement une base PhotoDeepView : on ne touche à aucun autre fichier SQLite.
             if (Convert.ToInt64(check.ExecuteScalar(), CultureInfo.InvariantCulture) != ApplicationId) return;
-            using var cmd = connection.CreateCommand();
-            cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-            cmd.ExecuteNonQuery();
+            // 2.10.8 : une lecture encore en cours (tâche de fond qui se termine) faisait échouer le point de contrôle sans
+            // erreur, et le journal restait à côté de la base. On laisse SQLite attendre les lecteurs, puis on réessaie.
+            using var wait = connection.CreateCommand();
+            wait.CommandText = "PRAGMA busy_timeout = 5000;";
+            wait.ExecuteNonQuery();
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+                using var r = cmd.ExecuteReader();
+                if (r.Read() && r.GetInt32(0) == 0) break; // 0 : journal recopié et vidé
+                SqliteConnection.ClearAllPools();
+                Thread.Sleep(500);
+            }
         }
         catch (SqliteException)
         {
