@@ -240,7 +240,7 @@ public class ReliabilityTests
         await IndexingPipeline.RunParallelAsync(workers, paths, new SyncProgress<IndexingProgress>(reports.Add),
             TestContext.Current.CancellationToken);
 
-        Assert.All(reports, r => Assert.Null(r.Error));
+        Assert.All(reports, r => Assert.True(r.Error is null, r.Error));
         Assert.Equal(paths.Order(), reports.Select(r => r.CurrentPath).Order());
         Assert.All(paths, p => Assert.Equal(PhotoStatus.Described, db.GetByPath(p)!.Status));
         Assert.Equal(4, healthy.Calls);

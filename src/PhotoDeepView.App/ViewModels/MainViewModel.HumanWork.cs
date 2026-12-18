@@ -40,6 +40,7 @@ public partial class MainViewModel
             {
                 using var db = new PhotoDatabase(path);
                 db.PurgeTrash(days);
+                db.CheckpointWal(); // 2.10.7 : journal WAL vidé régulièrement, pas seulement à la fermeture
                 // 2.10.1 : photos indexées avant la 2.10 classées d'après leurs métadonnées enregistrées, sans relire les fichiers.
                 return db.ClassifyNaturesFromStoredMetadata(_shutdownCts.Token);
             }, _shutdownCts.Token);
