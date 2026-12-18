@@ -84,6 +84,9 @@ public sealed record PriorityRule
     /// <summary>Photos d'un disque externe actuellement branché (à décrire tant qu'il est là).</summary>
     public bool ExternalConnected { get; init; }
 
+    /// <summary>2.7 : requête du langage de filtres, en forme neutre (« ? person:Marie AND rating&gt;=4 »).</summary>
+    public string? Query { get; init; }
+
     /// <summary>Photos choisies une à une (« Décrire en priorité » sur une sélection ou sur les résultats affichés).</summary>
     public List<long> PhotoIds { get; init; } = [];
 
@@ -109,6 +112,7 @@ public sealed record PriorityRule
     public string Describe()
     {
         var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(Query)) parts.Add(Search.Filters.FilterQuery.Localize(Query!));
         if (Technical.Describe() is { Length: > 0 } tech) parts.Add(tech);
         if (Folders.Count > 0) parts.Add(string.Join(", ", Folders.Select(f => Path.GetFileName(f.TrimEnd('/', '\\')) is { Length: > 0 } n ? n : f)));
         if (MinRating is { } r) parts.Add(new string('★', Math.Clamp(r, 1, 5)) + "+");

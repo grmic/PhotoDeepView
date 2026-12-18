@@ -116,8 +116,24 @@ public sealed partial class PhotoDatabase
         if (!string.IsNullOrWhiteSpace(rule.Collection)
             && GetCollections().FirstOrDefault(c => string.Equals(c.Name, rule.Collection.Trim(), StringComparison.OrdinalIgnoreCase)) is { } collection)
         {
-            var inCollection = Search(collection.Query, int.MaxValue, tech: collection.Technical).Select(p => p.Id).ToHashSet();
-            ids.IntersectWith(inCollection);
+            ids.IntersectWith(IdsOfCollection(collection));
+        }
+        if (!string.IsNullOrWhiteSpace(rule.Query)) ids.IntersectWith(IdsMatching(rule.Query!));
+        return ids;
+    }
+
+    /// <summary>Photos d'une collection intelligente : sa requête de filtres, ou sa recherche classique.</summary>
+    public IReadOnlySet<long> IdsOfCollection(SmartCollection collection)
+    {
+        if (!Core.Search.Filters.FilterQuery.IsFilter(collection.Query))
+        {
+            return Search(collection.Query, int.MaxValue, tech: collection.Technical).Select(p => p.Id).ToHashSet();
+        }
+        if (!Core.Search.Filters.FilterQuery.TryParse(collection.Query, out var query, out _)) return new HashSet<long>();
+        var ids = RunFilter(query!).Ids.ToHashSet();
+        if (query!.Text.Length > 0 || collection.Technical is not null)
+        {
+            ids.IntersectWith(Search(query.Text, int.MaxValue, tech: collection.Technical).Select(p => p.Id));
         }
         return ids;
     }

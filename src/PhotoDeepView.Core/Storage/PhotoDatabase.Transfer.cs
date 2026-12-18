@@ -56,7 +56,10 @@ public sealed partial class PhotoDatabase
                 if (remapper.Map(old) is not { } mapped || mapped == old) continue;
                 using var cmd = _connection.CreateCommand();
                 cmd.Transaction = tx;
-                cmd.CommandText = $"UPDATE OR IGNORE {table} SET {column} = $new WHERE {column} = $old;";
+                // 2.7 : une photo reliée à son nouvel emplacement redevient « Disponible » (la prochaine vérification le confirme).
+                cmd.CommandText = table == "photos"
+                    ? "UPDATE OR IGNORE photos SET path = $new, file_state = 0, moved_to = NULL WHERE path = $old;"
+                    : $"UPDATE OR IGNORE {table} SET {column} = $new WHERE {column} = $old;";
                 cmd.Parameters.AddWithValue("$new", mapped);
                 cmd.Parameters.AddWithValue("$old", old);
                 var changed = cmd.ExecuteNonQuery();
@@ -98,10 +101,17 @@ public sealed partial class PhotoDatabase
     public IReadOnlyList<Files.FileRow> GetFileRows()
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT id, path, size_bytes, sha256 FROM photos ORDER BY id;";
+        cmd.CommandText = "SELECT id, path, size_bytes, sha256, taken_at, phash FROM photos ORDER BY id;";
         using var r = cmd.ExecuteReader();
         var list = new List<Files.FileRow>();
-        while (r.Read()) list.Add(new Files.FileRow(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetString(3)));
+        while (r.Read())
+        {
+            list.Add(new Files.FileRow(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetString(3))
+            {
+                TakenAt = !r.IsDBNull(4) && DateTimeOffset.TryParse(r.GetString(4), CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : null,
+                Phash = r.IsDBNull(5) ? null : unchecked((ulong)r.GetInt64(5)),
+            });
+        }
         return list;
     }
 
