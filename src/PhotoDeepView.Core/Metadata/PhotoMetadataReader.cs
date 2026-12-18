@@ -20,7 +20,7 @@ public sealed class PhotoMetadataReader
         var directories = ImageMetadataReader.ReadMetadata(path);
 
         var entries = directories
-            .SelectMany(d => d.Tags.Select(t => new MetadataEntry(d.Name, t.Name, t.Description)))
+            .SelectMany(d => d.Tags.Select(t => new MetadataEntry(d.Name, t.Name, SafeDescription(d, t))))
             .ToList();
 
         // Mots-clés XMP (Lightroom) : à plat (dc:subject) et hiérarchiques (lr:hierarchicalSubject, « Lieux|Suisse »).
@@ -60,5 +60,31 @@ public sealed class PhotoMetadataReader
         var location = directories.OfType<GpsDirectory>().FirstOrDefault()?.GetGeoLocation();
 
         return new PhotoMetadata(takenAt, camera, location?.Latitude, location?.Longitude, entries);
+    }
+
+    /// <summary>
+    /// Description lisible d'une balise. Certains décodeurs de MetadataExtractor plantent sur des valeurs inattendues
+    /// (réglages Olympus vides : « startIndex ('-2') must be a non-negative value ») : on garde alors la valeur brute
+    /// au lieu de faire échouer toute la photo.
+    /// </summary>
+    internal static string? SafeDescription(MetadataExtractor.Directory directory, Tag tag)
+    {
+        try
+        {
+            return tag.Description;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or FormatException
+            or InvalidCastException or OverflowException or NullReferenceException or KeyNotFoundException)
+        {
+            try
+            {
+                return directory.GetString(tag.Type);
+            }
+            catch (Exception inner) when (inner is ArgumentException or IndexOutOfRangeException or FormatException
+                or InvalidCastException or OverflowException)
+            {
+                return null;
+            }
+        }
     }
 }
