@@ -24,8 +24,18 @@ public partial class TextPromptWindow : Window
         };
     }
 
+    /// <summary>2.9 : saisie masquée (mot de passe), gardée telle quelle, espaces compris.</summary>
+    public bool IsPassword
+    {
+        get => Input.PasswordChar != default;
+        init
+        {
+            if (value) Input.PasswordChar = '•';
+        }
+    }
+
     private void Ok_Click(object? sender, RoutedEventArgs e) =>
-        Close(string.IsNullOrWhiteSpace(Input.Text) ? null : Input.Text.Trim());
+        Close(string.IsNullOrWhiteSpace(Input.Text) ? null : IsPassword ? Input.Text : Input.Text.Trim());
 
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close(null);
 }

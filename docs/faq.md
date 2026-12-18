@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 2.8.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 2.9.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -164,6 +164,12 @@ Quand le disque est débranché, ses photos restent consultables (fiche, vignett
 
 **« Cette base vient d'une version plus récente de PhotoDeepView ».**
 La base a été mise à jour par une version plus récente (par exemple sur un autre ordinateur). Elle n'a pas été ouverte ni modifiée : mettez PhotoDeepView à jour (**Aide › Rechercher une mise à jour…**).
+
+**Comment confier ma base à quelqu'un sans révéler les noms, les lieux ou mes dossiers ?**
+**Fichier › Sauvegarde et transfert › Exporter une archive à partager…** : les noms des personnes deviennent « Personne 1 »…, les visages perdent leurs empreintes, le GPS, les lieux, les numéros de série, l'auteur et les acheteurs sont retirés, les dossiers sont masqués. Des aperçus sans métadonnées permettent de voir les photos, et l'archive est chiffrée en AES-256 par un mot de passe à transmettre à part. Votre base n'est pas modifiée ([guide](guide-utilisateur.md#partager-une-archive-anonymisée-et-chiffrée)).
+
+**J'ai oublié le mot de passe d'une archive chiffrée.**
+Il n'existe aucun moyen de l'ouvrir sans lui : c'est le principe du chiffrement. Refaites une archive depuis la base d'origine.
 
 **Passer ma base du Mac au PC (ou l'inverse) ?**
 Sur le premier ordinateur, **Exporter une archive de la base…** ; copiez l'archive et les photos sur le second, puis **Importer une archive…** en indiquant où sont les photos : les chemins sont adaptés à l'autre système. N'utilisez pas le même fichier `.db` en même temps sur deux ordinateurs. Pour les catalogues Lightroom créés sur l'autre système, il existe des correspondances de disques (guide, section 6).

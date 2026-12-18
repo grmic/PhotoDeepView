@@ -256,6 +256,29 @@ public partial class MainWindow : Window
         if (file?.TryGetLocalPath() is { } path) await Vm.ExportArchiveAsync(path, AboutWindow.AppVersion);
     }
 
+    /// <summary>Fichier › Sauvegarde et transfert › Exporter une archive à partager… (2.9).</summary>
+    private async Task ExportSharedArchiveAsync()
+    {
+        if (Vm.IsRunning)
+        {
+            Vm.Status = L.T("Une tâche est déjà en cours : attendez qu'elle se termine.");
+            return;
+        }
+        var options = await new ShareArchiveWindow(Vm.PhotoCount(), Vm.Results.Select(r => r.Photo.Id).ToList(),
+            ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? []).ShowDialog<Core.Backup.ShareOptions?>(this);
+        if (options is null) return;
+        var name = L.T("partage") + "-" + DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = L.T("Exporter une archive à partager"),
+            SuggestedFileName = name + Core.Backup.DatabaseArchive.Extension,
+            DefaultExtension = Core.Backup.DatabaseArchive.Extension.TrimStart('.'),
+            FileTypeChoices = [ArchiveFileType],
+            ShowOverwritePrompt = false,
+        });
+        if (file?.TryGetLocalPath() is { } path) await Vm.ExportSharedArchiveAsync(path, AboutWindow.AppVersion, options);
+    }
+
     /// <summary>Fichier › Sauvegarde et transfert › Importer une archive… : dossiers à adapter, puis base à remplacer ou à créer.</summary>
     private async Task ImportArchiveAsync()
     {
@@ -265,6 +288,54 @@ public partial class MainWindow : Window
             FileTypeFilter = [ArchiveFileType, FilePickerFileTypes.All],
         });
         if (files.Count == 0 || files[0].TryGetLocalPath() is not { } archive) return;
+        // 2.9 : archive chiffrée, déchiffrée dans un fichier temporaire effacé après l'import.
+        string? decrypted = null;
+        if (Core.Backup.ArchiveCrypto.IsEncrypted(archive))
+        {
+            for (var attempt = 0; decrypted is null; attempt++)
+            {
+                var password = await new TextPromptWindow(L.T("Archive chiffrée"),
+                    attempt == 0 ? L.T("Cette archive est protégée par un mot de passe :") : L.T("Mot de passe incorrect, ou archive abîmée. Réessayez :"),
+                    string.Empty, L.T("Ouvrir")) { IsPassword = true }.ShowDialog<string?>(this);
+                if (password is null) return;
+                try
+                {
+                    Vm.Status = L.T("Déchiffrement de l'archive…");
+                    decrypted = await MainViewModel.DecryptArchiveAsync(archive, password);
+                }
+                catch (Core.Backup.WrongPasswordException)
+                {
+                    Vm.Status = L.T("Mot de passe incorrect, ou archive abîmée.");
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    Vm.Status = L.F("Importation impossible : {0}", ex.Message);
+                    return;
+                }
+            }
+            archive = decrypted;
+        }
+        try
+        {
+            await ImportArchiveFileAsync(archive);
+        }
+        finally
+        {
+            if (decrypted is not null)
+            {
+                try
+                {
+                    File.Delete(decrypted);
+                }
+                catch (IOException)
+                {
+                }
+            }
+        }
+    }
+
+    private async Task ImportArchiveFileAsync(string archive)
+    {
         Core.Backup.ArchiveManifest manifest;
         try
         {
@@ -295,7 +366,10 @@ public partial class MainWindow : Window
             }
             destination = path;
         }
-        await Vm.ImportArchiveAsync(archive, destination, choice.Mappings, choice.AllowNetworkPaths);
+        if (await Vm.ImportArchiveAsync(archive, destination, choice.Mappings, choice.AllowNetworkPaths) is null && manifest.Previews > 0)
+        {
+            Vm.ImportPreviews(archive);
+        }
         _seriesWindow?.RefreshSeries();
     }
 
@@ -452,7 +526,10 @@ public partial class MainWindow : Window
         // 2.7 : table de correspondance des emplacements.
         var locations = new NativeMenuItem(L.T("Emplacements des photos…"));
         locations.Click += (_, _) => new LocationMappingWindow(Vm).Show(this);
-        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive, new NativeMenuItemSeparator(), humanWork, locations } };
+        // 2.9 : archive à partager (anonymisée, chiffrée, avec aperçus).
+        var shareArchive = new NativeMenuItem(L.T("Exporter une archive à partager…"));
+        shareArchive.Click += (_, _) => RunSafely(ExportSharedArchiveAsync);
+        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, shareArchive, importArchive, new NativeMenuItemSeparator(), humanWork, locations } };
         var slideshow = new NativeMenuItem(Strings.MenuSlideshow);
         slideshow.Click += (_, _) => ShowViewer(play: true);
         // 2.2 : durée des réponses par modèle et par serveur, et test de vitesse.

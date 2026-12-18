@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.8.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.9.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -164,6 +164,12 @@ When the drive is unplugged, its photos can still be viewed (record, thumbnail, 
 
 **"This database comes from a newer version of PhotoDeepView".**
 The database was updated by a newer version (on another computer, for example). It was neither opened nor modified: update PhotoDeepView (**Help › Check for updates…**).
+
+**How do I hand over my database without revealing names, places or my folders?**
+**File › Backup and transfer › Export a shareable archive…**: people's names become "Person 1"…, faces lose their vectors, GPS, places, serial numbers, author and buyers are removed, folders are masked. Previews without metadata let the recipient see the photos, and the archive is encrypted with AES-256 by a password to send separately. Your database is not modified ([guide](user-guide.md#share-an-anonymized-encrypted-archive)).
+
+**I forgot the password of an encrypted archive.**
+There is no way to open it without the password: that is the point of encryption. Make a new archive from the original database.
 
 **Moving my database from Mac to PC (or the reverse)?**
 On the first computer, **Export a database archive…**; copy the archive and the photos to the second one, then **Import an archive…** and tell PhotoDeepView where the photos are: paths are adapted to the other system. Do not use the same `.db` file on two computers at once. For Lightroom catalogs created on the other system, there are drive mappings (user guide, section 6).
