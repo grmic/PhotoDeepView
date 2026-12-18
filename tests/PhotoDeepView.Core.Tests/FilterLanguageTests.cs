@@ -462,6 +462,10 @@ public class FilterSuggesterTests
     [InlineData("? name:\"'; DROP TABLE photos; --\"")]
     [InlineData("? person:\"Anne-Marie Dupont\"")]
     [InlineData("? not keyword:*")]
+    [InlineData("? model:qwen")]
+    [InlineData("? proposal:yes")]
+    [InlineData("? model!=\"gemma-3-27b\"")]
+    [InlineData("? model:llava and rating>=4")]
     public void Guide_examples_are_valid_in_english(string query)
     {
         using var _ = L.Use("en");
