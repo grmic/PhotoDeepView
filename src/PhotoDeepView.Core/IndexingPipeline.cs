@@ -297,8 +297,9 @@ public sealed class IndexingPipeline(
             // Photo indexée avant l'arrivée de l'analyse couleur : on la complète.
             if (existing.ColorMode == ColorMode.Unknown && colorAnalyzer is not null)
             {
-                database.SetColorMode(existing.Id, await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false));
+                database.SetColorMode(existing.Id, (await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false)).Mode);
             }
+            await ClassifyNatureIfMissingAsync(existing.Id, path, cancellationToken).ConfigureAwait(false);
             await FingerprintAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
             await DetectFacesAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
             LinkLightroom(existing.Id, path, existing.TakenAt, existing.CameraModel);
@@ -326,6 +327,7 @@ public sealed class IndexingPipeline(
             {
                 await DescribeOrAnalyzeAsync(existing.Id, path, describe: true, cancellationToken).ConfigureAwait(false);
             }
+            await ClassifyNatureIfMissingAsync(existing.Id, path, cancellationToken).ConfigureAwait(false);
             await FingerprintAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
             await DetectFacesAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
             LinkLightroom(existing.Id, path, existing.TakenAt, existing.CameraModel);
@@ -334,6 +336,7 @@ public sealed class IndexingPipeline(
 
         var sha = await FileHasher.Sha256Async(path, cancellationToken).ConfigureAwait(false);
         var metadata = metadataReader.Read(path);
+        var (colorMode, look) = colorAnalyzer is null ? (ColorMode.Unknown, null) : await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false);
 
         var record = new PhotoRecord
         {
@@ -346,7 +349,7 @@ public sealed class IndexingPipeline(
             Latitude = metadata.Latitude,
             Longitude = metadata.Longitude,
             Status = PhotoStatus.MetadataExtracted,
-            ColorMode = colorAnalyzer is null ? ColorMode.Unknown : await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false),
+            ColorMode = colorMode,
         };
 
         // Fiche modifiée à la main : on garde les changements de l'utilisateur.
@@ -386,6 +389,7 @@ public sealed class IndexingPipeline(
 
         var id = database.UpsertPhoto(record);
         database.ReplaceMetadata(id, metadata.Entries);
+        database.SetNatureClues(id, NatureFromFile(path, metadata.Entries), look); // avant l'IA, qui peut compléter
         if (visionClient is null) LastPhotoCounted = true;
 
         await DescribeOrAnalyzeAsync(id, path, describe: record.Status != PhotoStatus.Described, cancellationToken).ConfigureAwait(false);
@@ -448,17 +452,44 @@ public sealed class IndexingPipeline(
         RecordTiming(PhotoDatabase.TimingElements, watch.Elapsed, ok: database.GetElements(id).Error is null);
     }
 
-    /// <summary>Un format illisible ne doit pas bloquer l'indexation : la couleur reste « non analysée ».</summary>
-    private async Task<ColorMode> AnalyzeColorAsync(string path, CancellationToken cancellationToken)
+    /// <summary>
+    /// Un format illisible ne doit pas bloquer l'indexation : la couleur reste « non analysée » et l'analyse locale
+    /// de la nature ne donne pas d'indice.
+    /// </summary>
+    private async Task<(ColorMode Mode, Nature.NatureClue? Look)> AnalyzeColorAsync(string path, CancellationToken cancellationToken)
     {
         try
         {
-            return await colorAnalyzer!.AnalyzeAsync(path, cancellationToken).ConfigureAwait(false);
+            return await colorAnalyzer!.AnalyzeWithLookAsync(path, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is ImageMagick.MagickException or NotSupportedException or IOException)
         {
-            return ColorMode.Unknown;
+            return (ColorMode.Unknown, null);
         }
+    }
+
+    /// <summary>Indice des métadonnées et du fichier (signature C2PA cherchée dans les formats autres que RAW).</summary>
+    private static Nature.NatureClue? NatureFromFile(string path, IReadOnlyList<MetadataEntry> entries)
+    {
+        var raw = SupportedFormats.IsRaw(path);
+        return Nature.NatureFromMetadata.Classify(path, entries, raw ? null : Nature.C2paProbe.Scan(path));
+    }
+
+    /// <summary>Photo indexée avant la 2.10 : sa nature est cherchée une fois (métadonnées relues, image analysée).</summary>
+    private async Task ClassifyNatureIfMissingAsync(long id, string path, CancellationToken cancellationToken)
+    {
+        if (database.HasNatureCheck(id)) return;
+        IReadOnlyList<MetadataEntry> entries;
+        try
+        {
+            entries = metadataReader.Read(path).Entries;
+        }
+        catch (Exception ex) when (ex is IOException or MetadataExtractor.ImageProcessingException or UnauthorizedAccessException)
+        {
+            entries = database.GetMetadata(id);
+        }
+        var look = colorAnalyzer is null ? null : (await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false)).Look;
+        database.SetNatureClues(id, NatureFromFile(path, entries), look);
     }
 
     private void LinkLightroom(long photoId, string path, DateTimeOffset? takenAt, string? cameraModel)

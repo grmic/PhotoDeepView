@@ -1,0 +1,295 @@
+using ImageMagick;
+using ImageMagick.Drawing;
+using PhotoDeepView.Core.Backup;
+using PhotoDeepView.Core.Imaging;
+using PhotoDeepView.Core.Localization;
+using PhotoDeepView.Core.Metadata;
+using PhotoDeepView.Core.Models;
+using PhotoDeepView.Core.Nature;
+using PhotoDeepView.Core.Scanning;
+using PhotoDeepView.Core.Search.Filters;
+using PhotoDeepView.Core.Storage;
+using PhotoDeepView.Core.Vision;
+
+namespace PhotoDeepView.Core.Tests;
+
+/// <summary>2.10 : distinguer une vraie photo d'une illustration, d'un dessin, d'une capture d'écran, d'un document ou d'une image IA.</summary>
+public class Version210Tests
+{
+    private static string Asset(string name) => Path.Combine(AppContext.BaseDirectory, "Assets", name);
+
+    private static MetadataEntry E(string tag, string value, string directory = "Exif IFD0") => new(directory, tag, value);
+
+    [Theory]
+    [InlineData("Une plage au coucher du soleil.\nMots-clés : plage, soleil\nNATURE: photo", ImageNature.Photo)]
+    [InlineData("Un logo rouge.\n**Nature :** illustration", ImageNature.Illustration)]
+    [InlineData("Aquarelle d'un port.\nnature: painting.", ImageNature.Drawing)]
+    [InlineData("A chat window.\nNATURE: screenshot", ImageNature.Screenshot)]
+    [InlineData("Facture scannée.\n- NATURE: document", ImageNature.Document)]
+    [InlineData("Un dragon.\nNATURE: ai", ImageNature.AiGenerated)]
+    public void The_nature_line_is_removed_from_the_description_and_read(string answer, ImageNature expected)
+    {
+        var (text, nature) = NatureAnswer.Split(answer);
+        Assert.Equal(expected, nature);
+        Assert.DoesNotContain("nature", text, StringComparison.OrdinalIgnoreCase);
+        Assert.False(string.IsNullOrWhiteSpace(text));
+    }
+
+    [Fact]
+    public void Descriptions_without_a_nature_line_are_kept_as_they_are()
+    {
+        const string plain = "La nature est belle au printemps : des fleurs partout.";
+        Assert.Equal((plain, (ImageNature?)null), NatureAnswer.Split(plain));
+        var (text, nature) = NatureAnswer.Split("Un chat.\nNATURE: sculpture");
+        Assert.Equal("Un chat.", text); // ligne retirée, mot inconnu : pas d'indice
+        Assert.Null(nature);
+        Assert.Contains("NATURE:", PromptBuilder.Build("fr"));
+        Assert.Contains("NATURE:", PromptBuilder.Build("en", "Describe briefly."));
+    }
+
+    [Fact]
+    public void Metadata_clues_recognise_cameras_raw_files_creators_and_generators()
+    {
+        NatureClue? Classify(string path, params MetadataEntry[] entries) => NatureFromMetadata.Classify(path, entries);
+
+        var camera = Classify("/p/a.jpg", E("Make", "FUJIFILM"), E("Model", "X-T5"), E("Exposure Time", "1/250 sec", "Exif SubIFD"));
+        Assert.Equal(ImageNature.Photo, camera!.Nature);
+        Assert.Equal("camera:FUJIFILM X-T5", camera.Reason);
+        Assert.Equal(ImageNature.Photo, Classify("/p/a.NEF")!.Nature);
+
+        Assert.Equal(ImageNature.AiGenerated, Classify("/p/a.jpg",
+            E("Iptc4xmpExt:DigitalSourceType", "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia", "XMP"))!.Nature);
+        Assert.Equal(ImageNature.Illustration, Classify("/p/a.png", E("Software", "Procreate 5.2"))!.Nature);
+        Assert.Equal(ImageNature.Drawing, Classify("/p/a.jpg", E("xmp:CreatorTool", "Rebelle 7", "XMP"))!.Nature);
+        Assert.Equal(ImageNature.AiGenerated, Classify("/p/a.png",
+            E("Textual Data", "parameters: a castle, Steps: 30, Sampler: Euler a, CFG scale: 7", "PNG-tEXt"))!.Nature);
+        Assert.Equal(ImageNature.AiGenerated, Classify("/p/a.png", E("Software", "Midjourney"))!.Nature);
+        Assert.Equal(ImageNature.Screenshot, Classify("/p/Capture d'écran 2026-05-01 à 10.12.33.png")!.Nature);
+        Assert.Equal(ImageNature.Screenshot, Classify("/p/x.png", E("exif:UserComment", "Screenshot", "XMP"))!.Nature);
+        var screen = Classify("/p/x.png", E("Image Width", "2560", "PNG-IHDR"), E("Image Height", "1440", "PNG-IHDR"));
+        Assert.Equal(ImageNature.Screenshot, screen!.Nature);
+        Assert.True(screen.Confidence < Natures.AiConfidence); // le modèle d'IA peut le contredire
+        Assert.Equal(ImageNature.Document, Classify("/p/scan.jpg", E("Make", "EPSON"), E("Model", "Perfection V600"))!.Nature);
+
+        Assert.Null(Classify("/p/a.jpg"));
+        Assert.Null(Classify("/p/a.jpg", E("Software", "Frescobaldi 3"))); // mot entier seulement
+        // Un appareil photo l'emporte sur un logiciel de retouche.
+        Assert.Equal(ImageNature.Photo, Classify("/p/a.jpg", E("Make", "Canon"), E("Model", "EOS R5"), E("F-Number", "f/2.8", "Exif SubIFD"),
+            E("Software", "Adobe Photoshop Lightroom Classic"))!.Nature);
+    }
+
+    [Fact]
+    public void C2pa_credentials_declaring_ai_content_are_found()
+    {
+        var bytes = "\xFF\xD8...jumb...c2pa...c2pa.actions...digitalSourceType http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"u8;
+        Assert.Equal(new C2paProbe.Result(true, true), C2paProbe.Scan(bytes));
+        Assert.Equal(new C2paProbe.Result(true, false), C2paProbe.Scan("...c2pa.actions... digitalCapture"u8));
+        Assert.Equal(new C2paProbe.Result(false, false), C2paProbe.Scan("trainedAlgorithmicMedia without manifest"u8));
+        var clue = NatureFromMetadata.Classify("/p/a.jpg", [E("Make", "Canon"), E("Model", "R5"), E("ISO Speed Ratings", "100", "Exif SubIFD")],
+            new C2paProbe.Result(true, true));
+        Assert.Equal(ImageNature.AiGenerated, clue!.Nature);
+    }
+
+    [Fact]
+    public void Clues_are_combined_and_agreement_raises_the_confidence()
+    {
+        var meta = new NatureClue(ImageNature.Photo, 0.85, NatureSource.Metadata, "camera:X");
+        var ai = new NatureClue(ImageNature.Illustration, Natures.AiConfidence, NatureSource.Ai, "ai:m");
+        var look = new NatureClue(ImageNature.Illustration, 0.55, NatureSource.Analysis, "flat");
+        Assert.Equal(meta, Natures.Combine(meta, ai));
+        var both = Natures.Combine(ai, look)!;
+        Assert.Equal(ImageNature.Illustration, both.Nature);
+        Assert.Equal(0.9, both.Confidence, 3);
+        Assert.Null(Natures.Combine(null, new NatureClue(ImageNature.Unknown, 1, NatureSource.Ai, "")));
+    }
+
+    private static string FlatDrawing(TempFolder tmp, string name)
+    {
+        using var image = new MagickImage(MagickColors.White, 800, 600);
+        new Drawables()
+            .FillColor(MagickColors.SkyBlue).Rectangle(0, 0, 800, 250)
+            .FillColor(MagickColors.Gold).Circle(620, 120, 680, 120)
+            .FillColor(MagickColors.ForestGreen).Rectangle(0, 400, 800, 600)
+            .FillColor(MagickColors.Firebrick).Rectangle(150, 250, 400, 450)
+            .StrokeColor(MagickColors.Black).StrokeWidth(4).FillColor(MagickColors.Transparent).Rectangle(150, 250, 400, 450)
+            .Draw(image);
+        var path = Path.GetFullPath(Path.Combine(tmp.Path, name)); // séparateurs de Windows, comme le scanner
+        image.Write(path, MagickFormat.Png);
+        return path;
+    }
+
+    private static string TextPage(TempFolder tmp, string name)
+    {
+        using var image = new MagickImage(MagickColors.White, 600, 800);
+        var lines = new Drawables().FillColor(MagickColors.Black);
+        for (var y = 60; y < 760; y += 22) lines.Rectangle(50, y, 50 + 400 + (y * 7 % 100), y + 6);
+        lines.Draw(image);
+        var path = Path.GetFullPath(Path.Combine(tmp.Path, name)); // séparateurs de Windows, comme le scanner
+        image.Write(path, MagickFormat.Png);
+        return path;
+    }
+
+    [Fact]
+    public async Task The_local_analysis_tells_flat_drawings_and_text_pages_from_photos()
+    {
+        using var tmp = new TempFolder();
+        var analyzer = new ColorAnalyzer();
+        var ct = TestContext.Current.CancellationToken;
+
+        var drawing = (await analyzer.AnalyzeWithLookAsync(FlatDrawing(tmp, "dessin.png"), ct)).Look;
+        Assert.Equal(ImageNature.Illustration, drawing?.Nature);
+        Assert.Equal(ImageNature.Document, (await analyzer.AnalyzeWithLookAsync(TextPage(tmp, "page.png"), ct)).Look?.Nature);
+
+        foreach (var photo in new[] { "astronaut.jpg", "cameraman.jpg" })
+        {
+            var look = (await analyzer.AnalyzeWithLookAsync(Asset(photo), ct)).Look;
+            Assert.True(look is null || look.Nature == ImageNature.Photo, $"{photo} : {look}");
+        }
+        Assert.Equal(ImageNature.Photo, (await analyzer.AnalyzeWithLookAsync(Asset("astronaut.jpg"), ct)).Look?.Nature);
+    }
+
+    [Fact]
+    public void Natures_are_stored_with_their_clues_and_a_hand_choice_is_never_replaced()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        db.UpsertPhoto(new PhotoRecord { Path = "/p/a.png", Sha256 = "a", SizeBytes = 1, ModifiedUtc = DateTimeOffset.UnixEpoch });
+        var id = db.GetByPath("/p/a.png")!.Id;
+        Assert.Equal(NatureInfo.None, db.GetNature(id));
+        Assert.False(db.HasNatureCheck(id));
+
+        db.SetNatureClues(id, null, new NatureClue(ImageNature.Illustration, 0.55, NatureSource.Analysis, "flat"));
+        Assert.True(db.HasNatureCheck(id));
+        Assert.Equal(ImageNature.Illustration, db.GetNature(id).Nature);
+        Assert.Equal(NatureSource.Analysis, db.GetNature(id).Source);
+
+        // La description de l'IA perd sa ligne « NATURE: », qui devient un indice plus sûr que l'analyse.
+        Assert.True(db.SetAiDescription(id, "Un dessin au crayon.\nNATURE: drawing", "fr", "qwen", "p", null));
+        Assert.Equal("Un dessin au crayon.", db.GetById(id)!.Description);
+        var info = db.GetNature(id);
+        Assert.Equal((ImageNature.Drawing, NatureSource.Ai, "qwen"), (info.Nature, info.Source, info.AiModel));
+        Assert.Contains("qwen", Natures.Describe(info), StringComparison.Ordinal);
+
+        db.SetNatureByUser(id, ImageNature.Photo);
+        db.SetNatureClues(id, new NatureClue(ImageNature.AiGenerated, 0.97, NatureSource.Metadata, "c2pa"), null);
+        db.SetAiNature(id, ImageNature.Screenshot, "autre");
+        Assert.Equal((ImageNature.Photo, NatureSource.User, true), (db.GetNature(id).Nature, db.GetNature(id).Source, db.GetNature(id).UserEdited));
+
+        db.SetNatureByUser(id, null); // retour au classement automatique
+        Assert.Equal((ImageNature.AiGenerated, false), (db.GetNature(id).Nature, db.GetNature(id).UserEdited));
+        Assert.Equal(1, db.CountByNature()[ImageNature.AiGenerated]);
+    }
+
+    [Fact]
+    public void The_filter_language_finds_natures_in_french_and_english()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        long Add(string name)
+        {
+            db.UpsertPhoto(new PhotoRecord { Path = "/p/" + name, Sha256 = name, SizeBytes = 1, ModifiedUtc = DateTimeOffset.UnixEpoch });
+            return db.GetByPath("/p/" + name)!.Id;
+        }
+        var photo = Add("a.jpg");
+        var drawing = Add("b.png");
+        var unknown = Add("c.png");
+        db.SetNatureClues(photo, new NatureClue(ImageNature.Photo, 0.85, NatureSource.Metadata, "camera:X"), null);
+        db.SetNatureByUser(drawing, ImageNature.Drawing);
+
+        IReadOnlyList<long> Run(string language, string query)
+        {
+            using var _ = L.Use(language);
+            return db.RunFilter(FilterQuery.Parse(query)).Ids.Order().ToList();
+        }
+        Assert.Equal([photo], Run("fr", "? nature:photo"));
+        Assert.Equal([drawing], Run("fr", "? nature:peinture"));
+        Assert.Equal([drawing, unknown], Run("fr", "? pas nature:photo"));
+        Assert.Equal([unknown], Run("fr", "? nature:inconnue"));
+        Assert.Equal([drawing], Run("en", "? kind:drawing"));
+        Assert.Equal([photo], Run("en", "? nature:photograph and type:jpeg"));
+        Assert.Throws<FilterSyntaxException>(() => FilterQuery.Parse("? nature:sculpture"));
+    }
+
+    [Fact]
+    public void A_hand_chosen_nature_is_part_of_the_human_work_backup()
+    {
+        using var tmp = new TempFolder();
+        using var source = new PhotoDatabase(Path.Combine(tmp.Path, "a.db"));
+        source.UpsertPhoto(new PhotoRecord { Path = "/p/a.jpg", Sha256 = "s1", SizeBytes = 5, ModifiedUtc = DateTimeOffset.UnixEpoch });
+        source.SetNatureByUser(source.GetByPath("/p/a.jpg")!.Id, ImageNature.Screenshot);
+        var file = HumanWorkFile.Parse(source.ExportHumanWork().ToJson());
+        Assert.Equal("screenshot", file.Photos.Single().Nature);
+
+        using var target = new PhotoDatabase(Path.Combine(tmp.Path, "b.db"));
+        target.UpsertPhoto(new PhotoRecord { Path = "/q/a.jpg", Sha256 = "s1", SizeBytes = 5, ModifiedUtc = DateTimeOffset.UnixEpoch });
+        target.ApplyHumanWork(file);
+        var info = target.GetNature(target.GetByPath("/q/a.jpg")!.Id);
+        Assert.Equal((ImageNature.Screenshot, true), (info.Nature, info.UserEdited));
+    }
+
+    private sealed class NatureVision(string answer) : IVisionClient
+    {
+        public Task<string> ChatAsync(PreparedImage? image, IReadOnlyList<ChatTurn> turns, CancellationToken ct = default) => Task.FromResult(answer);
+    }
+
+    private sealed class PngPreparer : IImagePreparer
+    {
+        public bool CanPrepare(string path) => path.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
+        public async Task<PreparedImage> PrepareAsync(string path, CancellationToken ct = default) => new(await File.ReadAllBytesAsync(path, ct), "image/png");
+    }
+
+    [Fact]
+    public async Task Indexing_classifies_new_and_already_indexed_images()
+    {
+        using var tmp = new TempFolder();
+        Directory.CreateDirectory(Path.Combine(tmp.Path, "photos"));
+        var drawing = FlatDrawing(tmp, "photos/dessin.png");
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var ct = TestContext.Current.CancellationToken;
+
+        // Passe rapide, sans IA : l'analyse locale suffit pour un dessin en aplats.
+        await new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(), new PngPreparer(), null, new VisionSettings(), null, new ColorAnalyzer())
+            .RunAsync(Path.Combine(tmp.Path, "photos"), null, ct);
+        var id = db.GetByPath(drawing)!.Id;
+        Assert.Equal(ImageNature.Illustration, db.GetNature(id).Nature);
+
+        // Photo indexée avant la 2.10 : sa nature est cherchée à la prochaine indexation.
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(tmp.Path, "pdv.db")};Pooling=False"))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "DELETE FROM photo_nature;";
+            cmd.ExecuteNonQuery();
+        }
+        Assert.False(db.HasNatureCheck(id));
+
+        // Avec l'IA : la ligne « NATURE: » est retirée de la description et l'emporte sur l'analyse.
+        var vision = new NatureVision("Une maison rouge dessinée.\nMots-clés : maison, dessin\nNATURE: drawing");
+        await new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(), new PngPreparer(), vision,
+                new VisionSettings { Model = "qwen3-vl" }, null, new ColorAnalyzer())
+            .RunAsync(Path.Combine(tmp.Path, "photos"), null, ct);
+        Assert.True(db.HasNatureCheck(id));
+        var stored = db.GetById(id)!;
+        Assert.DoesNotContain("NATURE", stored.Description, StringComparison.Ordinal);
+        Assert.EndsWith("Mots-clés : maison, dessin", stored.Description, StringComparison.Ordinal);
+        Assert.Equal((ImageNature.Drawing, NatureSource.Ai), (db.GetNature(id).Nature, db.GetNature(id).Source));
+    }
+
+    [Fact]
+    public void A_version_29_database_gets_the_nature_table()
+    {
+        using var tmp = new TempFolder();
+        var path = Path.Combine(tmp.Path, "pdv.db");
+        using (new PhotoDatabase(path)) { }
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "DROP TABLE photo_nature; PRAGMA user_version = 29;";
+            cmd.ExecuteNonQuery();
+        }
+        using var db = new PhotoDatabase(path);
+        Assert.Equal(30, PhotoDatabase.SchemaVersion);
+        Assert.Empty(db.CountByNature());
+    }
+}

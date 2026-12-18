@@ -111,7 +111,7 @@ public class Version291Tests
     {
         using var tmp = new TempFolder();
         using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
-        Assert.Equal(29, PhotoDatabase.SchemaVersion);
+        Assert.True(PhotoDatabase.SchemaVersion >= 29);
         db.UpsertPhoto(new Models.PhotoRecord { Path = "/p/a.jpg", Sha256 = "a", SizeBytes = 1, ModifiedUtc = DateTimeOffset.UnixEpoch });
         var photo = db.GetByPath("/p/a.jpg")!.Id;
         float[] v = [1, 0, 0, 0];

@@ -312,6 +312,8 @@ public sealed partial class FilterField
         new("model", FilterKind.Text, Text("description_model")),
         new("proposal", FilterKind.YesNo, (_, value, _) => value.EnumId == "yes"
             ? "id IN (SELECT photo_id FROM description_proposals)" : "id NOT IN (SELECT photo_id FROM description_proposals)"),
+        new("nature", FilterKind.Choice, (_, _, p) => $"coalesce((SELECT n.nature FROM photo_nature n WHERE n.photo_id = photos.id), 0) = {p}",
+            choices: ["photo", "illustration", "drawing", "screenshot", "document", "ai", "unknown"]),
         new("gps", FilterKind.YesNo, (_, value, _) => value.EnumId == "yes" ? "latitude IS NOT NULL" : "latitude IS NULL"),
     ];
 
@@ -329,6 +331,9 @@ public sealed partial class FilterField
                 break;
             case double d:
                 yield return (parameter, (long)Math.Round(d));
+                break;
+            case string s when Id == "nature":
+                yield return (parameter, (long)(Nature.Natures.FromId(s) ?? Nature.ImageNature.Unknown));
                 break;
             case string s when Id == "state":
                 yield return (parameter, s switch { "offline" => (long)Files.FileState.Offline, "moved" => (long)Files.FileState.Moved, "missing" => (long)Files.FileState.Missing, _ => (long)Files.FileState.Online });

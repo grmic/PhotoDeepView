@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.9.1. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.10.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -402,6 +402,7 @@ Deux conditions séparées par une simple espace sont reliées par **et**. `et` 
 | `gps` (`localisée`) | `oui`, `non` : coordonnées GPS | `gps:non` |
 | `modèle` | modèle d'IA qui a rédigé la description | `modèle:qwen`, `modèle!="gemma-3-27b"` |
 | `proposition` | `oui`, `non` : nouvelle description à comparer ([section 4](#comparer-les-descriptions-entre-modèles)) | `proposition:oui` |
+| `nature` | `photo`, `illustration`, `dessin` (ou `peinture`), `capture`, `document`, `ia`, `inconnue` ([section 4](#photo-illustration-ou-dessin--la-nature-de-limage)) | `nature:photo`, `pas nature:photo` |
 
 `personne:` et `motclé:` demandent le nom exact (sans tenir compte des majuscules et accents) ; utilisez `~` pour une partie du nom : `personne~mar` trouve Marie et Martin. `motclé:Voyage` trouve aussi les photos des sous-mots-clés (« Voyage › Italie »).
 
@@ -419,6 +420,7 @@ Deux conditions séparées par une simple espace sont reliées par **et**. `et` 
 | `? gps:non` | les photos sans coordonnées GPS |
 | `? état:introuvable` | les photos dont l'original n'est plus à sa place |
 | `? visages=0 tri:date-` | les photos sans visage, de la plus récente à la plus ancienne |
+| `? nature:photo` | les vraies photos, sans les illustrations, dessins, captures d'écran ni images IA |
 
 #### Exemples plus complexes
 
@@ -436,6 +438,7 @@ Deux conditions séparées par une simple espace sont reliées par **et**. `et` 
 | `? orientation:portrait et ratio:4:5 et note=5` | les verticales 4:5 de 5 étoiles, prêtes pour Instagram |
 | `? mois:décembre et description~"neige"` | les photos de décembre dont la description parle de neige |
 | `? ouverture<=1.8 et vitesse<=1/2000 tri:ouverture+` | photos à grande ouverture et vitesse rapide, des plus ouvertes aux moins ouvertes |
+| `? (nature:ia ou nature:illustration) et pas type:raw` | les images générées par IA et les illustrations mélangées aux photos |
 
 #### Combiner avec la recherche en langage naturel
 
@@ -600,6 +603,7 @@ Cliquez sur une photo pour ouvrir sa fiche (onglet **Fiche**). Elle montre :
 
 - un aperçu de l'image et son chemin ;
 - le **rendu** : Couleur, Noir et blanc ou Viré (monochrome teinté) ;
+- la **nature** de l'image : Photo, Illustration, Dessin ou peinture, Capture d'écran, Document scanné ou Image générée par IA (voir plus bas) ;
 - la **description**, avec le **modèle** qui l'a rédigée, la date et le **prompt** utilisé ;
 - la date de prise de vue, l'appareil, la latitude et la longitude ;
 - les **catalogues Lightroom** qui contiennent la photo (voir la section 6) ;
@@ -641,6 +645,24 @@ Vous passez d'un modèle d'IA à un autre (par exemple de `qwen3-vl-8b` à un mo
 Les propositions restent en attente d'une session à l'autre. Dans le langage de filtres, `proposition:oui` montre les photos qui en ont une, et `modèle:qwen` celles dont la description vient d'un modèle donné. Après un changement de modèle dans les Paramètres, la ligne d'état indique combien de photos ont été décrites par un autre modèle.
 
 **Le rendu (couleur ou noir et blanc)** est détecté automatiquement en analysant les couleurs de l'image. Si la détection se trompe, choisissez la bonne valeur dans la liste « Rendu » et enregistrez.
+
+### Photo, illustration ou dessin : la nature de l'image
+
+PhotoDeepView distingue une **vraie photo** d'une image d'une autre origine : **Illustration** (graphisme, dessin numérique, logo), **Dessin ou peinture** (fait à la main), **Capture d'écran**, **Document scanné** et **Image générée par IA**. Quand rien ne permet de trancher, la nature reste **Inconnue**. Une pastille l'affiche en tête de fiche, à côté du rendu.
+
+Trois indices sont combinés, du plus fiable au plus fin :
+
+1. **Les métadonnées**, pendant la passe rapide, sans IA. Une photo a presque toujours un **appareil photo dans l'EXIF** (marque, modèle, vitesse, ouverture, ISO) ; un **fichier RAW** est toujours une photo. Le **type de source IPTC** et la **signature C2PA** (Content Credentials) que posent Adobe Firefly, Photoshop, ChatGPT ou certains appareils disent si l'image a été générée par IA. Le **logiciel créateur** trahit souvent l'origine : Procreate, Illustrator, Inkscape, Krita (illustration), Rebelle, ArtRage (peinture), Midjourney, Stable Diffusion (image IA), un logiciel de scanner (document). Un nom de fichier « Capture d'écran… » ou « Screenshot… », ou un PNG sans appareil à la taille exacte d'un écran, désigne une capture d'écran.
+2. **Le modèle d'IA**, pendant la description. Le prompt lui demande d'ajouter une dernière ligne « NATURE: » : photo, illustration, drawing (dessin ou peinture), screenshot, document ou ai. Cette ligne est retirée de la description enregistrée. C'est le seul indice qui reconnaît une photo dont l'EXIF a été effacé, ou un dessin scanné. Un prompt personnalisé reçoit cette demande automatiquement (sauf s'il contient déjà « NATURE: »).
+3. **Une analyse locale de l'image**, sans IA : les dessins et graphismes ont des aplats de couleur et peu de nuances, une page de document est claire avec des traits sombres, une photo a beaucoup de nuances. C'est l'indice le plus faible : il ne compte que si les autres ne disent rien.
+
+L'indice le plus sûr l'emporte, et la confiance monte quand deux indices disent la même chose. Sous les champs de la fiche, une ligne donne la nature retenue, sa confiance et sa raison, par exemple « Photo · 85 % · métadonnées : appareil photo dans l'EXIF (FUJIFILM X-T5) ». Un appareil photo dans l'EXIF l'emporte sur l'avis du modèle : la photo d'un tableau reste une photo.
+
+**Corriger.** Choisissez une autre valeur dans la liste **Nature** puis **Enregistrer la fiche** : votre choix est gardé, même après une réindexation ou une nouvelle description, et fait partie de la [sauvegarde du travail humain](#sauvegarde-du-travail-humain). **Automatique** rend la main aux indices.
+
+**Photos déjà indexées.** Les photos indexées avant la version 2.10 reçoivent leur nature à la prochaine indexation de leur dossier (les métadonnées sont relues et l'image analysée, une seule fois). L'indice du modèle d'IA arrive avec les nouvelles descriptions.
+
+**Chercher.** Dans le [langage de filtres](#langage-de-filtres), `? nature:photo` montre les vraies photos et `? pas nature:photo` tout le reste ; les valeurs sont `photo`, `illustration`, `dessin` (ou `peinture`), `capture`, `document`, `ia` et `inconnue`. Le champ marche aussi dans les [priorités de la description](#priorités-de-la-description-par-lia) (par exemple « Décrire d'abord les vraies photos ») et l'attribut **Nature de l'image** (groupe Divers) dans les exports.
 
 ## 4 bis. L'analyse détaillée du contenu
 
@@ -841,7 +863,7 @@ Pour la planche-contact, le CSV et le mini-site, la fenêtre d'export affiche la
 | IA | description, traductions de la description (voir [Traductions](#8-decies-traductions-des-descriptions)), sujet principal, mots-clés, éléments visibles, personnes, modèle d'IA |
 | Chat IA | réponses du chat que vous avez enregistrées, avec le modèle et la date |
 | Publication | légende, légende pour les réseaux, texte alternatif (ceux que vous avez enregistrés, voir [Textes de publication](#8-octies-textes-de-publication)) |
-| Divers | rendu (couleur, noir et blanc…), note en étoiles, collection, fiche modifiée à la main, tirages et ventes sans prix ni acheteur, prix et acheteurs des ventes (confidentiel) (voir [Tirages et ventes](#8-nonies-tirages-et-ventes)) |
+| Divers | rendu (couleur, noir et blanc…), nature de l'image (photo, illustration…), note en étoiles, collection, fiche modifiée à la main, tirages et ventes sans prix ni acheteur, prix et acheteurs des ventes (confidentiel) (voir [Tirages et ventes](#8-nonies-tirages-et-ventes)) |
 
 Le menu **Préréglage** coche d'un coup une sélection courante : **Standard** (nom, date, personnes, description, mots-clés : le choix par défaut), **Minimal** (nom et date), **Complet** (tout sauf le chemin complet et les tirages et ventes) et **Lightroom** (nom, date, catalogue, emplacement, correspondance). Dès que vous modifiez la liste, le préréglage devient « Personnalisé ».
 

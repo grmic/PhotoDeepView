@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 29;
+    public const int SchemaVersion = 30;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -505,6 +505,33 @@ public sealed partial class PhotoDatabase : IDisposable
                     face_id INTEGER PRIMARY KEY REFERENCES faces(id) ON DELETE CASCADE,
                     root    INTEGER NOT NULL
                 );
+                """, tx);
+        }
+
+        if (current < 30)
+        {
+            // 2.10 : nature de l'image (photo, illustration, dessin, capture d'écran, document, image IA) : chaque indice
+            // (métadonnées, analyse de l'image, modèle d'IA), le classement retenu, et le choix fait à la main.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS photo_nature (
+                    photo_id        INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+                    nature          INTEGER NOT NULL DEFAULT 0,
+                    confidence      REAL NOT NULL DEFAULT 0,
+                    source          INTEGER NOT NULL DEFAULT 0,
+                    reason          TEXT,
+                    meta_nature     INTEGER,
+                    meta_confidence REAL,
+                    meta_reason     TEXT,
+                    look_nature     INTEGER,
+                    look_confidence REAL,
+                    look_reason     TEXT,
+                    ai_nature       INTEGER,
+                    ai_model        TEXT,
+                    user_edited     INTEGER NOT NULL DEFAULT 0,
+                    checked_utc     TEXT,
+                    updated_utc     TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_photo_nature_nature ON photo_nature(nature);
                 """, tx);
         }
 
@@ -1291,6 +1318,9 @@ public sealed partial class PhotoDatabase : IDisposable
     public bool SetAiDescription(long id, string description, string language, string model, string prompt,
         string? expectedStamp, bool overwriteUserEdited = false)
     {
+        // 2.10 : la ligne « NATURE: » demandée au modèle n'est pas gardée dans la description ; elle devient un indice.
+        var (text, nature) = Nature.NatureAnswer.Split(description);
+        description = text;
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """
             UPDATE photos SET description = $desc, description_language = $lang, description_model = $model,
@@ -1308,7 +1338,9 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.Parameters.AddWithValue("$stamp", (object?)expectedStamp ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$overwrite", overwriteUserEdited ? 1 : 0);
         cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        return cmd.ExecuteNonQuery() == 1;
+        var saved = cmd.ExecuteNonQuery() == 1;
+        if (saved && nature is { } n) SetAiNature(id, n, model);
+        return saved;
     }
 
     /// <summary>Photos dont le nom de fichier correspond (casse ignorée), ex. « IMG3456.jpg ».</summary>

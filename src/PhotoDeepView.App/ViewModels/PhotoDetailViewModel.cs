@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Nature;
 using PhotoDeepView.Core.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -36,6 +37,31 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
     [ObservableProperty] public partial ColorModeOption ColorMode { get; set; } = ColorModeOption.All[0];
 
     public IReadOnlyList<ColorModeOption> ColorModes => ColorModeOption.All;
+
+    /// <summary>Nature de l'image (2.10) : « Automatique » suit les indices, un autre choix est protégé.</summary>
+    [ObservableProperty] public partial NatureOption Nature { get; set; } = NatureOption.All[0];
+
+    public IReadOnlyList<NatureOption> Natures => NatureOption.All;
+
+    /// <summary>Nature retenue, sa confiance et sa raison.</summary>
+    [ObservableProperty] public partial string NatureSummary { get; private set; } = string.Empty;
+
+    /// <summary>Pastille en tête de fiche (vide si la nature n'est pas connue).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNatureBadge))]
+    public partial string NatureBadge { get; private set; } = string.Empty;
+
+    public bool HasNatureBadge => NatureBadge.Length > 0;
+
+    private NatureOption _loadedNature = NatureOption.All[0];
+
+    private void LoadNature(PhotoDatabase db)
+    {
+        var info = db.GetNature(_photoId);
+        Nature = _loadedNature = info.UserEdited ? NatureOption.For(info.Nature) : NatureOption.All[0];
+        NatureSummary = Core.Nature.Natures.Describe(info);
+        NatureBadge = info.Nature == ImageNature.Unknown ? string.Empty : info.Nature.Label();
+    }
 
     /// <summary>Modèle et date de la description rédigée par l'IA (vide si aucune).</summary>
     [ObservableProperty]
@@ -341,6 +367,8 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
         DescriptionPromptText = string.Empty;
         DescriptionEditedByUser = false;
         Elements = _loadedElements = string.Empty;
+        NatureSummary = NatureBadge = string.Empty;
+        Nature = _loadedNature = NatureOption.All[0];
         ElementsOrigin = string.Empty;
         People = string.Empty;
         Keywords = string.Empty;
@@ -376,6 +404,7 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
                 DescriptionEditedByUser = Photo.UserEdited;
             }
             LoadElements(db);
+            LoadNature(db);
             LoadPublishTexts(db);
             LoadPrints(db);
             LoadWeb(db);
@@ -492,6 +521,8 @@ public partial class PhotoDetailViewModel(Func<string> databasePath) : ViewModel
             db.SetElementsByUser(_photoId, PhotoElements.Parse(Elements));
         }
         LoadElements(db);
+        if (Nature != _loadedNature) db.SetNatureByUser(_photoId, Nature.Value);
+        LoadNature(db);
         SavePublishTexts(db);
         SaveTranslation(db);
         db.SyncKeywords([_photoId]); // la ligne « Mots-clés » a pu changer
@@ -571,6 +602,19 @@ public sealed record ColorModeOption(ColorMode Mode)
     public static ColorModeOption For(ColorMode mode) => All.First(o => o.Mode == mode);
 
     public string Label => Mode.ToFrench();
+
+    public override string ToString() => Label;
+}
+
+/// <summary>Choix de la nature dans la fiche : « Automatique » (null) ou une nature choisie à la main.</summary>
+public sealed record NatureOption(ImageNature? Value)
+{
+    public static IReadOnlyList<NatureOption> All { get; } =
+        [new((ImageNature?)null), .. Core.Nature.Natures.All.Select(n => new NatureOption(n))];
+
+    public static NatureOption For(ImageNature nature) => All.First(o => o.Value == nature);
+
+    public string Label => Value is { } n ? n.Label() : L.T("Automatique");
 
     public override string ToString() => Label;
 }
