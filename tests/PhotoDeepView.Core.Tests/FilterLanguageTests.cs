@@ -374,6 +374,9 @@ public class FilterSuggesterTests
     [InlineData("? proposition:oui")]
     [InlineData("? modèle!=\"gemma-3-27b\"")]
     [InlineData("? modèle:llava et note>=4")]
+    [InlineData("? nature:photo")]
+    [InlineData("? pas nature:photo")]
+    [InlineData("? (nature:ia ou nature:illustration) et pas type:raw")]
     public void Guide_examples_are_valid(string query)
     {
         using var _ = L.Use("fr");
@@ -466,6 +469,9 @@ public class FilterSuggesterTests
     [InlineData("? proposal:yes")]
     [InlineData("? model!=\"gemma-3-27b\"")]
     [InlineData("? model:llava and rating>=4")]
+    [InlineData("? nature:photo")]
+    [InlineData("? not nature:photo")]
+    [InlineData("? (nature:ai or nature:illustration) and not type:raw")]
     public void Guide_examples_are_valid_in_english(string query)
     {
         using var _ = L.Use("en");

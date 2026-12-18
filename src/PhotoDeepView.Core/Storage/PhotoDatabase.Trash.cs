@@ -40,6 +40,7 @@ public sealed partial class PhotoDatabase
     [
         "metadata", "lightroom_refs", "embeddings", "annotations", "series_photos", "photo_keywords", "publish_texts",
         "print_records", "description_translations", "photo_tech", "pending_faces", "web_images", "web_image_pages",
+        "photo_nature",
     ];
 
     /// <summary>Tables dont la colonne id est propre à la ligne (renumérotée à la restauration).</summary>

@@ -34,10 +34,14 @@ public sealed class PhotoMetadataReader
                 if (values.Count > 0) entries.Add(new MetadataEntry("XMP", name, string.Join(";", values)));
             }
             // Note (étoiles) et étiquette de couleur écrites par Lightroom, Bridge ou Capture One (2.6 : priorités de l'IA).
-            foreach (var name in (string[])["xmp:Rating", "xmp:Label"])
+            // 2.10 : type de source IPTC (photo, création numérique, image générée par IA), logiciel créateur, commentaire
+            // (« Screenshot » sur macOS et iOS) : indices sur la nature de l'image.
+            foreach (var name in (string[])["xmp:Rating", "xmp:Label", "Iptc4xmpExt:DigitalSourceType", "xmp:CreatorTool", "exif:UserComment"])
             {
-                if (properties.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value)
-                    && !entries.Any(e => e.Directory == "XMP" && e.Tag == name))
+                // Texte simple, ou texte multilingue (« exif:UserComment[1] »).
+                var value = properties.TryGetValue(name, out var plain) && !string.IsNullOrWhiteSpace(plain) ? plain
+                    : properties.FirstOrDefault(p => p.Key.StartsWith(name + "[", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(p.Value)).Value;
+                if (!string.IsNullOrWhiteSpace(value) && !entries.Any(e => e.Directory == "XMP" && e.Tag == name))
                 {
                     entries.Add(new MetadataEntry("XMP", name, value.Trim()));
                 }

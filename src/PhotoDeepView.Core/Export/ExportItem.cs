@@ -38,6 +38,11 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
     /// <summary>Tirages et ventes de la photo.</summary>
     public IReadOnlyList<Sales.PrintRecord> Prints { get; init; } = [];
 
+    /// <summary>Nature de l'image (2.10) : photo, illustration, dessin…</summary>
+    public Nature.ImageNature Nature { get; init; }
+
+    public string NatureLabel => Nature == Core.Nature.ImageNature.Unknown ? string.Empty : Core.Nature.Natures.Label(Nature);
+
     /// <summary>Collection exportée (vide si l'export vient d'une recherche ou d'une sélection).</summary>
     public string Collection { get; init; } = string.Empty;
 
@@ -73,6 +78,7 @@ public sealed record ExportItem(PhotoRecord Photo, string Elements, IReadOnlyLis
                 PublishTexts = database.GetPublishTexts(id),
                 Translations = database.GetTranslations(id),
                 Prints = database.GetPrintRecords(id),
+                Nature = database.GetNature(id).Nature,
                 Collection = collection ?? string.Empty,
             });
         }

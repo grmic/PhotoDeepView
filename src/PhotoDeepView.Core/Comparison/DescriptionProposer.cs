@@ -34,7 +34,8 @@ public sealed class DescriptionProposer(PhotoDatabase database, IVisionClient vi
 
         var image = await preparer.PrepareAsync(photo.Path, cancellationToken).ConfigureAwait(false);
         var prompt = PromptBuilder.Build(settings.Language, settings.DescriptionPrompt);
-        var description = await vision.DescribeAsync(image, prompt, cancellationToken).ConfigureAwait(false);
+        // La ligne « NATURE: » (2.10) ne fait pas partie de la description proposée.
+        var description = Nature.NatureAnswer.Split(await vision.DescribeAsync(image, prompt, cancellationToken).ConfigureAwait(false)).Text;
         if (string.Equals(description.Trim(), (photo.Description ?? string.Empty).Trim(), StringComparison.Ordinal))
         {
             database.RejectProposals([photoId]);

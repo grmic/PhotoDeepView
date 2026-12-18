@@ -78,7 +78,8 @@ public sealed partial class PhotoDatabase
             UNION SELECT photo_id FROM print_records
             UNION SELECT photo_id FROM publish_texts
             UNION SELECT photo_id FROM description_translations WHERE user_edited = 1
-            UNION SELECT photo_id FROM series_photos;
+            UNION SELECT photo_id FROM series_photos
+            UNION SELECT photo_id FROM photo_nature WHERE user_edited = 1;
             """;
         using var r = cmd.ExecuteReader();
         var ids = new HashSet<long>();
@@ -117,6 +118,7 @@ public sealed partial class PhotoDatabase
                 ? new HumanWorkRecord(photo.Description, photo.TakenAt, photo.CameraModel, photo.Latitude, photo.Longitude, photo.ColorMode)
                 : null,
             Elements = elements.UserEdited ? Content.PhotoElements.Format(elements.Groups) : null,
+            Nature = GetNature(id) is { UserEdited: true } nature ? Core.Nature.Natures.Id(nature.Nature) : null,
             Annotations = annotations.Count > 0 ? annotations : null,
             Faces = faces.Count > 0 ? faces : null,
             Keywords = keywords.Count > 0 ? keywords : null,
@@ -309,6 +311,17 @@ public sealed partial class PhotoDatabase
             if (text != elements && (!now.UserEdited || replaceConflicts))
             {
                 SetElementsByUser(id, Content.PhotoElements.Parse(elements));
+                changed = true;
+            }
+        }
+
+        if (Core.Nature.Natures.FromId(work.Nature) is { } chosen)
+        {
+            var now = GetNature(id);
+            if (now.UserEdited && now.Nature != chosen) conflict = true;
+            if ((!now.UserEdited || replaceConflicts) && !(now.UserEdited && now.Nature == chosen))
+            {
+                SetNatureByUser(id, chosen);
                 changed = true;
             }
         }

@@ -131,6 +131,7 @@ public static class FilterSuggester
         "gps" => L.T("coordonnées GPS (oui ou non)"),
         "model" => L.T("modèle d'IA qui a rédigé la description"),
         "proposal" => L.T("nouvelle description à comparer (oui ou non)"),
+        "nature" => L.T("photo, illustration, dessin, capture, document, ia, inconnue"),
         _ => string.Empty,
     };
 }

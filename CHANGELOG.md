@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 2.10.0 — Distinguer les photos des illustrations, dessins et images IA
+
+- Nouvelle **nature de l'image** : Photo, Illustration, Dessin ou peinture, Capture d'écran, Document scanné, Image générée par IA ou Inconnue. Pastille en tête de fiche, liste **Nature** pour corriger (choix protégé, gardé dans la sauvegarde du travail humain, **Automatique** pour revenir aux indices).
+- Trois indices combinés : **métadonnées** pendant la passe rapide (appareil photo dans l'EXIF, fichier RAW, type de source IPTC, signature C2PA, logiciel créateur, nom de fichier ou taille d'écran des captures), **modèle d'IA** (ligne « NATURE: » demandée à la fin de chaque description, retirée du texte enregistré) et **analyse locale** de l'image (aplats, page de document, nuances). Confiance et raison affichées dans la fiche.
+- Photos déjà indexées : nature cherchée à la prochaine indexation de leur dossier.
+- Langage de filtres : champ `nature` (`? nature:photo`, `? pas nature:photo`), utilisable dans les priorités de l'IA ; attribut d'export **Nature de l'image**.
+- Base : schéma 30 (table `photo_nature`, copie de sécurité automatique avant la mise à jour).
+
 ## 2.9.1 — Fenêtre Personnes rapide avec beaucoup de photos
 
 - La comparaison des visages sans nom utilise tous les cœurs du processeur et affiche son avancement en pourcentage.

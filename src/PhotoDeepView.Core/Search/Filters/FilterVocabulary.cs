@@ -54,6 +54,7 @@ public static class FilterVocabulary
                 ["gps"] = ["gps", "geotagged"],
                 ["model"] = ["model", "aimodel"],
                 ["proposal"] = ["proposal"],
+                ["nature"] = ["nature", "kind"],
             },
             new Dictionary<string, string[]>
             {
@@ -79,6 +80,13 @@ public static class FilterVocabulary
                 ["yes"] = ["yes", "true"],
                 ["no"] = ["no", "false"],
                 ["any"] = ["*"],
+                ["photo"] = ["photo", "photograph"],
+                ["illustration"] = ["illustration", "graphic"],
+                ["drawing"] = ["drawing", "painting"],
+                ["screenshot"] = ["screenshot", "capture"],
+                ["document"] = ["document", "scan"],
+                ["ai"] = ["ai", "generated"],
+                ["unknown"] = ["unknown"],
             }),
         ["fr"] = new(
             new Dictionary<string, string[]>
@@ -115,6 +123,7 @@ public static class FilterVocabulary
                 ["gps"] = ["gps", "localisée"],
                 ["model"] = ["modèle"],
                 ["proposal"] = ["proposition"],
+                ["nature"] = ["nature", "genre"],
             },
             new Dictionary<string, string[]>
             {
@@ -140,6 +149,13 @@ public static class FilterVocabulary
                 ["yes"] = ["oui", "vrai"],
                 ["no"] = ["non", "faux"],
                 ["any"] = ["*"],
+                ["photo"] = ["photo", "photographie"],
+                ["illustration"] = ["illustration", "graphisme"],
+                ["drawing"] = ["dessin", "peinture"],
+                ["screenshot"] = ["capture", "capture-écran"],
+                ["document"] = ["document", "scan"],
+                ["ai"] = ["ia", "générée"],
+                ["unknown"] = ["inconnue", "inconnu"],
             }),
     };
 

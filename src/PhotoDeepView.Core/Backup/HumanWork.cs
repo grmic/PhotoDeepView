@@ -91,6 +91,9 @@ public sealed record HumanWorkPhoto
     /// <summary>Inventaire des éléments visibles corrigé à la main (format de la base).</summary>
     public string? Elements { get; init; }
 
+    /// <summary>Nature de l'image choisie à la main (identifiant neutre : photo, illustration…), 2.10.</summary>
+    public string? Nature { get; init; }
+
     public List<HumanWorkAnnotation>? Annotations { get; init; }
     public List<HumanWorkFace>? Faces { get; init; }
 

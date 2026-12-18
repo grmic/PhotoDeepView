@@ -77,6 +77,8 @@
   <data name="Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="Resume" xml:space="preserve"><value>Resume</value></data>
   <data name="IncludeSubfolders" xml:space="preserve"><value>Include subfolders</value></data>
+  <data name="NatureLabel" xml:space="preserve"><value>Kind</value></data>
+  <data name="NatureTip" xml:space="preserve"><value>Automatic: PhotoDeepView works out the kind from the metadata, the AI model's answer and an analysis of the image. Any other choice is kept, even after reindexing.</value></data>
   <data name="ColorMode" xml:space="preserve"><value>Rendering</value></data>
   <data name="SettingsRefreshModels" xml:space="preserve"><value>Refresh list</value></data>
   <data name="SettingsModelHelp" xml:space="preserve"><value>Models installed on the server. Click “Refresh list” after changing servers.</value></data>

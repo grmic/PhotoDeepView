@@ -77,6 +77,8 @@
   <data name="Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="Resume" xml:space="preserve"><value>Reprendre</value></data>
   <data name="IncludeSubfolders" xml:space="preserve"><value>Inclure les sous-dossiers</value></data>
+  <data name="NatureLabel" xml:space="preserve"><value>Nature</value></data>
+  <data name="NatureTip" xml:space="preserve"><value>Automatique : PhotoDeepView déduit la nature des métadonnées, de la réponse du modèle d'IA et d'une analyse de l'image. Un autre choix est gardé, même après une réindexation.</value></data>
   <data name="ColorMode" xml:space="preserve"><value>Rendu</value></data>
   <data name="SettingsRefreshModels" xml:space="preserve"><value>Actualiser la liste</value></data>
   <data name="SettingsModelHelp" xml:space="preserve"><value>Liste des modèles installés sur le serveur. Cliquez sur « Actualiser la liste » après avoir changé de serveur.</value></data>

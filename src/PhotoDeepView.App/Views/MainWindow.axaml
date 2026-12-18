@@ -419,9 +419,15 @@
                                     IsEnabled="{Binding HasPhoto}">
                             <Image Source="{Binding Thumbnail}" MaxHeight="300" HorizontalAlignment="Left" />
                             <SelectableTextBlock Text="{Binding Photo.Path, FallbackValue=''}" Opacity="0.7" TextWrapping="Wrap" />
-                            <Border HorizontalAlignment="Left" Background="#33808080" CornerRadius="4" Padding="8,3">
-                                <TextBlock Text="{Binding ColorMode.Label}" FontWeight="SemiBold" />
-                            </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Background="#33808080" CornerRadius="4" Padding="8,3">
+                                    <TextBlock Text="{Binding ColorMode.Label}" FontWeight="SemiBold" />
+                                </Border>
+                                <Border Background="#33808080" CornerRadius="4" Padding="8,3" IsVisible="{Binding HasNatureBadge}"
+                                        ToolTip.Tip="{Binding NatureSummary}">
+                                    <TextBlock Text="{Binding NatureBadge}" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
 
                             <TextBlock Text="{x:Static r:Strings.Description}" FontWeight="SemiBold" />
                             <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" />
@@ -520,7 +526,7 @@
                                 </ItemsControl>
                             </Grid>
 
-                            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
                                 <TextBlock Text="{x:Static r:Strings.TakenAt}" VerticalAlignment="Center" />
                                 <TextBox Grid.Column="1" Text="{Binding TakenAt}" PlaceholderText="{x:Static r:Strings.TakenAtPlaceholder}" />
                                 <TextBlock Grid.Column="2" Text="{x:Static r:Strings.Camera}" VerticalAlignment="Center" />
@@ -531,6 +537,10 @@
                                 <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Longitude}" />
                                 <TextBlock Grid.Row="2" Text="{x:Static r:Strings.ColorMode}" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ColorModes}" SelectedItem="{Binding ColorMode}" HorizontalAlignment="Stretch" />
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{x:Static r:Strings.NatureLabel}" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="2" Grid.Column="3" ItemsSource="{Binding Natures}" SelectedItem="{Binding Nature}" HorizontalAlignment="Stretch"
+                                          ToolTip.Tip="{x:Static r:Strings.NatureTip}" />
+                                <TextBlock Grid.Row="3" Grid.ColumnSpan="4" Text="{Binding NatureSummary}" TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
                             </Grid>
 
                             <StackPanel Orientation="Horizontal" Spacing="8">
