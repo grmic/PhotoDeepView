@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.10.5 — Grands groupes de nouvelles photos annoncés plutôt qu'insérés
+
+- Pendant l'indexation, quand plus de 50 nouvelles photos arrivent d'un coup, elles ne sont plus insérées une à une en tête de la liste : le bouton **N nouvelles images** les annonce et les affiche d'un clic. Les photos déjà affichées sont toujours mises à jour sur place.
+
 ## 2.10.4 — Plus de blocage pendant l'indexation avec une grande liste
 
 - Correction de la 2.10.3 : avec des dizaines de milliers de photos affichées, l'ajout des photos indexées recalculait la position de toute la liste après chaque photo. La fenêtre se figeait et l'indexation s'arrêtait. Les positions sont maintenant calculées une seule fois par groupe.
