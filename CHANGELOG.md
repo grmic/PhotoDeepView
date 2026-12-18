@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 2.10.9 — Plus d'erreurs « database is locked » pendant la passe rapide
+
+- Correction de la 2.10.7 : le vidage régulier du journal de la base attendait que plus personne ne lise, en bloquant les écritures pendant ce temps. Pendant une passe rapide, cela pouvait durer assez longtemps pour que des photos soient comptées en erreur (« database is locked »). Le vidage régulier ne bloque plus jamais les écritures ; le journal reste limité à 64 Mo et il est vidé complètement à la fermeture.
+- Une photo qui tombe sur une base momentanément occupée est reprise un peu plus tard (jusqu'à 3 fois) au lieu d'être comptée en erreur.
+- Les messages « Fichier vide » et « Fichier abîmé » ne sont plus précédés de « Erreur de lecture ou d'écriture ».
+
 ## 2.10.8 — Fichiers vides ou abîmés signalés une seule fois
 
 - Un fichier vide (0 octet) ou dont le début ne contient que des zéros (copie interrompue, disque abîmé) est signalé une fois avec un message clair, « Fichier vide » ou « Fichier abîmé », puis n'est plus relu à chaque indexation tant que sa taille et sa date ne changent pas. Le fichier n'est jamais modifié. S'il est remplacé par une bonne copie, il est indexé normalement.

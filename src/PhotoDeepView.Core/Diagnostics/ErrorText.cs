@@ -34,6 +34,8 @@ public static class ErrorText
                 return L.T("Accès au fichier refusé par le système.");
             case ImageMagick.MagickException:
                 return L.T("Image illisible ou format non pris en charge.");
+            case DamagedFileException damaged:
+                return damaged.Message; // 2.10.9 : message complet, sans « Erreur de lecture ou d'écriture »
             case IOException io when Find<SocketException>(io) is { } inner:
                 return Socket(inner.SocketErrorCode, io);
             case IOException io:
