@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.10.6 — Mémoire : vignettes chargées à la demande
+
+- La liste gardait en mémoire la vignette de chaque photo affichée : avec 100 000 photos, l'application montait à plusieurs Go et privait le modèle d'IA local de mémoire (descriptions refusées par LM Studio). Les vignettes sont maintenant chargées quand une ligne s'affiche, et au plus 1500 restent en mémoire ; les plus anciennement vues sont libérées et relues si on y revient.
+
 ## 2.10.5 — Grands groupes de nouvelles photos annoncés plutôt qu'insérés
 
 - Pendant l'indexation, quand plus de 50 nouvelles photos arrivent d'un coup, elles ne sont plus insérées une à une en tête de la liste : le bouton **N nouvelles images** les annonce et les affiche d'un clic. Les photos déjà affichées sont toujours mises à jour sur place.
