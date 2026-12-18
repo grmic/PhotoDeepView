@@ -27,8 +27,7 @@ public partial class MainViewModel
             {
                 items[i].FileBadge = states[i] switch
                 {
-                    FileState.Offline => L.T("Hors ligne"),
-                    FileState.Missing => L.T("Introuvable"),
+                    FileState.Offline or FileState.Missing => FileStates.Label(states[i]),
                     _ => null,
                 };
             }
@@ -164,14 +163,26 @@ public partial class MainViewModel
     }
 
     /// <summary>Vérifie les fichiers de toutes les photos de la base.</summary>
-    public async Task<FileCheckReport> CheckFilesAsync()
+    public async Task<(FileCheckReport Report, IReadOnlyList<MovedFile> Moved)> CheckFilesAsync()
     {
         var path = DatabasePath;
         return await Task.Run(() =>
         {
             using var db = new PhotoDatabase(path);
-            return FileChecker.Check(db.GetFileRows());
+            var report = FileChecker.Check(db.GetFileRows());
+            // 2.6 : les fichiers déjà retrouvés ailleurs restent « Déplacée » tant que leur nouveau chemin existe.
+            var moved = db.GetMovedProposals()
+                .Where(m => report.States.GetValueOrDefault(m.PhotoId) == FileState.Missing && File.Exists(m.NewPath)).ToList();
+            db.SaveFileStates(report, moved);
+            return (report, (IReadOnlyList<MovedFile>)moved);
         });
+    }
+
+    /// <summary>Enregistre les fichiers retrouvés : leurs photos passent à « Déplacée » en attendant d'être reliées.</summary>
+    public void MarkMoved(IReadOnlyList<MovedFile> moved)
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        db.MarkMoved(moved);
     }
 
     /// <summary>Cherche, dans ces dossiers, les fichiers des photos introuvables (même nom, taille et contenu).</summary>
@@ -210,10 +221,8 @@ public partial class MainViewModel
     public int ForgetPhotos(IReadOnlyList<long> ids)
     {
         using var db = new PhotoDatabase(DatabasePath);
-        var deleted = db.DeletePhotos(ids);
-        foreach (var item in Results.Where(r => ids.Contains(r.Photo.Id)).ToList()) Results.Remove(item);
-        if (SelectedItem is not null && ids.Contains(SelectedItem.Photo.Id)) SelectedItem = null;
-        Status = L.F("{0} photo(s) retirée(s) de l'index.", deleted);
+        var deleted = TrashPhotos(db, ids, L.T("Introuvable"));
+        Status = L.F("{0} photo(s) mise(s) à la corbeille. Les fichiers n'ont pas été touchés.", deleted);
         return deleted;
     }
 

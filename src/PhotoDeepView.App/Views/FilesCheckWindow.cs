@@ -78,10 +78,10 @@ public sealed class FilesCheckWindow : Window
     {
         _summary.Children.Clear();
         _summary.Children.Add(new TextBlock { Text = L.T("Vérification des fichiers…") });
-        _report = await _main.CheckFilesAsync();
-        _moved = [];
+        (_report, _moved) = await _main.CheckFilesAsync();
         _movedPanel.Children.Clear();
         Fill();
+        if (_moved.Count > 0) ShowMoved();
     }
 
     private void Fill()
@@ -90,14 +90,23 @@ public sealed class FilesCheckWindow : Window
         _summary.Children.Clear();
         var online = report.With(FileState.Online);
         var offline = report.With(FileState.Offline);
-        var missing = report.With(FileState.Missing);
+        var movedIds = _moved.Select(m => m.PhotoId).ToHashSet();
+        var missing = report.With(FileState.Missing).Where(id => !movedIds.Contains(id)).ToList();
+        // 2.6 : quatre états. Une photo inaccessible n'est pas forcément supprimée.
         _summary.Children.Add(Heading(L.F("{0} photo(s) vérifiée(s)", report.States.Count)));
-        _summary.Children.Add(new TextBlock { Text = L.F("En ligne : {0}", online.Count) });
+        _summary.Children.Add(Row(L.F("{0} : {1}", FileStates.Label(FileState.Online), online.Count),
+            Action(L.T("Afficher dans la liste"), () => Show(online, FileStates.Label(FileState.Online)))));
+        _summary.Children.Add(Row(L.F("{0} : {1}", FileStates.Label(FileState.Offline), offline.Count),
+            Action(L.T("Afficher dans la liste"), () => Show(offline, FileStates.Label(FileState.Offline)))));
+        _summary.Children.Add(Row(L.F("{0} : {1}", FileStates.Label(FileState.Moved), movedIds.Count),
+            Action(L.T("Afficher dans la liste"), () => Show([.. movedIds], FileStates.Label(FileState.Moved)))));
+        _summary.Children.Add(Row(L.F("{0} : {1}", FileStates.Label(FileState.Missing), missing.Count),
+            Action(L.T("Afficher dans la liste"), () => Show(missing, FileStates.Label(FileState.Missing)))));
 
         // Hors ligne, par disque.
         if (report.OfflineByVolume.Count > 0)
         {
-            _summary.Children.Add(Heading(L.F("Hors ligne : {0}", offline.Count)));
+            _summary.Children.Add(Heading(L.F("Disque hors ligne : {0}", offline.Count)));
             foreach (var (root, ids) in report.OfflineByVolume.OrderBy(v => v.Key, StringComparer.CurrentCultureIgnoreCase))
             {
                 _summary.Children.Add(Row(L.F("Disque « {0} » : {1} photo(s)", VolumeInfo.DisplayName(root), ids.Count),
@@ -130,6 +139,11 @@ public sealed class FilesCheckWindow : Window
 
         // Introuvables.
         _summary.Children.Add(Heading(L.F("Introuvables : {0}", missing.Count)));
+        _summary.Children.Add(new TextBlock
+        {
+            Text = L.T("Introuvable : le disque est branché, mais le fichier n'est plus à son chemin et n'a pas encore été retrouvé. Cherchez-le d'abord : une photo retrouvée passe à « Déplacée » et garde toute sa fiche."),
+            TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.7,
+        });
         if (missing.Count == 0)
         {
             _summary.Children.Add(new TextBlock { Text = L.T("Aucune photo introuvable."), Opacity = 0.7 });
@@ -148,7 +162,7 @@ public sealed class FilesCheckWindow : Window
                     var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = L.T("Où chercher les fichiers déplacés ?") });
                     if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } folder) await SearchMovedAsync(missing, [folder]);
                 }),
-                Action(L.T("Retirer les introuvables de l'index…"), () => ForgetAsync(missing)),
+                Action(L.T("Mettre les introuvables à la corbeille…"), () => ForgetAsync(missing)),
             },
         });
     }
@@ -216,6 +230,15 @@ public sealed class FilesCheckWindow : Window
             return;
         }
         _info.Text = string.Empty;
+        _main.MarkMoved(_moved);
+        Fill();
+        ShowMoved();
+    }
+
+    /// <summary>Photos « Déplacée » : ancien et nouveau chemin, et le bouton pour les relier.</summary>
+    private void ShowMoved()
+    {
+        _movedPanel.Children.Clear();
         _movedPanel.Children.Add(Heading(L.F("{0} fichier(s) retrouvé(s)", _moved.Count)));
         foreach (var m in _moved.Take(200))
         {
@@ -243,10 +266,10 @@ public sealed class FilesCheckWindow : Window
 
     private async Task ForgetAsync(IReadOnlyList<long> missing)
     {
-        var choice = await new RedescribeWindow(L.T("Retirer de l'index"),
-            L.F("Retirer {0} photo(s) introuvable(s) de l'index ?", missing.Count),
-            L.T("Leurs fiches (descriptions, mots-clés, visages) sont effacées de la base. Aucun fichier n'est touché, et si une de ces photos réapparaît dans un dossier indexé, elle sera indexée à nouveau. Cherchez d'abord les fichiers déplacés si vous voulez garder leurs fiches."),
-            string.Empty, 0, L.T("Retirer"), L.T("Retirer"), L.T("Retirer")).ShowDialog<RedescribeChoice>(this);
+        var choice = await new RedescribeWindow(L.T("Mettre à la corbeille"),
+            L.F("Mettre {0} photo(s) introuvable(s) à la corbeille ?", missing.Count),
+            L.F("Elles quittent la liste, mais leurs fiches (descriptions, corrections, mots-clés, visages, séries) restent restaurables pendant {0} jours depuis Fichier › Corbeille. Aucun fichier n'est touché. Cherchez d'abord les fichiers déplacés si possible.", _main.Settings.EffectiveTrashRetentionDays),
+            string.Empty, 0, L.T("Mettre à la corbeille"), L.T("Mettre à la corbeille"), L.T("Mettre à la corbeille")).ShowDialog<RedescribeChoice>(this);
         if (choice == RedescribeChoice.Cancel) return;
         _main.ForgetPhotos(missing);
         await CheckAsync();

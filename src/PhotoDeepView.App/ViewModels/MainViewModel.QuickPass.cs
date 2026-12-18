@@ -99,24 +99,30 @@ public partial class MainViewModel
     /// introuvables (disque débranché) sont laissés pour plus tard. Arrêter garde les descriptions déjà faites.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanDescribeMissing))]
-    private async Task DescribeMissingAsync()
+    private Task DescribeMissingAsync() => DescribeMissingCoreAsync(Settings.EffectiveDescriptionPriority);
+
+    private async Task DescribeMissingCoreAsync(Core.Background.PriorityQueue queue)
     {
         var token = BeginTask(L.T("Description par l'IA des photos sans description"), 0);
         var counts = (Errors: 0, Done: 0);
         try
         {
-            var folders = PhotoFolders.Select(f => f.Path).ToList();
             var path = DatabasePath;
-            var (pending, offline) = await Task.Run(() =>
+            var (pending, offline, plan) = await Task.Run(() =>
             {
                 using var db = new PhotoDatabase(path);
                 var all = db.GetPathsWithoutDescription();
                 var present = all.Where(File.Exists).ToList();
-                return (PhotoDatabase.OrderByFolders(present, folders), all.Count - present.Count);
+                // 2.6 : file de priorités (critères), puis les dossiers de la liste dans leur ordre.
+                var plan = DescriptionPriority_Order(db, present, queue);
+                return (plan.Paths, all.Count - present.Count, plan);
             }, token);
+            var priorityNote = PlanNote(plan);
             if (pending.Count == 0)
             {
-                Status = offline == 0
+                Status = plan.Others > 0
+                    ? L.F("Aucune photo à décrire ne répond aux priorités de l'IA ; {0} autre(s) photo(s) attendent (arrêt après les critères).", plan.Others)
+                    : offline == 0
                     ? L.T("Toutes les photos sont déjà décrites.")
                     : L.F("Aucune photo à décrire maintenant : {0} photo(s) sans description sont sur un disque introuvable.", offline);
                 return;
@@ -124,6 +130,7 @@ public partial class MainViewModel
             TaskTotal = pending.Count;
             counts = await IndexPathsAsync(L.F("Description par l'IA : {0} photo(s)", pending.Count), pending, counts, token, describe: true);
             Status = L.F("Terminé : {0} photo(s) traitée(s), {1} erreur(s).", counts.Done, counts.Errors)
+                     + (priorityNote.Length > 0 ? " " + priorityNote : string.Empty)
                      + (offline > 0 ? " " + L.F("{0} photo(s) sur un disque introuvable attendent encore.", offline) : string.Empty);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)

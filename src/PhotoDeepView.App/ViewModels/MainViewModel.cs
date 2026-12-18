@@ -121,7 +121,8 @@ public partial class MainViewModel : ViewModelBase
         {
             RefreshLocations();
             Results.CollectionChanged += (_, _) => ScheduleFileBadges();
-        ShowKeywordResults(); // affiche les photos déjà indexées
+            ShowKeywordResults(); // affiche les photos déjà indexées
+            StartHousekeeping();
         }
         else
         {
@@ -285,21 +286,22 @@ public partial class MainViewModel : ViewModelBase
         SearchText = value.Query;
         // Filtre « Emplacements » de la collection ; sans filtre enregistré, tous les emplacements.
         RefreshLocations(value.Locations ?? new Core.Locations.LocationFilter(Locations.Select(l => l.Root).ToList(), true));
+        AdvancedFilter = value.Technical ?? TechnicalFilter.None; // 2.6 : critères techniques de la collection
         _suppressLiveSearch = false;
         await SearchAsync();
         Status = L.F("Collection « {0} » : {1} photo(s), recherche refaite avec les photos actuelles.", value.Name, Results.Count);
     }
 
     /// <summary>La recherche affichée peut être enregistrée comme collection.</summary>
-    public bool CanSaveCollection => !string.IsNullOrWhiteSpace(SearchText);
+    public bool CanSaveCollection => !string.IsNullOrWhiteSpace(SearchText) || ActiveAdvancedFilter is not null;
 
     /// <summary>Enregistre la recherche affichée sous un nom (remplace une collection du même nom).</summary>
     public void SaveCurrentSearchAsCollection(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(SearchText)) return;
+        if (string.IsNullOrWhiteSpace(name) || !CanSaveCollection) return;
         using (var db = new PhotoDatabase(DatabasePath))
         {
-            db.SaveCollection(name, SearchText, IsNaturalLanguageMode, SearchPrecisionLevel, CurrentLocationFilter);
+            db.SaveCollection(name, SearchText, IsNaturalLanguageMode, SearchPrecisionLevel, CurrentLocationFilter, ActiveAdvancedFilter);
         }
         LoadCollections();
         Status = L.F("Collection « {0} » enregistrée. Elle se met à jour à chaque ouverture.", name.Trim());
@@ -374,6 +376,8 @@ public partial class MainViewModel : ViewModelBase
         _pause.Resume();
         var clock = System.Diagnostics.Stopwatch.StartNew();
         while ((IsRunning || IsExporting) && clock.Elapsed < timeout) await Task.Delay(100);
+        _housekeepingTimer?.Stop();
+        if (Settings.HumanWorkAutoBackup) await BackupHumanWorkAsync(automatic: true); // 2.6 : dernier état du travail humain
         await Task.Run(() => PhotoDatabase.CloseAll(DatabasePath));
     }
 
@@ -528,7 +532,9 @@ public partial class MainViewModel : ViewModelBase
             return L.F("Impossible d'ouvrir la base : {0}", ex.Message);
         }
 
+        if (Settings.HumanWorkAutoBackup) _ = BackupHumanWorkAsync(automatic: true, databasePath: DatabasePath); // base qu'on quitte
         SaveSettings(Settings.WithDatabase(path));
+        StartHousekeeping();
         LoadCollections();
         RefreshLocations();
         SelectedItem = null;
@@ -599,15 +605,24 @@ public partial class MainViewModel : ViewModelBase
                     }
                 }
                 counts = await IndexPathsAsync(L.F("Passe rapide (sans IA) : {0}", title), Remember(paths(token)), counts, token, describe: false);
-                var pending = await Task.Run(() =>
+                var queue = Settings.IndexingMode == Core.Settings.IndexingMode.QuickOnly
+                    ? Core.Background.PriorityQueue.None : Settings.EffectiveDescriptionPriority;
+                var (pending, plan) = await Task.Run(() =>
                 {
                     using var db = new PhotoDatabase(DatabasePath);
                     var waiting = db.GetPathsWithoutDescription().ToHashSet(StringComparer.Ordinal);
-                    return seen.Where(waiting.Contains).ToList();
+                    var found = seen.Where(waiting.Contains).ToList();
+                    if (queue.IsEmpty) return ((IReadOnlyList<string>)found, (Core.Background.PriorityPlan?)null);
+                    // 2.6 : file de priorités de la description par l'IA.
+                    var plan = DescriptionPriority_Order(db, found, queue);
+                    return (plan.Paths, plan);
                 }, token);
+                if (plan is not null && PlanNote(plan) is { Length: > 0 } planNote) Status = planNote;
                 if (Settings.IndexingMode == Core.Settings.IndexingMode.QuickOnly || pending.Count == 0)
                 {
-                    Status = pending.Count == 0
+                    Status = pending.Count == 0 && plan is { Others: > 0 }
+                        ? L.F("Passe rapide terminée ({0} erreur(s)). Aucune photo ne répond aux priorités de l'IA ; {1} autre(s) photo(s) attendent leur description.", counts.Errors, plan.Others)
+                        : pending.Count == 0
                         ? L.F("Terminé. {0} erreur(s). Toutes les photos sont déjà décrites.", counts.Errors)
                         : L.F("Passe rapide terminée ({0} erreur(s)) : {1} photo(s) attendent leur description. Lancez l'IA avec Fichier › Décrire les photos sans description.", counts.Errors, pending.Count);
                     return;
@@ -741,7 +756,7 @@ public partial class MainViewModel : ViewModelBase
         {
             using var db = new PhotoDatabase(DatabasePath);
             var photo = db.GetById(id);
-            if (photo is null || !db.Matches(id, SearchText, CurrentLocationScope)) return;
+            if (photo is null || !db.Matches(id, SearchText, CurrentLocationScope, ActiveAdvancedFilter)) return;
             if (HoldIndexedPhoto(id)) return; // liste figée : « N nouvelles images »
             // Recherche en langage naturel affichée : son classement ne doit pas être bousculé.
             if (NaturalLanguageSearch && !string.IsNullOrWhiteSpace(SearchText)) return;
@@ -994,10 +1009,8 @@ public partial class MainViewModel : ViewModelBase
         using var db = new PhotoDatabase(DatabasePath);
         var paths = ids.Select(id => db.GetById(id)?.Path).Where(p => p is not null).Select(p => p!).ToList();
         db.AddExclusions(paths);
-        var deleted = db.DeletePhotos(ids);
-        foreach (var item in Results.Where(r => ids.Contains(r.Photo.Id)).ToList()) Results.Remove(item);
-        if (SelectedItem is not null && ids.Contains(SelectedItem.Photo.Id)) SelectedItem = null;
-        Status = L.F("{0} photo(s) retirée(s) de l'index et exclue(s) des prochaines indexations. Les fichiers n'ont pas été touchés.", deleted);
+        var deleted = TrashPhotos(db, ids, L.T("Retirée et exclue"));
+        Status = L.F("{0} photo(s) mise(s) à la corbeille et exclue(s) des prochaines indexations. Les fichiers n'ont pas été touchés.", deleted);
         return deleted;
     }
 
@@ -1299,7 +1312,8 @@ public partial class MainViewModel : ViewModelBase
                 {
                     db.AddExclusions(items.Select(i => i.Photo.Path));
                 }
-                deleted = db.DeletePhotos(items.Select(i => i.Photo.Id));
+                // 2.6 : à la corbeille, restaurable pendant le délai choisi.
+                deleted = db.MoveToTrash(items.Select(i => i.Photo.Id), exclude ? L.T("Retirée et exclue") : L.T("Retirée de l'index"));
             }
             if (SelectedItem is not null && items.Contains(SelectedItem))
             {
@@ -1310,8 +1324,8 @@ public partial class MainViewModel : ViewModelBase
                 Results.Remove(item);
             }
             Status = exclude
-                ? L.F("{0} photo(s) supprimée(s) de l'index et exclue(s) des prochaines indexations. Les fichiers n'ont pas été touchés.", deleted)
-                : L.F("{0} photo(s) supprimée(s) de l'index. Les fichiers n'ont pas été touchés.", deleted);
+                ? L.F("{0} photo(s) mise(s) à la corbeille et exclue(s) des prochaines indexations. Les fichiers n'ont pas été touchés.", deleted)
+                : L.F("{0} photo(s) mise(s) à la corbeille (Fichier › Corbeille pour les restaurer). Les fichiers n'ont pas été touchés.", deleted);
         }
         catch (Microsoft.Data.Sqlite.SqliteException ex)
         {
@@ -1390,11 +1404,11 @@ public partial class MainViewModel : ViewModelBase
         var scope = CurrentLocationScope;
         using (var db = new PhotoDatabase(DatabasePath))
         {
-            foreach (var photo in db.Search(SearchText, scope: scope))
+            foreach (var photo in db.Search(SearchText, scope: scope, tech: ActiveAdvancedFilter))
             {
                 Results.Add(new PhotoItemViewModel(photo));
             }
-            var total = Results.Count < PhotoDatabase.SearchLimit ? Results.Count : db.CountSearch(SearchText, scope);
+            var total = Results.Count < PhotoDatabase.SearchLimit ? Results.Count : db.CountSearch(SearchText, scope, ActiveAdvancedFilter);
             var empty = string.IsNullOrWhiteSpace(SearchText);
             SearchSummary = total == 0
                 ? (scope is not null ? L.T("Aucune photo dans les emplacements cochés.")
@@ -1467,6 +1481,24 @@ public partial class MainViewModel : ViewModelBase
                         return;
                     }
                     query = persons.Remaining;
+                }
+
+                // 2.6 : critères techniques du panneau et de la phrase (« au 85 mm », « f/1.8 », « ISO 3200 »).
+                var (inline, rest) = TechnicalFilter.Extract(query);
+                var technical = (ActiveAdvancedFilter ?? TechnicalFilter.None).Merge(inline);
+                if (!technical.IsEmpty)
+                {
+                    var ids = db.IdsMatching(technical);
+                    if (onlyPhotos is null) onlyPhotos = [.. ids];
+                    else onlyPhotos.IntersectWith(ids);
+                    if (string.IsNullOrWhiteSpace(rest))
+                    {
+                        _searching = false;
+                        ShowPhotos([.. onlyPhotos.OrderDescending()], technical.Describe());
+                        Status = L.F("{0} photo(s) : {1}.", onlyPhotos.Count, technical.Describe());
+                        return;
+                    }
+                    query = rest;
                 }
             }
 

@@ -7,6 +7,8 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using PhotoDeepView.App.Resources;
 using PhotoDeepView.App.ViewModels;
+using PhotoDeepView.App.Controls;
+using Avalonia.Controls.Primitives;
 using PhotoDeepView.Core.Export;
 using PhotoDeepView.Core.Settings;
 
@@ -96,6 +98,63 @@ public partial class MainWindow : Window
     private FilesCheckWindow? _filesCheckWindow;
 
     /// <summary>Fichier › Vérifier les fichiers… (fenêtre non modale, une seule à la fois).</summary>
+    private TechnicalFilterEditor? _advancedEditor;
+
+    /// <summary>2.6 : panneau « Recherche avancée », sous le bouton.</summary>
+    private void Advanced_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control anchor) return;
+        var editor = _advancedEditor ??= new TechnicalFilterEditor();
+        var (cameras, lenses) = Vm.GetTechnicalChoices();
+        editor.SetChoices(cameras, lenses);
+        editor.Load(Vm.AdvancedFilter);
+        var flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        var apply = new Button { Content = L.T("Appliquer"), Classes = { "accent" }, IsDefault = true };
+        apply.Click += (_, _) =>
+        {
+            flyout.Hide();
+            RunSafely(() => Vm.ApplyAdvancedFilterAsync(editor.Read()));
+        };
+        var clear = new Button { Content = L.T("Effacer les critères") };
+        clear.Click += (_, _) =>
+        {
+            editor.Clear();
+            flyout.Hide();
+            RunSafely(() => Vm.ApplyAdvancedFilterAsync(Core.Search.TechnicalFilter.None));
+        };
+        flyout.Content = new StackPanel
+        {
+            Spacing = 10, MaxWidth = 640,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = L.T("Ces critères s'ajoutent à la recherche classique comme à la recherche en langage naturel. Vous pouvez aussi les écrire dans le champ de recherche : « 85 mm », « 24-70mm », « f/1.8 », « ISO 3200+ », « 1/1000 s », « format portrait », « 3:2 »."),
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 12, Opacity = 0.7,
+                },
+                editor,
+                new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Children = { clear, apply } },
+            },
+        };
+        flyout.ShowAt(anchor);
+    }
+
+    private PriorityWindow? _priorityWindow;
+
+    private void Priorities_Click(object? sender, RoutedEventArgs e) => ShowPriorityWindow();
+
+    private void ShowPriorityWindow()
+    {
+        if (_priorityWindow is { } open)
+        {
+            open.Activate();
+            return;
+        }
+        _priorityWindow = new PriorityWindow(Vm);
+        _priorityWindow.Closed += (_, _) => _priorityWindow = null;
+        _priorityWindow.Show(this);
+    }
+
     private void ShowFilesCheckWindow()
     {
         if (_filesCheckWindow is { } open)
@@ -408,7 +467,16 @@ public partial class MainWindow : Window
         exportArchive.Click += (_, _) => RunSafely(ExportArchiveAsync);
         var importArchive = new NativeMenuItem(Strings.MenuImportArchive);
         importArchive.Click += (_, _) => RunSafely(ImportArchiveAsync);
-        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive } };
+        // 2.6 : sauvegarde du travail humain, corbeille, priorités de l'IA.
+        var humanWork = new NativeMenuItem(L.T("Travail humain…"));
+        humanWork.Click += (_, _) => new HumanWorkWindow(Vm).Show(this);
+        var trash = new NativeMenuItem(L.T("Corbeille…"));
+        trash.Click += (_, _) => new TrashWindow(Vm).Show(this);
+        var priorities = new NativeMenuItem(L.T("Priorités de la description par l'IA…"));
+        priorities.Click += (_, _) => ShowPriorityWindow();
+        var describeShown = new NativeMenuItem(L.T("Décrire d'abord les photos affichées"));
+        describeShown.Click += (_, _) => RunSafely(() => Vm.DescribeFirstAsync(Vm.Results.Select(r => r.Photo.Id).ToList()));
+        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive, new NativeMenuItemSeparator(), humanWork } };
         var slideshow = new NativeMenuItem(Strings.MenuSlideshow);
         slideshow.Click += (_, _) => ShowViewer(play: true);
         // 2.2 : durée des réponses par modèle et par serveur, et test de vitesse.
@@ -442,6 +510,8 @@ public partial class MainWindow : Window
             webSites,
             new NativeMenuItemSeparator(),
             describeMissing,
+            describeShown,
+            priorities,
             prepare,
             analyzeAll,
             translate,
@@ -460,6 +530,7 @@ public partial class MainWindow : Window
             print,
             backup,
             checkFiles,
+            trash,
             settings,
             new NativeMenuItemSeparator(),
             quit,
@@ -625,6 +696,18 @@ public partial class MainWindow : Window
         {
             Vm.Status = L.F("Seules les {0} premières photos sélectionnées ont été ouvertes.", Core.Platform.FileLauncher.MaxOpenAtOnce);
         }
+    }
+
+    /// <summary>2.6 : les photos sélectionnées sont décrites par l'IA avant les autres.</summary>
+    private void DescribeFirst_Click(object? sender, RoutedEventArgs e)
+    {
+        var ids = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? [];
+        if (Vm.IsRunning)
+        {
+            Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
+            return;
+        }
+        RunSafely(() => Vm.DescribeFirstAsync(ids));
     }
 
     private void Redescribe_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRedescribeSelectionAsync);

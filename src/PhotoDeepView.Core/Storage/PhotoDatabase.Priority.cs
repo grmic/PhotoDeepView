@@ -121,4 +121,7 @@ public sealed partial class PhotoDatabase
         }
         return ids;
     }
+
+    /// <summary>Catalogues Lightroom où des photos de la base sont référencées.</summary>
+    public IReadOnlyList<string> GetLightroomCatalogs() => Strings("SELECT DISTINCT catalog_path FROM lightroom_refs ORDER BY catalog_path;");
 }

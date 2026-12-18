@@ -82,6 +82,9 @@
                     <ComboBox ItemsSource="{Binding ImageSizeChoices}" SelectedItem="{Binding SelectedImageSize}"
                               ToolTip.Tip="{x:Static r:Strings.ImageSizeTip}" />
                 </StackPanel>
+                <!-- 2.6 : priorités de la description par l'IA -->
+                <Button Content="{Binding PriorityButtonLabel}" IsVisible="{Binding DescribeWithAi}" Click="Priorities_Click"
+                        Classes.accent="{Binding HasPrioritySummary}" VerticalAlignment="Center" />
                 <Button Content="{x:Static r:Strings.StartIndexing}" Command="{Binding StartCommand}" Classes="accent" />
                 <TextBlock Text="{Binding ModelSummary}" VerticalAlignment="Center" Opacity="0.7" />
             </WrapPanel>
@@ -224,6 +227,9 @@
                 </Border>
                 <!-- Affichage de la liste : liste détaillée ou grille de vignettes avec zoom -->
                 <DockPanel DockPanel.Dock="Top" Margin="0,4,0,4">
+                    <!-- 2.6 : recherche avancée (appareil, objectif, focale, ouverture, ISO, vitesse, dates, format, visages, état du fichier) -->
+                    <Button DockPanel.Dock="Right" Content="{Binding AdvancedSummary}" Classes.accent="{Binding IsAdvancedActive}"
+                            Margin="8,0,0,0" MaxWidth="420" Click="Advanced_Click" ToolTip.Tip="{Binding AdvancedSummary}" />
                     <!-- Filtre « Emplacements » : dossiers, disques et sites web dont les photos sont affichées -->
                     <DropDownButton DockPanel.Dock="Right" Content="{Binding LocationsSummary}" IsVisible="{Binding HasLocations}"
                                     Classes.accent="{Binding IsLocationFilterActive}" Margin="8,0,0,0"
@@ -295,6 +301,7 @@
                             <MenuItem Header="{x:Static r:Strings.RevealInFolder}" Click="RevealInFolder_Click" />
                             <MenuItem Header="{x:Static r:Strings.OpenFile}" Click="OpenFile_Click" />
                             <Separator />
+                            <MenuItem Header="{x:Static r:Strings.DescribeFirstMenu}" Click="DescribeFirst_Click" />
                             <MenuItem Header="{x:Static r:Strings.RedescribeMenu}" Click="Redescribe_Click" />
                             <MenuItem Header="{x:Static r:Strings.AnalyzeContentMenu}" Click="AnalyzeContent_Click" />
                             <Separator />
