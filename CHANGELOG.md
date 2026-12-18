@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 2.10.1 — Nature des photos déjà indexées sans réindexation
+
+- Les photos indexées avant la 2.10 sont classées au démarrage, en arrière-plan, d'après les métadonnées déjà enregistrées dans la base : plus aucun fichier n'est relu. En 2.10.0, relancer l'indexation relisait chaque fichier et analysait chaque image, ce qui ressemblait à une réindexation complète.
+- Pas de changement de schéma (30).
+
 ## 2.10.0 — Distinguer les photos des illustrations, dessins et images IA
 
 - Nouvelle **nature de l'image** : Photo, Illustration, Dessin ou peinture, Capture d'écran, Document scanné, Image générée par IA ou Inconnue. Pastille en tête de fiche, liste **Nature** pour corriger (choix protégé, gardé dans la sauvegarde du travail humain, **Automatique** pour revenir aux indices).

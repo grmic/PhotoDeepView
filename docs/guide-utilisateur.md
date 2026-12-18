@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.10.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.10.1. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -660,7 +660,7 @@ L'indice le plus sûr l'emporte, et la confiance monte quand deux indices disent
 
 **Corriger.** Choisissez une autre valeur dans la liste **Nature** puis **Enregistrer la fiche** : votre choix est gardé, même après une réindexation ou une nouvelle description, et fait partie de la [sauvegarde du travail humain](#sauvegarde-du-travail-humain). **Automatique** rend la main aux indices.
 
-**Photos déjà indexées.** Les photos indexées avant la version 2.10 reçoivent leur nature à la prochaine indexation de leur dossier (les métadonnées sont relues et l'image analysée, une seule fois). L'indice du modèle d'IA arrive avec les nouvelles descriptions.
+**Photos déjà indexées.** Au démarrage, PhotoDeepView classe en arrière-plan les photos indexées avant la version 2.10, d'après les métadonnées déjà enregistrées dans la base : aucun fichier n'est relu et il n'y a rien à relancer. L'analyse locale de l'image ne se fait que pour les photos nouvelles ou modifiées, et l'indice du modèle d'IA arrive avec les nouvelles descriptions.
 
 **Chercher.** Dans le [langage de filtres](#langage-de-filtres), `? nature:photo` montre les vraies photos et `? pas nature:photo` tout le reste ; les valeurs sont `photo`, `illustration`, `dessin` (ou `peinture`), `capture`, `document`, `ia` et `inconnue`. Le champ marche aussi dans les [priorités de la description](#priorités-de-la-description-par-lia) (par exemple « Décrire d'abord les vraies photos ») et l'attribut **Nature de l'image** (groupe Divers) dans les exports.
 
