@@ -31,6 +31,9 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
     [ObservableProperty] public partial string ClustersHeader { get; private set; } = string.Empty;
     [ObservableProperty] public partial bool IsBusy { get; private set; }
 
+    /// <summary>Avancement de la comparaison des visages (0 à 100), visible pendant le calcul.</summary>
+    [ObservableProperty] public partial double Progress { get; private set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMissing), nameof(MissingText))]
     public partial int MissingCount { get; private set; }
@@ -40,10 +43,25 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
     public string MissingText =>
         L.F("{0} photo(s) n'ont pas encore été examinées (indexées avant cette version, ou option désactivée dans Paramètres).", MissingCount);
 
-    public async Task RefreshAsync()
+    // État gardé entre deux actions : Oui, Non, Nommer ou Ignorer ne relancent pas la comparaison de tous les visages (2.9.1).
+    private List<FaceRow> _faces = [];
+    private Dictionary<long, int> _position = [];
+    private HashSet<(long FaceId, long PersonId)> _rejections = [];
+    private List<FaceSuggestion> _suggestions = [];
+    private List<FaceCluster> _clusters = [];
+    private List<Person> _persons = [];
+    private readonly Dictionary<long, FaceTileViewModel> _tiles = [];
+    private CancellationTokenSource? _suggestRun;
+
+    /// <summary>
+    /// Lit les visages et les groupe. Les groupes déjà calculés sont repris de la base : seuls les visages nouveaux
+    /// (ou redevenus sans nom) sont comparés. <paramref name="recomputeGroups"/> refait la comparaison complète.
+    /// </summary>
+    public async Task RefreshAsync(bool recomputeGroups = false)
     {
         if (IsBusy) return;
         IsBusy = true;
+        _suggestRun?.Cancel();
         try
         {
             if (!File.Exists(main.DatabasePath))
@@ -52,78 +70,282 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
                 return;
             }
             Summary = L.T("Comparaison des visages…");
+            Progress = 0;
             var path = main.DatabasePath;
-            var (faces, persons, suggestions, clusters, missing) = await Task.Run(() =>
+            var progress = new Progress<double>(p =>
+            {
+                Progress = p * 100;
+                Summary = L.F("Comparaison des visages… {0:0} %", p * 100);
+            });
+            var (faces, persons, rejections, suggestions, clusters, missing) = await Task.Run(() =>
             {
                 using var db = new PhotoDatabase(path);
+                if (recomputeGroups) db.ClearFaceGroups();
                 var all = db.GetFaces();
-                var people = db.GetPersons();
-                return (all, people, FaceClustering.Suggest(all, db.GetFaceRejections()), FaceClustering.Cluster(all),
-                    db.IdsWithoutFaceAnalysis().Count);
+                var cached = db.GetFaceGroups();
+                var groups = FaceClustering.Cluster(all, cached, out var roots, progress: progress);
+                if (roots.Count != cached.Count || roots.Keys.Any(k => !cached.ContainsKey(k))) db.SaveFaceGroups(roots);
+                var refused = new HashSet<(long, long)>(db.GetFaceRejections());
+                return (all.ToList(), db.GetPersons().ToList(), refused, FaceClustering.Suggest(all, refused).ToList(),
+                    groups.ToList(), db.IdsWithoutFaceAnalysis().Count);
             });
+            _faces = faces;
+            _position = new Dictionary<long, int>(faces.Count);
+            for (var i = 0; i < faces.Count; i++) _position[faces[i].Id] = i;
+            _rejections = rejections;
+            _suggestions = suggestions;
+            _clusters = clusters;
+            _persons = persons;
+            _tiles.Clear();
             MissingCount = missing;
-
-            Persons.Clear();
-            Suggestions.Clear();
-            Clusters.Clear();
-            using (var db = new PhotoDatabase(path))
-            {
-                var byPerson = faces.Where(f => f.PersonId is not null).GroupBy(f => f.PersonId!.Value).ToDictionary(g => g.Key, g => g.ToList());
-                foreach (var person in persons)
-                {
-                    var sample = byPerson.TryGetValue(person.Id, out var list)
-                        ? list.OrderByDescending(f => f.Confidence).Take(FacesPerGroup).Select(f => FaceTileViewModel.Load(db, f)).ToList()
-                        : [];
-                    Persons.Add(new PersonViewModel(person, sample));
-                }
-                var names = persons.ToDictionary(p => p.Id, p => p.Name);
-                foreach (var s in suggestions.Take(MaxShown))
-                {
-                    Suggestions.Add(new FaceSuggestionViewModel(FaceTileViewModel.Load(db, s.Face), s.PersonId,
-                        names.GetValueOrDefault(s.PersonId, "?"), s.Similarity));
-                }
-                foreach (var c in clusters.Take(MaxShown))
-                {
-                    Clusters.Add(new FaceClusterViewModel(c.Faces.Select(f => f.Id).ToList(),
-                        c.Faces.Select(f => f.PhotoId).Distinct().ToList(),
-                        c.Faces.Take(FacesPerGroup).Select(f => FaceTileViewModel.Load(db, f)).ToList()));
-                }
-            }
-            var unnamed = faces.Count(f => f.PersonId is null && !f.Ignored);
-            PersonsHeader = L.F("Personnes nommées ({0})", persons.Count);
-            SuggestionsHeader = L.F("À confirmer ({0})", suggestions.Count);
-            ClustersHeader = L.F("Sans nom ({0} groupe(s))", clusters.Count);
-            Summary = faces.Count == 0
-                ? L.T("Aucun visage trouvé pour l'instant.")
-                : L.F("{0} visage(s) sur {1} photo(s) : ", faces.Count, faces.Select(f => f.PhotoId).Distinct().Count())
-                  + L.F("{0} nommé(s), {1} sans nom, {2} ignoré(s).", faces.Count - unnamed - faces.Count(f => f.Ignored), unnamed, faces.Count(f => f.Ignored));
+            await ShowPersonsAsync();
+            await ShowSuggestionsAsync();
+            await ShowClustersAsync();
+            UpdateTexts();
         }
         finally
         {
+            Progress = 0;
             IsBusy = false;
         }
     }
 
-    private async Task ChangeAsync(Action<PhotoDatabase> change)
+    /// <summary>Vignettes lues hors du fil de l'interface, gardées pour les affichages suivants.</summary>
+    private async Task<Dictionary<long, FaceTileViewModel>> TilesAsync(IEnumerable<FaceRow> faces)
     {
-        using (var db = new PhotoDatabase(main.DatabasePath)) change(db);
-        main.Detail.ReloadPeople();
-        await RefreshAsync();
+        var missing = faces.Where(f => !_tiles.ContainsKey(f.Id)).DistinctBy(f => f.Id).ToList();
+        if (missing.Count > 0)
+        {
+            var path = main.DatabasePath;
+            var loaded = await Task.Run(() =>
+            {
+                using var db = new PhotoDatabase(path);
+                return missing.Select(f => FaceTileViewModel.Load(db, f)).ToList();
+            });
+            foreach (var tile in loaded) _tiles[tile.FaceId] = tile;
+        }
+        return _tiles;
     }
 
-    public Task NameFacesAsync(IReadOnlyList<long> faceIds, string name) =>
-        ChangeAsync(db => db.AssignFaces(faceIds, db.GetOrCreatePerson(name)));
+    private static FaceTileViewModel Tile(Dictionary<long, FaceTileViewModel> tiles, FaceRow face) =>
+        tiles[face.Id] is var t && t.PersonId == face.PersonId ? t : new FaceTileViewModel(face.Id, face.PhotoId, face.PersonId, t.Crop);
 
-    public Task ConfirmAsync(FaceSuggestionViewModel suggestion) =>
-        ChangeAsync(db => db.AssignFaces([suggestion.Face.FaceId], suggestion.PersonId));
+    private async Task ShowPersonsAsync()
+    {
+        var byPerson = _faces.Where(f => f.PersonId is not null).GroupBy(f => f.PersonId!.Value)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(f => f.Confidence).Take(FacesPerGroup).ToList());
+        var tiles = await TilesAsync(byPerson.Values.SelectMany(l => l));
+        Persons.Clear();
+        foreach (var person in _persons)
+        {
+            Persons.Add(new PersonViewModel(person, byPerson.TryGetValue(person.Id, out var list)
+                ? list.Select(f => Tile(tiles, f)).ToList()
+                : []));
+        }
+    }
 
-    public Task RejectAsync(long faceId, long personId) => ChangeAsync(db => db.RejectFace(faceId, personId));
+    private async Task ShowSuggestionsAsync()
+    {
+        var shown = _suggestions.Take(MaxShown).ToList();
+        var tiles = await TilesAsync(shown.Select(s => s.Face));
+        var names = _persons.ToDictionary(p => p.Id, p => p.Name);
+        Suggestions.Clear();
+        foreach (var s in shown)
+        {
+            Suggestions.Add(new FaceSuggestionViewModel(Tile(tiles, s.Face), s.PersonId, names.GetValueOrDefault(s.PersonId, "?"), s.Similarity));
+        }
+    }
 
-    public Task IgnoreAsync(IReadOnlyList<long> faceIds) => ChangeAsync(db => db.IgnoreFaces(faceIds));
+    private async Task ShowClustersAsync()
+    {
+        var shown = _clusters.Take(MaxShown).ToList();
+        var tiles = await TilesAsync(shown.SelectMany(c => c.Faces.Take(FacesPerGroup)));
+        Clusters.Clear();
+        foreach (var c in shown)
+        {
+            Clusters.Add(new FaceClusterViewModel(c.Faces.Select(f => f.Id).ToList(), c.Faces.Select(f => f.PhotoId).Distinct().ToList(),
+                c.Faces.Take(FacesPerGroup).Select(f => Tile(tiles, f)).ToList()));
+        }
+    }
 
-    public Task RenameAsync(PersonViewModel person, string name) => ChangeAsync(db => db.RenamePerson(person.Person.Id, name));
+    private void UpdateTexts()
+    {
+        var unnamed = _faces.Count(f => f.PersonId is null && !f.Ignored);
+        var ignored = _faces.Count(f => f.Ignored);
+        PersonsHeader = L.F("Personnes nommées ({0})", _persons.Count);
+        SuggestionsHeader = L.F("À confirmer ({0})", _suggestions.Count);
+        ClustersHeader = L.F("Sans nom ({0} groupe(s))", _clusters.Count);
+        Summary = _faces.Count == 0
+            ? L.T("Aucun visage trouvé pour l'instant.")
+            : L.F("{0} visage(s) sur {1} photo(s) : ", _faces.Count, _faces.Select(f => f.PhotoId).Distinct().Count())
+              + L.F("{0} nommé(s), {1} sans nom, {2} ignoré(s).", _faces.Count - unnamed - ignored, unnamed, ignored);
+    }
 
-    public Task ForgetAsync(PersonViewModel person) => ChangeAsync(db => db.DeletePerson(person.Person.Id));
+    /// <summary>Applique un changement à la base hors du fil de l'interface, puis à la copie en mémoire.</summary>
+    private async Task WriteAsync(Action<PhotoDatabase> change)
+    {
+        var path = main.DatabasePath;
+        await Task.Run(() =>
+        {
+            using var db = new PhotoDatabase(path);
+            change(db);
+        });
+        main.Detail.ReloadPeople();
+    }
+
+    private void SetFaces(IEnumerable<long> faceIds, long? personId, bool ignored)
+    {
+        foreach (var id in faceIds)
+        {
+            if (_position.TryGetValue(id, out var i)) _faces[i] = _faces[i] with { PersonId = personId, Ignored = ignored };
+        }
+    }
+
+    /// <summary>Retire des visages des suggestions et des groupes affichés, sans recalcul (le groupe garde ses autres visages).</summary>
+    private async Task DropFacesAsync(IReadOnlyCollection<long> faceIds)
+    {
+        var set = faceIds.ToHashSet();
+        var suggestionsChanged = _suggestions.RemoveAll(s => set.Contains(s.Face.Id)) > 0;
+        var clustersChanged = false;
+        for (var i = _clusters.Count - 1; i >= 0; i--)
+        {
+            if (!_clusters[i].Faces.Any(f => set.Contains(f.Id))) continue;
+            var rest = _clusters[i].Faces.Where(f => !set.Contains(f.Id)).ToList();
+            if (rest.Count >= 2) _clusters[i] = new FaceCluster(rest);
+            else _clusters.RemoveAt(i);
+            clustersChanged = true;
+        }
+        if (clustersChanged)
+        {
+            _clusters = _clusters.OrderByDescending(c => c.Faces.Count).ToList();
+            await ShowClustersAsync();
+        }
+        if (suggestionsChanged) await RemoveShownSuggestionsAsync(set);
+    }
+
+    /// <summary>Retire les suggestions affichées de ces visages et complète la liste avec les suivantes.</summary>
+    private async Task RemoveShownSuggestionsAsync(IReadOnlySet<long> faceIds)
+    {
+        foreach (var vm in Suggestions.Where(s => faceIds.Contains(s.Face.FaceId)).ToList()) Suggestions.Remove(vm);
+        var shown = Suggestions.Select(s => s.Face.FaceId).ToHashSet();
+        var next = _suggestions.Where(s => !shown.Contains(s.Face.Id)).Take(MaxShown - Suggestions.Count).ToList();
+        if (next.Count == 0) return;
+        var tiles = await TilesAsync(next.Select(s => s.Face));
+        var names = _persons.ToDictionary(p => p.Id, p => p.Name);
+        foreach (var s in next)
+        {
+            if (Suggestions.Count >= MaxShown || Suggestions.Any(v => v.Face.FaceId == s.Face.Id)) continue; // clics rapprochés
+            if (!_suggestions.Contains(s)) continue;
+            Suggestions.Add(new FaceSuggestionViewModel(Tile(tiles, s.Face), s.PersonId, names.GetValueOrDefault(s.PersonId, "?"), s.Similarity));
+        }
+    }
+
+    private async Task ReloadPersonsAsync()
+    {
+        var path = main.DatabasePath;
+        _persons = await Task.Run(() =>
+        {
+            using var db = new PhotoDatabase(path);
+            return db.GetPersons().ToList();
+        });
+        await ShowPersonsAsync();
+    }
+
+    /// <summary>
+    /// Après un nouveau nom, les suggestions changent : elles sont recalculées en arrière-plan sur la copie en mémoire
+    /// (la fenêtre reste utilisable ; un calcul plus récent remplace celui-ci).
+    /// </summary>
+    private async Task RecomputeSuggestionsAsync()
+    {
+        _suggestRun?.Cancel();
+        var run = _suggestRun = new CancellationTokenSource();
+        var faces = _faces.ToList();
+        var rejections = _rejections.ToHashSet();
+        try
+        {
+            var result = await Task.Run(() => FaceClustering.Suggest(faces, rejections, cancellationToken: run.Token).ToList(), run.Token);
+            if (run.IsCancellationRequested || IsBusy) return;
+            _suggestions = result;
+            await ShowSuggestionsAsync();
+            UpdateTexts();
+        }
+        catch (OperationCanceledException)
+        {
+            // remplacé par un calcul plus récent
+        }
+    }
+
+    public async Task NameFacesAsync(IReadOnlyList<long> faceIds, string name)
+    {
+        long person = 0;
+        await WriteAsync(db => db.AssignFaces(faceIds, person = db.GetOrCreatePerson(name)));
+        SetFaces(faceIds, person, false);
+        await DropFacesAsync(faceIds);
+        await ReloadPersonsAsync();
+        UpdateTexts();
+        await RecomputeSuggestionsAsync();
+    }
+
+    public async Task ConfirmAsync(FaceSuggestionViewModel suggestion)
+    {
+        long[] ids = [suggestion.Face.FaceId];
+        Suggestions.Remove(suggestion); // réponse immédiate ; la base suit
+        _suggestions.RemoveAll(s => s.Face.Id == ids[0]);
+        UpdateTexts();
+        await WriteAsync(db => db.AssignFaces(ids, suggestion.PersonId));
+        SetFaces(ids, suggestion.PersonId, false);
+        await DropFacesAsync(ids);
+        await RemoveShownSuggestionsAsync(ids.ToHashSet());
+        await ReloadPersonsAsync();
+        UpdateTexts();
+    }
+
+    public async Task RejectAsync(long faceId, long personId)
+    {
+        var shown = Suggestions.FirstOrDefault(s => s.Face.FaceId == faceId && s.PersonId == personId);
+        if (shown is not null) Suggestions.Remove(shown);
+        _suggestions.RemoveAll(s => s.Face.Id == faceId && s.PersonId == personId);
+        UpdateTexts();
+        await WriteAsync(db => db.RejectFace(faceId, personId));
+        _rejections.Add((faceId, personId));
+        var wasNamed = _position.TryGetValue(faceId, out var i) && _faces[i].PersonId == personId;
+        if (wasNamed) SetFaces([faceId], null, false);
+        await RemoveShownSuggestionsAsync(new HashSet<long> { faceId });
+        if (wasNamed) await ReloadPersonsAsync(); // le visage sera regroupé à la prochaine ouverture
+        UpdateTexts();
+    }
+
+    public async Task IgnoreAsync(IReadOnlyList<long> faceIds)
+    {
+        await WriteAsync(db => db.IgnoreFaces(faceIds));
+        var wasNamed = faceIds.Any(id => _position.TryGetValue(id, out var i) && _faces[i].PersonId is not null);
+        SetFaces(faceIds, null, true);
+        await DropFacesAsync(faceIds);
+        if (wasNamed) await ReloadPersonsAsync();
+        UpdateTexts();
+    }
+
+    public async Task RenameAsync(PersonViewModel person, string name)
+    {
+        long target = person.Person.Id;
+        await WriteAsync(db => target = db.RenamePerson(person.Person.Id, name));
+        if (target != person.Person.Id)
+        {
+            // Fusion avec une personne existante.
+            SetFaces(_faces.Where(f => f.PersonId == person.Person.Id).Select(f => f.Id).ToList(), target, false);
+            _rejections = _rejections.Select(r => r.PersonId == person.Person.Id ? (r.FaceId, target) : r).ToHashSet();
+        }
+        await ReloadPersonsAsync();
+        UpdateTexts();
+        await RecomputeSuggestionsAsync();
+    }
+
+    /// <summary>Oublier une personne : ses visages redeviennent sans nom et doivent être regroupés (seulement eux).</summary>
+    public async Task ForgetAsync(PersonViewModel person)
+    {
+        await WriteAsync(db => db.DeletePerson(person.Person.Id));
+        await RefreshAsync();
+    }
 
     public void ShowPhotos(PersonViewModel person)
     {

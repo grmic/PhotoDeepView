@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 2.9.1 — Fenêtre Personnes rapide avec beaucoup de photos
+
+- La comparaison des visages sans nom utilise tous les cœurs du processeur et affiche son avancement en pourcentage.
+- Les groupes de visages sont gardés dans la base : aux ouvertures suivantes, seuls les nouveaux visages sont comparés. **Recalculer les groupes** refait la comparaison complète.
+- **Oui**, **Non**, **Nommer…** et **Ignorer** répondent tout de suite : plus de nouveau calcul complet après chaque réponse, les écritures dans la base se font en arrière-plan.
+- Suggestions « À confirmer » : au plus 64 visages par personne sont comparés (répartis sur toute sa liste).
+- Base : schéma 29 (table `face_groups`, copie de sécurité automatique avant la mise à jour).
+
 ## 2.9.0 — Archive à partager, anonymisée et chiffrée
 
 - **Fichier › Sauvegarde et transfert › Exporter une archive à partager…** : toute la base, les photos affichées ou la sélection, dans une archive `.pdvarchive` préparée sur une copie (la base ouverte n'est jamais modifiée).

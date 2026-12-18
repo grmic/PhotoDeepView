@@ -38,6 +38,9 @@ public partial class PeopleWindow : Window
         await Vm.RefreshAsync();
     }
 
+    /// <summary>Refait la comparaison complète des visages sans nom (les groupes gardés d'une fois à l'autre sont oubliés).</summary>
+    private async void Recompute_Click(object? sender, RoutedEventArgs e) => await Vm.RefreshAsync(recomputeGroups: true);
+
     private void ShowPerson_Click(object? sender, RoutedEventArgs e)
     {
         if (TagOf<PersonViewModel>(sender) is { } person) Vm.ShowPhotos(person);

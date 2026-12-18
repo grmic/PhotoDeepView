@@ -79,6 +79,7 @@ internal static class English
         ["{0} photo(s) n'ont pas encore été examinées (indexées avant cette version, ou option désactivée dans Paramètres)."] = "{0} photo(s) have not been examined yet (indexed before this version, or option turned off in Settings).",
         ["Aucune base ouverte."] = "No database open.",
         ["Comparaison des visages…"] = "Comparing faces…",
+        ["Comparaison des visages… {0:0} %"] = "Comparing faces… {0:0}%",
         ["Personnes nommées ({0})"] = "Named people ({0})",
         ["À confirmer ({0})"] = "To confirm ({0})",
         ["Sans nom ({0} groupe(s))"] = "Unnamed ({0} group(s))",
