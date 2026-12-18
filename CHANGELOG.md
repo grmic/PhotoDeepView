@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.10.4 — Plus de blocage pendant l'indexation avec une grande liste
+
+- Correction de la 2.10.3 : avec des dizaines de milliers de photos affichées, l'ajout des photos indexées recalculait la position de toute la liste après chaque photo. La fenêtre se figeait et l'indexation s'arrêtait. Les positions sont maintenant calculées une seule fois par groupe.
+
 ## 2.10.3 — Priorités de l'IA plus lisibles pendant la description
 
 - Avec des priorités de l'IA et « continuer avec les autres photos », le bandeau annonce maintenant « Description par l'IA : 1528 photo(s) prioritaire(s), puis 93508 autre(s) » au lieu du seul total, qui laissait croire que les priorités étaient ignorées.
