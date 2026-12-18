@@ -615,7 +615,8 @@ public partial class MainViewModel : ViewModelBase
                         yield return path;
                     }
                 }
-                counts = await IndexPathsAsync(L.F("Passe rapide (sans IA) : {0}", title), Remember(paths(token)), counts, token, describe: false);
+                counts = await IndexPathsAsync(L.F("Passe rapide (sans IA) : {0}", title), Remember(paths(token)), counts, token, describe: false,
+                    errorPhase: L.T("Passe rapide"));
                 var queue = Settings.IndexingMode == Core.Settings.IndexingMode.QuickOnly
                     ? Core.Background.PriorityQueue.None : Settings.EffectiveDescriptionPriority;
                 var (pending, plan) = await Task.Run(() =>
@@ -640,7 +641,7 @@ public partial class MainViewModel : ViewModelBase
                 }
                 TaskTotal = pending.Count;
                 TaskDone = 0;
-                counts = await IndexPathsAsync(L.F("Description par l'IA : {0} photo(s)", pending.Count), pending, counts, token, describe: true);
+                counts = await IndexPathsAsync(DescriptionTitle(pending.Count, plan), pending, counts, token, describe: true);
             }
             else
             {
@@ -678,7 +679,7 @@ public partial class MainViewModel : ViewModelBase
     /// au fil de l'eau. Renvoie le nombre d'erreurs et de photos traitées.
     /// </summary>
     private async Task<(int Errors, int Done)> IndexPathsAsync(string title, IEnumerable<string> paths, (int Errors, int Done) counts,
-        CancellationToken token, bool? describe = null)
+        CancellationToken token, bool? describe = null, string? errorPhase = null)
     {
         var ai = describe ?? DescribeWithAi;
         var errors = 0;
@@ -720,7 +721,11 @@ public partial class MainViewModel : ViewModelBase
                 {
                     errors++;
                     // La photo en cours est affichée par serveur ; ici, seulement les erreurs (chemin complet).
-                    TaskDetail = L.F("{0} erreur(s). Dernière : {1} : {2}", errors, p.CurrentPath, p.Error);
+                    // 2.10.3 : les erreurs de la passe rapide restent affichées pendant la description par l'IA ;
+                    // la phase est nommée pour ne pas les croire faites par l'IA sur des photos hors priorités.
+                    TaskDetail = errorPhase is null
+                        ? L.F("{0} erreur(s). Dernière : {1} : {2}", errors, p.CurrentPath, p.Error)
+                        : L.F("{0} : {1} erreur(s). Dernière : {2} : {3}", errorPhase, errors, p.CurrentPath, p.Error);
                 }
                 if (p.PhotoId is { } id) ShowIndexedPhoto(id);
             });

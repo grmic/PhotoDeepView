@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 2.10.3 — Priorités de l'IA plus lisibles pendant la description
+
+- Avec des priorités de l'IA et « continuer avec les autres photos », le bandeau annonce maintenant « Description par l'IA : 1528 photo(s) prioritaire(s), puis 93508 autre(s) » au lieu du seul total, qui laissait croire que les priorités étaient ignorées.
+- Les erreurs de la passe rapide restent affichées pendant la description, mais précédées de « Passe rapide : », pour ne plus les confondre avec des photos décrites par l'IA hors priorités.
+
 ## 2.10.2 — Nature détectée visible dans la liste
 
 - La liste **Nature** de la fiche affiche la nature détectée, par exemple « Automatique (Photo) », au lieu d'un simple « Automatique ».

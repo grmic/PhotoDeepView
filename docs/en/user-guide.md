@@ -153,7 +153,7 @@ You can choose which photos the AI describes first: the 2026 photos, then those 
   - a **filter query** (`person:Marie and rating>=4`, without the `?`) for everything the form does not cover: see [Filter language](#filter-language). A query saved with ★ also becomes a criterion through **Add to the AI description priorities**;
   - the **order within the criterion**: usual order, most recently taken or oldest taken first, or most recently added first.
 - Criteria apply **in the order of the list**: **↑** and **↓** arrows to move them, **Edit…** (or double-click) and **Remove**. A photo counts only once, in the first criterion it matches. Under each criterion, the number of photos without description that match it.
-- **Afterwards**: **Then continue normally with the other photos**, or **Then stop (the other photos wait)** (start again later or change your choice).
+- **Afterwards**: **Then continue normally with the other photos**, or **Then stop (the other photos wait)** (start again later or change your choice). With **continue**, the banner counts all the photos to describe and says how many go first, for example "AI description: 1528 priority photo(s), then 93508 other(s)". To describe only the photos matching the criteria, choose **Then stop**.
 - **Presets**: give the queue a name and **Save as preset**; **Load** puts it back later.
 - The **Apply these priorities to the AI description** box turns the queue on or off without erasing it. The button in the main window reads "AI priorities: N criterion(s)" while it is active.
 

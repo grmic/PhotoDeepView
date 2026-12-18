@@ -62,6 +62,18 @@ public partial class MainViewModel
         return Core.Background.DescriptionPriority.Order(pending, queue, db.IdsMatching);
     }
 
+    /// <summary>
+    /// Titre de la description par l'IA : avec des priorités et « continuer avec les autres », le total compte aussi les
+    /// photos hors critères ; le titre dit combien passent en premier pour que le chiffre ne surprenne pas.
+    /// </summary>
+    private static string DescriptionTitle(int count, PriorityPlan? plan)
+    {
+        var first = plan?.PerRule.Sum() ?? 0;
+        return plan is null || plan.PerRule.Count == 0 || first >= count
+            ? L.F("Description par l'IA : {0} photo(s)", count)
+            : L.F("Description par l'IA : {0} photo(s) prioritaire(s), puis {1} autre(s)", first, count - first);
+    }
+
     private static string PlanNote(PriorityPlan plan) =>
         plan.PerRule.Count == 0 ? string.Empty
         : L.F("Priorités : {0} photo(s) d'abord ({1}).", plan.PerRule.Sum(), string.Join(", ", plan.PerRule))
