@@ -394,4 +394,10 @@
   <data name="SettingsServerWait" xml:space="preserve"><value>Attente maximale d'un serveur d'IA injoignable (minutes)</value></data>
   <data name="SettingsServerWaitHelp" xml:space="preserve"><value>Si LM Studio ou Ollama ne répond plus (fermé, ordinateur en veille, réseau coupé), PhotoDeepView contrôle le serveur à intervalles croissants (5 s, 10 s, 20 s… jusqu'à 2 min) et reprend dès qu'il répond. Avec plusieurs serveurs, les autres continuent et reprennent la photo en attente. Au-delà de cette durée, l'indexation s'arrête proprement ; les photos restantes seront traitées à la prochaine.</value></data>
   <data name="MenuErrorLog" xml:space="preserve"><value>Journal des erreurs…</value></data>
+  <data name="PhotoFoldersToggleTip" xml:space="preserve"><value>Replier ou déplier la liste des dossiers</value></data>
+  <data name="TaskBannerToggleTip" xml:space="preserve"><value>Replier ou déplier le détail de la tâche</value></data>
+  <data name="FreezeResults" xml:space="preserve"><value>Figer la vue</value></data>
+  <data name="FreezeResultsTip" xml:space="preserve"><value>Pendant l'indexation, la liste ou la grille ne change plus : les nouvelles images s'affichent quand vous cliquez sur le bouton ou décochez la case.</value></data>
+  <data name="MenuPrint" xml:space="preserve"><value>Imprimer…</value></data>
+  <data name="MenuBenchmark" xml:space="preserve"><value>Performances des modèles…</value></data>
 </root>

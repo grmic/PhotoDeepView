@@ -394,4 +394,10 @@
   <data name="SettingsServerWait" xml:space="preserve"><value>Maximum wait for an unreachable AI server (minutes)</value></data>
   <data name="SettingsServerWaitHelp" xml:space="preserve"><value>If LM Studio or Ollama stops responding (closed, computer asleep, network down), PhotoDeepView checks the server at growing intervals (5 s, 10 s, 20 s… up to 2 min) and resumes as soon as it responds. With several servers, the others keep going and take over the waiting photo. After this time, indexing stops cleanly; the remaining photos will be processed next time.</value></data>
   <data name="MenuErrorLog" xml:space="preserve"><value>Error log…</value></data>
+  <data name="PhotoFoldersToggleTip" xml:space="preserve"><value>Collapse or expand the folder list</value></data>
+  <data name="TaskBannerToggleTip" xml:space="preserve"><value>Collapse or expand the task details</value></data>
+  <data name="FreezeResults" xml:space="preserve"><value>Freeze view</value></data>
+  <data name="FreezeResultsTip" xml:space="preserve"><value>While indexing, the list or grid stops changing: new images appear when you click the button or untick the box.</value></data>
+  <data name="MenuPrint" xml:space="preserve"><value>Print…</value></data>
+  <data name="MenuBenchmark" xml:space="preserve"><value>Model performance…</value></data>
 </root>

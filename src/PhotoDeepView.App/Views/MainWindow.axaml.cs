@@ -408,6 +408,10 @@ public partial class MainWindow : Window
         var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive } };
         var slideshow = new NativeMenuItem(Strings.MenuSlideshow);
         slideshow.Click += (_, _) => ShowViewer(play: true);
+        // 2.2 : durée des réponses par modèle et par serveur, et test de vitesse.
+        var benchmark = new NativeMenuItem(Strings.MenuBenchmark);
+        benchmark.Click += (_, _) => new BenchmarkWindow(Vm,
+            ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Path).ToList() ?? []).Show(this);
         var statistics = new NativeMenuItem(Strings.MenuStatistics);
         statistics.Click += (_, _) => RunSafely(() => new StatisticsWindow(Vm.DatabasePath).ShowDialog(this));
         var exportPdf = new NativeMenuItem(Strings.MenuExportPdf);
@@ -418,6 +422,9 @@ public partial class MainWindow : Window
         exportHtml.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Html));
         var exportCopy = new NativeMenuItem(Strings.MenuExportCopy);
         exportCopy.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Copy));
+        // 2.2 : impression de la planche-contact (sélection ou liste affichée).
+        var print = new NativeMenuItem(Strings.MenuPrint) { Gesture = new KeyGesture(Key.P, PlatformCommand) };
+        print.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.ContactSheet, print: true));
         var export = new NativeMenuItem(Strings.MenuExport) { Menu = new NativeMenu { exportPdf, exportCsv, exportHtml, exportCopy } };
         var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
         quit.Click += (_, _) => Close();
@@ -444,7 +451,9 @@ public partial class MainWindow : Window
             sales,
             slideshow,
             statistics,
+            benchmark,
             export,
+            print,
             backup,
             checkFiles,
             settings,
@@ -708,7 +717,7 @@ public partial class MainWindow : Window
     /// Export (planche-contact PDF, CSV, copie) des photos sélectionnées ou de toute la liste affichée.
     /// Seul le fichier ou le dossier choisi par l'utilisateur est écrit ; les photos ne sont jamais modifiées.
     /// </summary>
-    private async Task ExportAsync(ExportKind kind)
+    private async Task ExportAsync(ExportKind kind, bool print = false)
     {
         var selected = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? [];
         var listed = Vm.Results.Select(i => i.Photo.Id).ToList();
@@ -743,6 +752,13 @@ public partial class MainWindow : Window
         }
 
         var pdf = kind == ExportKind.ContactSheet;
+        if (pdf && print)
+        {
+            var printPath = Path.Combine(MainViewModel.PrintFolder(),
+                SafeFileName(request.Sheet.Title) + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + ".pdf");
+            await Vm.ExportContactSheetAsync(ids, printPath, request.Sheet, collection, print: true);
+            return;
+        }
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = pdf ? Strings.MenuExportPdf : Strings.MenuExportCsv,

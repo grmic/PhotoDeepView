@@ -41,8 +41,24 @@ public sealed class IndexingPipeline(
     /// <summary>Le serveur d'IA de ce pipeline est en panne et le client attend son retour.</summary>
     internal bool IsWaitingForServer => visionClient is IServerAware aware && aware.IsWaitingForServer;
 
-    /// <summary>Adresse du serveur d'IA, pour le journal des erreurs.</summary>
-    private string? ServerName => visionClient is null ? null : visionSettings.Endpoint.Authority;
+    /// <summary>Adresse du serveur d'IA (journal des erreurs, vitesse par serveur) ; « local » sans IA.</summary>
+    public string ServerName => visionClient is null ? LocalServer : visionSettings.Endpoint.Authority;
+
+    /// <summary>Nom du « serveur » quand l'indexation se fait sans IA.</summary>
+    public const string LocalServer = "local";
+
+    /// <summary>Durée d'une réponse du modèle, pour la fenêtre Performances des modèles. Une mesure perdue n'est pas grave.</summary>
+    private void RecordTiming(string task, TimeSpan elapsed, bool ok)
+    {
+        try
+        {
+            database.AddModelTiming(ServerName, visionSettings.Model, task, elapsed.TotalSeconds, ok);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            // Base occupée : la mesure est simplement perdue.
+        }
+    }
 
     /// <summary>Empreinte visuelle (doublons et photos semblables), calculée en local pendant l'indexation.</summary>
     public Duplicates.VisualFingerprinter? Fingerprinter { get; init; }
@@ -130,7 +146,8 @@ public sealed class IndexingPipeline(
     /// <see cref="ServerUnavailableException"/> remonte (les photos restantes seront traitées à la prochaine indexation).
     /// </summary>
     public static async Task RunParallelAsync(IReadOnlyList<IndexingPipeline> workers, IEnumerable<string> paths,
-        IProgress<IndexingProgress>? progress = null, CancellationToken cancellationToken = default, PauseController? pause = null)
+        IProgress<IndexingProgress>? progress = null, CancellationToken cancellationToken = default, PauseController? pause = null,
+        IProgress<Background.WorkerActivity>? activity = null)
     {
         if (workers.Count == 0) throw new ArgumentException("Au moins un pipeline.", nameof(workers));
         var excluded = new HashSet<string>(workers[0].Database.GetExclusions(), StringComparer.OrdinalIgnoreCase);
@@ -178,6 +195,7 @@ public sealed class IndexingPipeline(
                     continue;
                 }
                 slot.Busy = true;
+                activity?.Report(new Background.WorkerActivity(worker.ServerName, path, Finished: false));
                 try
                 {
                     var id = await worker.ProcessAsync(path, slot.Token).ConfigureAwait(false);
@@ -201,13 +219,14 @@ public sealed class IndexingPipeline(
                 }
                 catch (Exception ex)
                 {
-                    var message = ErrorLog.Report(L.T("Indexation"), ex, worker.ServerName is { } server ? $"{path} ({server})" : path);
+                    var message = ErrorLog.Report(L.T("Indexation"), ex, $"{path} ({worker.ServerName})");
                     progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, message,
                         worker.Database.GetByPath(path)?.Id));
                 }
                 finally
                 {
                     slot.Busy = false;
+                    activity?.Report(new Background.WorkerActivity(worker.ServerName, path, Finished: true));
                 }
             }
         }
@@ -332,7 +351,18 @@ public sealed class IndexingPipeline(
             var stamp = database.GetUpdatedStamp(id);
             var image = await imagePreparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
             var prompt = PromptBuilder.Build(visionSettings.Language, visionSettings.DescriptionPrompt);
-            var description = await visionClient.DescribeAsync(image, prompt, cancellationToken).ConfigureAwait(false);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            string description;
+            try
+            {
+                description = await visionClient.DescribeAsync(image, prompt, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                RecordTiming(PhotoDatabase.TimingDescription, watch.Elapsed, ok: false);
+                throw;
+            }
+            RecordTiming(PhotoDatabase.TimingDescription, watch.Elapsed, ok: true);
             // La fiche est consultable pendant l'indexation : si l'utilisateur la modifie pendant la réponse du modèle,
             // sa modification l'emporte. Seuls les champs de description sont écrits.
             database.SetAiDescription(id, description, visionSettings.Language, visionSettings.Model, prompt, stamp);
@@ -364,8 +394,10 @@ public sealed class IndexingPipeline(
             return;
         }
         var stamp = database.GetElements(id).Stamp;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         await new Content.ContentAnalyzer(database, visionClient, imagePreparer, visionSettings)
             .AnalyzeImageAsync(id, image, stamp, overwriteUserEdited: false, cancellationToken).ConfigureAwait(false);
+        RecordTiming(PhotoDatabase.TimingElements, watch.Elapsed, ok: database.GetElements(id).Error is null);
     }
 
     /// <summary>Un format illisible ne doit pas bloquer l'indexation : la couleur reste « non analysée ».</summary>

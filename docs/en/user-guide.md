@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.1.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.2.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -16,6 +16,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
 
 1. [Before you start](#1-before-you-start)
 2. [Indexing a photo folder](#2-indexing-a-photo-folder)
+   - [Following the indexing](#following-the-indexing)
    - [Indexing a website](#2a-indexing-a-website)
 3. [Browsing and searching](#3-browsing-and-searching)
    - [Filtering by location](#filtering-by-location)
@@ -32,6 +33,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
    - [Duplicates and similar photos](#8a-duplicates-and-similar-photos)
    - [People](#8b-people)
    - [Exporting](#8c-exporting)
+      - [Printing](#printing)
    - [Series and projects](#8d-series-and-projects)
    - [Hierarchical keywords](#8e-hierarchical-keywords)
    - [External drives and missing files](#8f-external-drives-and-missing-files)
@@ -41,6 +43,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
 9. [Index databases](#9-index-databases)
    - [Backing up and transferring the database](#backing-up-and-transferring-the-database)
    - [Statistics](#database-statistics)
+   - [Model performance](#9a-model-performance)
 10. [Settings](#10-settings)
 11. [Supported formats](#11-supported-formats)
 12. [Troubleshooting](#12-troubleshooting)
@@ -98,6 +101,15 @@ In both cases, everything already processed stays saved. A new indexing of the s
 **Watching folders (option, off by default).** Tick **Watch these folders and index new photos automatically** under the folder list. While PhotoDeepView is open, photos added or changed in these folders are indexed on their own, about ten seconds after the copy ends (for example after emptying a memory card). The banner shows "Watching: n new or changed photo(s)". If another task is already running, the new photos wait until it is finished. A photo deleted or renamed outside the software is never removed from the database. For photos added while the software was closed, start an indexing: only new or changed photos are processed.
 
 **Indexing again.** A photo changed on disk is processed again. The corrections you made by hand in a record are kept.
+
+### Following the indexing
+
+During indexing, the blue banner shows the speed next to the counter, for example "12 images/min (last 5 min) · 10 since start". Paused time is not counted.
+
+- **One line per AI server**: its address, its IP address in brackets, the full path of the current photo and its speed, for example "192.168.1.20:1234 (192.168.1.20)  /full/path/photo.jpg  6 images/min · 42 photo(s)". Without AI, the line reads "this computer (no AI)".
+- **Errors** only appear if there are any, with their number and the last one.
+- **Collapse the banner** with the **▾** button (then **▸** to open it again): it then fits on one line with the title, the counter and the speed. The **Photo folders** area collapses the same way and shows "N folder(s): names". Both choices are remembered from one session to the next.
+- **Freeze view**: this box, above the list, stops the list or grid from changing during indexing. A "N new image(s): show" button adds them when you decide. Unticking the box does the same.
 
 ## 2a. Indexing a website
 
@@ -588,6 +600,10 @@ Before each export, PhotoDeepView asks which photos to export: **the selected ph
 
 **Export works during indexing or analysis.** It does not use the AI model: it appears in its own green banner, under the indexing one, with its progress bar and its **Stop** button, and it neither slows down nor interrupts indexing. One export at a time. Likewise, duplicates, people, collections, search and the record stay usable during indexing. Only the other background tasks (new description, detailed analysis, computing missing fingerprints or faces) wait for the current one to finish: a message says so in the status line.
 
+### Printing
+
+**File › Print…** (Cmd+P / Ctrl+P) prepares the PDF contact sheet of the selected photos or of the list shown, then opens it in the system PDF viewer. Choose the printer and print from that viewer. The window offers the same options as the contact sheet export (title, photos per row, attributes, long texts). The PDFs are kept for 7 days in the `impression` folder of the data folder, then deleted.
+
 ## 8d. Series and projects
 
 A **series** (or project) gathers photos you choose, in the order you want: an exhibition, a book, a story, a selection for a competition. Menu **File › Series and projects…**. The window stays open next to the main window.
@@ -782,6 +798,23 @@ To go back after an import, open the `.bak` copy (File › Open database…, aft
 - breakdowns as bars: by capture year, camera, folder, format, rendering (colour, black and white, toned) and AI model that wrote the descriptions. The longest lists keep the first 11 rows, and the rest is grouped under "Others".
 
 ![Statistics](../images/en/statistiques.png)
+
+## 9a. Model performance
+
+**File › Model performance…** compares how long each model takes to answer on each server. Measurements are taken during indexing (description) and detailed analysis, with nothing more to do.
+
+**Measurements by model and server.** Choose the period: All measurements, Last 30 days, Last 7 days or Last 24 hours. The table gives, for each server, model and task (Description, Detailed analysis, Speed test):
+
+- Answers and Failures;
+- Average (s), Median (s), Fastest (s) and Slowest (s);
+- Images/min: the speed of one server processing one photo at a time;
+- Last measurement.
+
+The fastest model for each task is shown in bold. Image preparation time is not counted.
+
+**Speed test.** Tick the servers to compare: they describe the same photos, one after the other. Choose random photos (a number from 1 to 50, 5 by default) or "Use the N selected photo(s)", then click **Run test**. Only the durations are recorded: descriptions are never saved and records do not change. Avoid running an indexing at the same time: the measurements would be skewed.
+
+**Clear measurements** resets the counters. The button asks for a second click: "Confirm clearing all measurements".
 
 ## 10. Settings
 

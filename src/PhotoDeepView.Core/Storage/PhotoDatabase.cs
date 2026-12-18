@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 24;
+    public const int SchemaVersion = 25;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -387,6 +387,23 @@ public sealed partial class PhotoDatabase : IDisposable
                     ai_score     REAL,
                     PRIMARY KEY (photo_id, candidate_id)
                 );
+                """, tx);
+        }
+
+        if (current < 25)
+        {
+            // 2.2 : durée de chaque réponse du modèle, par serveur et par modèle (fenêtre Performances des modèles).
+            Execute("""
+                CREATE TABLE IF NOT EXISTS model_timings (
+                    id         INTEGER PRIMARY KEY,
+                    server     TEXT NOT NULL,
+                    model      TEXT NOT NULL,
+                    task       TEXT NOT NULL,
+                    seconds    REAL NOT NULL,
+                    ok         INTEGER NOT NULL,
+                    at_utc     TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_model_timings_model ON model_timings(model, server, task);
                 """, tx);
         }
 

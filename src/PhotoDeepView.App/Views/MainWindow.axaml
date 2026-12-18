@@ -37,8 +37,12 @@
         <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
             <!-- Dossiers de photos à indexer, chacun avec son option « sous-dossiers » -->
             <Grid ColumnDefinitions="160,*,Auto" ColumnSpacing="8">
-                <TextBlock Text="{x:Static r:Strings.PhotoFolders}" VerticalAlignment="Top" Margin="0,6,0,0" />
-                <StackPanel Grid.Column="1" Spacing="4">
+                <!-- 2.2 : zone repliable pour gagner de la place -->
+                <Button Content="{Binding PhotoFoldersHeader}" Command="{Binding TogglePhotoFoldersCommand}" VerticalAlignment="Top"
+                        Background="Transparent" Padding="0,6,0,0" ToolTip.Tip="{x:Static r:Strings.PhotoFoldersToggleTip}" />
+                <TextBlock Grid.Column="1" Text="{Binding PhotoFoldersSummary}" IsVisible="{Binding PhotoFoldersCollapsed}"
+                           Opacity="0.7" VerticalAlignment="Top" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding PhotoFoldersExpanded}">
                     <TextBlock Text="{x:Static r:Strings.PhotoFoldersEmpty}" IsVisible="{Binding HasNoPhotoFolder}" Opacity="0.7"
                                VerticalAlignment="Center" Margin="0,6,0,0" />
                     <ItemsControl ItemsSource="{Binding PhotoFolders}" MaxHeight="130">
@@ -61,7 +65,8 @@
                               ToolTip.Tip="{x:Static r:Strings.WatchFoldersTip}" />
                     <TextBlock Text="{Binding WatchStatus}" IsVisible="{Binding HasWatchStatus}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Content="{x:Static r:Strings.AddPhotoFolder}" Click="BrowsePhotos_Click" VerticalAlignment="Top" />
+                <Button Grid.Column="2" Content="{x:Static r:Strings.AddPhotoFolder}" Click="BrowsePhotos_Click" VerticalAlignment="Top"
+                        IsVisible="{Binding PhotoFoldersExpanded}" />
             </Grid>
 
             <WrapPanel ItemSpacing="8" LineSpacing="8">
@@ -73,19 +78,47 @@
             <!-- Tâche de fond en cours : visible tant qu'elle tourne, quoi que fasse l'utilisateur -->
             <Border IsVisible="{Binding IsRunning}" Background="#264A90E2" BorderBrush="#804A90E2" BorderThickness="1"
                     CornerRadius="6" Padding="10,8">
-                <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-                    <TextBlock Text="{Binding TaskHeader}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Grid.RowSpan="2" Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}"
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                    <!-- 2.2 : repliable, il ne reste alors qu'une ligne (titre, compteur, vitesse) -->
+                    <Button Content="{Binding TaskBannerToggleLabel}" Command="{Binding ToggleTaskBannerCommand}"
+                            Background="Transparent" Padding="4,0" VerticalAlignment="Center"
+                            ToolTip.Tip="{x:Static r:Strings.TaskBannerToggleTip}" />
+                    <WrapPanel Grid.Column="1" ItemSpacing="12" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TaskHeader}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TaskCounter}" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding TaskBannerCollapsed}" />
+                        <TextBlock Text="{Binding TaskSpeed}" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding TaskBannerCollapsed}" />
+                    </WrapPanel>
+                    <Button Grid.Column="2" Grid.RowSpan="2" Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}"
                             MinWidth="100" VerticalAlignment="Center" />
-                    <Button Grid.Column="2" Grid.RowSpan="2" Content="{x:Static r:Strings.Stop}" Command="{Binding CancelCommand}"
+                    <Button Grid.Column="3" Grid.RowSpan="2" Content="{x:Static r:Strings.Stop}" Command="{Binding CancelCommand}"
                             VerticalAlignment="Center" />
-                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" IsVisible="{Binding TaskBannerExpanded}">
                         <ProgressBar Minimum="0" Maximum="{Binding TaskTotal}" Value="{Binding TaskDone}"
                                      IsIndeterminate="{Binding TaskIndeterminate}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding TaskCounter}" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding TaskSpeed}" FontSize="12" VerticalAlignment="Center" FontWeight="SemiBold" />
                     </Grid>
-                    <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding TaskDetail}" FontSize="12" Opacity="0.8"
-                               TextWrapping="Wrap" />
+                    <!-- 2.2 : fichier en cours, chemin complet, une ligne par serveur avec son adresse IP et sa vitesse -->
+                    <ItemsControl Grid.Row="2" Grid.ColumnSpan="4" ItemsSource="{Binding WorkerLines}">
+                        <ItemsControl.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="TaskBannerExpanded" />
+                                <Binding Path="HasWorkerLines" />
+                            </MultiBinding>
+                        </ItemsControl.IsVisible>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WorkerLine">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,1">
+                                    <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <SelectableTextBlock Grid.Column="1" Text="{Binding CurrentPath}" FontSize="12" Opacity="0.8"
+                                                         TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding CurrentPath}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Speed}" FontSize="12" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Grid.Row="3" Grid.ColumnSpan="4" Text="{Binding TaskDetail}" FontSize="12" Opacity="0.8"
+                               TextWrapping="Wrap" IsVisible="{Binding TaskBannerExpanded}" />
                 </Grid>
             </Border>
 
@@ -216,6 +249,11 @@
                             </Flyout>
                         </DropDownButton.Flyout>
                     </DropDownButton>
+                    <!-- 2.2 : figer la liste pendant l'indexation, les nouvelles images attendent un clic -->
+                    <Button DockPanel.Dock="Right" Content="{Binding PendingNewLabel}" Command="{Binding ShowNewImagesCommand}"
+                            IsVisible="{Binding HasPendingNew}" Classes="accent" Margin="8,0,0,0" />
+                    <CheckBox DockPanel.Dock="Right" Content="{x:Static r:Strings.FreezeResults}" IsChecked="{Binding FreezeResults}"
+                              ToolTip.Tip="{x:Static r:Strings.FreezeResultsTip}" Margin="8,0,0,0" />
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <ToggleButton Content="{x:Static r:Strings.ViewList}" IsChecked="{Binding IsListView, Mode=OneWay}"
                                       Click="ViewList_Click" ToolTip.Tip="{x:Static r:Strings.ViewListTip}" />
