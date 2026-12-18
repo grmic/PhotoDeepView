@@ -364,6 +364,7 @@ public class PhotoDatabaseTests
         c.Open();
         using var cmd = c.CreateCommand();
         cmd.CommandText = """
+            DROP TABLE model_timings;
             DROP TABLE web_image_pages;
             DROP TABLE web_candidates;
             DROP TABLE web_images;

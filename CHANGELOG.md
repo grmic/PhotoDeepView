@@ -1,5 +1,15 @@
 # Historique des versions
 
+## 2.2.0 — Suivi et confort
+
+- **Vitesse en direct** : pendant l'indexation, le bandeau affiche à côté du compteur le nombre d'images par minute sur les 5 dernières minutes et depuis le début (le temps de pause n'est pas compté).
+- **Photo en cours et vitesse par serveur** : une ligne par serveur d'IA, avec son adresse et son adresse IP entre parenthèses, le chemin complet de la photo en cours et sa vitesse (images/min et nombre de photos traitées). Sans IA, la ligne s'appelle « cet ordinateur ». Les erreurs n'apparaissent plus que s'il y en a, avec leur nombre et la dernière.
+- **Bandeau d'indexation repliable** (bouton ▾/▸) : replié, il tient sur une ligne avec le titre, le compteur et la vitesse. **Zone « Dossiers de photos » repliable** : repliée, elle montre le nombre de dossiers. Les deux choix sont gardés d'une fois à l'autre.
+- **Figer la vue** : case au-dessus de la liste. Cochée, la liste ou la grille ne change plus pendant l'indexation ; un bouton « N nouvelle(s) image(s) : afficher » les ajoute quand vous le décidez (décocher la case fait de même).
+- **Fichier › Imprimer…** (Cmd+P / Ctrl+P) : prépare la planche-contact PDF des photos sélectionnées ou de la liste, puis l'ouvre dans le lecteur PDF du système pour choisir l'imprimante et imprimer. Ces PDF sont gardés 7 jours dans le dossier `impression` des données.
+- **Fichier › Performances des modèles…** : durée des réponses de chaque modèle sur chaque serveur, mesurée pendant l'indexation (description) et l'analyse détaillée : nombre de réponses, échecs, moyenne, médiane, plus rapide, plus lente, images par minute, dernière mesure, avec un choix de période. Un **test de vitesse** fait décrire les mêmes photos (tirées au hasard, ou la sélection) par les serveurs cochés, l'un après l'autre, sans rien enregistrer dans les fiches. « Effacer les mesures » remet les compteurs à zéro.
+- Base en version 25 (table `model_timings`, sauvegarde automatique avant migration).
+
 ## 2.1.0 — Fiabilité
 
 - **Reconnexion automatique aux serveurs d'IA** : si LM Studio ou Ollama ne répond plus pendant une tâche (application fermée, ordinateur en veille, réseau coupé), la photo n'est plus comptée en erreur. PhotoDeepView contrôle le serveur à intervalles croissants (5 s, 10 s, 20 s, 40 s, 1 min, puis toutes les 2 min) avec une requête légère (liste des modèles) et renvoie la demande dès qu'il répond. Un bandeau orange indique le serveur en panne, la cause, la durée et le prochain contrôle, puis « reconnecté ». Un serveur occupé (erreurs 429, 500, 502, 503, 504) a droit à deux nouvelles tentatives ; un délai dépassé avec un serveur qui répond reste une erreur pour cette photo (modèle trop lent).

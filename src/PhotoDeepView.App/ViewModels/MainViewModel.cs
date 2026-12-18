@@ -89,6 +89,10 @@ public partial class MainViewModel : ViewModelBase
         DescribeWithAi = Settings.DescribeWithAi;
         ModelGate.Shared.InteractiveChanged += OnInteractiveChanged;
         WatchServerHealth();
+        TaskBannerCollapsed = Settings.TaskBannerCollapsed;
+        PhotoFoldersCollapsed = Settings.PhotoFoldersCollapsed;
+        FreezeResults = Settings.FreezeResultsDuringIndexing;
+        PhotoFolders.CollectionChanged += (_, _) => OnPropertyChanged(nameof(PhotoFoldersSummary));
         string? databaseError = null;
         try
         {
@@ -179,7 +183,11 @@ public partial class MainViewModel : ViewModelBase
 
     public string PauseLabel => IsPaused ? Resources.Strings.Resume : Resources.Strings.Pause;
 
-    partial void OnIsPausedChanged(bool value) => OnPropertyChanged(nameof(TaskHeader));
+    partial void OnIsPausedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(TaskHeader));
+        PauseMonitoring(value);
+    }
 
     // Bandeau de la tâche de fond (indexation, analyse détaillée, nouvelle description) : toujours visible pendant
     // qu'elle tourne, quoi que fasse l'utilisateur (recherche, fiche, chat), avec Pause et Arrêter.
@@ -642,19 +650,24 @@ public partial class MainViewModel : ViewModelBase
 
             var progress = new Progress<IndexingProgress>(p =>
             {
-                if (p.Error is not null) errors++;
                 done = Math.Max(done, p.Processed);
                 _indexedSoFar = done;
                 TaskDone = done;
-                TaskDetail = L.F("{0} erreur(s) — {1}", errors, Path.GetFileName(p.CurrentPath))
-                    + (p.Error is null ? string.Empty : $" : {p.Error}");
+                if (p.Error is not null)
+                {
+                    errors++;
+                    // La photo en cours est affichée par serveur ; ici, seulement les erreurs (chemin complet).
+                    TaskDetail = L.F("{0} erreur(s). Dernière : {1} : {2}", errors, p.CurrentPath, p.Error);
+                }
                 if (p.PhotoId is { } id) ShowIndexedPhoto(id);
             });
-            await IndexingPipeline.RunParallelAsync(workers, paths, progress, token, _pause);
+            var activity = StartMonitoring(workers.Select(w => w.ServerName));
+            await IndexingPipeline.RunParallelAsync(workers, paths, progress, token, _pause, activity);
             return (counts.Errors + errors, counts.Done + done);
         }
         finally
         {
+            StopMonitoring();
             foreach (var db in databases) db.Dispose();
         }
     }
@@ -692,6 +705,7 @@ public partial class MainViewModel : ViewModelBase
             using var db = new PhotoDatabase(DatabasePath);
             var photo = db.GetById(id);
             if (photo is null || !db.Matches(id, SearchText, CurrentLocationScope)) return;
+            if (HoldIndexedPhoto(id)) return; // liste figée : « N nouvelles images »
             // Recherche en langage naturel affichée : son classement ne doit pas être bousculé.
             if (NaturalLanguageSearch && !string.IsNullOrWhiteSpace(SearchText)) return;
 
@@ -1034,7 +1048,8 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Planche-contact PDF, en tâche de fond (les vignettes sont recalculées depuis les fichiers).</summary>
-    public async Task ExportContactSheetAsync(IReadOnlyList<long> ids, string path, Core.Export.ContactSheetOptions options, string? collection = null)
+    public async Task ExportContactSheetAsync(IReadOnlyList<long> ids, string path, Core.Export.ContactSheetOptions options, string? collection = null,
+        bool print = false)
     {
         if (BeginExport(L.T("Planche-contact PDF"), ids.Count) is not { } token) return;
         try
@@ -1043,7 +1058,14 @@ public partial class MainViewModel : ViewModelBase
             // Créé ici, sur le fil de l'interface, pour que l'avancement y soit rapporté.
             var progress = new Progress<int>(n => { ExportDone = n; ExportDetail = n <= items.Count && n > 0 ? items[n - 1].FileName : string.Empty; });
             await Task.Run(() => Core.Export.ContactSheet.CreateAsync(path, items, options, progress, token));
-            Status = L.F("Planche-contact enregistrée : {0} photo(s) dans {1}", items.Count, path);
+            if (print)
+            {
+                // 2.2 « Imprimer » : le PDF s'ouvre dans le lecteur du système, qui offre l'impression
+                // avec le choix de l'imprimante, du papier et des marges.
+                Status = Core.Platform.FileLauncher.OpenDocument(path)
+                         ?? L.F("Planche-contact ouverte pour l'impression ({0} photo(s)) : imprimez-la depuis le lecteur PDF.", items.Count);
+            }
+            else Status = L.F("Planche-contact enregistrée : {0} photo(s) dans {1}", items.Count, path);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

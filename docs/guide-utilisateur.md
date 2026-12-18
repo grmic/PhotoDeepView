@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.1.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.2.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -14,6 +14,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
 
 1. [Avant de commencer](#1-avant-de-commencer)
 2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
+   - [Suivre l'indexation](#suivre-lindexation)
    - [Indexer un site web](#2-bis-indexer-un-site-web)
 3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
    - [Filtrer par emplacement](#filtrer-par-emplacement)
@@ -30,6 +31,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
    - [Doublons et photos similaires](#8-bis-doublons-et-photos-similaires)
    - [Personnes](#8-ter-personnes)
    - [Exporter](#8-quater-exporter)
+      - [Imprimer](#imprimer)
    - [Séries et projets](#8-quinquies-séries-et-projets)
    - [Mots-clés hiérarchiques](#8-sexies-mots-clés-hiérarchiques)
    - [Disques externes et fichiers introuvables](#8-septies-disques-externes-et-fichiers-introuvables)
@@ -39,6 +41,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
 9. [Les bases d'indexation](#9-les-bases-dindexation)
    - [Sauvegarder et transférer la base](#sauvegarder-et-transférer-la-base)
    - [Statistiques](#statistiques-de-la-base)
+   - [Performances des modèles](#9-bis-performances-des-modèles)
 10. [Paramètres](#10-paramètres)
 11. [Formats pris en charge](#11-formats-pris-en-charge)
 12. [En cas de problème](#12-en-cas-de-problème)
@@ -96,6 +99,15 @@ Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvell
 **Surveiller les dossiers (option, désactivée par défaut).** Cochez **Surveiller ces dossiers et indexer automatiquement les nouvelles photos** sous la liste des dossiers. Tant que PhotoDeepView est ouvert, les photos ajoutées ou modifiées dans ces dossiers sont indexées toutes seules, une dizaine de secondes après la fin de la copie (par exemple après avoir vidé une carte mémoire). Le bandeau affiche « Surveillance : n photo(s) nouvelle(s) ou modifiée(s) ». Si une autre tâche tourne déjà, les nouvelles photos attendent qu'elle soit finie. Une photo supprimée ou renommée en dehors du logiciel n'est jamais retirée de la base. Pour les photos ajoutées pendant que le logiciel était fermé, lancez une indexation : seules les photos nouvelles ou modifiées sont traitées.
 
 **Réindexer.** Une photo modifiée sur le disque est retraitée. Les corrections que vous avez faites à la main dans une fiche sont conservées.
+
+### Suivre l'indexation
+
+Pendant l'indexation, le bandeau bleu donne la vitesse à côté du compteur, par exemple « 12 images/min (5 dernières min) · 10 depuis le début ». Le temps de pause n'est pas compté.
+
+- **Une ligne par serveur d'IA** : son adresse, son adresse IP entre parenthèses, le chemin complet de la photo en cours et sa vitesse, par exemple « 192.168.1.20:1234 (192.168.1.20)  /chemin/complet/photo.jpg  6 images/min · 42 photo(s) ». Sans IA, la ligne s'appelle « cet ordinateur (sans IA) ».
+- **Les erreurs** n'apparaissent que s'il y en a, avec leur nombre et la dernière.
+- **Replier le bandeau** avec le bouton **▾** (puis **▸** pour le rouvrir) : il tient alors sur une ligne avec le titre, le compteur et la vitesse. La zone **Dossiers de photos** se replie de la même façon et montre « N dossier(s) : noms ». Ces deux choix sont gardés d'une fois à l'autre.
+- **Figer la vue** : cette case, au-dessus de la liste, empêche la liste ou la grille de changer pendant l'indexation. Un bouton « N nouvelle(s) image(s) : afficher » les ajoute quand vous le décidez. Décocher la case fait de même.
 
 ## 2 bis. Indexer un site web
 
@@ -579,6 +591,10 @@ Avant chaque export, PhotoDeepView demande quelles photos exporter : **les photo
 
 **L'export fonctionne pendant une indexation ou une analyse.** Il n'utilise pas le modèle d'IA : il s'affiche dans son propre bandeau vert, sous celui de l'indexation, avec sa barre de progression et son bouton **Arrêter**, et ne ralentit ni n'interrompt l'indexation. Un seul export à la fois. De même, les doublons, les personnes, les collections, la recherche et la fiche restent utilisables pendant l'indexation. Seules les autres tâches de fond (nouvelle description, analyse détaillée, calcul des empreintes ou des visages manquants) attendent la fin de celle en cours : un message l'indique dans la ligne d'état.
 
+### Imprimer
+
+**Fichier › Imprimer…** (Cmd+P / Ctrl+P) prépare la planche-contact PDF des photos sélectionnées ou de la liste affichée, puis l'ouvre dans le lecteur PDF du système. Choisissez l'imprimante et imprimez depuis ce lecteur. La fenêtre propose les mêmes options que l'export de la planche-contact (titre, photos par ligne, attributs, textes longs). Les PDF sont gardés 7 jours dans le dossier `impression` des données, puis supprimés.
+
 ## 8 quinquies. Séries et projets
 
 Une **série** (ou un projet) rassemble des photos choisies par vous, dans l'ordre que vous voulez : une exposition, un livre, un reportage, une sélection pour un concours. Menu **Fichier › Séries et projets…**. La fenêtre reste ouverte à côté de la fenêtre principale.
@@ -773,6 +789,23 @@ Pour revenir en arrière après un import, ouvrez la copie `.bak` (Fichier › O
 - des répartitions en barres : par année de prise de vue, par appareil, par dossier, par format, par rendu (couleur, noir et blanc, viré) et par modèle d'IA ayant écrit les descriptions. Les listes les plus longues gardent les 11 premières lignes, le reste est regroupé dans « Autres ».
 
 ![Statistiques](images/statistiques.png)
+
+## 9 bis. Performances des modèles
+
+**Fichier › Performances des modèles…** compare la durée des réponses de chaque modèle sur chaque serveur. Les mesures sont prises pendant l'indexation (description) et l'analyse détaillée, sans rien faire de plus.
+
+**Mesures par modèle et par serveur.** Choisissez la période : Toutes les mesures, 30 derniers jours, 7 derniers jours ou Dernières 24 heures. Le tableau donne, par serveur, modèle et tâche (Description, Analyse détaillée, Test de vitesse) :
+
+- Réponses et Échecs ;
+- Moyenne (s), Médiane (s), Plus rapide (s) et Plus lente (s) ;
+- Images/min : la vitesse d'un serveur qui traite une photo à la fois ;
+- Dernière mesure.
+
+Le modèle le plus rapide de chaque tâche est en gras. La durée de préparation de l'image n'est pas comptée.
+
+**Test de vitesse.** Cochez les serveurs à comparer : ils décrivent les mêmes photos, l'un après l'autre. Choisissez des photos tirées au hasard (nombre de 1 à 50, 5 par défaut) ou « Utiliser les N photo(s) sélectionnées », puis cliquez sur **Lancer le test**. Seules les durées sont enregistrées : les descriptions ne le sont jamais et les fiches ne changent pas. Évitez de lancer une indexation en même temps : les mesures seraient faussées.
+
+**Effacer les mesures** remet les compteurs à zéro. Le bouton demande un second clic : « Confirmer l'effacement de toutes les mesures ».
 
 ## 10. Paramètres
 

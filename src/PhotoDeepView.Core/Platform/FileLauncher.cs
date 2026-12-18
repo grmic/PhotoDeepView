@@ -81,6 +81,13 @@ public static class FileLauncher
         : File.Exists(path) ? Start(OpenCommand(path, Current))
         : L.F("Fichier introuvable : {0}", path);
 
+    /// <summary>Ouvre un PDF créé par PhotoDeepView (impression de la planche-contact). Renvoie un message d'erreur, ou null.</summary>
+    /// <remarks>Seuls les fichiers .pdf sont ouverts, jamais un programme.</remarks>
+    public static string? OpenDocument(string path) =>
+        !string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase) ? L.F("Ce fichier n'est pas un PDF : il n'est pas ouvert ({0}).", path)
+        : File.Exists(path) ? Start(OpenCommand(path, Current))
+        : L.F("Fichier introuvable : {0}", path);
+
     /// <summary>Ouvre un dossier dans le Finder ou l'Explorateur (journal des erreurs). Renvoie un message d'erreur, ou null.</summary>
     public static string? OpenFolder(string folder) =>
         Directory.Exists(folder) ? Start(OpenCommand(folder, Current)) : L.F("Dossier introuvable : {0}", folder);

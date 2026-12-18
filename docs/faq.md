@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 2.1.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 2.2.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -60,6 +60,9 @@ Avant la version 1.9.3, le prompt par défaut ne demandait pas assez nettement d
 
 **Le modèle a mal décrit une photo.**
 Corrigez la description dans la fiche et cliquez sur **Enregistrer la fiche**. Une fiche modifiée à la main n'est jamais remplacée par l'IA sans votre accord, même si vous relancez une description.
+
+**Comment comparer la vitesse de mes modèles ou de mes serveurs ?**
+**Fichier › Performances des modèles…** affiche la durée des réponses de chaque modèle sur chaque serveur, mesurée pendant vos indexations. Pour comparer à armes égales, lancez un **test de vitesse** : les serveurs cochés décrivent les mêmes photos, sans rien enregistrer dans les fiches. N'indexez pas en même temps ([guide](guide-utilisateur.md#9-bis-performances-des-modèles)).
 
 ## Recherche
 
@@ -143,6 +146,9 @@ Sélectionnez les photos, puis clic droit › **Textes de publication…**. Le m
 
 **Comment choisir l'ordre des photos pour une exposition ?**
 Mettez-les dans une série, puis **Fichier › Séries et projets…**, onglet **Mes séries** › **Proposer un ordre…**. Choisissez **Demander à l'IA** ou **Transitions visuelles**, regardez l'ordre proposé, puis **Appliquer cet ordre** (ou **Rétablir l'ordre précédent** pour l'annuler).
+
+**Comment imprimer des photos ?**
+**Fichier › Imprimer…** (Cmd+P / Ctrl+P) prépare une planche-contact PDF des photos sélectionnées ou de la liste, puis l'ouvre dans le lecteur PDF de votre système : choisissez l'imprimante là-bas ([guide](guide-utilisateur.md#imprimer)).
 
 **La planche-contact n'a pas le bon titre.**
 Le titre est le premier champ de la fenêtre d'export. Il est prérempli avec la collection ou la recherche en cours : tapez simplement le vôtre.

@@ -100,6 +100,15 @@ public sealed record AppSettings
     /// <summary>2.1 : attente maximale (minutes) d'un serveur d'IA injoignable pendant une tâche, avant de le laisser de côté.</summary>
     public int ServerWaitMinutes { get; init; } = PhotoDeepView.Core.Vision.ResiliencePolicy.DefaultMaxServerWaitMinutes;
 
+    /// <summary>2.2 : bandeau de la tâche en cours replié (une ligne).</summary>
+    public bool TaskBannerCollapsed { get; init; }
+
+    /// <summary>2.2 : zone « Dossiers de photos » repliée.</summary>
+    public bool PhotoFoldersCollapsed { get; init; }
+
+    /// <summary>2.2 : la liste n'est pas mise à jour au fil de l'indexation (bouton « N nouvelles images »).</summary>
+    public bool FreezeResultsDuringIndexing { get; init; }
+
     /// <summary>Attente bornée entre 1 minute et 24 heures.</summary>
     public TimeSpan EffectiveServerWait => TimeSpan.FromMinutes(Math.Clamp(ServerWaitMinutes, 1, 24 * 60));
 

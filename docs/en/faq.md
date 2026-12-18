@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.1.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.2.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -60,6 +60,9 @@ Before version 1.9.3, the default prompt did not clearly ask to name the visible
 
 **The model described a photo badly.**
 Correct the description in the record and click **Save record**. A record edited by hand is never replaced by the AI without your agreement, even if you run a description again.
+
+**How do I compare the speed of my models or servers?**
+**File › Model performance…** shows how long each model takes to answer on each server, measured during your indexings. For a fair comparison, run a **Speed test**: the ticked servers describe the same photos, and nothing is saved in the records. Do not index at the same time ([guide](user-guide.md#9a-model-performance)).
 
 ## Search
 
@@ -143,6 +146,9 @@ Select the photos, then right-click › **Publishing texts…**. The local model
 
 **How do I choose the order of photos for an exhibition?**
 Put them in a series, then **File › Series and projects…**, **My series** tab › **Suggest an order…**. Choose **Ask the AI** or **Visual transitions**, look at the proposed order, then **Apply this order** (or **Restore the previous order** to undo it).
+
+**How do I print photos?**
+**File › Print…** (Cmd+P / Ctrl+P) prepares a PDF contact sheet of the selected photos or of the list shown, then opens it in your system's PDF viewer: choose the printer there ([guide](user-guide.md#printing)).
 
 **The contact sheet has the wrong title.**
 The title is the first field of the export window. It is filled in with the current collection or search: simply type your own.
