@@ -113,7 +113,7 @@ public class Version210Tests
             .FillColor(MagickColors.Firebrick).Rectangle(150, 250, 400, 450)
             .StrokeColor(MagickColors.Black).StrokeWidth(4).FillColor(MagickColors.Transparent).Rectangle(150, 250, 400, 450)
             .Draw(image);
-        var path = Path.Combine(tmp.Path, name);
+        var path = Path.GetFullPath(Path.Combine(tmp.Path, name)); // séparateurs de Windows, comme le scanner
         image.Write(path, MagickFormat.Png);
         return path;
     }
@@ -124,7 +124,7 @@ public class Version210Tests
         var lines = new Drawables().FillColor(MagickColors.Black);
         for (var y = 60; y < 760; y += 22) lines.Rectangle(50, y, 50 + 400 + (y * 7 % 100), y + 6);
         lines.Draw(image);
-        var path = Path.Combine(tmp.Path, name);
+        var path = Path.GetFullPath(Path.Combine(tmp.Path, name)); // séparateurs de Windows, comme le scanner
         image.Write(path, MagickFormat.Png);
         return path;
     }
