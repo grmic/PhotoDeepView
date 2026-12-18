@@ -368,6 +368,9 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Indexe les photos signalées par la surveillance, dès qu'aucune autre tâche ne tourne.</summary>
     private bool _shuttingDown;
 
+    /// <summary>Annulé à la fermeture : arrête les travaux d'entretien (classement de la nature…) en cours.</summary>
+    private readonly CancellationTokenSource _shutdownCts = new();
+
     /// <summary>
     /// Fermeture de l'application : surveillance coupée, tâche de fond arrêtée (la photo en cours est abandonnée,
     /// tout ce qui est fini est déjà enregistré), puis base refermée proprement (journal WAL vidé).
@@ -375,6 +378,7 @@ public partial class MainViewModel : ViewModelBase
     public async Task ShutdownAsync(TimeSpan timeout)
     {
         _shuttingDown = true;
+        _shutdownCts.Cancel();
         _watcher?.Dispose();
         _watcher = null;
         _watchQueue.Clear();
@@ -384,8 +388,15 @@ public partial class MainViewModel : ViewModelBase
         var clock = System.Diagnostics.Stopwatch.StartNew();
         while ((IsRunning || IsExporting) && clock.Elapsed < timeout) await Task.Delay(100);
         _housekeepingTimer?.Stop();
-        if (Settings.HumanWorkAutoBackup) await BackupHumanWorkAsync(automatic: true); // 2.6 : dernier état du travail humain
-        await Task.Run(() => PhotoDatabase.CloseAll(DatabasePath));
+        if (Settings.HumanWorkAutoBackup)
+        {
+            // 2.6 : dernier état du travail humain. 2.10.3 : avec une grande base, l'écriture peut être longue ;
+            // on ne la laisse pas bloquer la fermeture (la sauvegarde de l'heure précédente reste valable).
+            var backup = BackupHumanWorkAsync(automatic: true);
+            var left = timeout - clock.Elapsed;
+            await Task.WhenAny(backup, Task.Delay(left > TimeSpan.FromSeconds(10) ? left : TimeSpan.FromSeconds(10)));
+        }
+        await Task.WhenAny(Task.Run(() => PhotoDatabase.CloseAll(DatabasePath)), Task.Delay(TimeSpan.FromSeconds(5)));
     }
 
     private void StartWatchedIndexing()

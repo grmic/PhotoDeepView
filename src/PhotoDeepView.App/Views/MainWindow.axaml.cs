@@ -1,6 +1,7 @@
 using PhotoDeepView.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.VisualTree;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -448,6 +449,12 @@ public partial class MainWindow : Window
         if (_closing || e.Cancel || DataContext is not MainViewModel vm) return;
         e.Cancel = true;
         _closing = true;
+        // 2.10.3 : une question ou une fenêtre encore ouverte (Personnes, chat…) empêchait parfois la fenêtre de se
+        // fermer : il fallait quitter une deuxième fois. On les ferme d'abord.
+        foreach (var owned in OwnedWindows.ToList())
+        {
+            try { owned.Close(); } catch (InvalidOperationException) { }
+        }
         IsEnabled = false;
         vm.Status = L.T("Fermeture : arrêt de la tâche en cours et fermeture de la base…");
         try
@@ -457,6 +464,8 @@ public partial class MainWindow : Window
         finally
         {
             Close();
+            // Quitter pour de bon, même si une autre fenêtre est restée ouverte.
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.Shutdown();
         }
     }
 
