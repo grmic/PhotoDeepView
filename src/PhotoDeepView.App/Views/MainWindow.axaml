@@ -175,17 +175,32 @@
                     <Button Grid.Column="3" Content="✕" Click="DeleteCollection_Click" ToolTip.Tip="{x:Static r:Strings.DeleteCollectionTip}"
                             IsEnabled="{Binding SelectedCollection, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </Grid>
-                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
-                    <TextBox Text="{Binding SearchText}" PlaceholderText="{Binding SearchPlaceholder}">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+                    <TextBox x:Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="{Binding SearchPlaceholder}">
                         <TextBox.InnerRightContent>
-                            <Button Content="✕" Command="{Binding ClearSearchCommand}" Padding="8,2" Margin="0,0,2,0"
-                                    Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
-                                    IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                    ToolTip.Tip="{x:Static r:Strings.ClearSearch}" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="✕" Command="{Binding ClearSearchCommand}" Padding="8,2" Margin="0,0,2,0"
+                                        Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
+                                        IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        ToolTip.Tip="{x:Static r:Strings.ClearSearch}" />
+                                <!-- 2.7 : aide du langage de filtres (« ? objectif:85mm et iso>=3200 ») -->
+                                <Button x:Name="FilterHelpButton" Content="?" Click="FilterHelp_Click" Padding="8,2" Margin="0,0,2,0"
+                                        Background="Transparent" BorderThickness="0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
                         </TextBox.InnerRightContent>
                     </TextBox>
-                    <Button Grid.Column="1" Content="{x:Static r:Strings.Search}" Command="{Binding SearchCommand}" IsDefault="True" />
-                    <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                    <!-- 2.7 : suggestions du langage de filtres -->
+                    <Popup x:Name="SuggestionPopup" PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft"
+                           IsLightDismissEnabled="True">
+                        <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderThickness="1"
+                                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" CornerRadius="4">
+                            <ListBox x:Name="SuggestionList" MaxHeight="320" MinWidth="320" />
+                        </Border>
+                    </Popup>
+                    <!-- 2.7 : requêtes enregistrées -->
+                    <Button x:Name="SavedQueriesButton" Grid.Column="1" Content="★" Click="SavedQueries_Click" />
+                    <Button Grid.Column="2" Content="{x:Static r:Strings.Search}" Command="{Binding SearchCommand}" IsDefault="True" />
+                    <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="16">
                         <ToggleSwitch IsChecked="{Binding NaturalLanguageSearch}" IsVisible="{Binding SemanticSearchAvailable}"
                                       OnContent="{x:Static r:Strings.NaturalLanguageSearch}" OffContent="{x:Static r:Strings.NaturalLanguageSearch}"
                                       ToolTip.Tip="{x:Static r:Strings.NaturalLanguageSearchTip}" />
@@ -200,9 +215,9 @@
                             <TextBlock Text="{Binding PrecisionLabel}" FontSize="12" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
-                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding SearchWarning}"
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding SearchWarning}"
                                IsVisible="{Binding HasSearchWarning}" Foreground="#E08A00" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding SearchSummary}" IsVisible="{Binding HasSearchSummary}"
+                    <TextBlock Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding SearchSummary}" IsVisible="{Binding HasSearchSummary}"
                                FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </Grid>
                 <!-- Recherche par image : photo de référence, mode de ressemblance, retour à toute la base -->
@@ -226,15 +241,11 @@
                     </StackPanel>
                 </Border>
                 <!-- Affichage de la liste : liste détaillée ou grille de vignettes avec zoom -->
-                <DockPanel DockPanel.Dock="Top" Margin="0,4,0,4">
-                    <!-- 2.6 : recherche avancée (appareil, objectif, focale, ouverture, ISO, vitesse, dates, format, visages, état du fichier) -->
-                    <Button DockPanel.Dock="Right" Classes.accent="{Binding IsAdvancedActive}"
-                            Margin="8,0,0,0" MaxWidth="240" Click="Advanced_Click" ToolTip.Tip="{Binding AdvancedSummary}">
-                        <TextBlock Text="{Binding AdvancedSummary}" TextTrimming="CharacterEllipsis" />
-                    </Button>
+                <!-- Filtres de la liste : emplacements et recherche avancée (ligne à part, pour ne pas écraser les boutons d'affichage) -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,0,0,4">
                     <!-- Filtre « Emplacements » : dossiers, disques et sites web dont les photos sont affichées -->
-                    <DropDownButton DockPanel.Dock="Right" Content="{Binding LocationsSummary}" IsVisible="{Binding HasLocations}"
-                                    Classes.accent="{Binding IsLocationFilterActive}" Margin="8,0,0,0"
+                    <DropDownButton Content="{Binding LocationsSummary}" IsVisible="{Binding HasLocations}"
+                                    Classes.accent="{Binding IsLocationFilterActive}"
                                     ToolTip.Tip="{x:Static r:Strings.LocationsTip}">
                         <DropDownButton.Flyout>
                             <Flyout Placement="BottomEdgeAlignedRight">
@@ -268,6 +279,13 @@
                             </Flyout>
                         </DropDownButton.Flyout>
                     </DropDownButton>
+                    <!-- 2.6 : recherche avancée (appareil, objectif, focale, ouverture, ISO, vitesse, dates, format, visages, état du fichier) -->
+                    <Button Classes.accent="{Binding IsAdvancedActive}"
+                            MaxWidth="240" Click="Advanced_Click" ToolTip.Tip="{Binding AdvancedSummary}">
+                        <TextBlock Text="{Binding AdvancedSummary}" TextTrimming="CharacterEllipsis" />
+                    </Button>
+                </StackPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,4,0,4">
                     <!-- 2.2 : figer la liste pendant l'indexation, les nouvelles images attendent un clic -->
                     <Button DockPanel.Dock="Right" Content="{Binding PendingNewLabel}" Command="{Binding ShowNewImagesCommand}"
                             IsVisible="{Binding HasPendingNew}" Classes="accent" Margin="8,0,0,0" />

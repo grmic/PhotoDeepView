@@ -26,6 +26,8 @@ public sealed class PriorityRuleWindow : Window
     private readonly ComboBox _series = new() { MinWidth = 260 };
     private readonly ComboBox _collection = new() { MinWidth = 260 };
     private readonly ComboBox _people = new() { MinWidth = 200 };
+    private readonly TextBox _query = new() { PlaceholderText = L.T("ex. ? personne:Marie et note>=4") };
+    private readonly TextBlock _queryError = new() { Foreground = new SolidColorBrush(Color.FromRgb(0xE0, 0x8A, 0x00)), TextWrapping = TextWrapping.Wrap, IsVisible = false, FontSize = 12 };
     private readonly TextBox _keyword = new() { PlaceholderText = L.T("ex. Suisse (sous-mots-clés compris)") };
     private readonly CheckBox _raw = new() { Content = "RAW" }, _jpeg = new() { Content = "JPEG" }, _heic = new() { Content = "HEIC" }, _other = new() { Content = L.T("Autres") };
     private readonly NumericUpDown _added = new() { Minimum = 0, Maximum = 3650, Increment = 1, FormatString = "0", Width = 140 };
@@ -75,7 +77,18 @@ public sealed class PriorityRuleWindow : Window
             }
         };
         var ok = new Button { Content = L.T("OK"), Classes = { "accent" }, IsDefault = true };
-        ok.Click += (_, _) => Close(Read());
+        ok.Click += (_, _) =>
+        {
+            // 2.7 : la requête de filtres est vérifiée avant d'être gardée.
+            var text = _query.Text?.Trim() ?? string.Empty;
+            if (text.Length > 0 && !Core.Search.Filters.FilterQuery.TryParse(text.StartsWith('?') ? text : "? " + text, out _, out var error))
+            {
+                _queryError.Text = error!.Message;
+                _queryError.IsVisible = true;
+                return;
+            }
+            Close(Read());
+        };
         var cancel = new Button { Content = L.T("Annuler"), IsCancel = true };
         cancel.Click += (_, _) => Close(null);
 
@@ -105,6 +118,9 @@ public sealed class PriorityRuleWindow : Window
                 Row(L.T("Collection"), _collection),
                 Row(L.T("Personnes"), _people),
                 Row(L.T("Mot-clé"), _keyword),
+                Section(L.T("Requête de filtres")),
+                _query,
+                _queryError,
                 Section(L.T("Fichiers")),
                 Row(L.T("Types de fichiers"), new WrapPanel { ItemSpacing = 12, Children = { _raw, _jpeg, _heic, _other } }),
                 Row(L.T("Indexées depuis"), new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _added, new TextBlock { Text = L.T("jours (0 = peu importe)"), VerticalAlignment = VerticalAlignment.Center } } }),
@@ -133,6 +149,7 @@ public sealed class PriorityRuleWindow : Window
         _collection.SelectedIndex = r.Collection is { } col && _collectionNames.FindIndex(n => string.Equals(n, col, StringComparison.CurrentCultureIgnoreCase)) is >= 0 and var ci ? ci + 1 : 0;
         _people.SelectedIndex = (int)r.People;
         _keyword.Text = r.Keyword ?? string.Empty;
+        _query.Text = string.IsNullOrWhiteSpace(r.Query) ? string.Empty : Core.Search.Filters.FilterQuery.Localize(r.Query!);
         _raw.IsChecked = r.FileTypes.HasFlag(PriorityFileTypes.Raw);
         _jpeg.IsChecked = r.FileTypes.HasFlag(PriorityFileTypes.Jpeg);
         _heic.IsChecked = r.FileTypes.HasFlag(PriorityFileTypes.Heic);
@@ -160,6 +177,8 @@ public sealed class PriorityRuleWindow : Window
             Collection = _collection.SelectedIndex > 0 ? _collectionNames[_collection.SelectedIndex - 1] : null,
             People = (PriorityPeople)Math.Max(0, _people.SelectedIndex),
             Keyword = string.IsNullOrWhiteSpace(_keyword.Text) ? null : _keyword.Text.Trim(),
+            Query = string.IsNullOrWhiteSpace(_query.Text) ? null
+                : Core.Search.Filters.FilterQuery.Neutralize(_query.Text.Trim().StartsWith('?') ? _query.Text.Trim() : "? " + _query.Text.Trim()),
             FileTypes = types,
             AddedWithinDays = _added.Value is > 0 ? (int)_added.Value : null,
             ExternalConnected = _external.IsChecked == true,

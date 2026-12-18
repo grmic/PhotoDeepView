@@ -115,6 +115,7 @@ public partial class MainViewModel
             return r;
         });
         LoadCollections();
+        LoadSavedQueries();
         RefreshAfterExternalChange();
         Status = L.F("Travail humain réappliqué : {0} photo(s) complétée(s) sur {1} reconnue(s).", report.Applied, report.Matched);
         return report;

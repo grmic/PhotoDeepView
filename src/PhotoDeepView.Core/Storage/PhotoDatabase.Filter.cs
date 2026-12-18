@@ -93,6 +93,19 @@ public sealed partial class PhotoDatabase
         return RunFilter(query!).Ids.ToHashSet();
     }
 
+    /// <summary>Valeurs connues d'un champ, pour l'auto-complétion (personnes, appareils, objectifs, mots-clés…).</summary>
+    public IReadOnlyList<string> GetFilterValues(string fieldId) => fieldId switch
+    {
+        "person" => GetPersons().Select(p => p.Name).ToList(),
+        "camera" => GetCameraChoices(),
+        "lens" => GetLensChoices(),
+        "label" => GetLabelChoices(),
+        "keyword" => Strings("SELECT DISTINCT name FROM keywords ORDER BY name COLLATE NOCASE LIMIT 2000;"),
+        "series" => GetSeries().Select(s => s.Name).ToList(),
+        "catalog" => GetLightroomCatalogs().Select(c => Path.GetFileNameWithoutExtension(FileNameOf(c))).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+        _ => [],
+    };
+
     private static void Interrupt(SqliteConnection connection)
     {
         try

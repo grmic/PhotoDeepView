@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 2.6.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 2.7.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -107,6 +107,15 @@ Elles ont été indexées avant la version 1.8 et n'ont pas encore leurs couleur
 **Comment chercher par appareil, objectif, focale ou ouverture ?**
 Avec le bouton **Recherche avancée** au-dessus de la liste, ou directement dans le champ de recherche : `85mm f/1.8`, `ISO 3200+`, `1/1000 s`, `format portrait`. Ces critères s'ajoutent à la recherche classique comme au langage naturel ([guide](guide-utilisateur.md#recherche-avancée)).
 
+**Comment faire une recherche précise, par exemple « Marie, 4 étoiles, pas au mariage » ?**
+Commencez la recherche par `?` : `? personne:Marie et note>=4 pas motclé:mariage`. C'est le **langage de filtres** : des conditions sur la note, les personnes, l'appareil, l'objectif, les dates, les dossiers, l'état des fichiers…, combinées avec `et`, `ou`, `pas` et des parenthèses, et un tri (`tri:date-`). Le bouton **?** dans le champ ouvre l'aide avec des exemples, et une liste propose les champs et les valeurs pendant la saisie ([guide](guide-utilisateur.md#langage-de-filtres)).
+
+**Puis-je garder mes requêtes ?**
+Oui : bouton **★** › **Enregistrer la requête actuelle…**. Une requête enregistrée se relance, devient une collection intelligente ou un critère des priorités de l'IA, et fait partie de la sauvegarde du travail humain. Elle s'affiche dans la langue de l'interface.
+
+**Une requête de filtres peut-elle abîmer ma base ?**
+Non. Elle est vérifiée entièrement avant d'être exécutée (seuls les champs et mots connus sont acceptés), ses valeurs ne sont jamais mélangées à une commande, et elle s'exécute en lecture seule, avec une limite de temps et de taille. Il n'y a pas de mode SQL.
+
 **Puis-je faire décrire d'abord les photos de 2026, ou d'un dossier ?**
 Oui : **Priorités de l'IA…**, à côté du bouton d'indexation. Ajoutez des critères (année, dossier, note, catalogue Lightroom, série, personnes, type de fichier…), dans l'ordre voulu, et choisissez de continuer ensuite avec les autres photos ou de s'arrêter ([guide](guide-utilisateur.md#priorités-de-la-description-par-lia)).
 
@@ -142,7 +151,7 @@ Les bases créées avec **Fichier › Nouvelle base…** sont là où vous les a
 Une seule base suffit pour toute une photothèque, même avec plusieurs dossiers. Des bases séparées servent à cloisonner, par exemple une par disque externe ou par projet.
 
 **J'ai déplacé mes photos.**
-**Fichier › Vérifier les fichiers…**, puis **Chercher dans un autre dossier…** en indiquant le nouvel emplacement : les photos retrouvées (même nom, même taille, même contenu) sont reliées à leur nouveau chemin, avec leurs fiches, descriptions, mots-clés et visages ([guide](guide-utilisateur.md#8-septies-disques-externes-et-fichiers-introuvables)). Pensez aussi à ajouter le nouveau dossier dans les dossiers de photos.
+Si tout un dossier ou un disque a changé de chemin, **Fichier › Sauvegarde et transfert › Emplacements des photos…** : indiquez le nouveau dossier de chaque ancien, vérifiez l'**Aperçu** (photos et catalogues retrouvés, conflits), puis **Appliquer** ([guide](guide-utilisateur.md#emplacements-des-photos)). Pour des fichiers isolés, **Fichier › Vérifier les fichiers…**, puis **Chercher dans un autre dossier…** : les photos retrouvées (même nom, taille et date, même image, ou même contenu) sont reliées à leur nouveau chemin, avec leurs fiches, descriptions, mots-clés et visages ([guide](guide-utilisateur.md#8-septies-disques-externes-et-fichiers-introuvables)). Pensez aussi à ajouter le nouveau dossier dans les dossiers de photos.
 
 **Mes photos sont sur un disque externe.**
 Quand le disque est débranché, ses photos restent consultables (fiche, vignette, aperçu) et sont marquées **Hors ligne**. Les aperçus sont préparés après chaque indexation ; **Fichier › Vérifier les fichiers… › Préparer la consultation hors ligne** les calcule tout de suite.

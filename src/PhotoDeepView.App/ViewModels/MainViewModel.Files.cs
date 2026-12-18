@@ -185,7 +185,7 @@ public partial class MainViewModel
         db.MarkMoved(moved);
     }
 
-    /// <summary>Cherche, dans ces dossiers, les fichiers des photos introuvables (même nom, taille et contenu).</summary>
+    /// <summary>Cherche, dans ces dossiers, les fichiers des photos introuvables (2.7 : nom, taille et date ; image ; contenu).</summary>
     public async Task<IReadOnlyList<MovedFile>> FindMovedFilesAsync(IReadOnlyList<long> missingIds, IReadOnlyList<string> folders,
         IProgress<string>? progress, CancellationToken cancellationToken)
     {
@@ -200,7 +200,20 @@ public partial class MainViewModel
                 rows = db.GetFileRows().Where(r => wanted.Contains(r.Id)).ToList();
                 indexed = db.GetAllPaths().ToHashSet(StringComparer.OrdinalIgnoreCase);
             }
-            return await FileChecker.FindMovedAsync(rows, folders, indexed, progress, cancellationToken);
+            // 2.7 : nom + taille + date, puis même image (empreinte visuelle), puis contenu (SHA-256).
+            var printer = new Core.Duplicates.VisualFingerprinter();
+            return await FileChecker.FindMovedAsync(rows, folders, indexed, progress, cancellationToken, async (file, token) =>
+            {
+                if (!printer.CanCompute(file)) return null;
+                try
+                {
+                    return (await printer.ComputeAsync(file, token)).Hash;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ImageMagick.MagickException)
+                {
+                    return null;
+                }
+            });
         }, cancellationToken);
     }
 

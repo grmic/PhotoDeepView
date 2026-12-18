@@ -100,7 +100,7 @@ public static class FilterSuggester
     public static string Describe(FilterField field) => field.Id switch
     {
         "camera" => L.T("appareil photo (marque et modèle)"),
-        "lens" => L.T("objectif"),
+        "lens" => L.T("objectif (modèle, focale)"),
         "focal" => L.T("focale en mm"),
         "focal35" => L.T("focale équivalente 24×36 en mm"),
         "aperture" => L.T("ouverture (f/1.8)"),
