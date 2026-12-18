@@ -28,8 +28,9 @@ public partial class PeopleWindow : Window
 
     private static T? ContextOf<T>(object? sender) where T : class => (sender as Control)?.DataContext as T;
 
-    private async Task<string?> AskNameAsync(string initial) =>
-        await new TextPromptWindow(Strings.PeopleTitle, Strings.PeopleNamePrompt, initial, Strings.PeopleNameOk).ShowDialog<string?>(this);
+    /// <summary>Nom à donner, avec auto-complétion des personnes déjà nommées (2.3).</summary>
+    private async Task<string?> AskNameAsync(string initial, long? renaming = null) =>
+        await new NamePromptWindow(Vm.Persons.Select(p => p.Person).ToList(), initial, renaming).ShowDialog<string?>(this);
 
     private async void Detect_Click(object? sender, RoutedEventArgs e)
     {
@@ -45,7 +46,7 @@ public partial class PeopleWindow : Window
     private async void RenamePerson_Click(object? sender, RoutedEventArgs e)
     {
         if (TagOf<PersonViewModel>(sender) is not { } person) return;
-        if (await AskNameAsync(person.Name) is { } name) await Vm.RenameAsync(person, name);
+        if (await AskNameAsync(person.Name, person.Person.Id) is { } name) await Vm.RenameAsync(person, name);
     }
 
     private async void ForgetPerson_Click(object? sender, RoutedEventArgs e)

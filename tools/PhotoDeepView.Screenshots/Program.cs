@@ -108,6 +108,25 @@ Pump(30);
 Save(people, "personnes-a-confirmer.png");
 people.Close();
 
+// 2.3 : auto-complétion du nom (quelques personnes de plus, sans visage, pour la liste).
+IReadOnlyList<Person> known;
+using (var db = new PhotoDatabase(vm.DatabasePath))
+{
+    foreach (var extraName in new[] { "Élodie Martin", "Marc Eliot", "Eloïse Dubois", "Paul Renaud" }) db.GetOrCreatePerson(extraName);
+    known = db.GetPersons();
+}
+var namePrompt = new NamePromptWindow(known, string.Empty) { SizeToContent = SizeToContent.Manual, Height = 330 };
+namePrompt.Show(main);
+Pump(20);
+Avalonia.Headless.HeadlessWindowExtensions.KeyTextInput(namePrompt, "el");
+for (var i = 0; i < 10; i++)
+{
+    Thread.Sleep(20);
+    Pump(5);
+}
+Save(namePrompt, "nommer-autocompletion.png");
+namePrompt.Close();
+
 // Séries et projets : une séance (les quatre paysages pris le même matin) et une série d'exposition.
 using (var db = new PhotoDatabase(vm.DatabasePath))
 {

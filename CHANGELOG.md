@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.3.0 — Auto-complétion des noms
+
+- **Nommer et renommer une personne** (Fichier › Personnes…) : les noms déjà connus sont proposés à mesure de la saisie. La liste se réduit à chaque lettre, les personnes les plus souvent nommées en tête avec leur nombre de visages. Le début du nom ou d'un de ses mots suffit (« el » trouve Élodie Martin et Marc Eliot), accents et majuscules ignorés. Flèches puis Entrée pour choisir, Entrée pour valider. Une ligne sous la saisie indique si le nom rejoint une personne existante ou en crée une nouvelle, pour éviter les doublons.
+
 ## 2.2.1
 
 - **Vitesse d'indexation corrigée** : les photos déjà décrites et inchangées, sautées en une fraction de seconde, étaient comptées comme des images traitées, ce qui donnait des chiffres impossibles (plus de 1000 images/min). Seules les photos décrites ou analysées par le modèle comptent maintenant (ou indexées, sans IA), et la moyenne « depuis le début » part de la première d'entre elles. Les mesures de la fenêtre Performances des modèles n'étaient pas touchées : elles ne portent que sur les vraies réponses du modèle.

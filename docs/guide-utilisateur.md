@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.2.1. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.3.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -530,6 +530,10 @@ La fenêtre a trois onglets :
 - **Sans nom** : les visages qui se ressemblent sont regroupés. Cliquez sur **Nommer…** et tapez le nom de la personne. Si ce nom existe déjà, les visages s'ajoutent à cette personne. **Ignorer** écarte un groupe sans intérêt (passants, affiches). Un clic droit sur un visage permet de le nommer seul ou de l'ignorer, par exemple quand un visage s'est glissé dans le mauvais groupe.
 - **À confirmer** : des visages sans nom qui ressemblent à une personne déjà nommée. Répondez **Oui** ou **Non**. Après un « Non », ce visage n'est plus proposé pour cette personne.
 - **Personnes nommées** : chaque personne avec ses visages. **Afficher les photos** les montre dans la liste principale. **Renommer…** change le nom ; un nom déjà utilisé fusionne les deux personnes. **Oublier le nom…** rend ses visages anonymes. Un clic droit sur un visage puis **Ce n'est pas cette personne** corrige une erreur.
+
+**Auto-complétion des noms.** Quand vous nommez ou renommez, les personnes déjà connues sont proposées dès la première lettre : la liste se réduit à chaque lettre tapée, les personnes les plus souvent nommées en tête, avec leur nombre de visages. Le début du nom ou d'un de ses mots suffit (« el » propose Élodie Martin et Marc Eliot), sans tenir compte des accents ni des majuscules. Choisissez avec les flèches puis **Entrée**, ou cliquez ; **Entrée** valide ensuite. Sous la saisie, PhotoDeepView indique si le nom rejoint une personne existante ou crée une nouvelle personne, ce qui évite les doublons comme « Elodie » et « Élodie ».
+
+![Auto-complétion du nom](images/nommer-autocompletion.png)
 
 **Rien n'est jamais nommé sans vous.** PhotoDeepView propose, vous décidez. Les noms ne touchent ni les fichiers ni les catalogues Lightroom. Ils restent dans la base, même si une photo est réindexée.
 
