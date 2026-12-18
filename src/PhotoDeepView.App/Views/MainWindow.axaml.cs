@@ -7,6 +7,8 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using PhotoDeepView.App.Resources;
 using PhotoDeepView.App.ViewModels;
+using PhotoDeepView.App.Controls;
+using Avalonia.Controls.Primitives;
 using PhotoDeepView.Core.Export;
 using PhotoDeepView.Core.Settings;
 
@@ -96,6 +98,32 @@ public partial class MainWindow : Window
     private FilesCheckWindow? _filesCheckWindow;
 
     /// <summary>Fichier › Vérifier les fichiers… (fenêtre non modale, une seule à la fois).</summary>
+    /// <summary>2.6 : fenêtre « Recherche avancée » (critères techniques).</summary>
+    private void Advanced_Click(object? sender, RoutedEventArgs e) => RunSafely(async () =>
+    {
+        var (cameras, lenses) = Vm.GetTechnicalChoices();
+        if (await new AdvancedSearchWindow(Vm.AdvancedFilter, cameras, lenses).ShowDialog<Core.Search.TechnicalFilter?>(this) is { } filter)
+        {
+            await Vm.ApplyAdvancedFilterAsync(filter);
+        }
+    });
+
+    private PriorityWindow? _priorityWindow;
+
+    private void Priorities_Click(object? sender, RoutedEventArgs e) => ShowPriorityWindow();
+
+    private void ShowPriorityWindow()
+    {
+        if (_priorityWindow is { } open)
+        {
+            open.Activate();
+            return;
+        }
+        _priorityWindow = new PriorityWindow(Vm);
+        _priorityWindow.Closed += (_, _) => _priorityWindow = null;
+        _priorityWindow.Show(this);
+    }
+
     private void ShowFilesCheckWindow()
     {
         if (_filesCheckWindow is { } open)
@@ -408,7 +436,16 @@ public partial class MainWindow : Window
         exportArchive.Click += (_, _) => RunSafely(ExportArchiveAsync);
         var importArchive = new NativeMenuItem(Strings.MenuImportArchive);
         importArchive.Click += (_, _) => RunSafely(ImportArchiveAsync);
-        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive } };
+        // 2.6 : sauvegarde du travail humain, corbeille, priorités de l'IA.
+        var humanWork = new NativeMenuItem(L.T("Travail humain…"));
+        humanWork.Click += (_, _) => new HumanWorkWindow(Vm).Show(this);
+        var trash = new NativeMenuItem(L.T("Corbeille…"));
+        trash.Click += (_, _) => new TrashWindow(Vm).Show(this);
+        var priorities = new NativeMenuItem(L.T("Priorités de la description par l'IA…"));
+        priorities.Click += (_, _) => ShowPriorityWindow();
+        var describeShown = new NativeMenuItem(L.T("Décrire d'abord les photos affichées"));
+        describeShown.Click += (_, _) => RunSafely(() => Vm.DescribeFirstAsync(Vm.Results.Select(r => r.Photo.Id).ToList()));
+        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive, new NativeMenuItemSeparator(), humanWork } };
         var slideshow = new NativeMenuItem(Strings.MenuSlideshow);
         slideshow.Click += (_, _) => ShowViewer(play: true);
         // 2.2 : durée des réponses par modèle et par serveur, et test de vitesse.
@@ -442,6 +479,8 @@ public partial class MainWindow : Window
             webSites,
             new NativeMenuItemSeparator(),
             describeMissing,
+            describeShown,
+            priorities,
             prepare,
             analyzeAll,
             translate,
@@ -460,6 +499,7 @@ public partial class MainWindow : Window
             print,
             backup,
             checkFiles,
+            trash,
             settings,
             new NativeMenuItemSeparator(),
             quit,
@@ -625,6 +665,18 @@ public partial class MainWindow : Window
         {
             Vm.Status = L.F("Seules les {0} premières photos sélectionnées ont été ouvertes.", Core.Platform.FileLauncher.MaxOpenAtOnce);
         }
+    }
+
+    /// <summary>2.6 : les photos sélectionnées sont décrites par l'IA avant les autres.</summary>
+    private void DescribeFirst_Click(object? sender, RoutedEventArgs e)
+    {
+        var ids = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? [];
+        if (Vm.IsRunning)
+        {
+            Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
+            return;
+        }
+        RunSafely(() => Vm.DescribeFirstAsync(ids));
     }
 
     private void Redescribe_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRedescribeSelectionAsync);

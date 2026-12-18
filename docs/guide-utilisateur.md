@@ -1,12 +1,14 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.5.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.6.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
 Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l'indexation d'un site web, si vous la lancez, lit des pages sur Internet (section 2 bis) ; elle ne fait que télécharger.
 
 **Vos fichiers ne sont jamais modifiés ni supprimés.** PhotoDeepView lit les photos et les catalogues Lightroom sans jamais y écrire. Il n'écrit que dans sa propre base.
+
+**Votre travail est protégé indépendamment de l'IA.** PhotoDeepView peut reconstruire sa base à partir des originaux, mais ne dépend jamais de l'IA pour garder votre travail : les noms des personnes, les descriptions corrigées, les réponses du chat gardées, les séries, les mots-clés, les tirages et les collections sont sauvegardés automatiquement dans un fichier à part, et se réappliquent après une réindexation complète (section 9, [Sauvegarde du travail humain](#sauvegarde-du-travail-humain)).
 
 ![Fenêtre principale](images/fenetre-principale.png)
 
@@ -15,9 +17,11 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
 1. [Avant de commencer](#1-avant-de-commencer)
 2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
    - [Passe rapide, puis l'IA](#passe-rapide-puis-lia)
+   - [Priorités de la description par l'IA](#priorités-de-la-description-par-lia)
    - [Suivre l'indexation](#suivre-lindexation)
    - [Indexer un site web](#2-bis-indexer-un-site-web)
 3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
+   - [Recherche avancée](#recherche-avancée)
    - [Filtrer par emplacement](#filtrer-par-emplacement)
    - [Visionneuse plein écran et diaporama](#3-bis-visionneuse-plein-écran-et-diaporama)
    - [Rechercher par image](#3-ter-rechercher-par-image)
@@ -29,6 +33,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
 6. [Le lien avec Lightroom](#6-le-lien-avec-lightroom)
 7. [Discuter avec le modèle (Chat)](#7-discuter-avec-le-modèle-chat)
 8. [Supprimer des photos de l'index](#8-supprimer-des-photos-de-lindex)
+   - [La corbeille](#la-corbeille)
    - [Doublons et photos similaires](#8-bis-doublons-et-photos-similaires)
    - [Personnes](#8-ter-personnes)
    - [Exporter](#8-quater-exporter)
@@ -41,6 +46,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
    - [Traductions des descriptions](#8-decies-traductions-des-descriptions)
 9. [Les bases d'indexation](#9-les-bases-dindexation)
    - [Sauvegarder et transférer la base](#sauvegarder-et-transférer-la-base)
+   - [Sauvegarde du travail humain](#sauvegarde-du-travail-humain)
    - [Statistiques](#statistiques-de-la-base)
    - [Performances des modèles](#9-bis-performances-des-modèles)
 10. [Paramètres](#10-paramètres)
@@ -119,9 +125,34 @@ Le bandeau affiche d'abord « Passe rapide (sans IA) : … », puis « Descripti
 
 **Plusieurs photos à la fois.** La passe rapide (et toute indexation sans IA) traite plusieurs photos en même temps, une par cœur utilisé : par défaut la moitié des cœurs de l'ordinateur. Le bandeau l'indique (« — 6 photos à la fois »). Le nombre se règle dans **Paramètres › Modèle d'IA › Cœurs utilisés par la passe rapide** : plus de cœurs va plus vite, mais l'ordinateur reste moins disponible pour autre chose. La description par l'IA garde une photo à la fois par serveur : le modèle occupe déjà toute la puce graphique.
 
-**Dossiers prioritaires.** Le bouton **↑** au début de chaque ligne de dossier monte ce dossier dans la liste. L'IA décrit les photos dans l'ordre de la liste, le premier dossier d'abord.
+**Dossiers prioritaires.** Le bouton **↑** au début de chaque ligne de dossier monte ce dossier dans la liste. L'IA décrit les photos dans l'ordre de la liste, le premier dossier d'abord. Pour des priorités plus fines (une année, une note, un catalogue…), voir la section suivante.
 
 **Taille de l'image envoyée.** Le choix **Image envoyée :** propose 768 px, 1024 px, 1280 px, 1536 px (par défaut) et 2048 px. Plus petit est plus rapide, plus grand donne plus de détails au modèle. Par exemple, 1024 px est nettement plus rapide que 1536 px. C'est le même réglage que dans **Paramètres › Modèle d'IA**, où l'on peut saisir n'importe quelle valeur de 512 à 4096.
+
+### Priorités de la description par l'IA
+
+Vous pouvez choisir quelles photos l'IA décrit en premier : d'abord les photos de 2026, puis celles d'un dossier, puis les photos notées 4 étoiles et plus, etc. Le bouton **Priorités de l'IA…**, à gauche de **Lancer l'indexation** (ou **Fichier › Priorités de la description par l'IA…**), ouvre la file de priorités.
+
+![Priorités de la description par l'IA](images/priorites-ia.png)
+
+![Modifier un critère de priorité](images/critere-priorite.png)
+
+- **Ajouter un critère…** ouvre un formulaire. Une photo répond au critère si elle remplit **toutes** les conditions renseignées ; les conditions laissées vides sont ignorées. Conditions possibles :
+  - **date de prise de vue** (« 2026 », « 2026-05 » ou « 2026-05-01 »), **appareil**, **objectif**, focale, ouverture, ISO, vitesse, orientation, format, visages : ce sont les critères de la [recherche avancée](#recherche-avancée) ;
+  - **emplacements** : un ou plusieurs dossiers ; ou **seulement les photos des disques externes branchés en ce moment**, pour profiter d'un disque tant qu'il est là ;
+  - **note minimale** (étoiles) et **étiquette de couleur**, lues dans les métadonnées XMP écrites par Lightroom, Bridge ou Capture One. Une note mise dans Lightroom n'est connue que si Lightroom l'a écrite dans le fichier ou son fichier .xmp ;
+  - **catalogue Lightroom** : un catalogue précis, ou **dans un catalogue quelconque** (les photos que vous avez travaillées) ;
+  - **série**, **collection** (sa recherche classique est refaite), **personnes** (avec visages, ou avec une personne nommée), **mot-clé** (sous-mots-clés compris) ;
+  - **types de fichiers** (RAW, JPEG, HEIC, autres) et **indexées depuis N jours** ;
+  - l'**ordre à l'intérieur du critère** : ordre habituel, prises de vue les plus récentes ou les plus anciennes d'abord, ou dernières photos ajoutées d'abord.
+- Les critères s'appliquent **dans l'ordre de la liste** : flèches **↑** et **↓** pour les déplacer, **Modifier…** (ou double-clic) et **Retirer**. Une photo ne compte qu'une fois, dans le premier critère auquel elle répond. Sous chaque critère, le nombre de photos sans description qui y répondent.
+- **Ensuite** : **Puis continuer normalement avec les autres photos**, ou **Puis s'arrêter** (les autres photos attendent ; relancez plus tard ou changez de choix).
+- **Préréglages** : donnez un nom à la file et **Enregistrez-la** ; **Charger** la remet en place plus tard.
+- La case **Appliquer ces priorités** active ou suspend la file sans l'effacer. Le bouton de la fenêtre principale affiche « Priorités de l'IA : N critère(s) » tant qu'elle est active.
+
+La file s'applique après la passe rapide d'une indexation et à **Fichier › Décrire les photos sans description**. Les dossiers de la liste départagent les photos à l'intérieur d'un critère et pour les autres photos.
+
+**Décrire en priorité.** Clic droit sur des photos de la liste, puis **Décrire en priorité** : ces photos sont décrites tout de suite, avant la file de priorités. **Fichier › Décrire d'abord les photos affichées** fait de même avec tous les résultats d'une recherche. Les photos déjà décrites sont laissées telles quelles (pour les refaire, utilisez « Redécrire avec le prompt actuel »).
 
 ### Suivre l'indexation
 
@@ -267,6 +298,25 @@ Choisissez « Désactivée » pour ne garder que la recherche par mots-clés. Si
 
 **Préparation.** Chaque fiche doit être « préparée » une fois pour la recherche en langage naturel. C'est automatique : après chaque indexation, et avant chaque recherche pour les fiches nouvelles ou modifiées. La ligne d'état indique la progression. Pour une grande photothèque déjà indexée, la première préparation peut prendre quelques minutes. Vous pouvez la lancer à l'avance avec **Fichier › Préparer la recherche en langage naturel**.
 
+### Recherche avancée
+
+Le bouton **Recherche avancée**, au-dessus de la liste à droite, ajoute des **critères techniques** à la recherche, classique ou en langage naturel :
+
+![Recherche avancée](images/recherche-avancee.png)
+
+- **Appareil** et **objectif** : une partie du nom suffit (« x-t5 », « canon r5 », « 56mm », « 24-70 ») ; les appareils et objectifs de la base sont proposés pendant la saisie ;
+- **Focale** (mm), **ouverture** (f/), **ISO** et **vitesse** : de… à…, l'une des deux bornes suffit. Vitesse en secondes ou en fraction : « 1/1000 » (la plus rapide) à « 1/30 » (la plus lente), ou « 2 » pour 2 secondes ;
+- **Prise de vue du… au…** : « 2026 », « 2026-05 » ou « 2026-05-01 » ;
+- **Orientation** (horizontale, verticale, carrée) et **format** (1:1, 5:4, 4:3, 3:2, 16:9, panoramique), l'orientation EXIF de l'appareil étant prise en compte ;
+- **Visages** : avec visages, sans visage (parmi les photos où les visages ont été cherchés), ou avec une personne nommée ;
+- **Fichier** : disponible, disque hors ligne, déplacée ou introuvable (voir [section 8 septies](#8-septies-disques-externes-et-fichiers-introuvables)).
+
+**Appliquer** refait la recherche ; **Effacer les critères** les retire. Tant que des critères sont actifs, le bouton passe en couleur et les résume (« Critères : x-t5 · 50 – 60 mm · verticale »). Le champ de recherche peut rester vide : la liste montre alors toutes les photos qui remplissent les critères.
+
+**Écrire les critères dans la recherche.** Les critères techniques écrits sans ambiguïté sont reconnus directement dans le champ : `85 mm` ou `85mm`, `24-70mm`, `f/1.8` ou `f1.8`, `ISO 3200`, `ISO 3200+` (3200 et plus), `ISO 100-400`, `1/1000 s`, `30 s`, `format portrait` (ou `format paysage`, `format carré`, `photos panoramiques`) et `3:2`. Le reste de la phrase est cherché comme d'habitude : `portrait femme 85mm f/1.8` cherche « portrait femme » parmi les photos prises au 85 mm à f/1.8. Le mot « portrait » seul reste un sujet ; seul `format portrait` désigne l'orientation. Un nom de fichier comme `DSCF2345` n'est jamais pris pour un critère.
+
+Ces valeurs viennent des métadonnées EXIF. Les photos indexées avant la 2.6 en profitent aussitôt : elles sont tirées des métadonnées déjà enregistrées, sans relire les fichiers. Une **collection intelligente** enregistre aussi les critères techniques.
+
 ### Filtrer par emplacement
 
 Quand vous indexez plusieurs dossiers ou disques (par exemple `C:\Photos` et `G:\Archives`), ou un site web, le bouton **Emplacements** au-dessus de la liste, à droite, choisit ceux dont les photos sont affichées. Il ouvre une liste avec une case par emplacement : chaque dossier de la liste à indexer (📁), chaque site web (🌐) et, s'il y en a, **Autres emplacements** (photos d'un dossier retiré de la liste, ou d'une base venue d'un autre ordinateur). Chaque ligne indique son nombre de photos, et **hors ligne** quand le disque n'est pas branché.
@@ -282,7 +332,7 @@ Le bouton indique « Emplacements : 1 sur 3 » et passe en couleur tant qu'un fi
 ### Collections intelligentes
 
 Une collection est une **recherche enregistrée sous un nom**, par exemple « Nus en noir et blanc » ou « Fuji 2025 ».
-- **Créer** : faites une recherche, en langage naturel ou classique, puis cliquez sur **Enregistrer…** à côté de « Collections » et donnez-lui un nom. La collection garde le texte, le type de recherche, la précision choisie et le filtre **Emplacements** (si une case est décochée).
+- **Créer** : faites une recherche, en langage naturel ou classique, puis cliquez sur **Enregistrer…** à côté de « Collections » et donnez-lui un nom. La collection garde le texte, le type de recherche, la précision choisie, le filtre **Emplacements** (si une case est décochée) et les critères de la **recherche avancée**.
 - **Ouvrir** : choisissez-la dans la liste **Collections**. La recherche est refaite à chaque fois, donc la collection **se met à jour toute seule** avec les photos indexées, décrites ou analysées depuis.
 - **Modifier** : ouvrez-la, changez la recherche, puis enregistrez-la sous le même nom. La recherche est remplacée.
 - **Supprimer** : choisissez-la, puis cliquez sur **✕**. Seule la recherche enregistrée est supprimée, jamais les photos.
@@ -503,12 +553,23 @@ Sélectionnez une ou plusieurs photos dans la liste (Maj ou Cmd/Ctrl + clic), pu
 
 Deux choix :
 
-- **Supprimer** : les fiches sont effacées de la base. Elles reviendront si vous réindexez leur dossier.
-- **Supprimer et ne plus indexer** : les fiches sont effacées et les fichiers sont ajoutés à la liste des exclusions. Ils seront ignorés lors des prochaines indexations.
+- **Supprimer** : les photos quittent la liste et vont dans la **corbeille** de la base. Elles reviendront aussi si vous réindexez leur dossier.
+- **Supprimer et ne plus indexer** : même chose, et les fichiers sont ajoutés à la liste des exclusions. Ils seront ignorés lors des prochaines indexations.
 
-**Les fichiers photo ne sont jamais supprimés du disque.** Seules les fiches de la base sont effacées : description, réponses du chat et liens Lightroom.
+**Les fichiers photo ne sont jamais supprimés du disque.** La suppression ne concerne que les fiches de la base, et elle se rattrape pendant 30 jours.
 
 La liste des exclusions se consulte et se modifie dans **Paramètres › Exclusions** (section 10).
+
+### La corbeille
+
+Une photo supprimée de l'index n'est pas perdue tout de suite : **Fichier › Corbeille…** la garde avec **toute sa fiche** (description, corrections, inventaire, réponses du chat, mots-clés, visages nommés, séries, tirages et ventes, textes de publication, traductions) pendant **30 jours**, puis l'efface de la base. Le délai se règle dans la fenêtre (de 1 à 365 jours).
+
+![La corbeille](images/corbeille.png)
+
+- **Restaurer** remet les photos choisies telles qu'elles étaient, à leur place dans les séries. Si une photo a été indexée à nouveau entre-temps, son travail humain (corrections, noms, mots-clés…) est réappliqué sur la nouvelle fiche, et elle est retirée des exclusions.
+- **Effacer définitivement…** et **Vider la corbeille…** effacent les fiches de la base, après confirmation. Une [sauvegarde du travail humain](#sauvegarde-du-travail-humain) peut encore les réappliquer si les photos sont indexées à nouveau.
+
+Ni la mise à la corbeille ni l'effacement définitif ne touchent aux fichiers photo.
 
 ## 8 bis. Doublons et photos similaires
 
@@ -684,16 +745,25 @@ Pour ajouter un mot-clé à des photos, sélectionnez-les dans la liste, puis cl
 
 ## 8 septies. Disques externes et fichiers introuvables
 
-Vos photos peuvent être sur un disque externe ou un partage réseau (NAS). Quand il n'est pas branché, ses photos sont **hors ligne** : elles restent dans la base, et vous pouvez toujours les chercher, lire leur fiche et voir leur vignette. Dans la liste, un repère **Hors ligne** les signale ; une photo **Introuvable** n'est plus à son chemin alors que son disque est là (déplacée, renommée ou supprimée).
+Vos photos peuvent être sur un disque externe ou un partage réseau (NAS). Pour un photographe, une image inaccessible n'est pas forcément une image supprimée. PhotoDeepView distingue donc **quatre états** pour l'original de chaque photo :
+
+| État | Signification |
+|---|---|
+| **Disponible** | L'original est à sa place. |
+| **Disque hors ligne** | Le disque externe ou le partage réseau n'est pas branché. La photo reste dans la base : vous pouvez la chercher, lire sa fiche et voir sa vignette. |
+| **Déplacée** | L'original a été retrouvé à un autre emplacement ; il reste à confirmer le nouveau chemin. |
+| **Introuvable** | Le disque est là, mais l'original n'est plus à son chemin et n'a pas été retrouvé. |
+
+Dans la liste, un repère **Disque hors ligne** ou **Introuvable** signale ces photos. L'état enregistré à la dernière vérification sert aussi de critère dans la [recherche avancée](#recherche-avancée) (choix **Fichier**).
 
 **Consulter les photos débranchées.** Après chaque indexation, PhotoDeepView garde un aperçu de 1600 pixels des photos des disques externes, dans son dossier de données. La fiche et la visionneuse plein écran l'affichent quand le disque est débranché, avec un message qui le dit. Ce réglage se désactive dans la fenêtre **Vérifier les fichiers**.
 
-**Fichier › Vérifier les fichiers…** fait le point sur toute la base : photos en ligne, hors ligne (par disque) et introuvables. Pour chaque groupe :
+**Fichier › Vérifier les fichiers…** fait le point sur toute la base et enregistre l'état de chaque photo : disponibles, disque hors ligne (par disque), déplacées et introuvables. Pour chaque groupe :
 
 - **Afficher dans la liste** montre les photos concernées ;
 - **Préparer la consultation hors ligne** calcule tout de suite les aperçus des photos d'un disque branché, avant de le débrancher ;
-- **Chercher dans les dossiers de photos** ou **Chercher dans un autre dossier…** retrouve les photos introuvables : un fichier de même nom, de même taille et de **contenu identique** (empreinte SHA-256). La liste des fichiers retrouvés s'affiche ; **Relier à leur nouvel emplacement…** met à jour les chemins dans la base, après confirmation. Fiches, descriptions, mots-clés, visages et séries sont gardés ;
-- **Retirer les introuvables de l'index…** efface leurs fiches de la base, après confirmation.
+- **Chercher dans les dossiers de photos** ou **Chercher dans un autre dossier…** retrouve les photos introuvables : un fichier de même nom, de même taille et de **contenu identique** (empreinte SHA-256). Les photos retrouvées passent à **Déplacée** et la liste des fichiers retrouvés s'affiche (elle revient à la prochaine ouverture de la fenêtre tant que vous n'avez pas confirmé). **Relier à leur nouvel emplacement…** met à jour les chemins dans la base, après confirmation ; les photos redeviennent **Disponible**. Fiches, descriptions, mots-clés, visages et séries sont gardés ;
+- **Mettre les introuvables à la corbeille…** les retire de la liste, après confirmation. Leurs fiches restent restaurables pendant 30 jours ([La corbeille](#la-corbeille)).
 
 ![Vérifier les fichiers](images/verifier-fichiers.png)
 
@@ -807,6 +877,34 @@ La base importée s'ouvre ensuite. La ligne d'état indique combien de chemins o
 ![Importer une archive](images/import-archive.png)
 
 Pour revenir en arrière après un import, ouvrez la copie `.bak` (Fichier › Ouvrir une base…, après l'avoir renommée en `.db`).
+
+### Sauvegarde du travail humain
+
+**Le principe.** PhotoDeepView peut reconstruire sa base à partir des originaux, mais ne doit jamais dépendre de l'IA pour préserver votre travail. Tout ce que vous avez fait vous-même est donc sauvegardé à part, dans un fichier lisible, et peut être réappliqué indépendamment d'une réindexation :
+
+![Sauvegarde du travail humain](images/travail-humain.png)
+
+- les **noms des personnes** (et les visages écartés) ;
+- les **fiches corrigées** à la main (description, date, appareil, lieu, rendu couleur) et les **inventaires corrigés** ;
+- les **réponses du chat** que vous avez gardées ;
+- les **séries** (avec leur ordre et leur note), les **mots-clés** ajoutés à la main et le **rangement du thésaurus** (mots-clés créés, renommés, fusionnés ou écartés) ;
+- les **tirages et ventes**, les **textes de publication** et les **traductions corrigées** ;
+- les **collections** et la liste des **exclusions**.
+
+Les descriptions de l'IA n'y sont pas : elles se refont.
+
+**Sauvegarde automatique.** Elle est activée par défaut : à l'ouverture d'une base, toutes les heures et à la fermeture de l'application, PhotoDeepView écrit le fichier du jour `travail-humain-AAAA-MM-JJ.json`, **seulement si quelque chose a changé**. Les 30 derniers jours sont gardés. Le dossier par défaut est à côté de la base (`<nom de la base>-travail-humain`). Choisissez-en un autre, par exemple un dossier synchronisé avec votre cloud ou un disque de sauvegarde, dans **Fichier › Sauvegarde et transfert › Travail humain…**.
+
+**Chaque photo est reconnue par son contenu**, l'empreinte SHA-256 de son fichier, et non par son chemin. La sauvegarde se réapplique donc sur une base reconstruite de zéro, sur un autre disque ou un autre ordinateur (Mac ou Windows). Si l'empreinte a changé (fichier retouché), la photo est reconnue par son chemin, puis par son nom de fichier et sa taille.
+
+**Réapplication.** Dans la même fenêtre, **Réappliquer la sauvegarde choisie…** (ou **Réappliquer un fichier…**) montre d'abord un **aperçu**, sans rien écrire : nombre de photos retrouvées (par empreinte, par chemin, par nom et taille), photos non retrouvées (avec leurs chemins), fiches déjà corrigées autrement dans la base (**conflits**), personnes, séries, collections et mots-clés. **Réappliquer** complète ensuite la base :
+
+- rien n'est effacé, et réappliquer deux fois ne crée pas de doublons ;
+- une fiche que vous avez déjà corrigée dans la base n'est pas remplacée, sauf si vous cochez **En cas de conflit, remplacer la fiche de la base par celle du fichier** ;
+- si les visages d'une photo n'ont pas encore été cherchés, les noms attendent et sont posés automatiquement lors de la recherche des visages ;
+- une sauvegarde du travail humain actuel est faite juste avant.
+
+**Exporter vers un fichier…** enregistre le travail humain où vous voulez, par exemple pour l'envoyer sur un autre ordinateur.
 
 ### Statistiques de la base
 

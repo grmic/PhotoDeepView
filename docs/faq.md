@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 2.5.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 2.6.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -15,6 +15,17 @@ Les versions publiées ne sont pas signées par un certificat payant. Sur Mac, o
 
 **Les descriptions déjà écrites sont-elles traduites quand je change de langue ?**
 Non. Pour les refaire dans l'autre langue, sélectionnez les photos, clic droit › **Redécrire avec le prompt actuel…**. La recherche en langage naturel avec bge-m3 comprend les deux langues, donc ce n'est pas nécessaire pour chercher.
+
+## Sauvegarde et fichiers
+
+**J'ai supprimé des photos de l'index par erreur.**
+Elles sont dans **Fichier › Corbeille…** pendant 30 jours, avec toute leur fiche : **Restaurer** les remet telles qu'elles étaient ([guide](guide-utilisateur.md#la-corbeille)). Les fichiers photo, eux, ne sont jamais supprimés.
+
+**Si je dois reconstruire la base, est-ce que je perds mes corrections et les noms des personnes ?**
+Non. Votre travail humain (noms, corrections, séries, mots-clés, tirages, collections…) est sauvegardé automatiquement chaque jour où il change, dans un fichier JSON lié aux photos par l'empreinte de leur contenu. **Fichier › Sauvegarde et transfert › Travail humain…** le réapplique sur la nouvelle base, après un aperçu ([guide](guide-utilisateur.md#sauvegarde-du-travail-humain)).
+
+**Une photo est marquée « Disque hors ligne » ou « Introuvable ».**
+« Disque hors ligne » : son disque n'est pas branché, rien n'est perdu. « Introuvable » : le disque est là mais le fichier n'est plus à son chemin ; **Fichier › Vérifier les fichiers…** le cherche par nom, taille et contenu, et le relie à son nouvel emplacement ([guide](guide-utilisateur.md#8-septies-disques-externes-et-fichiers-introuvables)).
 
 ## Confidentialité et sécurité
 
@@ -92,6 +103,12 @@ Elles ont été indexées avant la version 1.8 et n'ont pas encore leurs couleur
 
 **Comment voir combien de photos j'ai par année, ou parcourir mes photos par date ?**
 **Fichier › Frise chronologique…** : un graphique par année ; cliquez sur une barre pour voir les mois, puis les jours, et double-cliquez pour afficher les photos de la période dans la fenêtre principale ([guide, section 3 quinquies](guide-utilisateur.md#3-quinquies-frise-chronologique)).
+
+**Comment chercher par appareil, objectif, focale ou ouverture ?**
+Avec le bouton **Recherche avancée** au-dessus de la liste, ou directement dans le champ de recherche : `85mm f/1.8`, `ISO 3200+`, `1/1000 s`, `format portrait`. Ces critères s'ajoutent à la recherche classique comme au langage naturel ([guide](guide-utilisateur.md#recherche-avancée)).
+
+**Puis-je faire décrire d'abord les photos de 2026, ou d'un dossier ?**
+Oui : **Priorités de l'IA…**, à côté du bouton d'indexation. Ajoutez des critères (année, dossier, note, catalogue Lightroom, série, personnes, type de fichier…), dans l'ordre voulu, et choisissez de continuer ensuite avec les autres photos ou de s'arrêter ([guide](guide-utilisateur.md#priorités-de-la-description-par-lia)).
 
 ## Doublons et personnes
 

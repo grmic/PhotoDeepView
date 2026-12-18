@@ -112,7 +112,7 @@ public sealed partial class PhotoDatabase
     public bool RelinkPhoto(long photoId, string newPath)
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "UPDATE OR IGNORE photos SET path = $p WHERE id = $id;";
+        cmd.CommandText = "UPDATE OR IGNORE photos SET path = $p, file_state = 0, moved_to = NULL WHERE id = $id;";
         cmd.Parameters.AddWithValue("$p", newPath);
         cmd.Parameters.AddWithValue("$id", photoId);
         return cmd.ExecuteNonQuery() > 0;

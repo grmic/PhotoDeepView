@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.5.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.6.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -10,6 +10,8 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
 
 **Your files are never modified or deleted.** PhotoDeepView reads photos and Lightroom catalogs without ever writing to them. It only writes to its own database.
 
+**Your work is protected independently of the AI.** PhotoDeepView can rebuild its database from the originals, but never relies on the AI to keep your work: people's names, corrected descriptions, kept chat answers, series, keywords, prints and collections are backed up automatically in a separate file, and are reapplied after a full re-index (section 9, [Human work backup](#human-work-backup)).
+
 ![Main window](../images/en/fenetre-principale.png)
 
 ## Contents
@@ -17,9 +19,11 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
 1. [Before you start](#1-before-you-start)
 2. [Indexing a photo folder](#2-indexing-a-photo-folder)
    - [Quick pass, then AI](#quick-pass-then-ai)
+   - [AI description priorities](#ai-description-priorities)
    - [Following the indexing](#following-the-indexing)
    - [Indexing a website](#2a-indexing-a-website)
 3. [Browsing and searching](#3-browsing-and-searching)
+   - [Advanced search](#advanced-search)
    - [Filtering by location](#filtering-by-location)
    - [Full-screen viewer and slideshow](#3a-full-screen-viewer-and-slideshow)
    - [Searching by image](#3b-searching-by-image)
@@ -31,6 +35,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
 6. [The Lightroom link](#6-the-lightroom-link)
 7. [Talking to the model (Chat)](#7-talking-to-the-model-chat)
 8. [Deleting photos from the index](#8-deleting-photos-from-the-index)
+   - [The trash](#the-trash)
    - [Duplicates and similar photos](#8a-duplicates-and-similar-photos)
    - [People](#8b-people)
    - [Exporting](#8c-exporting)
@@ -43,6 +48,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
    - [Description translations](#8i-description-translations)
 9. [Index databases](#9-index-databases)
    - [Backing up and transferring the database](#backing-up-and-transferring-the-database)
+   - [Human work backup](#human-work-backup)
    - [Statistics](#database-statistics)
    - [Model performance](#9a-model-performance)
 10. [Settings](#10-settings)
@@ -121,9 +127,34 @@ The banner first shows "Quick pass (no AI): …", then "AI description: N photo(
 
 **Several photos at a time.** The quick pass (and any indexing without AI) processes several photos at the same time, one per core used: by default half of the computer's cores. The banner shows it (" — 6 photos at a time"). Set the number in **Settings › AI model › Cores used by the quick pass**: more cores is faster, but the computer is less available for other work. AI description keeps one photo at a time per server: the model already uses the whole graphics chip.
 
-**Priority folders.** The **↑** button at the start of each folder row moves that folder up the list. The AI describes photos in the order of the list, the first folder first.
+**Priority folders.** The **↑** button at the start of each folder row moves that folder up the list. The AI describes photos in the order of the list, the first folder first. For finer priorities (a year, a rating, a catalog…), see the next section.
 
 **Size of the image sent.** The **Image sent:** choice offers 768 px, 1024 px, 1280 px, 1536 px (default) and 2048 px. Smaller is faster, larger gives the model more detail. For example, 1024 px is noticeably faster than 1536 px. It is the same setting as in **Settings › AI model**, where you can type any value from 512 to 4096.
+
+### AI description priorities
+
+You can choose which photos the AI describes first: the 2026 photos, then those of a folder, then photos rated 4 stars and above, and so on. The **AI priorities…** button, to the left of **Start indexing** (or **File › AI description priorities…**), opens the priority queue.
+
+![AI description priorities](../images/en/priorites-ia.png)
+
+![Editing a priority criterion](../images/en/critere-priorite.png)
+
+- **Add a criterion…** opens a form. A photo matches the criterion if it meets **all** the conditions filled in; conditions left empty are ignored. Possible conditions:
+  - **shot date** ("2026", "2026-05" or "2026-05-01"), **camera**, **lens**, focal length, aperture, ISO, shutter speed, orientation, format, faces: these are the criteria of the [advanced search](#advanced-search);
+  - **locations**: one or more folders; or **only photos on the external drives connected right now**, to make the most of a drive while it is there;
+  - **minimum rating** (stars) and **colour label**, read from the XMP metadata written by Lightroom, Bridge or Capture One. A rating set in Lightroom is only known if Lightroom wrote it into the file or its .xmp file;
+  - **Lightroom catalog**: a specific catalog, or **in any catalog** (the photos you have worked on);
+  - **series**, **collection** (its classic search is run again), **people** (with faces, or with a named person), **keyword** (sub-keywords included);
+  - **file types** (RAW, JPEG, HEIC, others) and **indexed within N days**;
+  - the **order within the criterion**: usual order, most recently taken or oldest taken first, or most recently added first.
+- Criteria apply **in the order of the list**: **↑** and **↓** arrows to move them, **Edit…** (or double-click) and **Remove**. A photo counts only once, in the first criterion it matches. Under each criterion, the number of photos without description that match it.
+- **Afterwards**: **Then continue normally with the other photos**, or **Then stop (the other photos wait)** (start again later or change your choice).
+- **Presets**: give the queue a name and **Save as preset**; **Load** puts it back later.
+- The **Apply these priorities to the AI description** box turns the queue on or off without erasing it. The button in the main window reads "AI priorities: N criterion(s)" while it is active.
+
+The queue applies after the quick pass of an indexing and to **File › Describe photos without description**. The folders in the list break ties within a criterion and decide the order of the other photos.
+
+**Describe first.** Right-click photos in the list, then **Describe first**: these photos are described right away, before the priority queue. **File › Describe the displayed photos first** does the same with all the results of a search. Photos that are already described are left as they are (to redo them, use "Redescribe with the current prompt").
 
 ### Following the indexing
 
@@ -270,6 +301,25 @@ Choose "Off" to keep keyword search only. If the model does not answer at search
 
 **Preparation.** Each record must be "prepared" once for natural-language search. This is automatic: after each indexing, and before each search for new or changed records. The status line shows the progress. For a large library already indexed, the first preparation can take a few minutes. You can start it in advance with **File › Prepare natural-language search**.
 
+### Advanced search
+
+The **Advanced search** button, above the list on the right, adds **technical criteria** to the search, classic or natural-language:
+
+![Advanced search](../images/en/recherche-avancee.png)
+
+- **Camera** and **lens**: part of the name is enough ("x-t5", "canon r5", "56mm", "24-70"); the cameras and lenses in the database are suggested as you type;
+- **Focal length** (mm), **aperture** (f/), **ISO** and **shutter speed**: from… to…, either bound is enough. Speed in seconds or as a fraction: "1/1000" (the fastest) to "1/30" (the slowest), or "2" for 2 seconds;
+- **Shot from… to…**: "2026", "2026-05" or "2026-05-01";
+- **Orientation** (landscape, portrait, square) and **format** (1:1, 5:4, 4:3, 3:2, 16:9, panorama), taking the camera's EXIF orientation into account;
+- **Faces**: with faces, no face (among the photos where faces have been searched), or with a named person;
+- **File**: available, drive offline, moved or missing (see [section 8f](#8f-external-drives-and-missing-files)).
+
+**Apply** runs the search again; **Clear criteria** removes them. While criteria are active, the button changes colour and summarises them ("Criteria: x-t5 · 50 – 60 mm · portrait"). The search box can stay empty: the list then shows all the photos that meet the criteria.
+
+**Typing criteria in the search.** Technical criteria written unambiguously are recognised directly in the box: `85 mm` or `85mm`, `24-70mm`, `f/1.8` or `f1.8`, `ISO 3200`, `ISO 3200+` (3200 and above), `ISO 100-400`, `1/1000 s`, `30 s`, `portrait format` (or `landscape format`, `square format`, `panoramic photos`) and `3:2`. The rest of the sentence is searched as usual: `portrait woman 85mm f/1.8` looks for "portrait woman" among photos taken at 85 mm and f/1.8. The word "portrait" alone remains a subject; only `portrait format` means the orientation. A file name such as `DSCF2345` is never mistaken for a criterion.
+
+These values come from the EXIF metadata. Photos indexed before 2.6 benefit at once: they are taken from the metadata already stored, without reading the files again. A **smart collection** also saves the technical criteria.
+
 ### Filtering by location
 
 When you index several folders or drives (for example `C:\Photos` and `G:\Archives`), or a website, the **Locations** button above the list, on the right, chooses whose photos are shown. It opens a list with one box per location: each folder of the folder list (📁), each website (🌐) and, if there are any, **Other locations** (photos from a folder removed from the list, or from a database that came from another computer). Each line shows its number of photos, and **offline** when the drive is not connected.
@@ -285,7 +335,7 @@ The button reads "Locations: 1 of 3" and changes colour while a filter is active
 ### Smart collections
 
 A collection is a **search saved under a name**, for example "Black and white nudes" or "Fuji 2025".
-- **Create**: run a search, natural-language or classic, then click **Save…** next to "Collections" and give it a name. The collection keeps the text, the search type, the chosen precision and the **Locations** filter (if a box is unticked).
+- **Create**: run a search, natural-language or classic, then click **Save…** next to "Collections" and give it a name. The collection keeps the text, the search type, the chosen precision, the **Locations** filter (if a box is unticked) and the **advanced search** criteria.
 - **Open**: choose it in the **Collections** list. The search is run again each time, so the collection **updates itself** with the photos indexed, described or analysed since.
 - **Change**: open it, change the search, then save it under the same name. The search is replaced.
 - **Delete**: choose it, then click **✕**. Only the saved search is deleted, never the photos.
@@ -510,12 +560,23 @@ Select one or more photos in the list (Shift or Cmd/Ctrl + click), then press th
 
 Two choices:
 
-- **Delete from index**: the records are erased from the database. They come back if you index their folder again.
-- **Delete and stop indexing**: the records are erased and the files are added to the exclusion list. They will be skipped by future indexing.
+- **Delete from index**: the photos leave the list and go to the database **trash**. They also come back if you index their folder again.
+- **Delete and stop indexing**: same thing, and the files are added to the exclusion list. They will be skipped by future indexing.
 
-**Photo files are never deleted from the disk.** Only the database records are erased: description, chat answers and Lightroom links.
+**Photo files are never deleted from the disk.** Deletion only concerns the database records, and it can be undone for 30 days.
 
 The exclusion list can be viewed and edited in **Settings › Exclusions** (section 10).
+
+### The trash
+
+A photo deleted from the index is not lost right away: **File › Trash…** keeps it with **its whole record** (description, corrections, inventory, chat answers, keywords, named faces, series, prints and sales, publication texts, translations) for **30 days**, then erases it from the database. The period can be set in the window (1 to 365 days).
+
+![The trash](../images/en/corbeille.png)
+
+- **Restore** puts the chosen photos back as they were, in their place in the series. If a photo has been indexed again in the meantime, its human work (corrections, names, keywords…) is reapplied to the new record, and it is removed from the exclusions.
+- **Delete permanently…** and **Empty the trash…** erase the records from the database, after confirmation. A [human work backup](#human-work-backup) can still reapply them if the photos are indexed again.
+
+Neither moving to the trash nor permanent deletion touches the photo files.
 
 ## 8a. Duplicates and similar photos
 
@@ -693,16 +754,25 @@ To add a keyword to photos, select them in the list, then right-click › **Add 
 
 ## 8f. External drives and missing files
 
-Your photos can be on an external drive or a network share (NAS). When it is not connected, its photos are **offline**: they stay in the database, and you can still search them, read their record and see their thumbnail. In the list, an **Offline** badge marks them; a **Missing** photo is no longer at its path although its drive is there (moved, renamed or deleted).
+Your photos can be on an external drive or a network share (NAS). For a photographer, an inaccessible image is not necessarily a deleted image. PhotoDeepView therefore distinguishes **four states** for each photo's original:
+
+| State | Meaning |
+|---|---|
+| **Available** | The original is in its place. |
+| **Drive offline** | The external drive or network share is not connected. The photo stays in the database: you can search it, read its record and see its thumbnail. |
+| **Moved** | The original has been found at another location; the new path remains to be confirmed. |
+| **Missing** | The drive is there, but the original is no longer at its path and has not been found. |
+
+In the list, a **Drive offline** or **Missing** badge marks these photos. The state recorded at the last check is also a criterion in the [advanced search](#advanced-search) (**File** choice).
 
 **Viewing unplugged photos.** After each indexing run, PhotoDeepView keeps a 1600-pixel preview of the photos on external drives, in its data folder. The record and the full-screen viewer show it when the drive is unplugged, with a message saying so. This setting can be turned off in the **Check files** window.
 
-**File › Check files…** reviews the whole database: online, offline (by drive) and missing photos. For each group:
+**File › Check files…** reviews the whole database and records the state of each photo: available, drive offline (by drive), moved and missing. For each group:
 
 - **Show in the list** shows the photos concerned;
 - **Prepare for offline viewing** computes the previews of a connected drive's photos right away, before you unplug it;
-- **Search the photo folders** or **Search another folder…** finds missing photos: a file with the same name, the same size and **identical content** (SHA-256 fingerprint). The files found are listed; **Relink to their new location…** updates the paths in the database, after confirmation. Records, descriptions, keywords, faces and series are kept;
-- **Remove missing photos from the index…** erases their records from the database, after confirmation.
+- **Search the photo folders** or **Search another folder…** finds missing photos: a file with the same name, the same size and **identical content** (SHA-256 fingerprint). The photos found become **Moved** and the list of files found is shown (it comes back the next time you open the window until you confirm). **Relink to their new location…** updates the paths in the database, after confirmation; the photos become **Available** again. Records, descriptions, keywords, faces and series are kept;
+- **Move missing photos to the trash…** removes them from the list, after confirmation. Their records can be restored for 30 days ([The trash](#the-trash)).
 
 ![Check files](../images/en/verifier-fichiers.png)
 
@@ -816,6 +886,34 @@ The imported database then opens. The status line shows how many paths were adap
 ![Import an archive](../images/en/import-archive.png)
 
 To go back after an import, open the `.bak` copy (File › Open database…, after renaming it to `.db`).
+
+### Human work backup
+
+**The principle.** PhotoDeepView can rebuild its database from the originals, but must never rely on the AI to preserve your work. Everything you did yourself is therefore backed up separately, in a readable file, and can be reapplied independently of a re-index:
+
+![Human work backup](../images/en/travail-humain.png)
+
+- **people's names** (and discarded faces);
+- **records corrected** by hand (description, date, camera, place, colour rendering) and **corrected inventories**;
+- the **chat answers** you kept;
+- **series** (with their order and note), keywords **added by hand** and the **thesaurus organisation** (keywords created, renamed, merged or discarded);
+- **prints and sales**, **publication texts** and **corrected translations**;
+- **collections** and the list of **exclusions**.
+
+AI descriptions are not in it: they can be redone.
+
+**Automatic backup.** It is on by default: when a database is opened, every hour and when the application closes, PhotoDeepView writes the day's file `travail-humain-YYYY-MM-DD.json`, **only if something has changed**. The last 30 days are kept. The default folder is next to the database (`<database name>-travail-humain`). Choose another one, for example a folder synced with your cloud or a backup drive, in **File › Backup and transfer › Human work…**.
+
+**Each photo is recognised by its content**, the SHA-256 fingerprint of its file, not by its path. The backup can therefore be reapplied to a database rebuilt from scratch, on another drive or on another computer (Mac or Windows). If the fingerprint has changed (retouched file), the photo is recognised by its path, then by its file name and size.
+
+**Reapplying.** In the same window, **Reapply the selected backup…** (or **Reapply a file…**) first shows a **preview**, without writing anything: number of photos found (by fingerprint, by path, by name and size), photos not found (with their paths), records already corrected otherwise in the database (**conflicts**), people, series, collections and keywords. **Reapply** then completes the database:
+
+- nothing is erased, and reapplying twice does not create duplicates;
+- a record you have already corrected in the database is not replaced, unless you tick **In case of conflict, replace the database record with the one from the file**;
+- if a photo's faces have not been searched yet, the names wait and are applied automatically when the faces are searched;
+- a backup of the current human work is made just before.
+
+**Export to a file…** saves the human work wherever you want, for example to send it to another computer.
 
 ### Database statistics
 

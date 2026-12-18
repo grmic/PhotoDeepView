@@ -125,6 +125,31 @@ public sealed record AppSettings
     /// <summary>2.2 : la liste n'est pas mise à jour au fil de l'indexation (bouton « N nouvelles images »).</summary>
     public bool FreezeResultsDuringIndexing { get; init; }
 
+    /// <summary>2.6 : sauvegarde automatique du travail humain (un fichier JSON par jour, s'il a changé).</summary>
+    public bool HumanWorkAutoBackup { get; init; } = true;
+
+    /// <summary>2.6 : dossier des sauvegardes du travail humain ; vide = à côté de la base.</summary>
+    public string HumanWorkBackupFolder { get; init; } = string.Empty;
+
+    /// <summary>2.6 : jours passés dans la corbeille avant l'effacement définitif.</summary>
+    public int TrashRetentionDays { get; init; } = 30;
+
+    /// <summary>Délai de la corbeille borné entre 1 et 365 jours.</summary>
+    public int EffectiveTrashRetentionDays => Math.Clamp(TrashRetentionDays, 1, 365);
+
+    /// <summary>2.6 : file de priorités de la description par l'IA.</summary>
+    public PhotoDeepView.Core.Background.PriorityQueue DescriptionPriority { get; init; } = new();
+
+    /// <summary>2.6 : la file de priorités est appliquée (sinon : ordre habituel des dossiers).</summary>
+    public bool DescriptionPriorityEnabled { get; init; } = true;
+
+    /// <summary>2.6 : files de priorités enregistrées sous un nom.</summary>
+    public List<PhotoDeepView.Core.Background.PriorityPreset> PriorityPresets { get; init; } = [];
+
+    /// <summary>File de priorités appliquée (vide si désactivée).</summary>
+    public PhotoDeepView.Core.Background.PriorityQueue EffectiveDescriptionPriority =>
+        DescriptionPriorityEnabled ? DescriptionPriority : PhotoDeepView.Core.Background.PriorityQueue.None;
+
     /// <summary>Attente bornée entre 1 minute et 24 heures.</summary>
     public TimeSpan EffectiveServerWait => TimeSpan.FromMinutes(Math.Clamp(ServerWaitMinutes, 1, 24 * 60));
 
