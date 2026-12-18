@@ -377,6 +377,9 @@ public partial class MainWindow : Window
         settings.Click += (_, _) => RunSafely(ShowSettingsAsync);
         var prepare = new NativeMenuItem(Strings.MenuPrepareSemanticSearch);
         prepare.Click += (_, _) => RunSafely(() => Vm.PrepareSemanticSearchCommand.ExecuteAsync(null));
+        // 2.4 : la passe IA, quand on veut (après une passe rapide, la nuit…).
+        var describeMissing = new NativeMenuItem(Strings.MenuDescribeMissing);
+        describeMissing.Click += (_, _) => RunSafely(() => Vm.DescribeMissingCommand.ExecuteAsync(null));
         var analyzeAll = new NativeMenuItem(Strings.MenuAnalyzeAllContent);
         analyzeAll.Click += (_, _) => RunSafely(ConfirmAnalyzeAllAsync);
         var duplicates = new NativeMenuItem(Strings.MenuDuplicates);
@@ -438,6 +441,7 @@ public partial class MainWindow : Window
             new NativeMenuItemSeparator(),
             webSites,
             new NativeMenuItemSeparator(),
+            describeMissing,
             prepare,
             analyzeAll,
             translate,

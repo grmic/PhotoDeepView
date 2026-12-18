@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 2.4.0 — Indexation plus rapide
+
+- **Passe rapide, puis l'IA** (nouveau réglage à côté de « Décrire avec l'IA », choisi par défaut) : toutes les photos sont d'abord indexées sans IA (métadonnées, empreinte, couleurs, visages, lien Lightroom), ce qui prend quelques minutes même pour des milliers de photos ; elles sont aussitôt consultables et cherchables par nom, date, appareil, lieu ou personne. L'IA décrit ensuite les photos qui n'ont pas de description, sans refaire le travail de la première passe. Autres choix : « Passe rapide seulement (l'IA plus tard) » et « Une seule passe (photo par photo) », le fonctionnement d'avant.
+- **Fichier › Décrire les photos sans description** : lance la passe IA quand vous le voulez (la nuit par exemple), sur toutes les photos de la base qui attendent leur description. Les fichiers d'un disque débranché sont laissés pour plus tard.
+- **Dossiers prioritaires** : un bouton ↑ monte un dossier dans la liste ; l'IA décrit les photos dans l'ordre de la liste, le premier dossier d'abord.
+- **Taille de l'image envoyée au modèle** visible à côté du bouton d'indexation : 768, 1024, 1280, 1536 (par défaut) ou 2048 px. Plus petit = plus rapide. C'est le même réglage que dans Paramètres › Modèle d'IA.
+- Une nouvelle indexation sans IA ne relit plus les photos déjà indexées et inchangées.
+
 ## 2.3.0 — Auto-complétion des noms
 
 - **Nommer et renommer une personne** (Fichier › Personnes…) : les noms déjà connus sont proposés à mesure de la saisie. La liste se réduit à chaque lettre, les personnes les plus souvent nommées en tête avec leur nombre de visages. Le début du nom ou d'un de ses mots suffit (« el » trouve Élodie Martin et Marc Eliot), accents et majuscules ignorés. Flèches puis Entrée pour choisir, Entrée pour valider. Une ligne sous la saisie indique si le nom rejoint une personne existante ou en crée une nouvelle, pour éviter les doublons.

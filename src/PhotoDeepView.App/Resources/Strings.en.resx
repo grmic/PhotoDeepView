@@ -400,4 +400,9 @@
   <data name="FreezeResultsTip" xml:space="preserve"><value>While indexing, the list or grid stops changing: new images appear when you click the button or untick the box.</value></data>
   <data name="MenuPrint" xml:space="preserve"><value>Print…</value></data>
   <data name="MenuBenchmark" xml:space="preserve"><value>Model performance…</value></data>
+  <data name="IndexingModeTip" xml:space="preserve"><value>Quick pass: all photos are first indexed without AI (metadata, thumbnails, faces, Lightroom), in a few minutes; the AI then describes them, in the order of the folder list. "AI later": start it whenever you want with File › Describe photos without description.</value></data>
+  <data name="ImageSizeLabel" xml:space="preserve"><value>Image sent:</value></data>
+  <data name="ImageSizeTip" xml:space="preserve"><value>Long side of the image sent to the model, in pixels. Smaller = faster, larger = more detail. 1536 by default. Same setting as in Settings › AI model.</value></data>
+  <data name="MovePhotoFolderUpTip" xml:space="preserve"><value>Move this folder up: its photos are described by the AI before those of the following folders</value></data>
+  <data name="MenuDescribeMissing" xml:space="preserve"><value>Describe photos without description</value></data>
 </root>

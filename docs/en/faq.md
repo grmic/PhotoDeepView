@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.3.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.4.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -47,10 +47,13 @@ No. They stay in your database. They are written neither to the photos nor to Li
 **Which model should I choose?**
 A vision model with 7 to 8 billion parameters gives good descriptions: Qwen3-VL 8B (LM Studio) or Qwen2.5-VL 7B (Ollama). For natural-language search, take bge-m3, in its GGUF version in LM Studio.
 
-**Indexing is slow. How can I speed it up?**
+**Indexing with AI is slow: how can I speed it up?**
+- Keep the **Quick pass, then AI** mode (next to "Describe with AI"): photos are searchable within minutes, and the AI then describes them afterwards.
+- Choose a smaller image (**Image sent:** next to the indexing button, for example 1024 px instead of 1536 px). It is faster, with a little less detail.
 - Add a second computer on the network as an additional server (Settings › AI model). Photos are then shared between the servers.
-- Reduce the size of the image sent to the model (Settings › AI model, 1,536 px by default).
 - Leave detailed content analysis off during indexing, because it doubles the time. You can run it later.
+- Compare your models and servers in **File › Model performance…** to keep the fastest.
+- Run the description at night with **File › Describe photos without description**.
 
 **Does indexing stop when I search?**
 It pauses during the search or the chat answer, then resumes on its own. Only the **Pause** and **Stop** buttons really stop it.

@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 2.3.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 2.4.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -47,10 +47,13 @@ Non. Ils restent dans votre base. Ils ne sont écrits ni dans les photos ni dans
 **Quel modèle choisir ?**
 Un modèle vision de 7 à 8 milliards de paramètres donne de bonnes descriptions en français : Qwen3-VL 8B (LM Studio) ou Qwen2.5-VL 7B (Ollama). Pour la recherche en langage naturel, prenez bge-m3, en version GGUF dans LM Studio.
 
-**L'indexation est lente. Comment l'accélérer ?**
+**L'indexation avec l'IA est longue : comment aller plus vite ?**
+- Gardez le mode **Passe rapide, puis l'IA** (à côté de « Décrire avec l'IA ») : les photos sont cherchables en quelques minutes, et l'IA décrit ensuite en arrière-plan.
+- Choisissez une image plus petite (**Image envoyée :** à côté du bouton d'indexation, par exemple 1024 px au lieu de 1536 px). C'est plus rapide, avec un peu moins de détails.
 - Ajoutez un deuxième ordinateur du réseau comme serveur supplémentaire (Paramètres › Modèle d'IA). Les photos sont alors réparties entre les serveurs.
-- Réduisez la taille de l'image envoyée au modèle (Paramètres › Modèle d'IA, 1 536 px par défaut).
 - Laissez l'analyse détaillée du contenu désactivée pendant l'indexation, car elle double le temps. Vous pourrez la lancer plus tard.
+- Comparez vos modèles et serveurs dans **Fichier › Performances des modèles…** pour garder le plus rapide.
+- Lancez la description la nuit avec **Fichier › Décrire les photos sans description**.
 
 **L'indexation s'arrête-t-elle quand je fais une recherche ?**
 Elle se met en pause le temps de la recherche ou de la réponse du chat, puis reprend seule. Seuls les boutons **Pause** et **Arrêter** l'arrêtent vraiment.

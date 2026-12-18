@@ -21,7 +21,11 @@ public partial class MainViewModel
     private string _reconnectedNote = string.Empty;
     private DateTimeOffset _reconnectedUntil;
 
-    partial void OnSettingsChanged(AppSettings value) => VisionClientFactory.MaxServerWait = value.EffectiveServerWait;
+    partial void OnSettingsChanged(AppSettings value)
+    {
+        VisionClientFactory.MaxServerWait = value.EffectiveServerWait;
+        RefreshQuickPassChoices();
+    }
 
     /// <summary>Abonnement à l'état des serveurs (une fois, au démarrage).</summary>
     private void WatchServerHealth()

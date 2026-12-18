@@ -400,4 +400,9 @@
   <data name="FreezeResultsTip" xml:space="preserve"><value>Pendant l'indexation, la liste ou la grille ne change plus : les nouvelles images s'affichent quand vous cliquez sur le bouton ou décochez la case.</value></data>
   <data name="MenuPrint" xml:space="preserve"><value>Imprimer…</value></data>
   <data name="MenuBenchmark" xml:space="preserve"><value>Performances des modèles…</value></data>
+  <data name="IndexingModeTip" xml:space="preserve"><value>Passe rapide : toutes les photos sont d'abord indexées sans IA (métadonnées, vignettes, visages, Lightroom), en quelques minutes ; l'IA les décrit ensuite, dans l'ordre de la liste des dossiers. « L'IA plus tard » : lancez-la quand vous voulez avec Fichier › Décrire les photos sans description.</value></data>
+  <data name="ImageSizeLabel" xml:space="preserve"><value>Image envoyée :</value></data>
+  <data name="ImageSizeTip" xml:space="preserve"><value>Côté long de l'image envoyée au modèle, en pixels. Plus petit = plus rapide, plus grand = plus de détails. 1536 par défaut. Même réglage que dans Paramètres › Modèle d'IA.</value></data>
+  <data name="MovePhotoFolderUpTip" xml:space="preserve"><value>Monter ce dossier : ses photos sont décrites par l'IA avant celles des dossiers suivants</value></data>
+  <data name="MenuDescribeMissing" xml:space="preserve"><value>Décrire les photos sans description</value></data>
 </root>

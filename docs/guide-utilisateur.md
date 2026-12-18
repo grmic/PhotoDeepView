@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.3.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.4.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -14,6 +14,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
 
 1. [Avant de commencer](#1-avant-de-commencer)
 2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
+   - [Passe rapide, puis l'IA](#passe-rapide-puis-lia)
    - [Suivre l'indexation](#suivre-lindexation)
    - [Indexer un site web](#2-bis-indexer-un-site-web)
 3. [Parcourir et rechercher](#3-parcourir-et-rechercher)
@@ -65,7 +66,7 @@ Sans serveur d'IA, PhotoDeepView fonctionne quand même : décochez « Décrire 
 
 1. Cliquez sur **Ajouter un dossier…** et choisissez un ou plusieurs dossiers. Vous pouvez en ajouter autant que vous voulez, par exemple un dossier par disque ou par année. La liste est mémorisée.
 2. Pour chaque dossier, laissez **Inclure les sous-dossiers** coché pour indexer aussi ses sous-dossiers (réglage par défaut), ou décochez-le pour ne traiter que ce dossier. Le bouton **✕** retire un dossier de la liste : ses photos déjà indexées restent dans la base. Un dossier introuvable (disque débranché) est signalé et ignoré par l'indexation. Une photo présente dans deux dossiers de la liste n'est traitée qu'une fois.
-3. Cochez **Décrire avec l'IA** si vous voulez une description de chaque photo. Le modèle utilisé est rappelé à droite des boutons.
+3. Cochez **Décrire avec l'IA** si vous voulez une description de chaque photo. Le modèle utilisé est rappelé à droite des boutons. Choisissez ensuite le mode à côté de la case (**Passe rapide, puis l'IA** par défaut) et, si besoin, la taille de **Image envoyée :** (1536 px par défaut). Voir « Passe rapide, puis l'IA » plus bas.
 4. Cliquez sur **Lancer l'indexation**.
 
 La ligne d'état indique la progression, le nombre de photos traitées et d'erreurs.
@@ -99,6 +100,26 @@ Dans les deux cas, tout ce qui est déjà traité reste enregistré. Une nouvell
 **Surveiller les dossiers (option, désactivée par défaut).** Cochez **Surveiller ces dossiers et indexer automatiquement les nouvelles photos** sous la liste des dossiers. Tant que PhotoDeepView est ouvert, les photos ajoutées ou modifiées dans ces dossiers sont indexées toutes seules, une dizaine de secondes après la fin de la copie (par exemple après avoir vidé une carte mémoire). Le bandeau affiche « Surveillance : n photo(s) nouvelle(s) ou modifiée(s) ». Si une autre tâche tourne déjà, les nouvelles photos attendent qu'elle soit finie. Une photo supprimée ou renommée en dehors du logiciel n'est jamais retirée de la base. Pour les photos ajoutées pendant que le logiciel était fermé, lancez une indexation : seules les photos nouvelles ou modifiées sont traitées.
 
 **Réindexer.** Une photo modifiée sur le disque est retraitée. Les corrections que vous avez faites à la main dans une fiche sont conservées.
+
+### Passe rapide, puis l'IA
+
+Décrire des milliers de photos avec l'IA prend du temps. Le choix à droite de **Décrire avec l'IA** (visible seulement quand la case est cochée) permet de travailler en deux temps :
+
+- **Passe rapide, puis l'IA** (par défaut) : toutes les photos sont d'abord indexées sans IA (métadonnées, empreinte, couleurs, visages, lien Lightroom). Cela prend quelques minutes, même pour des milliers de photos. L'IA décrit ensuite les photos qui n'ont pas de description, sans refaire le travail de la première passe.
+- **Passe rapide seulement (l'IA plus tard)** : seule la première passe est faite. Vous lancez l'IA quand vous voulez.
+- **Une seule passe (photo par photo)** : chaque photo est traitée en entier, description comprise, avant la suivante. C'est le fonctionnement d'avant.
+
+Le bandeau affiche d'abord « Passe rapide (sans IA) : … », puis « Description par l'IA : N photo(s) ».
+
+**Consulter dès la fin de la passe rapide.** Les photos sont aussitôt cherchables par nom de fichier, date, appareil, lieu, mots-clés et personnes. La recherche en langage naturel et les descriptions arrivent avec la passe IA.
+
+**Lancer l'IA plus tard.** Le menu **Fichier › Décrire les photos sans description** lance la passe IA sur toutes les photos de la base qui attendent leur description. Vous pouvez par exemple le faire la nuit. Les photos d'un disque débranché sont laissées pour plus tard.
+
+**Arrêter et reprendre.** **Arrêter** conserve les descriptions déjà faites. En relançant, l'IA continue là où elle s'était arrêtée.
+
+**Dossiers prioritaires.** Le bouton **↑** au début de chaque ligne de dossier monte ce dossier dans la liste. L'IA décrit les photos dans l'ordre de la liste, le premier dossier d'abord.
+
+**Taille de l'image envoyée.** Le choix **Image envoyée :** propose 768 px, 1024 px, 1280 px, 1536 px (par défaut) et 2048 px. Plus petit est plus rapide, plus grand donne plus de détails au modèle. Par exemple, 1024 px est nettement plus rapide que 1536 px. C'est le même réglage que dans **Paramètres › Modèle d'IA**, où l'on peut saisir n'importe quelle valeur de 512 à 4096.
 
 ### Suivre l'indexation
 
@@ -408,7 +429,7 @@ La description raconte la photo en quelques phrases. Elle ne cite pas toujours c
 
 L'analyse se fait en tâche de fond, suivie dans le bandeau bleu en haut de la fenêtre (section 2). Comptez à peu près le temps d'une description par photo. Elle continue jusqu'au bout, même si vous cherchez ou ouvrez des fiches pendant ce temps : seuls **Pause** et **Arrêter** l'interrompent, et les photos déjà analysées restent enregistrées. À la fin, la recherche en langage naturel est mise à jour automatiquement.
 
-**Quelle image est envoyée au modèle ?** Jamais la vignette de la liste. PhotoDeepView part de la photo d'origine, la remet à l'endroit, et la réduit à **1536 pixels de côté long** par défaut (réglable dans **Paramètres › Modèle d'IA**, de 512 à 4096). Pour un RAW, c'est le plus grand aperçu JPEG enregistré par l'appareil, en pleine taille. C'est la même image que pour la description et le chat.
+**Quelle image est envoyée au modèle ?** Jamais la vignette de la liste. PhotoDeepView part de la photo d'origine, la remet à l'endroit, et la réduit à **1536 pixels de côté long** par défaut (réglable dans **Paramètres › Modèle d'IA**, de 512 à 4096, ou à côté du bouton d'indexation). Pour un RAW, c'est le plus grand aperçu JPEG enregistré par l'appareil, en pleine taille. C'est la même image que pour la description et le chat.
 
 **Le prompt de l'analyse.** La consigne envoyée au modèle se modifie dans **Paramètres › Prompts** (section 10), bloc **Consigne de l'analyse détaillée (éléments visibles)**. Depuis la version 1.9.3, le prompt par défaut explique le contexte (catalogue privé d'un photographe professionnel, photos artistiques dont des nus d'adultes, utilisées seulement pour retrouver les images : description exacte et complète, sans censure). Dans « Corps », il demande de nommer précisément seins, tétons, fesses, pubis et sexe (féminin ou masculin) quand ils sont visibles, sans mots vagues comme « torse », « buste » ou « silhouette ». Dans « Vêtements », il demande d'indiquer « nu intégral » ou « nu partiel » et ce qui est nu (« seins nus », « fesses nues »). Les éléments restent enregistrés en français. Le prompt complet envoyé est enregistré avec chaque analyse. Pour appliquer un nouveau prompt à des photos déjà analysées, sélectionnez-les, faites un clic droit, puis **Analyser le contenu en détail…** : la commande sur toute la base ne traite que les photos pas encore analysées.
 
@@ -829,7 +850,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
   - Un serveur en panne ne bloque pas les autres : ils continuent, et reprennent la photo qu'il attendait de traiter quand il n'y a plus rien d'autre à distribuer. Seule une erreur propre à une photo (image illisible, modèle trop lent pour elle) la compte en échec.
   - La recherche et le chat utilisent toujours le serveur principal. La langue, les prompts et la taille d'image sont les mêmes pour tous.
   - Décochez **Activé** pour mettre un serveur de côté sans le supprimer.
-- **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire.
+- **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire. Ce réglage peut aussi être choisi à côté du bouton d'indexation (**Image envoyée :**).
 - **Analyser le contenu en détail pendant l'indexation** : après la description, le modèle fait l'inventaire des éléments visibles des photos qui n'en ont pas encore (section 4 bis). Désactivée par défaut, car l'indexation prend alors environ deux fois plus de temps.
 - **Chercher les visages pendant l'indexation (Personnes)** : cochée par défaut. Les visages sont cherchés sur votre ordinateur, sans le modèle d'IA (section 8 ter).
 - **Empêcher la mise en veille de l'ordinateur pendant l'indexation et les autres tâches** : coché par défaut. L'écran peut s'éteindre, mais l'ordinateur reste actif jusqu'à la fin de la tâche. Sur un Mac portable, laissez l'écran ouvert.
