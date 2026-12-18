@@ -129,6 +129,8 @@ public static class FilterSuggester
         "described" => L.T("décrite par l'IA (oui ou non)"),
         "edited" => L.T("fiche corrigée à la main (oui ou non)"),
         "gps" => L.T("coordonnées GPS (oui ou non)"),
+        "model" => L.T("modèle d'IA qui a rédigé la description"),
+        "proposal" => L.T("nouvelle description à comparer (oui ou non)"),
         _ => string.Empty,
     };
 }

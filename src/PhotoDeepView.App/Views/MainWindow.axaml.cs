@@ -444,6 +444,9 @@ public partial class MainWindow : Window
         trash.Click += (_, _) => new TrashWindow(Vm).Show(this);
         var priorities = new NativeMenuItem(L.T("Priorités de la description par l'IA…"));
         priorities.Click += (_, _) => ShowPriorityWindow();
+        // 2.8 : comparer les descriptions quand on change de modèle.
+        var compare = new NativeMenuItem(L.T("Comparer les descriptions entre modèles…"));
+        compare.Click += (_, _) => ShowCompareWindow();
         var describeShown = new NativeMenuItem(L.T("Décrire d'abord les photos affichées"));
         describeShown.Click += (_, _) => RunSafely(() => Vm.DescribeFirstAsync(Vm.Results.Select(r => r.Photo.Id).ToList()));
         // 2.7 : table de correspondance des emplacements.
@@ -485,6 +488,7 @@ public partial class MainWindow : Window
             describeMissing,
             describeShown,
             priorities,
+            compare,
             prepare,
             analyzeAll,
             translate,
@@ -572,7 +576,10 @@ public partial class MainWindow : Window
         {
             var svm = (SettingsViewModel)window.DataContext!;
             Vm.UpdateExclusions(svm.AddedExclusions, svm.RemovedExclusions);
+            var previousModel = Vm.CurrentDescriptionModel;
             Vm.ApplySettings(result);
+            // 2.8 : changement de modèle de description, proposer la comparaison plutôt qu'une redescription aveugle.
+            Vm.SuggestComparisonAfterModelChange(previousModel);
         }
     }
 
@@ -684,6 +691,12 @@ public partial class MainWindow : Window
     }
 
     private void Redescribe_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRedescribeSelectionAsync);
+
+    private void CompareDescriptions_Click(object? sender, RoutedEventArgs e) => ShowCompareWindow();
+
+    /// <summary>Fenêtre de comparaison des descriptions (2.8), avec la sélection comme choix possible.</summary>
+    private void ShowCompareWindow() => new DescriptionCompareWindow(Vm,
+        ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? []).Show(this);
 
     /// <summary>Demande confirmation, puis refait la description des photos sélectionnées avec le prompt actuel.</summary>
     private async Task ConfirmRedescribeSelectionAsync()

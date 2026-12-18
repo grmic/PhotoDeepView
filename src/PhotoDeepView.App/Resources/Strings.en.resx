@@ -407,4 +407,5 @@
   <data name="MenuDescribeMissing" xml:space="preserve"><value>Describe photos without description</value></data>
   <data name="SettingsQuickPassThreads" xml:space="preserve"><value>Cores used by the quick pass</value></data>
   <data name="DescribeFirstMenu" xml:space="preserve"><value>Describe first</value></data>
+  <data name="CompareDescriptionsMenu" xml:space="preserve"><value>Compare with the current model…</value></data>
 </root>

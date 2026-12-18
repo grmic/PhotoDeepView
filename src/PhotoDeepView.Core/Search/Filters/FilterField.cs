@@ -309,6 +309,9 @@ public sealed partial class FilterField
         new("elements", FilterKind.Text, Text("elements")),
         new("described", FilterKind.YesNo, (_, value, _) => value.EnumId == "yes" ? $"status = {(int)PhotoStatus.Described}" : $"status <> {(int)PhotoStatus.Described}"),
         new("edited", FilterKind.YesNo, (_, value, _) => value.EnumId == "yes" ? "(user_edited = 1 OR elements_edited = 1)" : "(user_edited = 0 AND elements_edited = 0)"),
+        new("model", FilterKind.Text, Text("description_model")),
+        new("proposal", FilterKind.YesNo, (_, value, _) => value.EnumId == "yes"
+            ? "id IN (SELECT photo_id FROM description_proposals)" : "id NOT IN (SELECT photo_id FROM description_proposals)"),
         new("gps", FilterKind.YesNo, (_, value, _) => value.EnumId == "yes" ? "latitude IS NOT NULL" : "latitude IS NULL"),
     ];
 

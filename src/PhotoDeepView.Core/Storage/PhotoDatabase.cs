@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 27;
+    public const int SchemaVersion = 28;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -461,6 +461,38 @@ public sealed partial class PhotoDatabase : IDisposable
                     query       TEXT NOT NULL,
                     created_utc TEXT NOT NULL
                 );
+                """, tx);
+        }
+
+        if (current < 28)
+        {
+            // 2.8 : nouvelles descriptions proposées par un autre modèle (à comparer, rien n'est remplacé sans accord)
+            // et anciennes descriptions gardées après acceptation, pour revenir en arrière.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS description_proposals (
+                    photo_id          INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+                    description       TEXT NOT NULL,
+                    language          TEXT,
+                    model             TEXT NOT NULL,
+                    prompt            TEXT,
+                    created_utc       TEXT NOT NULL,
+                    old_description   TEXT,
+                    old_model         TEXT,
+                    old_described_utc TEXT
+                );
+                CREATE TABLE IF NOT EXISTS description_history (
+                    id            INTEGER PRIMARY KEY,
+                    photo_id      INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    description   TEXT,
+                    language      TEXT,
+                    model         TEXT,
+                    prompt        TEXT,
+                    described_utc TEXT,
+                    replaced_utc  TEXT NOT NULL,
+                    batch         TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_description_history_photo ON description_history(photo_id);
+                CREATE INDEX IF NOT EXISTS ix_description_history_batch ON description_history(batch);
                 """, tx);
         }
 

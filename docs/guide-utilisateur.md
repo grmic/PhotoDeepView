@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.7.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.8.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -29,6 +29,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
    - [Rechercher par couleur](#3-quater-rechercher-par-couleur)
    - [Frise chronologique](#3-quinquies-frise-chronologique)
 4. [La fiche d'une photo](#4-la-fiche-dune-photo)
+   - [Comparer les descriptions entre modèles](#comparer-les-descriptions-entre-modèles)
    - [L'analyse détaillée du contenu](#4-bis-lanalyse-détaillée-du-contenu)
 5. [Les métadonnées](#5-les-métadonnées)
 6. [Le lien avec Lightroom](#6-le-lien-avec-lightroom)
@@ -398,6 +399,8 @@ Deux conditions séparées par une simple espace sont reliées par **et**. `et` 
 | `décrite` | `oui`, `non` : décrite par l'IA | `décrite:non` |
 | `corrigée` (`modifiée`) | `oui`, `non` : fiche corrigée à la main | `corrigée:oui` |
 | `gps` (`localisée`) | `oui`, `non` : coordonnées GPS | `gps:non` |
+| `modèle` | modèle d'IA qui a rédigé la description | `modèle:qwen`, `modèle!="gemma-3-27b"` |
+| `proposition` | `oui`, `non` : nouvelle description à comparer ([section 4](#comparer-les-descriptions-entre-modèles)) | `proposition:oui` |
 
 `personne:` et `motclé:` demandent le nom exact (sans tenir compte des majuscules et accents) ; utilisez `~` pour une partie du nom : `personne~mar` trouve Marie et Martin. `motclé:Voyage` trouve aussi les photos des sous-mots-clés (« Voyage › Italie »).
 
@@ -614,6 +617,27 @@ Tous ces champs sont modifiables : corrigez-les, puis cliquez sur **Enregistrer 
 - **Les fiches modifiées à la main sont protégées.** Si la sélection en contient, la fenêtre de confirmation les compte. **Redécrire sauf les fiches modifiées** (le choix par défaut) les laisse telles quelles. **Tout redécrire** remplace aussi leur description ; leurs autres corrections (date, appareil, position, rendu) sont gardées.
 - La ligne d'état suit la progression. **Arrêter** interrompt l'opération : les photos déjà traitées gardent leur nouvelle description.
 - Si vous modifiez et enregistrez une fiche pendant que le modèle la décrit (pendant une indexation ou une nouvelle description), votre modification l'emporte : la réponse du modèle est ignorée pour cette photo.
+
+Pour essayer un **autre modèle** sans perdre les descriptions en place, utilisez plutôt la comparaison ci-dessous.
+
+### Comparer les descriptions entre modèles
+
+Vous passez d'un modèle d'IA à un autre (par exemple de `qwen3-vl-8b` à un modèle plus grand) ? Avant de tout redécrire, voyez ce que le nouveau modèle ferait, photo par photo, et ne gardez que ce qui est mieux. **Fichier › Comparer les descriptions entre modèles…** (ou clic droit sur des photos › **Comparer avec le modèle actuel…**) ouvre la fenêtre de comparaison.
+
+![Comparer les descriptions](images/comparer-descriptions.png)
+
+1. **Choisir les photos.** Le haut de la fenêtre rappelle le modèle actuel (Paramètres › Modèle d'IA). La liste **Photos à comparer** propose : les photos **décrites par un autre modèle** que l'actuel, les **photos sélectionnées**, les **photos affichées** (le résultat d'une recherche ou d'une [requête de filtres](#langage-de-filtres), par exemple `? modèle:llava et note>=4`), ou les photos décrites par un modèle précis. Seules les photos déjà décrites comptent. Les fiches **corrigées à la main** sont laissées de côté, sauf si vous cochez **Inclure les fiches corrigées à la main**.
+2. **Rédiger les propositions.** Le modèle actuel décrit ces photos, comme une indexation (suivie dans la fenêtre principale, avec **Pause** et **Arrêter**). Ses réponses sont gardées comme **propositions** : **aucune fiche n'est modifiée**. Une réponse identique à la description en place est ignorée.
+3. **Comparer.** Chaque proposition apparaît dans la liste, avec le pourcentage de texte commun et les deux modèles ; triez par **les plus différentes d'abord** ou par nom. À droite : la vignette, la **description en place** (texte retiré barré sur fond rouge) et la **proposition** (texte ajouté sur fond vert), côte à côte.
+4. **Choisir.** Pour une photo : **Prendre la nouvelle** ou **Garder l'ancienne**. Par lot : cochez des propositions (**Tout cocher**, **Cocher les fiches non corrigées**), puis **Prendre les nouvelles (cochées)** ou **Garder les anciennes (cochées)**.
+
+**Vos résultats validés sont protégés :**
+
+- une fiche **corrigée à la main** n'est **jamais remplacée par lot** : elle est signalée « corrigée à la main » et ne se remplace qu'une par une, après confirmation (vos autres corrections, date, appareil, position, sont gardées) ;
+- si la description a changé depuis la proposition (correction, nouvelle description, chat), la proposition est marquée **dépassée** et ne peut plus être prise ;
+- chaque description remplacée est gardée dans un **historique** (les 5 dernières par photo) : **Revenir en arrière** remet le dernier lot accepté, puis le précédent, etc. Une fiche modifiée depuis n'est pas touchée.
+
+Les propositions restent en attente d'une session à l'autre. Dans le langage de filtres, `proposition:oui` montre les photos qui en ont une, et `modèle:qwen` celles dont la description vient d'un modèle donné. Après un changement de modèle dans les Paramètres, la ligne d'état indique combien de photos ont été décrites par un autre modèle.
 
 **Le rendu (couleur ou noir et blanc)** est détecté automatiquement en analysant les couleurs de l'image. Si la détection se trompe, choisissez la bonne valeur dans la liste « Rendu » et enregistrez.
 

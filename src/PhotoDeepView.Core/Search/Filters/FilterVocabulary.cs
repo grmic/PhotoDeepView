@@ -52,6 +52,8 @@ public static class FilterVocabulary
                 ["described"] = ["described"],
                 ["edited"] = ["edited"],
                 ["gps"] = ["gps", "geotagged"],
+                ["model"] = ["model", "aimodel"],
+                ["proposal"] = ["proposal"],
             },
             new Dictionary<string, string[]>
             {
@@ -111,6 +113,8 @@ public static class FilterVocabulary
                 ["described"] = ["décrite"],
                 ["edited"] = ["corrigée", "modifiée"],
                 ["gps"] = ["gps", "localisée"],
+                ["model"] = ["modèle"],
+                ["proposal"] = ["proposition"],
             },
             new Dictionary<string, string[]>
             {
