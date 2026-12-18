@@ -36,13 +36,15 @@ public partial class MainViewModel
         var days = Settings.EffectiveTrashRetentionDays;
         try
         {
-            await Task.Run(() =>
+            var classified = await Task.Run(() =>
             {
                 using var db = new PhotoDatabase(path);
                 db.PurgeTrash(days);
                 // 2.10.1 : photos indexées avant la 2.10 classées d'après leurs métadonnées enregistrées, sans relire les fichiers.
-                db.ClassifyNaturesFromStoredMetadata();
+                return db.ClassifyNaturesFromStoredMetadata();
             });
+            if (classified > 0) Detail.ReloadNature(); // la fiche affichée était peut-être encore sans nature
+            await SuggestNatureAnalysisAsync();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
         {

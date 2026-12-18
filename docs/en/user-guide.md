@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.10.1. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.10.2. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -661,7 +661,9 @@ Three clues are combined, from the most reliable to the finest:
 
 The surest clue wins, and confidence rises when two clues agree. Under the record fields, a line gives the chosen kind, its confidence and its reason, for example "Photo · 85% · metadata: camera in the EXIF data (FUJIFILM X-T5)". A camera in the EXIF data wins over the model's opinion: a photo of a painting stays a photo.
 
-**Correcting.** Choose another value in the **Kind** list, then **Save record**: your choice is kept, even after a new indexing or a new description, and is part of the [human work backup](#human-work-backup). **Automatic** gives control back to the clues.
+**Correcting.** Choose another value in the **Kind** list, then **Save record**: your choice is kept, even after a new indexing or a new description, and is part of the [human work backup](#human-work-backup). As long as you have not chosen anything, the list shows **Automatic** followed by the detected kind, for example "Automatic (Photo)". Choosing **Automatic** gives control back to the clues.
+
+**Undetermined kind.** A photo with no camera in the EXIF data, no known software and no AI description yet stays "undetermined": the quick pass does not reread the images of photos already indexed. At startup, PhotoDeepView offers once to analyse these images (reduced version, files not changed): **Analyse now**, **Later** (asked again at the next startup) or **Don't suggest again**. The same analysis can be started at any time with **File › Work out the kind of photos (image analysis)…**. An image with no clear clue after the analysis stays "undetermined" and is not analysed again.
 
 **Photos already indexed.** At startup, PhotoDeepView classifies photos indexed before version 2.10 in the background, from the metadata already stored in the database. No file is read again and there is nothing to restart. The local image analysis only runs for new or changed photos, and the AI model's clue arrives with new descriptions.
 
@@ -978,7 +980,7 @@ In the list, a **Drive offline** or **Missing** badge marks these photos. The st
 **File › Check files…** reviews the whole database and records the state of each photo: available, drive offline (by drive), moved and missing. For each group:
 
 - **Show in the list** shows the photos concerned;
-- **Prepare for offline viewing** computes the previews of a connected drive's photos right away, before you unplug it;
+- **Prepare for offline viewing** computes the previews of a connected drive's photos right away, before you unplug it. When the option is on, missing previews are prepared automatically after each task if there are few of them (200 at most); above that, PhotoDeepView asks first: **Prepare now**, **Later** (asked again at the next startup) or **Stop preparing** (unticks the option);
 - **Search the photo folders** or **Search another folder…** finds missing photos, in three stages, from the fastest to the surest:
   1. **same name, same size, same date** taken (EXIF). If several files fit, their content decides;
   2. **same date and same image**: a renamed or re-saved file whose visual signature is almost identical. These files are marked "to check";
@@ -1210,7 +1212,7 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
   - Search and chat always use the main server. Language, prompts and image size are the same for all.
   - Untick **Enabled** to set a server aside without deleting it.
 - **Size of the image sent to the model**: long side in pixels, 1536 by default, from 512 to 4096. It is used for the description, the chat, the detailed analysis and checking results by looking at the pictures. Larger gives the model more detail, but takes more time and memory. It can also be chosen next to the indexing button (**Image sent:**).
-- **Cores used by the quick pass**: number of photos processed at the same time without AI, half of the cores by default, from 1 to the number of cores of the computer.
+- **Cores used by the quick pass**: number of photos processed at the same time without AI, half of the cores by default, from 1 to the number of cores of the computer. The new number applies to the next indexing you start, not to the one in progress.
 - **Analyse content in detail during indexing**: after the description, the model makes the inventory of visible elements of photos that do not have one yet (section 4a). Off by default, because indexing then takes about twice as long.
 - **Find faces during indexing (People)**: ticked by default. Faces are found on your computer, without the AI model (section 8b).
 - **Prevent the computer from sleeping during indexing and other tasks**: ticked by default. The display may turn off, but the computer stays awake until the task ends. On a Mac laptop, leave the lid open.

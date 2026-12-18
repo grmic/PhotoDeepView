@@ -424,6 +424,13 @@ public partial class SettingsViewModel : ViewModelBase
     }
 
     /// <summary>Les réglages à enregistrer, ou null si un champ n'est pas valide (le message est dans <see cref="Error"/>).</summary>
+    /// <summary>
+    /// Réglages actuels de l'application au moment d'enregistrer. Ils peuvent avoir changé pendant que la
+    /// fenêtre était ouverte (dossiers, aperçus, taille des vignettes…) : on part d'eux, pas de la copie
+    /// prise à l'ouverture, pour ne pas annuler ces changements.
+    /// </summary>
+    public Func<AppSettings>? CurrentSettings { get; init; }
+
     public AppSettings? BuildResult()
     {
         if (!TryBuildVision(out var vision))
@@ -474,7 +481,7 @@ public partial class SettingsViewModel : ViewModelBase
             extra.Add(server);
         }
 
-        return _original with
+        return (CurrentSettings?.Invoke() ?? _original) with
         {
             Vision = vision,
             ExtraVisionServers = extra,
@@ -486,8 +493,8 @@ public partial class SettingsViewModel : ViewModelBase
             DetectFacesDuringIndexing = DetectFacesDuringIndexing,
             PreventSleepDuringTasks = PreventSleepDuringTasks,
             ServerWaitMinutes = (int)Math.Clamp(ServerWaitMinutes, MinServerWaitMinutes, MaxServerWaitMinutes),
-            QuickPassThreads = (int)Math.Clamp(QuickPassThreads, 1, MaxQuickPassThreads) == AppSettings.DefaultQuickPassThreads
-                ? 0 : (int)Math.Clamp(QuickPassThreads, 1, MaxQuickPassThreads),
+            // Valeur toujours enregistrée telle quelle : « 0 = défaut » changeait de sens d'une machine à l'autre.
+            QuickPassThreads = (int)Math.Clamp(QuickPassThreads, 1, MaxQuickPassThreads),
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),

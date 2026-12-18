@@ -329,3 +329,67 @@ public class Version2101Tests
         Assert.Equal(ImageNature.Drawing, db.GetNature(drawing).Nature);
     }
 }
+
+/// <summary>2.10.2 : analyse d'image proposée pour les photos sans indice, réglages qui ne se perdent plus.</summary>
+public class Version2102Tests
+{
+    [Fact]
+    public void Undetermined_photos_are_listed_once_and_the_image_analysis_is_remembered()
+    {
+        using var tmp = new TempFolder();
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        long Add(string path, params MetadataEntry[] entries)
+        {
+            db.UpsertPhoto(new PhotoRecord { Path = path, Sha256 = path, SizeBytes = 1, ModifiedUtc = DateTimeOffset.UnixEpoch });
+            var id = db.GetByPath(path)!.Id;
+            db.ReplaceMetadata(id, entries);
+            return id;
+        }
+        var camera = Add("/absent/a.jpg", new("Exif IFD0", "Make", "Canon"), new("Exif IFD0", "Model", "EOS R5"), new("Exif SubIFD", "ISO Speed Ratings", "200"));
+        var plain = Add("/absent/b.jpg", new MetadataEntry("JPEG", "Image Width", "800"));
+        var flat = Add("/absent/c.jpg", new MetadataEntry("JPEG", "Image Width", "800"));
+        var chosen = Add("/absent/d.jpg");
+        db.SetNatureByUser(chosen, ImageNature.Drawing);
+        db.ClassifyNaturesFromStoredMetadata(TestContext.Current.CancellationToken);
+
+        Assert.Equal([plain, flat], db.IdsWithUndeterminedNature());
+
+        db.SetNatureLook(plain, null); // rien de net : noté pour ne pas recommencer
+        db.SetNatureLook(flat, new NatureClue(ImageNature.Illustration, 0.5, NatureSource.Analysis, "look:flat"));
+
+        Assert.Empty(db.IdsWithUndeterminedNature());
+        Assert.Equal(ImageNature.Unknown, db.GetNature(plain).Nature);
+        Assert.Equal(ImageNature.Illustration, db.GetNature(flat).Nature);
+        Assert.Equal(ImageNature.Photo, db.GetNature(camera).Nature);
+        Assert.Equal(ImageNature.Drawing, db.GetNature(chosen).Nature);
+    }
+
+    [Fact]
+    public void An_unreadable_settings_file_is_kept_aside_instead_of_being_overwritten()
+    {
+        using var tmp = new TempFolder();
+        var path = Path.Combine(tmp.Path, "settings.json");
+        File.WriteAllText(path, "{ \"QuickPassThreads\": 6, ");
+        var store = new Core.Settings.SettingsStore(path);
+
+        var settings = store.Load();
+
+        Assert.Equal(0, settings.QuickPassThreads);
+        Assert.NotNull(store.LastBackup);
+        Assert.Equal("{ \"QuickPassThreads\": 6, ", File.ReadAllText(store.LastBackup!));
+    }
+
+    [Fact]
+    public void Concurrent_saves_never_lose_the_settings_file()
+    {
+        using var tmp = new TempFolder();
+        var store = new Core.Settings.SettingsStore(Path.Combine(tmp.Path, "settings.json"));
+        Parallel.For(1, 41, i => store.Save(new Core.Settings.AppSettings { QuickPassThreads = i }));
+
+        var loaded = store.Load();
+        Assert.Null(store.LastBackup);
+        Assert.InRange(loaded.QuickPassThreads, 1, 40);
+        store.Save(loaded with { QuickPassThreads = 3 });
+        Assert.Equal(3, store.Load().QuickPassThreads);
+    }
+}
