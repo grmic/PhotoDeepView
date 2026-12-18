@@ -368,6 +368,9 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Indexe les photos signalées par la surveillance, dès qu'aucune autre tâche ne tourne.</summary>
     private bool _shuttingDown;
 
+    /// <summary>Annulé à la fermeture : arrête les travaux d'entretien (classement de la nature…) en cours.</summary>
+    private readonly CancellationTokenSource _shutdownCts = new();
+
     /// <summary>
     /// Fermeture de l'application : surveillance coupée, tâche de fond arrêtée (la photo en cours est abandonnée,
     /// tout ce qui est fini est déjà enregistré), puis base refermée proprement (journal WAL vidé).
@@ -375,6 +378,7 @@ public partial class MainViewModel : ViewModelBase
     public async Task ShutdownAsync(TimeSpan timeout)
     {
         _shuttingDown = true;
+        _shutdownCts.Cancel();
         _watcher?.Dispose();
         _watcher = null;
         _watchQueue.Clear();
@@ -384,8 +388,15 @@ public partial class MainViewModel : ViewModelBase
         var clock = System.Diagnostics.Stopwatch.StartNew();
         while ((IsRunning || IsExporting) && clock.Elapsed < timeout) await Task.Delay(100);
         _housekeepingTimer?.Stop();
-        if (Settings.HumanWorkAutoBackup) await BackupHumanWorkAsync(automatic: true); // 2.6 : dernier état du travail humain
-        await Task.Run(() => PhotoDatabase.CloseAll(DatabasePath));
+        if (Settings.HumanWorkAutoBackup)
+        {
+            // 2.6 : dernier état du travail humain. 2.10.3 : avec une grande base, l'écriture peut être longue ;
+            // on ne la laisse pas bloquer la fermeture (la sauvegarde de l'heure précédente reste valable).
+            var backup = BackupHumanWorkAsync(automatic: true);
+            var left = timeout - clock.Elapsed;
+            await Task.WhenAny(backup, Task.Delay(left > TimeSpan.FromSeconds(10) ? left : TimeSpan.FromSeconds(10)));
+        }
+        await Task.WhenAny(Task.Run(() => PhotoDatabase.CloseAll(DatabasePath)), Task.Delay(TimeSpan.FromSeconds(5)));
     }
 
     private void StartWatchedIndexing()
@@ -615,7 +626,8 @@ public partial class MainViewModel : ViewModelBase
                         yield return path;
                     }
                 }
-                counts = await IndexPathsAsync(L.F("Passe rapide (sans IA) : {0}", title), Remember(paths(token)), counts, token, describe: false);
+                counts = await IndexPathsAsync(L.F("Passe rapide (sans IA) : {0}", title), Remember(paths(token)), counts, token, describe: false,
+                    errorPhase: L.T("Passe rapide"));
                 var queue = Settings.IndexingMode == Core.Settings.IndexingMode.QuickOnly
                     ? Core.Background.PriorityQueue.None : Settings.EffectiveDescriptionPriority;
                 var (pending, plan) = await Task.Run(() =>
@@ -640,7 +652,7 @@ public partial class MainViewModel : ViewModelBase
                 }
                 TaskTotal = pending.Count;
                 TaskDone = 0;
-                counts = await IndexPathsAsync(L.F("Description par l'IA : {0} photo(s)", pending.Count), pending, counts, token, describe: true);
+                counts = await IndexPathsAsync(DescriptionTitle(pending.Count, plan), pending, counts, token, describe: true);
             }
             else
             {
@@ -678,7 +690,7 @@ public partial class MainViewModel : ViewModelBase
     /// au fil de l'eau. Renvoie le nombre d'erreurs et de photos traitées.
     /// </summary>
     private async Task<(int Errors, int Done)> IndexPathsAsync(string title, IEnumerable<string> paths, (int Errors, int Done) counts,
-        CancellationToken token, bool? describe = null)
+        CancellationToken token, bool? describe = null, string? errorPhase = null)
     {
         var ai = describe ?? DescribeWithAi;
         var errors = 0;
@@ -720,7 +732,11 @@ public partial class MainViewModel : ViewModelBase
                 {
                     errors++;
                     // La photo en cours est affichée par serveur ; ici, seulement les erreurs (chemin complet).
-                    TaskDetail = L.F("{0} erreur(s). Dernière : {1} : {2}", errors, p.CurrentPath, p.Error);
+                    // 2.10.3 : les erreurs de la passe rapide restent affichées pendant la description par l'IA ;
+                    // la phase est nommée pour ne pas les croire faites par l'IA sur des photos hors priorités.
+                    TaskDetail = errorPhase is null
+                        ? L.F("{0} erreur(s). Dernière : {1} : {2}", errors, p.CurrentPath, p.Error)
+                        : L.F("{0} : {1} erreur(s). Dernière : {2} : {3}", errorPhase, errors, p.CurrentPath, p.Error);
                 }
                 if (p.PhotoId is { } id) ShowIndexedPhoto(id);
             });
@@ -761,29 +777,75 @@ public partial class MainViewModel : ViewModelBase
     /// Affiche dans la liste une photo qui vient d'être indexée, sans attendre la fin de l'indexation.
     /// La photo sélectionnée n'est pas remplacée, pour ne pas perdre une modification en cours dans sa fiche.
     /// </summary>
+    private readonly List<long> _indexedToShow = [];
+    private bool _indexedFlushScheduled;
+
+    /// <summary>
+    /// Photo qui vient d'être indexée : ajoutée en tête de liste si elle répond à la recherche affichée.
+    /// 2.10.3 : regroupées toutes les 0,4 s et lues dans la base hors du fil de l'interface ; avec plusieurs photos
+    /// traitées à la fois, une lecture par photo sur ce fil faisait « mouliner » la fenêtre.
+    /// </summary>
     private void ShowIndexedPhoto(long id)
     {
+        if (HoldIndexedPhoto(id)) return; // liste figée : « N nouvelles images »
+        _indexedToShow.Add(id);
+        if (_indexedFlushScheduled) return;
+        _indexedFlushScheduled = true;
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => _ = FlushIndexedPhotosAsync(), TimeSpan.FromMilliseconds(400));
+    }
+
+    private async Task FlushIndexedPhotosAsync()
+    {
+        var ids = _indexedToShow.Distinct().ToList();
+        _indexedToShow.Clear();
         try
         {
-            using var db = new PhotoDatabase(DatabasePath);
-            var photo = db.GetById(id);
             if (FilterQuery.IsFilter(SearchText)) return; // 2.7 : résultats d'une requête de filtres : refaire la recherche
-            if (photo is null || !db.Matches(id, SearchText, CurrentLocationScope, ActiveAdvancedFilter)) return;
-            if (HoldIndexedPhoto(id)) return; // liste figée : « N nouvelles images »
             // Recherche en langage naturel affichée : son classement ne doit pas être bousculé.
             if (NaturalLanguageSearch && !string.IsNullOrWhiteSpace(SearchText)) return;
-
-            var index = Results.ToList().FindIndex(i => i.Photo.Id == id);
-            if (index >= 0 && ReferenceEquals(Results[index], SelectedItem)) return;
-
-            var item = new PhotoItemViewModel(photo);
-            if (index >= 0) Results[index] = item;
-            else Results.Insert(0, item);
-            if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token);
+            var (path, search, scope, tech) = (DatabasePath, SearchText, CurrentLocationScope, ActiveAdvancedFilter);
+            var photos = await Task.Run(() =>
+            {
+                using var db = new PhotoDatabase(path);
+                var found = new List<PhotoRecord>();
+                foreach (var id in ids)
+                {
+                    if (db.GetById(id) is { } photo && db.Matches(id, search, scope, tech)) found.Add(photo);
+                }
+                return found;
+            });
+            if (path != DatabasePath || search != SearchText) return; // recherche changée entre-temps
+            var positions = new Dictionary<long, int>();
+            for (var i = 0; i < Results.Count; i++) positions.TryAdd(Results[i].Photo.Id, i);
+            foreach (var photo in photos)
+            {
+                var item = new PhotoItemViewModel(photo);
+                if (positions.TryGetValue(photo.Id, out var index) && index < Results.Count && Results[index].Photo.Id == photo.Id)
+                {
+                    if (ReferenceEquals(Results[index], SelectedItem)) continue;
+                    Results[index] = item;
+                }
+                else
+                {
+                    Results.Insert(0, item);
+                    positions.Clear();
+                    for (var i = 0; i < Results.Count; i++) positions.TryAdd(Results[i].Photo.Id, i);
+                }
+                if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token);
+            }
         }
         catch (Microsoft.Data.Sqlite.SqliteException)
         {
-            // Base momentanément occupée : la photo apparaîtra à la prochaine recherche.
+            // Base momentanément occupée : les photos apparaîtront à la prochaine recherche.
+        }
+        finally
+        {
+            _indexedFlushScheduled = false;
+            if (_indexedToShow.Count > 0)
+            {
+                _indexedFlushScheduled = true;
+                Avalonia.Threading.DispatcherTimer.RunOnce(() => _ = FlushIndexedPhotosAsync(), TimeSpan.FromMilliseconds(400));
+            }
         }
     }
 

@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 2.10.3 — Priorités de l'IA plus lisibles pendant la description
+
+- Avec des priorités de l'IA et « continuer avec les autres photos », le bandeau annonce maintenant « Description par l'IA : 1528 photo(s) prioritaire(s), puis 93508 autre(s) » au lieu du seul total, qui laissait croire que les priorités étaient ignorées.
+- Les erreurs de la passe rapide restent affichées pendant la description, mais précédées de « Passe rapide : », pour ne plus les confondre avec des photos décrites par l'IA hors priorités.
+- **Quitter** ferme l'application du premier coup : les fenêtres et questions encore ouvertes sont fermées d'abord, le classement de démarrage s'arrête, la dernière sauvegarde du travail humain ne peut plus retarder la fermeture de plus de quelques secondes, et l'application s'arrête même si une fenêtre est restée ouverte.
+- **Photos Olympus en erreur** (« startIndex ('-2') must be a non-negative value ») : une balise que la bibliothèque de métadonnées ne sait pas décrire (réglages Olympus vides) garde sa valeur brute au lieu de faire échouer toute la photo. Réindexez le dossier pour récupérer ces photos.
+- **Fenêtre plus fluide pendant l'indexation** : les photos qui viennent d'être indexées sont ajoutées à la liste par petits groupes, et lues dans la base hors du fil de l'interface (une lecture par photo, avec plusieurs photos traitées à la fois, faisait « mouliner » la fenêtre).
+
 ## 2.10.2 — Nature détectée visible dans la liste
 
 - La liste **Nature** de la fiche affiche la nature détectée, par exemple « Automatique (Photo) », au lieu d'un simple « Automatique ».

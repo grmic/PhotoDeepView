@@ -128,7 +128,7 @@ public partial class MainViewModel
                 return;
             }
             TaskTotal = pending.Count;
-            counts = await IndexPathsAsync(L.F("Description par l'IA : {0} photo(s)", pending.Count), pending, counts, token, describe: true);
+            counts = await IndexPathsAsync(DescriptionTitle(pending.Count, plan), pending, counts, token, describe: true);
             Status = L.F("Terminé : {0} photo(s) traitée(s), {1} erreur(s).", counts.Done, counts.Errors)
                      + (priorityNote.Length > 0 ? " " + priorityNote : string.Empty)
                      + (offline > 0 ? " " + L.F("{0} photo(s) sur un disque introuvable attendent encore.", offline) : string.Empty);

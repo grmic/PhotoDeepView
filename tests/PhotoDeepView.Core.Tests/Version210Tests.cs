@@ -393,3 +393,37 @@ public class Version2102Tests
         Assert.Equal(3, store.Load().QuickPassThreads);
     }
 }
+
+/// <summary>2.10.3 : une balise que MetadataExtractor ne sait pas décrire ne fait plus échouer toute la photo.</summary>
+public class Version2103Tests
+{
+    private sealed class FragileDirectory : MetadataExtractor.Directory
+    {
+        public FragileDirectory() : base(new Dictionary<int, string> { [1] = "Fragile", [2] = "Fine" })
+        {
+            SetDescriptor(new Thrower(this));
+        }
+
+        public override string Name => "Olympus Camera Settings";
+    }
+
+    private sealed class Thrower(FragileDirectory directory) : MetadataExtractor.TagDescriptor<FragileDirectory>(directory)
+    {
+        // Comme les réglages Olympus vides : StringBuilder.Remove(Length - 2, 2) sur un texte vide.
+        public override string? GetDescription(int tagType) =>
+            tagType == 1 ? new System.Text.StringBuilder().Remove(-2, 2).ToString() : base.GetDescription(tagType);
+    }
+
+    [Fact]
+    public void A_tag_whose_description_fails_keeps_its_raw_value()
+    {
+        var directory = new FragileDirectory();
+        directory.Set(1, "0 0");
+        directory.Set(2, "ok");
+        var tags = directory.Tags.ToList();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => tags[0].Description);
+        Assert.Equal("0 0", PhotoMetadataReader.SafeDescription(directory, tags[0]));
+        Assert.Equal("ok", PhotoMetadataReader.SafeDescription(directory, tags[1]));
+    }
+}

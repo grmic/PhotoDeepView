@@ -23,7 +23,7 @@ public partial class MainViewModel
             using var db = new PhotoDatabase(path);
             return db.IdsWithUndeterminedNature().Count;
         });
-        if (count == 0) return;
+        if (count == 0 || _shuttingDown) return;
         _natureSuggested = true;
         NatureAnalysisSuggested?.Invoke(this, count);
     }

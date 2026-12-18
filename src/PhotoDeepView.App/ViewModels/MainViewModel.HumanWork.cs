@@ -41,16 +41,20 @@ public partial class MainViewModel
                 using var db = new PhotoDatabase(path);
                 db.PurgeTrash(days);
                 // 2.10.1 : photos indexées avant la 2.10 classées d'après leurs métadonnées enregistrées, sans relire les fichiers.
-                return db.ClassifyNaturesFromStoredMetadata();
-            });
+                return db.ClassifyNaturesFromStoredMetadata(_shutdownCts.Token);
+            }, _shutdownCts.Token);
             if (classified > 0) Detail.ReloadNature(); // la fiche affichée était peut-être encore sans nature
             await SuggestNatureAnalysisAsync();
+        }
+        catch (OperationCanceledException) when (_shuttingDown)
+        {
+            return; // fermeture : le classement reprendra au prochain démarrage
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
         {
             Core.Diagnostics.ErrorLog.Report(L.T("Corbeille"), ex);
         }
-        if (Settings.HumanWorkAutoBackup) await BackupHumanWorkAsync(automatic: true);
+        if (Settings.HumanWorkAutoBackup && !_shuttingDown) await BackupHumanWorkAsync(automatic: true);
     }
 
     /// <summary>Écrit la sauvegarde du travail humain du jour (si elle a changé). Renvoie un message, ou null.</summary>

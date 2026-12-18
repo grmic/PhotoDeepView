@@ -151,7 +151,7 @@ Vous pouvez choisir quelles photos l'IA décrit en premier : d'abord les photos 
   - une **requête de filtres** (`personne:Marie et note>=4`, sans le `?`) pour tout ce que le formulaire ne prévoit pas : voir [Langage de filtres](#langage-de-filtres). Une requête enregistrée avec ★ devient aussi un critère par **Ajouter aux priorités de l'IA** ;
   - l'**ordre à l'intérieur du critère** : ordre habituel, prises de vue les plus récentes ou les plus anciennes d'abord, ou dernières photos ajoutées d'abord.
 - Les critères s'appliquent **dans l'ordre de la liste** : flèches **↑** et **↓** pour les déplacer, **Modifier…** (ou double-clic) et **Retirer**. Une photo ne compte qu'une fois, dans le premier critère auquel elle répond. Sous chaque critère, le nombre de photos sans description qui y répondent.
-- **Ensuite** : **Puis continuer normalement avec les autres photos**, ou **Puis s'arrêter** (les autres photos attendent ; relancez plus tard ou changez de choix).
+- **Ensuite** : **Puis continuer normalement avec les autres photos**, ou **Puis s'arrêter** (les autres photos attendent ; relancez plus tard ou changez de choix). Avec **continuer**, le bandeau compte toutes les photos à décrire et précise combien passent en premier, par exemple « Description par l'IA : 1528 photo(s) prioritaire(s), puis 93508 autre(s) ». Pour ne décrire que les photos des critères, choisissez **Puis s'arrêter**.
 - **Préréglages** : donnez un nom à la file et **Enregistrez-la** ; **Charger** la remet en place plus tard.
 - La case **Appliquer ces priorités** active ou suspend la file sans l'effacer. Le bouton de la fenêtre principale affiche « Priorités de l'IA : N critère(s) » tant qu'elle est active.
 
