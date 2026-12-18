@@ -99,6 +99,7 @@ public sealed partial class PhotoDatabase
         "person" => GetPersons().Select(p => p.Name).ToList(),
         "camera" => GetCameraChoices(),
         "lens" => GetLensChoices(),
+        "model" => GetDescriptionModels().Select(m => m.Model).ToList(),
         "label" => GetLabelChoices(),
         "keyword" => Strings("SELECT DISTINCT name FROM keywords ORDER BY name COLLATE NOCASE LIMIT 2000;"),
         "series" => GetSeries().Select(s => s.Name).ToList(),

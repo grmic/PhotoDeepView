@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.7.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.8.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -31,6 +31,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
    - [Searching by colour](#3c-searching-by-colour)
    - [Timeline](#3d-timeline)
 4. [A photo's record](#4-a-photos-record)
+   - [Compare descriptions between models](#compare-descriptions-between-models)
    - [Detailed content analysis](#4a-detailed-content-analysis)
 5. [Metadata](#5-metadata)
 6. [The Lightroom link](#6-the-lightroom-link)
@@ -401,6 +402,8 @@ Two conditions separated by a simple space are joined by **and**. `and` comes be
 | `described` | `yes`, `no`: described by the AI | `described:no` |
 | `edited` | `yes`, `no`: record corrected by hand | `edited:yes` |
 | `gps` (`geotagged`) | `yes`, `no`: GPS coordinates | `gps:no` |
+| `model` | AI model that wrote the description | `model:qwen`, `model!="gemma-3-27b"` |
+| `proposal` | `yes`, `no`: a new description waiting to be compared ([section 4](#compare-descriptions-between-models)) | `proposal:yes` |
 
 `person:` and `keyword:` ask for the exact name (regardless of capitals and accents); use `~` for part of the name: `person~mar` finds Marie and Martin. `keyword:Travel` also finds the photos of sub-keywords ("Travel › Italy"). The values `landscape` and `portrait` also accept `horizontal` and `vertical`; `yes` and `no` also accept `true` and `false`.
 
@@ -617,6 +620,27 @@ All these fields can be edited: correct them, then click **Save record**. Your c
 - **Records edited by hand are protected.** If the selection contains some, the confirmation window counts them. **Describe again except edited records** (the default) leaves them as they are. **Describe all again** also replaces their description; their other corrections (date, camera, position, rendering) are kept.
 - The status line follows progress. **Stop** interrupts the operation: photos already processed keep their new description.
 - If you edit and save a record while the model is describing it (during indexing or a new description), your change wins: the model's answer is ignored for that photo.
+
+To try a **different model** without losing the descriptions in place, use the comparison below instead.
+
+### Compare descriptions between models
+
+Switching from one AI model to another (for example from `qwen3-vl-8b` to a larger one)? Before describing everything again, see what the new model would write, photo by photo, and keep only what is better. **File › Compare descriptions between models…** (or right-click photos › **Compare with the current model…**) opens the comparison window.
+
+![Comparing descriptions](../images/en/comparer-descriptions.png)
+
+1. **Choose the photos.** The top of the window shows the current model (Settings › AI model). The **Photos to compare** list offers: the photos **described by a model other than** the current one, the **selected photos**, the **photos shown** (the result of a search or of a [filter query](#filter-language), for example `? model:llava and rating>=4`), or the photos described by a specific model. Only photos that are already described count. Records **edited by hand** are left out, unless you tick **Include records edited by hand**.
+2. **Write the proposals.** The current model describes these photos, like an indexing (followed in the main window, with **Pause** and **Stop**). Its answers are kept as **proposals**: **no record is changed**. An answer identical to the current description is ignored.
+3. **Compare.** Each proposal appears in the list, with the percentage of text in common and the two models; sort by **Most different first** or by name. On the right: the thumbnail, the **current description** (removed text struck through on a red background) and the **proposal** (added text on a green background), side by side.
+4. **Choose.** For one photo: **Take the new one** or **Keep the old one**. In a batch: check some proposals (**Check all**, **Check the records not edited by hand**), then **Take the new ones (checked)** or **Keep the old ones (checked)**.
+
+**Your validated results are protected:**
+
+- a record **edited by hand** is **never replaced in a batch**: it is flagged "edited by hand" and can only be replaced one at a time, after confirmation (your other corrections, date, camera, location, are kept);
+- if the description has changed since the proposal (correction, new description, chat), the proposal is marked **outdated** and can no longer be taken;
+- each replaced description is kept in a **history** (the last 5 per photo): **Revert** puts back the last accepted batch, then the one before, and so on. A record edited since is left untouched.
+
+Proposals wait from one session to the next. In the filter language, `proposal:yes` shows the photos that have one, and `model:qwen` those whose description comes from a given model. After a model change in Settings, the status line tells you how many photos were described by another model.
 
 **The rendering (colour or black and white)** is detected automatically by analysing the colours of the picture. If the detection is wrong, choose the right value in the "Rendering" list and save.
 

@@ -370,6 +370,10 @@ public class FilterSuggesterTests
     [InlineData("? nom:\"photo \"\"finale\"\"\"")]
     [InlineData("? annee=2026")]
     [InlineData("? appareil:xt5")]
+    [InlineData("? modèle:qwen")]
+    [InlineData("? proposition:oui")]
+    [InlineData("? modèle!=\"gemma-3-27b\"")]
+    [InlineData("? modèle:llava et note>=4")]
     public void Guide_examples_are_valid(string query)
     {
         using var _ = L.Use("fr");
@@ -458,6 +462,10 @@ public class FilterSuggesterTests
     [InlineData("? name:\"'; DROP TABLE photos; --\"")]
     [InlineData("? person:\"Anne-Marie Dupont\"")]
     [InlineData("? not keyword:*")]
+    [InlineData("? model:qwen")]
+    [InlineData("? proposal:yes")]
+    [InlineData("? model!=\"gemma-3-27b\"")]
+    [InlineData("? model:llava and rating>=4")]
     public void Guide_examples_are_valid_in_english(string query)
     {
         using var _ = L.Use("en");

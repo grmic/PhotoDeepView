@@ -323,6 +323,7 @@
                             <Separator />
                             <MenuItem Header="{x:Static r:Strings.DescribeFirstMenu}" Click="DescribeFirst_Click" />
                             <MenuItem Header="{x:Static r:Strings.RedescribeMenu}" Click="Redescribe_Click" />
+                            <MenuItem Header="{x:Static r:Strings.CompareDescriptionsMenu}" Click="CompareDescriptions_Click" />
                             <MenuItem Header="{x:Static r:Strings.AnalyzeContentMenu}" Click="AnalyzeContent_Click" />
                             <Separator />
                             <MenuItem Header="{x:Static r:Strings.MenuExportPdf}" Click="ExportPdf_Click" />

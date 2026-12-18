@@ -576,6 +576,31 @@ translateWindow.Close();
     mappingWindow.Close();
 }
 
+// 2.8 : comparer les descriptions quand on change de modèle.
+{
+    using (var db = new PhotoDatabase(vm.DatabasePath))
+    {
+        void Propose(string file, string text, bool edited = false)
+        {
+            var id = db.GetByPath(Path.Combine(photos, N(file)))!.Id;
+            if (edited) db.UpdateByUser(id, db.GetById(id)!.Description, null, null, null, null, PhotoDeepView.Core.Models.ColorMode.Unknown);
+            db.SaveProposal(id, text, english ? "en" : "fr", "gemma-3-27b", "prompt");
+        }
+        Propose("astronaute.jpg", english
+            ? "Smiling astronaut in an orange launch and entry suit, NASA patches on the chest, holding a white helmet; American flag and Space Shuttle model in the background."
+            : "Astronaute souriante en combinaison orange de lancement, écussons de la NASA sur la poitrine, tenant un casque blanc ; drapeau américain et maquette de navette spatiale en arrière-plan.");
+        Propose("photographe.jpg", english
+            ? "Black and white photograph of a photographer behind a camera on a tripod, in a park."
+            : "Photographie en noir et blanc d'un photographe derrière un appareil sur trépied, dans un parc.", edited: true);
+        Propose("montagne-neige.jpg", english ? "Snow-capped peaks under a clear blue sky." : "Sommets enneigés sous un ciel bleu dégagé.");
+    }
+    var compareWindow = new DescriptionCompareWindow(vm, []);
+    compareWindow.Show(main);
+    Pump(60);
+    Save(compareWindow, "comparer-descriptions.png");
+    compareWindow.Close();
+}
+
 // Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).
 if (Environment.GetEnvironmentVariable("PDV_HTML_DEMO") is { Length: > 0 } htmlFolder)
 {

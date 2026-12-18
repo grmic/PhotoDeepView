@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 2.8.0 — Comparer les descriptions entre modèles
+
+- **Fichier › Comparer les descriptions entre modèles…** (et clic droit › **Comparer avec le modèle actuel…**) : après un changement de modèle d'IA, le modèle actuel rédige des **propositions** pour des photos déjà décrites (décrites par un autre modèle, sélection, photos affichées ou décrites par un modèle précis), **sans rien remplacer**. La fenêtre montre l'ancienne et la nouvelle description côte à côte, texte retiré et ajouté en couleur, avec le pourcentage de texte commun ; tri par écart. Prendre la nouvelle ou garder l'ancienne, photo par photo ou par lot (cases à cocher).
+- **Résultats validés protégés** : les fiches corrigées à la main sont écartées par défaut et ne sont jamais remplacées par lot (une par une, après confirmation) ; une proposition dont la description a changé entre-temps est « dépassée » et ne peut plus être prise ; les descriptions remplacées sont gardées (5 par photo) et **Revenir en arrière** annule le dernier lot.
+- Langage de filtres : nouveaux champs `modèle` (modèle qui a rédigé la description) et `proposition` (oui/non).
+- Après un changement de modèle dans les Paramètres, la ligne d'état indique combien de photos ont été décrites par un autre modèle.
+- Base : schéma 28 (tables `description_proposals` et `description_history`, copie de sécurité automatique avant la mise à jour).
+
 ## 2.7.0 — Langage de filtres, requêtes enregistrées, emplacements des photos
 
 - **Langage de filtres** : une recherche qui commence par `?` est une requête précise sur les métadonnées et le travail de classement, par exemple `? personne:Marie et note>=4 pas motclé:mariage` ou `? appareil:"Z 8" et (focale<35 ou orientation:paysage) tri:date-`. 30 champs (appareil, objectif, focale, ouverture, ISO, vitesse, note, étiquette, dimensions, orientation, proportions, date, année, mois, personne, visages, mot-clé, série, catalogue Lightroom, emplacement, nom, type, état du fichier, description, éléments, décrite, corrigée, GPS), opérateurs `: = != < > <= >= ~`, `et`/`ou`/`pas` (ou `&& || !`), parenthèses, `*` pour « a une valeur », tri. Les mots sont ceux de la langue de l'interface ; l'anglais est toujours accepté. Après `|`, une recherche ordinaire ou en langage naturel porte sur les photos filtrées. Saisie assistée (champs, mots et valeurs de la base), erreurs signalées à l'endroit en cause, bouton **?** d'aide avec exemples à essayer.
