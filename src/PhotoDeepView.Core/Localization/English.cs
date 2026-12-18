@@ -117,6 +117,8 @@ internal static class English
         ["Description par l'IA : {0} photo(s) prioritaire(s), puis {1} autre(s)"] = "AI description: {0} priority photo(s), then {1} other(s)",
         ["{0} : {1} erreur(s). Dernière : {2} : {3}"] = "{0}: {1} error(s). Last: {2}: {3}",
         ["Passe rapide"] = "Quick pass",
+        ["Fichier vide (0 octet) : il ne contient aucune image. Il ne sera plus relu tant qu'il ne change pas ; récupérez-en une copie si vous en avez une."] = "Empty file (0 bytes): it contains no image. It will not be read again until it changes; recover a copy if you have one.",
+        ["Fichier abîmé : son début ne contient que des zéros, l'image est perdue. Il ne sera plus relu tant qu'il ne change pas ; récupérez-en une copie si vous en avez une."] = "Damaged file: its beginning contains only zeros, the image is lost. It will not be read again until it changes; recover a copy if you have one.",
         ["Automatique ({0})"] = "Automatic ({0})",
         ["Une tâche est en cours : relancez l'analyse de la nature après sa fin."] = "A task is running: start the kind analysis again once it has finished.",
         ["Toutes les photos ont déjà une nature, ou leur image a déjà été analysée."] = "All photos already have a kind, or their image has already been analysed.",

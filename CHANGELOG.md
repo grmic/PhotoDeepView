@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 2.10.8 — Fichiers vides ou abîmés signalés une seule fois
+
+- Un fichier vide (0 octet) ou dont le début ne contient que des zéros (copie interrompue, disque abîmé) est signalé une fois avec un message clair, « Fichier vide » ou « Fichier abîmé », puis n'est plus relu à chaque indexation tant que sa taille et sa date ne changent pas. Le fichier n'est jamais modifié. S'il est remplacé par une bonne copie, il est indexé normalement.
+- À la fermeture, le journal de la base est vidé même si une tâche de fond lisait encore la base.
+- Base : schéma 31 (table `damaged_files`, copie de sécurité automatique avant la mise à jour). Les chemins de ces fichiers ne sont pas gardés dans une archive anonymisée.
+
 ## 2.10.7 — Journal de la base vidé régulièrement, reprise entre serveurs fiable
 
 - Le journal de la base (fichier `-wal` à côté de la base) gardait la taille de son plus gros pic (822 Mo après une indexation interrompue). Il est maintenant ramené à 64 Mo au plus après chaque point de contrôle, vidé au démarrage et toutes les heures, et la fermeture lui laisse jusqu'à 30 s pour se vider.

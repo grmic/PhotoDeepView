@@ -289,7 +289,7 @@ public class Version210Tests
             cmd.ExecuteNonQuery();
         }
         using var db = new PhotoDatabase(path);
-        Assert.Equal(30, PhotoDatabase.SchemaVersion);
+        Assert.True(PhotoDatabase.SchemaVersion >= 30);
         Assert.Empty(db.CountByNature());
     }
 }
@@ -447,5 +447,62 @@ public class Version2107Tests
             Assert.Equal(0, new FileInfo(path + "-wal").Length);
         }
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+    }
+}
+
+/// <summary>2.10.8 : fichiers vides ou abîmés signalés une fois, puis plus relus tant qu'ils ne changent pas.</summary>
+public class Version2108Tests
+{
+    [Fact]
+    public async Task Empty_or_zeroed_files_are_reported_once_then_skipped_until_they_change()
+    {
+        using var tmp = new TempFolder();
+        var empty = Path.Combine(tmp.Path, "vide.jpg");
+        var zeros = Path.Combine(tmp.Path, "zeros.RAF");
+        var good = Path.Combine(tmp.Path, "bonne.jpg");
+        await File.WriteAllBytesAsync(empty, [], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(zeros, new byte[200_000], TestContext.Current.CancellationToken);
+        using (var image = new MagickImage(MagickColors.Red, 32, 24) { Format = MagickFormat.Jpeg })
+        {
+            await File.WriteAllBytesAsync(good, image.ToByteArray(), TestContext.Current.CancellationToken);
+        }
+        var zeroBytes = await File.ReadAllBytesAsync(zeros, TestContext.Current.CancellationToken);
+
+        using var db = new PhotoDatabase(Path.Combine(tmp.Path, "pdv.db"));
+        var pipeline = new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(), new MagickImagePreparer(), null,
+            new VisionSettings(), null);
+        List<IndexingProgress> Run()
+        {
+            var reports = new List<IndexingProgress>();
+            IndexingPipeline.RunParallelAsync([pipeline], [empty, zeros, good], new Sync(reports.Add),
+                TestContext.Current.CancellationToken).GetAwaiter().GetResult();
+            return reports;
+        }
+
+        var first = Run();
+        Assert.Equal(2, first.Count(r => r.Error is not null));
+        Assert.Contains(first, r => r.CurrentPath == empty && r.Error!.Contains("0", StringComparison.Ordinal));
+        Assert.Equal([DamagedFiles.Empty, DamagedFiles.Zeros], db.GetDamagedFiles().Select(d => d.Reason));
+        Assert.NotNull(db.GetByPath(good));
+
+        var second = Run();
+        Assert.DoesNotContain(second, r => r.CurrentPath == empty || r.CurrentPath == zeros); // plus relus
+        Assert.Equal(zeroBytes, await File.ReadAllBytesAsync(zeros, TestContext.Current.CancellationToken)); // jamais touché
+
+        // Fichier remplacé par une bonne copie : relu, indexé, plus noté comme abîmé.
+        File.Copy(good, zeros, overwrite: true);
+        File.SetLastWriteTimeUtc(zeros, DateTime.UtcNow.AddMinutes(1));
+        var third = Run();
+        Assert.Contains(third, r => r.CurrentPath == zeros && r.Error is null);
+        Assert.Equal([empty], db.GetDamagedFiles().Select(d => d.Path));
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+    }
+
+    private sealed class Sync(Action<IndexingProgress> action) : IProgress<IndexingProgress>
+    {
+        public void Report(IndexingProgress value)
+        {
+            lock (this) action(value);
+        }
     }
 }

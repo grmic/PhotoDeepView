@@ -966,6 +966,8 @@ Vos photos peuvent être sur un disque externe ou un partage réseau (NAS). Pour
 
 Dans la liste, un repère **Disque hors ligne** ou **Introuvable** signale ces photos. L'état enregistré à la dernière vérification sert aussi de critère dans la [recherche avancée](#recherche-avancée) (choix **Fichier**).
 
+**Fichiers vides ou abîmés.** Un fichier de 0 octet, ou dont le début ne contient que des zéros (copie interrompue, disque abîmé), ne contient plus d'image. L'indexation le signale une fois (« Fichier vide » ou « Fichier abîmé ») puis ne le relit plus tant que sa taille et sa date ne changent pas. PhotoDeepView ne le modifie jamais : si vous en avez une copie, remettez-la à sa place, elle sera indexée normalement.
+
 **Consulter les photos débranchées.** Après chaque indexation, PhotoDeepView garde un aperçu de 1600 pixels des photos des disques externes, dans son dossier de données. La fiche et la visionneuse plein écran l'affichent quand le disque est débranché, avec un message qui le dit. Ce réglage se désactive dans la fenêtre **Vérifier les fichiers**.
 
 **Fichier › Vérifier les fichiers…** fait le point sur toute la base et enregistre l'état de chaque photo : disponibles, disque hors ligne (par disque), déplacées et introuvables. Pour chaque groupe :

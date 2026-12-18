@@ -105,11 +105,12 @@ public sealed class IndexingPipeline(
     {
         var processed = 0;
         var excluded = new HashSet<string>(database.GetExclusions(), StringComparer.OrdinalIgnoreCase);
+        var damaged = DamagedFiles.Index(database);
         foreach (var path in scanner.Scan(rootFolder, cancellationToken))
         {
-            if (excluded.Contains(path))
+            if (excluded.Contains(path) || DamagedFiles.StillDamaged(damaged, path))
             {
-                continue; // l'utilisateur a demandé à ne plus indexer ce fichier
+                continue; // l'utilisateur a demandé à ne plus indexer ce fichier, ou fichier abîmé qui n'a pas changé
             }
             if (pause is not null)
             {
@@ -152,6 +153,7 @@ public sealed class IndexingPipeline(
     {
         if (workers.Count == 0) throw new ArgumentException("Au moins un pipeline.", nameof(workers));
         var excluded = new HashSet<string>(workers[0].Database.GetExclusions(), StringComparer.OrdinalIgnoreCase);
+        var damaged = DamagedFiles.Index(workers[0].Database);
         using var source = paths.GetEnumerator();
         var sourceLock = new object();
         var returned = new ConcurrentQueue<string>(); // photos rendues par un serveur en panne
@@ -166,7 +168,7 @@ public sealed class IndexingPipeline(
             {
                 while (source.MoveNext())
                 {
-                    if (!excluded.Contains(source.Current))
+                    if (!excluded.Contains(source.Current) && !DamagedFiles.StillDamaged(damaged, source.Current))
                     {
                         path = source.Current;
                         return true;
@@ -336,6 +338,15 @@ public sealed class IndexingPipeline(
             LinkLightroom(existing.Id, path, existing.TakenAt, existing.CameraModel);
             return existing.Id;
         }
+
+        // 2.10.8 : fichier vide ou dont le début n'est que des zéros (copie interrompue, disque abîmé) : noté, pour ne plus
+        // le relire à chaque indexation tant que sa taille et sa date ne changent pas. Le fichier n'est pas touché.
+        if (DamagedFiles.Inspect(path, info.Length) is { } damage)
+        {
+            database.MarkDamaged(path, info.Length, modified, damage);
+            throw new DamagedFileException(DamagedFiles.Message(damage));
+        }
+        database.ClearDamaged(path);
 
         var sha = await FileHasher.Sha256Async(path, cancellationToken).ConfigureAwait(false);
         var metadata = metadataReader.Read(path);
