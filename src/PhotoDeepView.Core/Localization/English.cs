@@ -867,5 +867,9 @@ internal static class English
         ["{0} · {1} : terminé."] = "{0} · {1}: done.",
         ["{0} · {1} : {2} s par photo, {3} images/min, {4} échec(s)"] = "{0} · {1}: {2} s per photo, {3} images/min, {4} failure(s)",
         ["Échecs"] = "Failures",
+        ["Ajouté à la personne existante « {0} » ({1} visage(s))."] = "Added to the existing person \"{0}\" ({1} face(s)).",
+        ["Nouvelle personne : « {0} »."] = "New person: \"{0}\".",
+        ["Tapez les premières lettres : les noms déjà connus sont proposés."] = "Type the first letters: known names are suggested.",
+        ["{0} visage(s)"] = "{0} face(s)",
     };
 }
