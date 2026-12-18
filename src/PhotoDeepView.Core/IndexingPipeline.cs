@@ -50,6 +50,7 @@ public sealed class IndexingPipeline(
     /// <summary>Durée d'une réponse du modèle, pour la fenêtre Performances des modèles. Une mesure perdue n'est pas grave.</summary>
     private void RecordTiming(string task, TimeSpan elapsed, bool ok)
     {
+        LastPhotoCounted = true;
         try
         {
             database.AddModelTiming(ServerName, visionSettings.Model, task, elapsed.TotalSeconds, ok);
@@ -195,10 +196,12 @@ public sealed class IndexingPipeline(
                     continue;
                 }
                 slot.Busy = true;
+                var counted = false;
                 activity?.Report(new Background.WorkerActivity(worker.ServerName, path, Finished: false));
                 try
                 {
                     var id = await worker.ProcessAsync(path, slot.Token).ConfigureAwait(false);
+                    counted = worker.LastPhotoCounted;
                     progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, PhotoId: id));
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -219,6 +222,7 @@ public sealed class IndexingPipeline(
                 }
                 catch (Exception ex)
                 {
+                    counted = worker.LastPhotoCounted; // réponse du modèle reçue, puis erreur : le temps a bien été passé
                     var message = ErrorLog.Report(L.T("Indexation"), ex, $"{path} ({worker.ServerName})");
                     progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, message,
                         worker.Database.GetByPath(path)?.Id));
@@ -226,7 +230,7 @@ public sealed class IndexingPipeline(
                 finally
                 {
                     slot.Busy = false;
-                    activity?.Report(new Background.WorkerActivity(worker.ServerName, path, Finished: true));
+                    activity?.Report(new Background.WorkerActivity(worker.ServerName, path, Finished: true, Counted: counted));
                 }
             }
         }
@@ -272,8 +276,15 @@ public sealed class IndexingPipeline(
         public void Dispose() => _abandon.Dispose();
     }
 
+    /// <summary>
+    /// La dernière photo traitée compte dans la vitesse d'indexation : décrite ou analysée par le modèle (avec IA),
+    /// ou indexée (sans IA). Une photo déjà décrite et inchangée, simplement sautée, ne compte pas.
+    /// </summary>
+    internal bool LastPhotoCounted { get; private set; }
+
     internal async Task<long> ProcessAsync(string path, CancellationToken cancellationToken)
     {
+        LastPhotoCounted = false;
         var info = new FileInfo(path);
         var existing = database.GetByPath(path);
         var modified = new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero);
@@ -345,6 +356,7 @@ public sealed class IndexingPipeline(
 
         var id = database.UpsertPhoto(record);
         database.ReplaceMetadata(id, metadata.Entries);
+        if (visionClient is null) LastPhotoCounted = true;
 
         if (record.Status != PhotoStatus.Described && visionClient is not null && imagePreparer.CanPrepare(path))
         {
