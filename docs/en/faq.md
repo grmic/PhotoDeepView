@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.10.1. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.10.2. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 

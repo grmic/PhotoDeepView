@@ -112,6 +112,7 @@ internal static class English
         ["photo, illustration, dessin, capture, document, ia, inconnue"] = "photo, illustration, drawing, screenshot, document, ai, unknown",
         ["Nature de l'image"] = "Image kind",
         ["Automatique"] = "Automatic",
+        ["Automatique ({0})"] = "Automatic ({0})",
         ["Personnes nommées ({0})"] = "Named people ({0})",
         ["À confirmer ({0})"] = "To confirm ({0})",
         ["Sans nom ({0} groupe(s))"] = "Unnamed ({0} group(s))",

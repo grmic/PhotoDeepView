@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.10.1. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.10.2. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -661,7 +661,7 @@ Three clues are combined, from the most reliable to the finest:
 
 The surest clue wins, and confidence rises when two clues agree. Under the record fields, a line gives the chosen kind, its confidence and its reason, for example "Photo · 85% · metadata: camera in the EXIF data (FUJIFILM X-T5)". A camera in the EXIF data wins over the model's opinion: a photo of a painting stays a photo.
 
-**Correcting.** Choose another value in the **Kind** list, then **Save record**: your choice is kept, even after a new indexing or a new description, and is part of the [human work backup](#human-work-backup). **Automatic** gives control back to the clues.
+**Correcting.** Choose another value in the **Kind** list, then **Save record**: your choice is kept, even after a new indexing or a new description, and is part of the [human work backup](#human-work-backup). As long as you have not chosen anything, the list shows **Automatic** followed by the detected kind, for example "Automatic (Photo)". Choosing **Automatic** gives control back to the clues.
 
 **Photos already indexed.** At startup, PhotoDeepView classifies photos indexed before version 2.10 in the background, from the metadata already stored in the database. No file is read again and there is nothing to restart. The local image analysis only runs for new or changed photos, and the AI model's clue arrives with new descriptions.
 

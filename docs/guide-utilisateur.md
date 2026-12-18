@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.10.1. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.10.2. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -658,7 +658,7 @@ Trois indices sont combinés, du plus fiable au plus fin :
 
 L'indice le plus sûr l'emporte, et la confiance monte quand deux indices disent la même chose. Sous les champs de la fiche, une ligne donne la nature retenue, sa confiance et sa raison, par exemple « Photo · 85 % · métadonnées : appareil photo dans l'EXIF (FUJIFILM X-T5) ». Un appareil photo dans l'EXIF l'emporte sur l'avis du modèle : la photo d'un tableau reste une photo.
 
-**Corriger.** Choisissez une autre valeur dans la liste **Nature** puis **Enregistrer la fiche** : votre choix est gardé, même après une réindexation ou une nouvelle description, et fait partie de la [sauvegarde du travail humain](#sauvegarde-du-travail-humain). **Automatique** rend la main aux indices.
+**Corriger.** Choisissez une autre valeur dans la liste **Nature** puis **Enregistrer la fiche** : votre choix est gardé, même après une réindexation ou une nouvelle description, et fait partie de la [sauvegarde du travail humain](#sauvegarde-du-travail-humain). Tant que vous n'avez rien choisi, la liste affiche **Automatique** suivi de la nature détectée, par exemple « Automatique (Photo) » ; choisir **Automatique** rend la main aux indices.
 
 **Photos déjà indexées.** Au démarrage, PhotoDeepView classe en arrière-plan les photos indexées avant la version 2.10, d'après les métadonnées déjà enregistrées dans la base : aucun fichier n'est relu et il n'y a rien à relancer. L'analyse locale de l'image ne se fait que pour les photos nouvelles ou modifiées, et l'indice du modèle d'IA arrive avec les nouvelles descriptions.
 

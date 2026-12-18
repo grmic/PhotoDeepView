@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 2.10.2 — Nature détectée visible dans la liste
+
+- La liste **Nature** de la fiche affiche la nature détectée, par exemple « Automatique (Photo) », au lieu d'un simple « Automatique ».
+- La fiche affichée se met à jour quand le classement des photos déjà indexées se termine, au démarrage.
+
 ## 2.10.1 — Nature des photos déjà indexées sans réindexation
 
 - Les photos indexées avant la 2.10 sont classées au démarrage, en arrière-plan, d'après les métadonnées déjà enregistrées dans la base : plus aucun fichier n'est relu. En 2.10.0, relancer l'indexation relisait chaque fichier et analysait chaque image, ce qui ressemblait à une réindexation complète.
