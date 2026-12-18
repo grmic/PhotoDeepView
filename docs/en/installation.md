@@ -1,6 +1,6 @@
 # Installing PhotoDeepView
 
-*Version 2.8.0. Version française : [Installer PhotoDeepView](../installation.md).*
+*Version 2.9.0. Version française : [Installer PhotoDeepView](../installation.md).*
 
 PhotoDeepView runs on **macOS 14 Sonoma or later** (Apple silicon Mac, M1 to M5) and on **Windows 10 or 11** (64-bit).
 

@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.8.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.9.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -51,6 +51,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
    - [Description translations](#8i-description-translations)
 9. [Index databases](#9-index-databases)
    - [Backing up and transferring the database](#backing-up-and-transferring-the-database)
+   - [Share an anonymized, encrypted archive](#share-an-anonymized-encrypted-archive)
    - [Human work backup](#human-work-backup)
    - [Statistics](#database-statistics)
    - [Model performance](#9a-model-performance)
@@ -1088,6 +1089,29 @@ The imported database then opens. The status line shows how many paths were adap
 ![Import an archive](../images/en/import-archive.png)
 
 To go back after an import, open the `.bak` copy (File › Open database…, after renaming it to `.db`).
+
+### Share an anonymized, encrypted archive
+
+To hand your work to someone (an editor, a designer, another photographer, support) without giving away your private life, **File › Backup and transfer › Export a shareable archive…** prepares a suitable `.pdvarchive` archive.
+
+![Shareable archive](../images/en/archive-partage.png)
+
+- **Photos**: the whole database, the photos shown (the result of a search or of a [filter query](#filter-language)) or the selected photos. The other photos, and the people who appear in none of the shared photos, are not in the archive.
+- **Anonymize** (ticked by default), on a **copy** of the database:
+  - **people's names** become "Person 1", "Person 2"… everywhere: faces, descriptions, analyses, kept chat answers, publication texts, translations, keywords, series, saved queries;
+  - **face vectors and images** are removed (the boxes and the pseudonyms stay);
+  - **GPS coordinates** and **places** in the metadata (city, region, country) are removed;
+  - the body and lens **serial numbers**, the camera **owner**, the **author**, the **copyright** and the contact details are removed from the metadata;
+  - the **buyers**, places and notes of prints and sales are removed (formats, editions and prices stay);
+  - the **paths**: root folders masked ("/PhotoDeepView/Folder 1/2024/IMG_0001.jpg", the default), or no original folder or file name at all ("photo-000123.jpg"), or kept as they are. Lightroom catalogs become "Catalog 1".
+
+  Always removed from a shareable archive: the trash, the excluded folders, the addresses of your AI servers and the speed measurements. The copy is then **compacted**: the removed data does not stay hidden in the file.
+- **Previews** (1024 px by default; 512 px, 1600 px or none): one image of each photo, re-encoded **without any metadata** (no GPS, no serial number). Whoever imports the archive sees the photos in the list, the record and the viewer, without the original files.
+- **Encrypt with a password** (ticked by default): the archive is encrypted with **AES-256** (GCM mode, key derived from the password with PBKDF2-SHA-256, 600,000 iterations). At least 8 characters; an archive that was modified, truncated or opened with the wrong password is refused. **Without the password, the archive cannot be opened**, and there is no way to recover it. Send it by a different channel than the archive (phone, separate message).
+
+The open database is **never modified**. Descriptions may still mention places ("in front of the Lausanne cathedral") or details spelled out in words: review them before sharing if it matters.
+
+**Opening a shareable archive**: **Import an archive…** as usual. If it is encrypted, PhotoDeepView asks for the password. The import window shows whether the archive is anonymized and how many previews it contains. After the import, the previews are stored with the offline browsing previews: the photos are displayed even if their files are not on this computer. Like any archive you receive, it is checked before the import (unknown rules, invalid fingerprints, booby-trapped preview names, files that are not JPEGs: refused).
 
 ### Human work backup
 
