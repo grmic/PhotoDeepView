@@ -34,6 +34,21 @@ public sealed partial class PhotoDatabase : IDisposable
             isDeterministic: true);
         EnsureSchema(); // d'abord : vérifie que le fichier est bien à nous avant toute écriture
         Execute("PRAGMA journal_mode = WAL;");
+        // 2.10.7 : après chaque point de contrôle, le journal WAL est ramené à 64 Mo au plus (il gardait sinon la taille
+        // de son plus gros pic, 822 Mo après une indexation interrompue).
+        Execute("PRAGMA journal_size_limit = 67108864;");
+    }
+
+    /// <summary>
+    /// Recopie le journal WAL dans la base et le vide (au démarrage et toutes les heures, en arrière-plan). Sans effet
+    /// tant qu'une autre connexion lit : SQLite réessaiera au prochain point de contrôle. Renvoie true si le journal est vidé.
+    /// </summary>
+    public bool CheckpointWal()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+        using var r = cmd.ExecuteReader();
+        return r.Read() && r.GetInt32(0) == 0;
     }
 
     private void EnsureSchema()

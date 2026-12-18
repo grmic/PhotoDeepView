@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 2.10.7 — Journal de la base vidé régulièrement, reprise entre serveurs fiable
+
+- Le journal de la base (fichier `-wal` à côté de la base) gardait la taille de son plus gros pic (822 Mo après une indexation interrompue). Il est maintenant ramené à 64 Mo au plus après chaque point de contrôle, vidé au démarrage et toutes les heures, et la fermeture lui laisse jusqu'à 30 s pour se vider.
+- Avec deux serveurs d'IA, quand l'un est en panne et que l'autre reprend sa photo, cette photo n'est plus comptée en erreur par intermittence.
+
 ## 2.10.6 — Mémoire : vignettes chargées à la demande
 
 - La liste gardait en mémoire la vignette de chaque photo affichée : avec 100 000 photos, l'application montait à plusieurs Go et privait le modèle d'IA local de mémoire (descriptions refusées par LM Studio). Les vignettes sont maintenant chargées quand une ligne s'affiche, et au plus 1500 restent en mémoire ; les plus anciennement vues sont libérées et relues si on y revient.

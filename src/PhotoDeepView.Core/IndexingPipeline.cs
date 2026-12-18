@@ -208,9 +208,12 @@ public sealed class IndexingPipeline(
                 {
                     throw;
                 }
-                catch (OperationCanceledException) when (slot.Abandoned)
+                catch (Exception) when (slot.Abandoned)
                 {
-                    returned.Enqueue(path); // un autre serveur la reprend
+                    // Photo reprise par un autre serveur. 2.10.7 : quelle que soit l'exception : l'abandon peut tomber juste
+                    // quand le serveur en panne renvoie son erreur de connexion, qui sort alors à la place de l'annulation
+                    // (la photo était comptée en erreur, par intermittence).
+                    returned.Enqueue(path);
                     return;
                 }
                 catch (ServerUnavailableException ex)

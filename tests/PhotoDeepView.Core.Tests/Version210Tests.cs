@@ -427,3 +427,25 @@ public class Version2103Tests
         Assert.Equal("ok", PhotoMetadataReader.SafeDescription(directory, tags[1]));
     }
 }
+
+/// <summary>2.10.7 : le journal WAL ne garde plus la taille de son plus gros pic.</summary>
+public class Version2107Tests
+{
+    [Fact]
+    public void The_wal_journal_is_emptied_by_a_checkpoint()
+    {
+        using var tmp = new TempFolder();
+        var path = Path.Combine(tmp.Path, "pdv.db");
+        using (var db = new PhotoDatabase(path))
+        {
+            for (var i = 0; i < 300; i++)
+            {
+                db.UpsertPhoto(new PhotoRecord { Path = $"/p/{i}.jpg", Sha256 = new string('a', 60) + i.ToString("D4"), SizeBytes = 1, ModifiedUtc = DateTimeOffset.UnixEpoch, Description = new string('x', 2000) });
+            }
+            Assert.True(new FileInfo(path + "-wal").Length > 0);
+            Assert.True(db.CheckpointWal());
+            Assert.Equal(0, new FileInfo(path + "-wal").Length);
+        }
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+    }
+}

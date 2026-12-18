@@ -397,7 +397,8 @@ public partial class MainViewModel : ViewModelBase
             var left = timeout - clock.Elapsed;
             await Task.WhenAny(backup, Task.Delay(left > TimeSpan.FromSeconds(10) ? left : TimeSpan.FromSeconds(10)));
         }
-        await Task.WhenAny(Task.Run(() => PhotoDatabase.CloseAll(DatabasePath)), Task.Delay(TimeSpan.FromSeconds(5)));
+        // 2.10.7 : le point de contrôle final peut prendre du temps avec un gros journal WAL ; 5 s le coupaient.
+        await Task.WhenAny(Task.Run(() => PhotoDatabase.CloseAll(DatabasePath)), Task.Delay(TimeSpan.FromSeconds(30)));
     }
 
     private void StartWatchedIndexing()
