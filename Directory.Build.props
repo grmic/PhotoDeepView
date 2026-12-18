@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <!-- Version affichée dans « À propos ». -->
-    <Version>2.3.0</Version>
+    <Version>2.4.0</Version>
     <Authors>Micg</Authors>
     <Product>PhotoDeepView</Product>
     <Nullable>enable</Nullable>

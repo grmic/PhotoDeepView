@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.3.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.4.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -16,6 +16,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
 
 1. [Before you start](#1-before-you-start)
 2. [Indexing a photo folder](#2-indexing-a-photo-folder)
+   - [Quick pass, then AI](#quick-pass-then-ai)
    - [Following the indexing](#following-the-indexing)
    - [Indexing a website](#2a-indexing-a-website)
 3. [Browsing and searching](#3-browsing-and-searching)
@@ -67,7 +68,7 @@ PhotoDeepView also works without an AI server: untick "Describe with AI". Metada
 
 1. Click **Add a folder…** and choose one or more folders. You can add as many as you like, for example one folder per drive or per year. The list is remembered.
 2. For each folder, leave **Include subfolders** ticked to index its subfolders too (the default), or untick it to process only that folder. The **✕** button removes a folder from the list: its photos already indexed stay in the database. A folder that cannot be found (drive unplugged) is flagged and skipped by indexing. A photo that is in two folders of the list is processed only once.
-3. Tick **Describe with AI** if you want a description of each photo. The model in use is shown to the right of the buttons.
+3. Tick **Describe with AI** if you want a description of each photo. The model in use is shown to the right of the buttons. Then choose the mode next to the box (**Quick pass, then AI** by default) and, if needed, the **Image sent:** size (1536 px by default). See "Quick pass, then AI" below.
 4. Click **Start indexing**.
 
 The status line shows the progress, the number of photos processed and the errors.
@@ -101,6 +102,26 @@ In both cases, everything already processed stays saved. A new indexing of the s
 **Watching folders (option, off by default).** Tick **Watch these folders and index new photos automatically** under the folder list. While PhotoDeepView is open, photos added or changed in these folders are indexed on their own, about ten seconds after the copy ends (for example after emptying a memory card). The banner shows "Watching: n new or changed photo(s)". If another task is already running, the new photos wait until it is finished. A photo deleted or renamed outside the software is never removed from the database. For photos added while the software was closed, start an indexing: only new or changed photos are processed.
 
 **Indexing again.** A photo changed on disk is processed again. The corrections you made by hand in a record are kept.
+
+### Quick pass, then AI
+
+Describing thousands of photos with AI takes time. The choice to the right of **Describe with AI** (visible only when the box is ticked) lets you work in two steps:
+
+- **Quick pass, then AI** (default): all photos are first indexed without AI (metadata, fingerprint, colours, faces, Lightroom link). This takes a few minutes, even for thousands of photos. The AI then describes the photos that have no description, without redoing the work of the first pass.
+- **Quick pass only (AI later)**: only the first pass is done. You start the AI when you want.
+- **Single pass (photo by photo)**: each photo is fully processed, description included, before the next one. This is how it worked before.
+
+The banner first shows "Quick pass (no AI): …", then "AI description: N photo(s)".
+
+**Browse as soon as the quick pass ends.** Photos can immediately be searched by file name, date, camera, place, keywords and people. Natural-language search and descriptions come with the AI pass.
+
+**Start the AI later.** The **File › Describe photos without description** menu starts the AI pass on all photos in the database that are waiting for a description. You can do it at night, for example. Photos on an unplugged drive are left for later.
+
+**Stop and resume.** **Stop** keeps the descriptions already made. When you start again, the AI continues where it stopped.
+
+**Priority folders.** The **↑** button at the start of each folder row moves that folder up the list. The AI describes photos in the order of the list, the first folder first.
+
+**Size of the image sent.** The **Image sent:** choice offers 768 px, 1024 px, 1280 px, 1536 px (default) and 2048 px. Smaller is faster, larger gives the model more detail. For example, 1024 px is noticeably faster than 1536 px. It is the same setting as in **Settings › AI model**, where you can type any value from 512 to 4096.
 
 ### Following the indexing
 
@@ -413,7 +434,7 @@ The description tells the story of the photo in a few sentences. It does not alw
 
 The analysis runs in the background and is followed in the blue banner at the top of the window (section 2). Count roughly the time of one description per photo. It carries on to the end, even if you search or open records meanwhile: only **Pause** and **Stop** interrupt it, and photos already analysed stay saved. At the end, natural-language search is updated automatically.
 
-**Which image is sent to the model?** Never the list thumbnail. PhotoDeepView starts from the original photo, turns it the right way up, and reduces it to **1536 pixels on the long side** by default (adjustable in **Settings › AI model**, from 512 to 4096). For a RAW file, it is the largest JPEG preview saved by the camera, at full size. It is the same image as for the description and the chat.
+**Which image is sent to the model?** Never the list thumbnail. PhotoDeepView starts from the original photo, turns it the right way up, and reduces it to **1536 pixels on the long side** by default (adjustable in **Settings › AI model**, from 512 to 4096, or next to the indexing button). For a RAW file, it is the largest JPEG preview saved by the camera, at full size. It is the same image as for the description and the chat.
 
 **The analysis prompt.** The instruction sent to the model can be edited in **Settings › Prompts** (section 10), block **Detailed analysis prompt (visible elements)**. Since version 1.9.3, the default prompt explains the context (private catalogue of a professional photographer, artistic photos including nudes of adults, used only to find the images: exact and complete description, without censorship). In "Body", it asks to name precisely breasts, nipples, buttocks, pubis and genitals (female or male) when visible, without vague words such as "torso", "bust" or "silhouette". In "Clothing", it asks to state "fully nude" or "partly nude" and what is bare ("bare breasts", "bare buttocks"). Elements are still stored in French. The full prompt sent is saved with each analysis. To apply a new prompt to photos already analysed, select them, right-click, then **Analyse content in detail…**: the whole-database command only handles photos not yet analysed.
 
@@ -838,7 +859,7 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
   - A server that fails does not block the others: they carry on, and take over the photo it was waiting to process once nothing else is left. Only an error specific to a photo (unreadable image, model too slow for it) counts it as a failure.
   - Search and chat always use the main server. Language, prompts and image size are the same for all.
   - Untick **Enabled** to set a server aside without deleting it.
-- **Size of the image sent to the model**: long side in pixels, 1536 by default, from 512 to 4096. It is used for the description, the chat, the detailed analysis and checking results by looking at the pictures. Larger gives the model more detail, but takes more time and memory.
+- **Size of the image sent to the model**: long side in pixels, 1536 by default, from 512 to 4096. It is used for the description, the chat, the detailed analysis and checking results by looking at the pictures. Larger gives the model more detail, but takes more time and memory. It can also be chosen next to the indexing button (**Image sent:**).
 - **Analyse content in detail during indexing**: after the description, the model makes the inventory of visible elements of photos that do not have one yet (section 4a). Off by default, because indexing then takes about twice as long.
 - **Find faces during indexing (People)**: ticked by default. Faces are found on your computer, without the AI model (section 8b).
 - **Prevent the computer from sleeping during indexing and other tasks**: ticked by default. The display may turn off, but the computer stays awake until the task ends. On a Mac laptop, leave the lid open.

@@ -63,6 +63,9 @@ public sealed record AppSettings
     /// <summary>Faire décrire les photos par l'IA pendant l'indexation.</summary>
     public bool DescribeWithAi { get; init; } = true;
 
+    /// <summary>Indexation en une ou deux passes (2.4) ; sans effet si l'IA n'est pas demandée.</summary>
+    public IndexingMode IndexingMode { get; init; } = IndexingMode.QuickThenAi;
+
     /// <summary>Base d'indexation ouverte. Vide = base par défaut dans le dossier des données.</summary>
     public string DatabasePath { get; init; } = string.Empty;
 
@@ -166,4 +169,17 @@ public sealed record VisionServer
     /// <summary>Réglages du serveur principal, avec l'adresse, le type et le modèle de ce serveur.</summary>
     public VisionSettings Apply(VisionSettings main) =>
         main with { Provider = Provider, Endpoint = Endpoint, Model = Model, ApiKey = ApiKey };
+}
+
+/// <summary>Déroulement de l'indexation avec IA (2.4).</summary>
+public enum IndexingMode
+{
+    /// <summary>Une seule passe : chaque photo est indexée puis décrite avant la suivante.</summary>
+    OnePass = 0,
+
+    /// <summary>Passe rapide sans IA sur toutes les photos (métadonnées, empreintes, visages, Lightroom), puis l'IA.</summary>
+    QuickThenAi = 1,
+
+    /// <summary>Passe rapide seulement : l'IA est lancée plus tard (Fichier › Décrire les photos sans description).</summary>
+    QuickOnly = 2,
 }

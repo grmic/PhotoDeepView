@@ -289,12 +289,42 @@ public sealed class IndexingPipeline(
         var existing = database.GetByPath(path);
         var modified = new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero);
 
-        if (existing is { Status: PhotoStatus.Described } && existing.SizeBytes == info.Length && existing.ModifiedUtc == modified)
+        var unchanged = existing is not null && existing.SizeBytes == info.Length && existing.ModifiedUtc == modified
+                        && existing.Status != PhotoStatus.Discovered;
+        // Déjà décrite, ou déjà indexée et l'IA n'est pas demandée (passe rapide, 2.4) : rien à refaire.
+        if (unchanged && (existing!.Status == PhotoStatus.Described || visionClient is null))
         {
             // Photo indexée avant l'arrivée de l'analyse couleur : on la complète.
             if (existing.ColorMode == ColorMode.Unknown && colorAnalyzer is not null)
             {
                 database.SetColorMode(existing.Id, await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false));
+            }
+            await FingerprintAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
+            await DetectFacesAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
+            LinkLightroom(existing.Id, path, existing.TakenAt, existing.CameraModel);
+            return existing.Id;
+        }
+
+        // Indexée par la passe rapide, pas encore décrite (2.4) : l'empreinte, les métadonnées et la couleur sont déjà
+        // là, seule l'IA reste à faire.
+        if (unchanged && !string.IsNullOrEmpty(existing!.Sha256) && visionClient is not null)
+        {
+            if (database.FindDescribedBySha256(existing.Sha256) is { } copy)
+            {
+                // Même contenu déjà décrit ailleurs (copie ou déplacement) : on réutilise la description.
+                database.UpsertPhoto(existing with
+                {
+                    Description = copy.Description,
+                    DescriptionLanguage = copy.DescriptionLanguage,
+                    DescriptionModel = copy.DescriptionModel,
+                    DescriptionPrompt = copy.DescriptionPrompt,
+                    DescribedUtc = copy.DescribedUtc,
+                    Status = PhotoStatus.Described,
+                });
+            }
+            else
+            {
+                await DescribeOrAnalyzeAsync(existing.Id, path, describe: true, cancellationToken).ConfigureAwait(false);
             }
             await FingerprintAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
             await DetectFacesAsync(existing.Id, path, onlyIfMissing: true, cancellationToken).ConfigureAwait(false);
@@ -358,7 +388,19 @@ public sealed class IndexingPipeline(
         database.ReplaceMetadata(id, metadata.Entries);
         if (visionClient is null) LastPhotoCounted = true;
 
-        if (record.Status != PhotoStatus.Described && visionClient is not null && imagePreparer.CanPrepare(path))
+        await DescribeOrAnalyzeAsync(id, path, describe: record.Status != PhotoStatus.Described, cancellationToken).ConfigureAwait(false);
+
+        // Photo nouvelle ou modifiée : empreinte (re)calculée.
+        await FingerprintAsync(id, path, onlyIfMissing: false, cancellationToken).ConfigureAwait(false);
+        await DetectFacesAsync(id, path, onlyIfMissing: false, cancellationToken).ConfigureAwait(false);
+        LinkLightroom(id, path, record.TakenAt, record.CameraModel);
+        return id;
+    }
+
+    /// <summary>Description par l'IA (si <paramref name="describe"/>), puis analyse détaillée si elle est demandée.</summary>
+    private async Task DescribeOrAnalyzeAsync(long id, string path, bool describe, CancellationToken cancellationToken)
+    {
+        if (describe && visionClient is not null && imagePreparer.CanPrepare(path))
         {
             var stamp = database.GetUpdatedStamp(id);
             var image = await imagePreparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
@@ -385,12 +427,6 @@ public sealed class IndexingPipeline(
             var image = await imagePreparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
             await AnalyzeContentAsync(id, image, cancellationToken).ConfigureAwait(false);
         }
-
-        // Photo nouvelle ou modifiée : empreinte (re)calculée.
-        await FingerprintAsync(id, path, onlyIfMissing: false, cancellationToken).ConfigureAwait(false);
-        await DetectFacesAsync(id, path, onlyIfMissing: false, cancellationToken).ConfigureAwait(false);
-        LinkLightroom(id, path, record.TakenAt, record.CameraModel);
-        return id;
     }
 
     private bool NeedsElements(long id)

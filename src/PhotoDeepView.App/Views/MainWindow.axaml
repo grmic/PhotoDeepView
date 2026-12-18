@@ -48,13 +48,16 @@
                     <ItemsControl ItemsSource="{Binding PhotoFolders}" MaxHeight="130">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:PhotoFolderItem">
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,1">
-                                    <TextBlock Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,1">
+                                    <Button Content="↑" Padding="6,2" ToolTip.Tip="{x:Static r:Strings.MovePhotoFolderUpTip}"
+                                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MovePhotoFolderUpCommand}"
+                                            CommandParameter="{Binding}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                ToolTip.Tip="{Binding Path}" />
-                                    <TextBlock Text="{x:Static r:Strings.PhotoFolderMissing}" IsVisible="{Binding Missing}"
+                                    <TextBlock Grid.Column="1" Text="{x:Static r:Strings.PhotoFolderMissing}" IsVisible="{Binding Missing}"
                                                Foreground="#E08A00" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                    <CheckBox Grid.Column="1" Content="{x:Static r:Strings.IncludeSubfolders}" IsChecked="{Binding IncludeSubfolders}" />
-                                    <Button Grid.Column="2" Content="✕" ToolTip.Tip="{x:Static r:Strings.RemovePhotoFolderTip}"
+                                    <CheckBox Grid.Column="2" Content="{x:Static r:Strings.IncludeSubfolders}" IsChecked="{Binding IncludeSubfolders}" />
+                                    <Button Grid.Column="3" Content="✕" ToolTip.Tip="{x:Static r:Strings.RemovePhotoFolderTip}"
                                             Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemovePhotoFolderCommand}"
                                             CommandParameter="{Binding}" />
                                 </Grid>
@@ -71,6 +74,14 @@
 
             <WrapPanel ItemSpacing="8" LineSpacing="8">
                 <CheckBox Content="{x:Static r:Strings.DescribeWithAi}" IsChecked="{Binding DescribeWithAi}" VerticalAlignment="Center" />
+                <!-- 2.4 : passe rapide puis IA, et taille de l'image envoyée au modèle -->
+                <ComboBox ItemsSource="{Binding IndexingModes}" SelectedItem="{Binding SelectedIndexingMode}" IsVisible="{Binding DescribeWithAi}"
+                          VerticalAlignment="Center" ToolTip.Tip="{x:Static r:Strings.IndexingModeTip}" />
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding DescribeWithAi}" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Static r:Strings.ImageSizeLabel}" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding ImageSizeChoices}" SelectedItem="{Binding SelectedImageSize}"
+                              ToolTip.Tip="{x:Static r:Strings.ImageSizeTip}" />
+                </StackPanel>
                 <Button Content="{x:Static r:Strings.StartIndexing}" Command="{Binding StartCommand}" Classes="accent" />
                 <TextBlock Text="{Binding ModelSummary}" VerticalAlignment="Center" Opacity="0.7" />
             </WrapPanel>

@@ -174,7 +174,7 @@ public partial class MainViewModel : ViewModelBase
     public partial bool DescribeWithAi { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(CancelCommand), nameof(TogglePauseCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(CancelCommand), nameof(TogglePauseCommand), nameof(DescribeMissingCommand))]
     public partial bool IsRunning { get; set; }
 
     [ObservableProperty]
@@ -586,7 +586,40 @@ public partial class MainViewModel : ViewModelBase
         var counts = (Errors: 0, Done: 0);
         try
         {
-            counts = await IndexPathsAsync(title, paths(token), counts, token);
+            if (DescribeWithAi && Settings.IndexingMode != Core.Settings.IndexingMode.OnePass)
+            {
+                // 2.4 : passe rapide sans IA sur toutes les photos, puis l'IA (ou plus tard, au choix).
+                var seen = new List<string>();
+                IEnumerable<string> Remember(IEnumerable<string> source)
+                {
+                    foreach (var path in source)
+                    {
+                        lock (seen) seen.Add(path);
+                        yield return path;
+                    }
+                }
+                counts = await IndexPathsAsync(L.F("Passe rapide (sans IA) : {0}", title), Remember(paths(token)), counts, token, describe: false);
+                var pending = await Task.Run(() =>
+                {
+                    using var db = new PhotoDatabase(DatabasePath);
+                    var waiting = db.GetPathsWithoutDescription().ToHashSet(StringComparer.Ordinal);
+                    return seen.Where(waiting.Contains).ToList();
+                }, token);
+                if (Settings.IndexingMode == Core.Settings.IndexingMode.QuickOnly || pending.Count == 0)
+                {
+                    Status = pending.Count == 0
+                        ? L.F("Terminé. {0} erreur(s). Toutes les photos sont déjà décrites.", counts.Errors)
+                        : L.F("Passe rapide terminée ({0} erreur(s)) : {1} photo(s) attendent leur description. Lancez l'IA avec Fichier › Décrire les photos sans description.", counts.Errors, pending.Count);
+                    return;
+                }
+                TaskTotal = pending.Count;
+                TaskDone = 0;
+                counts = await IndexPathsAsync(L.F("Description par l'IA : {0} photo(s)", pending.Count), pending, counts, token, describe: true);
+            }
+            else
+            {
+                counts = await IndexPathsAsync(title, paths(token), counts, token);
+            }
             var note = missing.Count == 0 ? string.Empty : L.F(" Dossier(s) introuvable(s), ignoré(s) : {0}.", string.Join(", ", missing));
             Status = L.F("Terminé. {0} erreur(s).{1} Base : {2}", counts.Errors, note, DatabasePath);
             await PrepareSemanticSearchCoreAsync(L.F("Terminé. {0} erreur(s).{1} ", counts.Errors, note), token);
@@ -619,8 +652,9 @@ public partial class MainViewModel : ViewModelBase
     /// au fil de l'eau. Renvoie le nombre d'erreurs et de photos traitées.
     /// </summary>
     private async Task<(int Errors, int Done)> IndexPathsAsync(string title, IEnumerable<string> paths, (int Errors, int Done) counts,
-        CancellationToken token)
+        CancellationToken token, bool? describe = null)
     {
+        var ai = describe ?? DescribeWithAi;
         var errors = 0;
         var done = 0;
         _indexedSoFar = 0;
@@ -631,17 +665,17 @@ public partial class MainViewModel : ViewModelBase
             var lightroom = await LoadLightroomAsync();
 
             // Un pipeline par serveur d'IA (chacun sa connexion à la base) ; sans IA, un seul suffit.
-            using var servers = new VisionWorkerSet(DescribeWithAi ? Settings.BackgroundVisionServers : [Settings.Vision]);
+            using var servers = new VisionWorkerSet(ai ? Settings.BackgroundVisionServers : [Settings.Vision]);
             var workers = new List<IndexingPipeline>();
             foreach (var (settings, client) in servers.Servers)
             {
                 var db = new PhotoDatabase(DatabasePath);
                 databases.Add(db);
                 workers.Add(new IndexingPipeline(db, new PhotoScanner(), new PhotoMetadataReader(),
-                    new MagickImagePreparer(settings.EffectiveImageMaxSide), DescribeWithAi ? client : null,
+                    new MagickImagePreparer(settings.EffectiveImageMaxSide), ai ? client : null,
                     settings, lightroom, new ColorAnalyzer())
                 {
-                    AnalyzeContent = DescribeWithAi && Settings.AnalyzeContentDuringIndexing,
+                    AnalyzeContent = ai && Settings.AnalyzeContentDuringIndexing,
                     Fingerprinter = new Core.Duplicates.VisualFingerprinter(),
                     FaceDetector = Settings.DetectFacesDuringIndexing ? Core.Faces.FaceAnalyzer.Shared : null,
                 });
