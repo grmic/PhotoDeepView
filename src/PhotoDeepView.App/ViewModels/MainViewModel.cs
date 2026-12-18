@@ -815,21 +815,29 @@ public partial class MainViewModel : ViewModelBase
                 return found;
             });
             if (path != DatabasePath || search != SearchText) return; // recherche changée entre-temps
-            var positions = new Dictionary<long, int>();
-            for (var i = 0; i < Results.Count; i++) positions.TryAdd(Results[i].Photo.Id, i);
+            // 2.10.4 : positions calculées une seule fois. Les insertions en tête décalent toutes les lignes du même
+            // nombre : on garde ce décalage au lieu de recalculer les positions après chaque photo (avec 94 000 photos
+            // affichées, ce recalcul bloquait la fenêtre et, avec elle, l'indexation).
+            var wanted = photos.Select(p => p.Id).ToHashSet();
+            var positions = new Dictionary<long, int>(wanted.Count);
+            for (var i = 0; i < Results.Count && positions.Count < wanted.Count; i++)
+            {
+                if (wanted.Contains(Results[i].Photo.Id)) positions.TryAdd(Results[i].Photo.Id, i);
+            }
+            var inserted = 0;
             foreach (var photo in photos)
             {
                 var item = new PhotoItemViewModel(photo);
-                if (positions.TryGetValue(photo.Id, out var index) && index < Results.Count && Results[index].Photo.Id == photo.Id)
+                if (positions.TryGetValue(photo.Id, out var index) && index + inserted < Results.Count
+                    && Results[index + inserted].Photo.Id == photo.Id)
                 {
-                    if (ReferenceEquals(Results[index], SelectedItem)) continue;
-                    Results[index] = item;
+                    if (ReferenceEquals(Results[index + inserted], SelectedItem)) continue;
+                    Results[index + inserted] = item;
                 }
                 else
                 {
                     Results.Insert(0, item);
-                    positions.Clear();
-                    for (var i = 0; i < Results.Count; i++) positions.TryAdd(Results[i].Photo.Id, i);
+                    inserted++;
                 }
                 if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token);
             }
