@@ -66,6 +66,19 @@ public sealed record AppSettings
     /// <summary>Indexation en une ou deux passes (2.4) ; sans effet si l'IA n'est pas demandée.</summary>
     public IndexingMode IndexingMode { get; init; } = IndexingMode.QuickThenAi;
 
+    /// <summary>
+    /// Photos traitées en même temps pendant une indexation sans IA (passe rapide, 2.5). 0 = automatique : la moitié
+    /// des cœurs de l'ordinateur.
+    /// </summary>
+    public int QuickPassThreads { get; init; }
+
+    /// <summary>La moitié des cœurs, au moins 1.</summary>
+    public static int DefaultQuickPassThreads => Math.Max(1, Environment.ProcessorCount / 2);
+
+    /// <summary><see cref="QuickPassThreads"/> ramené entre 1 et le nombre de cœurs.</summary>
+    public int EffectiveQuickPassThreads =>
+        QuickPassThreads <= 0 ? DefaultQuickPassThreads : Math.Clamp(QuickPassThreads, 1, Environment.ProcessorCount);
+
     /// <summary>Base d'indexation ouverte. Vide = base par défaut dans le dossier des données.</summary>
     public string DatabasePath { get; init; } = string.Empty;
 

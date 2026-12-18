@@ -54,6 +54,7 @@ public partial class SettingsViewModel : ViewModelBase
         DetectFacesDuringIndexing = settings.DetectFacesDuringIndexing;
         PreventSleepDuringTasks = settings.PreventSleepDuringTasks;
         ServerWaitMinutes = Math.Clamp(settings.ServerWaitMinutes, MinServerWaitMinutes, MaxServerWaitMinutes);
+        QuickPassThreads = settings.EffectiveQuickPassThreads;
         ImageMaxSide = settings.Vision.EffectiveImageMaxSide;
         foreach (var server in settings.ExtraVisionServers) ExtraServers.Add(new VisionServerItem(server));
         var embedding = settings.Embedding;
@@ -130,6 +131,15 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>2.1 : attente maximale d'un serveur d'IA injoignable (minutes).</summary>
     [ObservableProperty] public partial decimal ServerWaitMinutes { get; set; }
+
+    /// <summary>Photos traitées en même temps sans IA (2.5) ; la moitié des cœurs par défaut.</summary>
+    [ObservableProperty] public partial decimal QuickPassThreads { get; set; } = AppSettings.DefaultQuickPassThreads;
+
+    public decimal MaxQuickPassThreads => Environment.ProcessorCount;
+
+    public string QuickPassThreadsHelp => Core.Localization.L.F(
+        "Pendant la passe rapide (et toute indexation sans IA), PhotoDeepView traite plusieurs photos en même temps. Cet ordinateur a {0} cœurs ; par défaut, la moitié ({1}). Plus de cœurs = plus rapide, mais l'ordinateur reste moins disponible pour autre chose. La description par l'IA n'est pas concernée.",
+        Environment.ProcessorCount, AppSettings.DefaultQuickPassThreads);
 
     public decimal MinServerWaitMinutes => 1;
     public decimal MaxServerWaitMinutes => 24 * 60;
@@ -476,6 +486,8 @@ public partial class SettingsViewModel : ViewModelBase
             DetectFacesDuringIndexing = DetectFacesDuringIndexing,
             PreventSleepDuringTasks = PreventSleepDuringTasks,
             ServerWaitMinutes = (int)Math.Clamp(ServerWaitMinutes, MinServerWaitMinutes, MaxServerWaitMinutes),
+            QuickPassThreads = (int)Math.Clamp(QuickPassThreads, 1, MaxQuickPassThreads) == AppSettings.DefaultQuickPassThreads
+                ? 0 : (int)Math.Clamp(QuickPassThreads, 1, MaxQuickPassThreads),
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),

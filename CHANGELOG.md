@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.5.0 — Passe rapide sur plusieurs cœurs
+
+- **Plusieurs photos à la fois sans IA** : la passe rapide (et toute indexation sans IA) traite plusieurs photos en même temps, chacune avec sa connexion à la base. Par défaut la moitié des cœurs de l'ordinateur ; réglable dans Paramètres › Modèle d'IA › Cœurs utilisés par la passe rapide (de 1 au nombre de cœurs). Le bandeau indique « — N photos à la fois » et la ligne « cet ordinateur » montre toutes les photos en cours. La description par l'IA reste à une photo à la fois par serveur.
+
 ## 2.4.0 — Indexation plus rapide
 
 - **Passe rapide, puis l'IA** (nouveau réglage à côté de « Décrire avec l'IA », choisi par défaut) : toutes les photos sont d'abord indexées sans IA (métadonnées, empreinte, couleurs, visages, lien Lightroom), ce qui prend quelques minutes même pour des milliers de photos ; elles sont aussitôt consultables et cherchables par nom, date, appareil, lieu ou personne. L'IA décrit ensuite les photos qui n'ont pas de description, sans refaire le travail de la première passe. Autres choix : « Passe rapide seulement (l'IA plus tard) » et « Une seule passe (photo par photo) », le fonctionnement d'avant.

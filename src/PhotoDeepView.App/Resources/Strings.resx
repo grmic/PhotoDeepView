@@ -405,4 +405,5 @@
   <data name="ImageSizeTip" xml:space="preserve"><value>Côté long de l'image envoyée au modèle, en pixels. Plus petit = plus rapide, plus grand = plus de détails. 1536 par défaut. Même réglage que dans Paramètres › Modèle d'IA.</value></data>
   <data name="MovePhotoFolderUpTip" xml:space="preserve"><value>Monter ce dossier : ses photos sont décrites par l'IA avant celles des dossiers suivants</value></data>
   <data name="MenuDescribeMissing" xml:space="preserve"><value>Décrire les photos sans description</value></data>
+  <data name="SettingsQuickPassThreads" xml:space="preserve"><value>Cœurs utilisés par la passe rapide</value></data>
 </root>

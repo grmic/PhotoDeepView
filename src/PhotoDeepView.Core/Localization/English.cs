@@ -867,6 +867,8 @@ internal static class English
         ["{0} · {1} : terminé."] = "{0} · {1}: done.",
         ["{0} · {1} : {2} s par photo, {3} images/min, {4} échec(s)"] = "{0} · {1}: {2} s per photo, {3} images/min, {4} failure(s)",
         ["Échecs"] = "Failures",
+        [" — {0} photos à la fois"] = " — {0} photos at a time",
+        ["Pendant la passe rapide (et toute indexation sans IA), PhotoDeepView traite plusieurs photos en même temps. Cet ordinateur a {0} cœurs ; par défaut, la moitié ({1}). Plus de cœurs = plus rapide, mais l'ordinateur reste moins disponible pour autre chose. La description par l'IA n'est pas concernée."] = "During the quick pass (and any indexing without AI), PhotoDeepView processes several photos at the same time. This computer has {0} cores; by default, half of them ({1}). More cores = faster, but the computer is less available for other work. AI description is not affected.",
         ["Arrêté. Les {0} photo(s) déjà décrite(s) sont enregistrées ; relancez pour continuer."] = "Stopped. The {0} photo(s) already described are saved; start again to continue.",
         ["Aucune photo à décrire maintenant : {0} photo(s) sans description sont sur un disque introuvable."] = "No photo to describe now: {0} photo(s) without description are on a drive that cannot be found.",
         ["Description par l'IA : {0} photo(s)"] = "AI description: {0} photo(s)",
