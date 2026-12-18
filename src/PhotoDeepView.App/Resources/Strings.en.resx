@@ -152,6 +152,8 @@
   <data name="PeopleNamed" xml:space="preserve"><value>Named people</value></data>
   <data name="PeopleSuggestions" xml:space="preserve"><value>To confirm</value></data>
   <data name="PeopleUnnamed" xml:space="preserve"><value>Unnamed faces that look alike</value></data>
+  <data name="PeopleRecompute" xml:space="preserve"><value>Recompute groups</value></data>
+  <data name="PeopleRecomputeTip" xml:space="preserve"><value>Compares all unnamed faces again. Groups are kept between openings and only new faces are compared; recomputing also re-splits groups after many faces have been named.</value></data>
   <data name="PeopleDetect" xml:space="preserve"><value>Find missing faces</value></data>
   <data name="PeopleShowPhotos" xml:space="preserve"><value>Show photos</value></data>
   <data name="PeopleRename" xml:space="preserve"><value>Rename…</value></data>

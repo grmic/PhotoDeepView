@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.9.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.9.1. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -807,6 +807,8 @@ The window has three tabs:
 - **Named people**: each person with their faces. **Show photos** shows them in the main list. **Rename…** changes the name; a name already in use merges the two people. **Forget name…** makes their faces anonymous again. Right-clicking a face then **This is not this person** corrects a mistake.
 
 ![Faces to confirm](../images/en/personnes-a-confirmer.png)
+
+**Lots of photos.** To build the groups, each unnamed face is compared with all the others. With tens of thousands of faces, the first opening can take one to several minutes. The computation uses all the processor cores, and the window shows its progress as a percentage. The groups are then kept in the database. On later openings, only the new faces (photos indexed since, faces of a forgotten person) are compared, and the display is fast. **Yes**, **No**, **Name…** and **Ignore** answer right away, without running the comparison again. A named or ignored face simply leaves its group. After naming many faces, **Recompute groups** runs the full comparison again, to split groups that only held together because of those faces.
 
 **Name auto-completion.** When you name or rename, people already known are suggested from the first letter: the list narrows with each letter typed, the most often named people first, with their number of faces. The start of the name or of one of its words is enough ("el" suggests Élodie Martin and Marc Eliot), ignoring accents and capitals. Pick with the arrow keys then **Enter**, or click; **Enter** then confirms. Below the field, PhotoDeepView tells you whether the name joins an existing person or creates a new one, which avoids duplicates such as "Elodie" and "Élodie".
 

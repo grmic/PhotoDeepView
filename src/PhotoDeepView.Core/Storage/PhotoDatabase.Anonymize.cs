@@ -149,6 +149,7 @@ public sealed partial class PhotoDatabase
         {
             Execute("UPDATE faces SET embedding = zeroblob(0), crop = NULL;", tx);
             Execute("DELETE FROM face_rejections;", tx);
+            Execute("DELETE FROM face_groups;", tx);
             done.Add(L.T("empreintes et images des visages retirées"));
         }
 

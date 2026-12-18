@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 28;
+    public const int SchemaVersion = 29;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -493,6 +493,18 @@ public sealed partial class PhotoDatabase : IDisposable
                 );
                 CREATE INDEX IF NOT EXISTS ix_description_history_photo ON description_history(photo_id);
                 CREATE INDEX IF NOT EXISTS ix_description_history_batch ON description_history(batch);
+                """, tx);
+        }
+
+        if (current < 29)
+        {
+            // 2.9.1 : groupes de visages sans nom gardés d'une ouverture à l'autre de la fenêtre Personnes,
+            // pour ne comparer que les nouveaux visages (la comparaison complète est quadratique).
+            Execute("""
+                CREATE TABLE IF NOT EXISTS face_groups (
+                    face_id INTEGER PRIMARY KEY REFERENCES faces(id) ON DELETE CASCADE,
+                    root    INTEGER NOT NULL
+                );
                 """, tx);
         }
 
@@ -1119,6 +1131,39 @@ public sealed partial class PhotoDatabase : IDisposable
         while (r.Read()) set.Add((r.GetInt64(0), r.GetInt64(1)));
         return set;
     }
+
+    /// <summary>Groupes de visages sans nom calculés la dernière fois : visage → groupe (2.9.1).</summary>
+    public Dictionary<long, long> GetFaceGroups()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT face_id, root FROM face_groups;";
+        using var r = cmd.ExecuteReader();
+        var groups = new Dictionary<long, long>();
+        while (r.Read()) groups[r.GetInt64(0)] = r.GetInt64(1);
+        return groups;
+    }
+
+    /// <summary>Remplace les groupes enregistrés par ceux qui viennent d'être calculés.</summary>
+    public void SaveFaceGroups(IReadOnlyDictionary<long, long> groups)
+    {
+        using var tx = _connection.BeginTransaction();
+        Execute("DELETE FROM face_groups;", tx);
+        using var cmd = _connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "INSERT INTO face_groups (face_id, root) SELECT $f, $r WHERE EXISTS (SELECT 1 FROM faces WHERE id = $f);";
+        var f = cmd.Parameters.Add("$f", Microsoft.Data.Sqlite.SqliteType.Integer);
+        var root = cmd.Parameters.Add("$r", Microsoft.Data.Sqlite.SqliteType.Integer);
+        foreach (var (face, group) in groups)
+        {
+            f.Value = face;
+            root.Value = group;
+            cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
+    }
+
+    /// <summary>« Recalculer les groupes » : la prochaine ouverture compare de nouveau tous les visages.</summary>
+    public void ClearFaceGroups() => Execute("DELETE FROM face_groups;", null);
 
     /// <summary>Visages sans intérêt (passants, affiches) : plus proposés, sans être supprimés.</summary>
     public void IgnoreFaces(IEnumerable<long> faceIds, bool ignored = true)

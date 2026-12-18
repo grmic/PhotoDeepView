@@ -18,7 +18,12 @@
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
             <TextBlock Text="{x:Static r:Strings.PeopleIntro}" TextWrapping="Wrap" Opacity="0.8" />
-            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{x:Static r:Strings.PeopleRecompute}" Click="Recompute_Click"
+                        ToolTip.Tip="{x:Static r:Strings.PeopleRecomputeTip}" IsEnabled="{Binding !IsBusy}" Margin="8,0,0,0" />
+                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <ProgressBar Value="{Binding Progress}" Maximum="100" IsVisible="{Binding IsBusy}" />
             <DockPanel IsVisible="{Binding HasMissing}">
                 <Button DockPanel.Dock="Right" Content="{x:Static r:Strings.PeopleDetect}" Click="Detect_Click"
                         IsEnabled="{Binding !Main.IsRunning}" Margin="8,0,0,0" />
@@ -26,7 +31,7 @@
             </DockPanel>
             <TextBlock Text="{Binding Main.TaskHeader}" IsVisible="{Binding Main.IsRunning}" TextWrapping="Wrap" Opacity="0.8" />
         </StackPanel>
-        <TabControl>
+        <TabControl IsEnabled="{Binding !IsBusy}">
             <!-- Personnes nommées -->
             <TabItem Header="{Binding PersonsHeader}">
                 <ScrollViewer>
