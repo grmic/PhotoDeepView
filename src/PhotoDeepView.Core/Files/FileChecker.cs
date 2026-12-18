@@ -1,4 +1,5 @@
 using PhotoDeepView.Core.Hashing;
+using PhotoDeepView.Core.Localization;
 
 namespace PhotoDeepView.Core.Files;
 
@@ -11,8 +12,25 @@ public enum FileState
     /// <summary>Son disque externe n'est pas branché : la fiche, la vignette et l'aperçu restent consultables.</summary>
     Offline,
 
-    /// <summary>Le disque est là, mais le fichier n'est plus à ce chemin (déplacé, renommé ou supprimé).</summary>
+    /// <summary>Le disque est là, mais le fichier n'est plus à ce chemin et n'a pas été retrouvé (« Introuvable »).</summary>
     Missing,
+
+    /// <summary>Le fichier a été retrouvé à un autre emplacement, en attente de confirmation (2.6).</summary>
+    Moved,
+}
+
+/// <summary>Noms des quatre états du fichier d'origine (2.6).</summary>
+public static class FileStates
+{
+    public static readonly IReadOnlyList<FileState> All = [FileState.Online, FileState.Offline, FileState.Moved, FileState.Missing];
+
+    public static string Label(FileState state) => state switch
+    {
+        FileState.Online => L.T("Disponible"),
+        FileState.Offline => L.T("Disque hors ligne"),
+        FileState.Moved => L.T("Déplacée"),
+        _ => L.T("Introuvable"),
+    };
 }
 
 /// <summary>Ce qu'il faut savoir d'une photo indexée pour vérifier son fichier.</summary>

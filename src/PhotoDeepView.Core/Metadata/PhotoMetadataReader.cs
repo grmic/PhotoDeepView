@@ -33,6 +33,15 @@ public sealed class PhotoMetadataReader
                     .Select(p => p.Value.Trim()).Distinct().ToList();
                 if (values.Count > 0) entries.Add(new MetadataEntry("XMP", name, string.Join(";", values)));
             }
+            // Note (étoiles) et étiquette de couleur écrites par Lightroom, Bridge ou Capture One (2.6 : priorités de l'IA).
+            foreach (var name in (string[])["xmp:Rating", "xmp:Label"])
+            {
+                if (properties.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value)
+                    && !entries.Any(e => e.Directory == "XMP" && e.Tag == name))
+                {
+                    entries.Add(new MetadataEntry("XMP", name, value.Trim()));
+                }
+            }
         }
 
         var subIfd = directories.OfType<ExifSubIfdDirectory>().FirstOrDefault();
