@@ -40,15 +40,19 @@ public sealed partial class PhotoDatabase : IDisposable
     }
 
     /// <summary>
-    /// Recopie le journal WAL dans la base et le vide (au démarrage et toutes les heures, en arrière-plan). Sans effet
-    /// tant qu'une autre connexion lit : SQLite réessaiera au prochain point de contrôle. Renvoie true si le journal est vidé.
+    /// Recopie le journal WAL dans la base (au démarrage et toutes les heures, en arrière-plan). 2.10.9 : en mode
+    /// PASSIVE, qui ne bloque jamais les écritures : en 2.10.7, le mode TRUNCATE, réessayé pendant 30 s tant que la
+    /// passe rapide lisait, empêchait celle-ci d'écrire (« database is locked »). Le journal est ramené à 64 Mo par
+    /// journal_size_limit et vidé pour de bon à la fermeture. <paramref name="truncate"/> : vider aussi le fichier
+    /// (seulement quand rien d'autre ne travaille sur la base). Renvoie true si tout le journal a été recopié.
     /// </summary>
-    public bool CheckpointWal()
+    public bool CheckpointWal(bool truncate = false)
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+        cmd.CommandText = truncate ? "PRAGMA wal_checkpoint(TRUNCATE);" : "PRAGMA wal_checkpoint(PASSIVE);";
+        cmd.CommandTimeout = 1;
         using var r = cmd.ExecuteReader();
-        return r.Read() && r.GetInt32(0) == 0;
+        return r.Read() && r.GetInt32(0) == 0 && r.GetInt32(1) == r.GetInt32(2);
     }
 
     private void EnsureSchema()

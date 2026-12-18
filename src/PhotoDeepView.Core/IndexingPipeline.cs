@@ -157,6 +157,7 @@ public sealed class IndexingPipeline(
         using var source = paths.GetEnumerator();
         var sourceLock = new object();
         var returned = new ConcurrentQueue<string>(); // photos rendues par un serveur en panne
+        var busyRetries = new ConcurrentDictionary<string, int>(StringComparer.Ordinal); // 2.10.9 : base occupée
         var processed = 0;
         var slots = workers.Select(w => new WorkerSlot(w, cancellationToken)).ToList();
         ServerUnavailableException? lastUnavailable = null;
@@ -225,6 +226,14 @@ public sealed class IndexingPipeline(
                     slot.Abandon();
                     return;
                 }
+                catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.SqliteErrorCode is 5 or 6
+                    && busyRetries.AddOrUpdate(path, 1, (_, n) => n + 1) <= MaxBusyRetries)
+                {
+                    // 2.10.9 : base momentanément occupée (« database is locked ») : la photo est reprise un peu plus tard
+                    // au lieu d'être comptée en erreur.
+                    await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+                    returned.Enqueue(path);
+                }
                 catch (Exception ex)
                 {
                     counted = worker.LastPhotoCounted; // réponse du modèle reçue, puis erreur : le temps a bien été passé
@@ -252,6 +261,9 @@ public sealed class IndexingPipeline(
         // Tous les serveurs ont abandonné : des photos restent pour la prochaine indexation.
         if (!returned.IsEmpty && lastUnavailable is not null) throw lastUnavailable;
     }
+
+    /// <summary>Reprises d'une photo quand la base est occupée, avant de la compter en erreur.</summary>
+    public const int MaxBusyRetries = 3;
 
     /// <summary>Un pipeline de <see cref="RunParallelAsync"/> et son propre jeton, pour lui reprendre sa photo.</summary>
     private sealed class WorkerSlot(IndexingPipeline worker, CancellationToken cancellationToken) : IDisposable

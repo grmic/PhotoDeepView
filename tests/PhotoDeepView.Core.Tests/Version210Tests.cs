@@ -444,6 +444,7 @@ public class Version2107Tests
             }
             Assert.True(new FileInfo(path + "-wal").Length > 0);
             Assert.True(db.CheckpointWal());
+            Assert.True(db.CheckpointWal(truncate: true));
             Assert.Equal(0, new FileInfo(path + "-wal").Length);
         }
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
@@ -482,6 +483,7 @@ public class Version2108Tests
         var first = Run();
         Assert.Equal(2, first.Count(r => r.Error is not null));
         Assert.Contains(first, r => r.CurrentPath == empty && r.Error!.Contains("0", StringComparison.Ordinal));
+        Assert.DoesNotContain(first, r => r.Error is not null && r.Error.Contains("lecture ou d'écriture", StringComparison.Ordinal));
         Assert.Equal([DamagedFiles.Empty, DamagedFiles.Zeros], db.GetDamagedFiles().Select(d => d.Reason));
         Assert.NotNull(db.GetByPath(good));
 
