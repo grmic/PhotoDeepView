@@ -176,6 +176,8 @@
   <data name="PeopleIgnoreGroup" xml:space="preserve"><value>Ignore</value></data>
   <data name="PeopleConfirm" xml:space="preserve"><value>Yes</value></data>
   <data name="PeopleReject" xml:space="preserve"><value>No</value></data>
+  <data name="PeopleShownCount" xml:space="preserve"><value>Faces shown:</value></data>
+  <data name="PeopleShownCountTip" xml:space="preserve"><value>Number of faces shown at once (20 to 1000). With many faces, the display is slower.</value></data>
   <data name="PeopleSelectAll" xml:space="preserve"><value>Tick / untick all</value></data>
   <data name="PeopleSelectHint" xml:space="preserve"><value>Tick faces to answer Yes or No for all of them at once.</value></data>
   <data name="PeopleRemoveFace" xml:space="preserve"><value>This is not this person</value></data>

@@ -250,16 +250,42 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
         }
     }
 
+    /// <summary>Nombre de visages affichés dans « À confirmer », au plus (2.10.12, réglable de 20 à 1000).</summary>
+    public const int MinSuggestionsShown = 20, MaxSuggestionsShown = 1000;
+    private static int s_suggestionsShown = MaxShown; // gardé tant que l'application reste ouverte
+    private int _showVersion;
+
+    /// <summary>Champ « Visages affichés » : changer la valeur recharge la liste en gardant les visages cochés.</summary>
+    [ObservableProperty] public partial decimal? SuggestionsShown { get; set; } = s_suggestionsShown;
+
+    private int SuggestionsLimit => (int)Math.Clamp(SuggestionsShown ?? MaxShown, MinSuggestionsShown, MaxSuggestionsShown);
+
+    partial void OnSuggestionsShownChanged(decimal? value)
+    {
+        s_suggestionsShown = SuggestionsLimit;
+        _ = ShowSuggestionsAsync();
+    }
+
+    /// <summary>« 60 affichés sur 25 000 » sous la barre de sélection.</summary>
+    [ObservableProperty] public partial string ShownText { get; private set; } = string.Empty;
+
     private async Task ShowSuggestionsAsync()
     {
-        var shown = _suggestions.Take(MaxShown).ToList();
+        var version = ++_showVersion;
+        var shown = _suggestions.Take(SuggestionsLimit).ToList();
         var tiles = await TilesAsync(shown.Select(s => s.Face));
+        if (version != _showVersion) return; // valeur changée entre-temps (saisie dans le champ)
         var names = _persons.ToDictionary(p => p.Id, p => p.Name);
+        var selected = Suggestions.Where(s => s.IsSelected).Select(s => (s.Face.FaceId, s.PersonId)).ToHashSet();
         Suggestions.Clear();
         foreach (var s in shown)
         {
-            Suggestions.Add(new FaceSuggestionViewModel(Tile(tiles, s.Face), s.PersonId, names.GetValueOrDefault(s.PersonId, "?"), s.Similarity));
+            Suggestions.Add(new FaceSuggestionViewModel(Tile(tiles, s.Face), s.PersonId, names.GetValueOrDefault(s.PersonId, "?"), s.Similarity)
+            {
+                IsSelected = selected.Contains((s.Face.Id, s.PersonId)),
+            });
         }
+        UpdateTexts();
     }
 
     private async Task ShowClustersAsync()
@@ -281,6 +307,7 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
         var ignored = _faces.Count(f => f.Ignored);
         PersonsHeader = L.F("Personnes nommées ({0})", _persons.Count);
         SuggestionsHeader = L.F("À confirmer ({0})", _suggestions.Count);
+        ShownText = L.F("{0} affiché(s) sur {1}", Suggestions.Count, _suggestions.Count);
         ClustersHeader = L.F("Sans nom ({0} groupe(s))", _clusters.Count);
         Summary = _faces.Count == 0
             ? L.T("Aucun visage trouvé pour l'instant.")
@@ -335,13 +362,13 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
     {
         foreach (var vm in Suggestions.Where(s => faceIds.Contains(s.Face.FaceId)).ToList()) Suggestions.Remove(vm);
         var shown = Suggestions.Select(s => s.Face.FaceId).ToHashSet();
-        var next = _suggestions.Where(s => !shown.Contains(s.Face.Id)).Take(MaxShown - Suggestions.Count).ToList();
+        var next = _suggestions.Where(s => !shown.Contains(s.Face.Id)).Take(SuggestionsLimit - Suggestions.Count).ToList();
         if (next.Count == 0) return;
         var tiles = await TilesAsync(next.Select(s => s.Face));
         var names = _persons.ToDictionary(p => p.Id, p => p.Name);
         foreach (var s in next)
         {
-            if (Suggestions.Count >= MaxShown || Suggestions.Any(v => v.Face.FaceId == s.Face.Id)) continue; // clics rapprochés
+            if (Suggestions.Count >= SuggestionsLimit || Suggestions.Any(v => v.Face.FaceId == s.Face.Id)) continue; // clics rapprochés
             if (!_suggestions.Contains(s)) continue;
             Suggestions.Add(new FaceSuggestionViewModel(Tile(tiles, s.Face), s.PersonId, names.GetValueOrDefault(s.PersonId, "?"), s.Similarity));
         }

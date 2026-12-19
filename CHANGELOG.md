@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.10.12 — Personnes : jusqu'à 1000 visages à confirmer à la fois
+
+- Onglet **À confirmer** : le champ **Visages affichés** règle combien de visages sont montrés à la fois, de 20 à 1000 (60 par défaut). Les visages déjà cochés le restent quand la valeur change. **Tout cocher**, Maj+clic et **Oui / Non pour les N cochée(s)** portent sur tous les visages affichés. Le nombre total à confirmer est indiqué à côté (« 60 affichés sur 25 000 »). La valeur est gardée jusqu'à la fermeture de l'application.
+
 ## 2.10.11 — Sélection comme dans le Finder, moins d'erreurs « database is locked », message de fermeture
 
 - Personnes, onglet **À confirmer** : un clic sur un visage le sélectionne (cadre de couleur), **Maj+clic** sélectionne tous les visages entre le dernier cliqué et celui-ci, **Cmd+clic** (Mac) ou **Ctrl+clic** (Windows) ajoute ou retire un visage. Les cases à cocher restent disponibles.
