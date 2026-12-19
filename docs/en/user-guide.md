@@ -827,7 +827,7 @@ Menu **File › People…**. Like the duplicates window, it stays open next to t
 The window has three tabs:
 
 - **Unnamed**: faces that look alike are grouped. Click **Name…** and type the person's name. If that name already exists, the faces are added to that person. **Ignore** sets aside an uninteresting group (passers-by, posters). Right-clicking a face lets you name it alone or ignore it, for example when a face has slipped into the wrong group.
-- **To confirm**: unnamed faces that look like a person already named. Answer **Yes** or **No**. After a "No", that face is no longer suggested for that person.
+- **To confirm**: unnamed faces that look like a person already named. Answer **Yes** or **No**. After a "No", that face is no longer suggested for that person. To answer several at once, tick faces (box under the face, or click the face; **Tick / untick all** ticks them all), then click **Yes for the N ticked** or **No for the N ticked**.
 - **Named people**: each person with their faces. **Show photos** shows them in the main list. **Rename…** changes the name; a name already in use merges the two people. **Forget name…** makes their faces anonymous again. Right-clicking a face then **This is not this person** corrects a mistake.
 
 ![Faces to confirm](../images/en/personnes-a-confirmer.png)

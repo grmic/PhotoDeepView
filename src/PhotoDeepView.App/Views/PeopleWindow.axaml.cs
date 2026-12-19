@@ -1,4 +1,9 @@
+using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Avalonia.Interactivity;
 using PhotoDeepView.App.Resources;
 using PhotoDeepView.App.ViewModels;
@@ -20,7 +25,41 @@ public partial class PeopleWindow : Window
     {
         DataContext = vm;
         Opened += async (_, _) => await vm.RefreshAsync();
+        vm.PropertyChanged += OnVmPropertyChanged;
+        Closed += (_, _) => vm.PropertyChanged -= OnVmPropertyChanged;
     }
+
+    /// <summary>
+    /// 2.10.10 : quand le texte d'un onglet change (compteurs), la barre d'onglets est remesurée ; sur macOS elle gardait
+    /// sinon la largeur du texte précédent et cachait des onglets jusqu'au redimensionnement de la fenêtre.
+    /// </summary>
+    private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(PeopleViewModel.PersonsHeader) or nameof(PeopleViewModel.SuggestionsHeader)
+            or nameof(PeopleViewModel.ClustersHeader))) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var item in Tabs.GetLogicalDescendants().OfType<TabItem>()) item.InvalidateMeasure();
+            foreach (var panel in Tabs.GetVisualDescendants().OfType<Panel>().Where(p => p.Parent is Avalonia.Controls.Presenters.ItemsPresenter)) panel.InvalidateMeasure();
+            Tabs.InvalidateMeasure();
+        }, DispatcherPriority.Background);
+    }
+
+    private void Select_Click(object? sender, RoutedEventArgs e) => Vm.UpdateSelection();
+
+    /// <summary>Un clic sur le visage coche ou décoche la suggestion.</summary>
+    private void SuggestionFace_Tapped(object? sender, TappedEventArgs e)
+    {
+        if (TagOf<FaceSuggestionViewModel>(sender) is not { } suggestion) return;
+        suggestion.IsSelected = !suggestion.IsSelected;
+        Vm.UpdateSelection();
+    }
+
+    private void SelectAll_Click(object? sender, RoutedEventArgs e) => Vm.ToggleSelectAll();
+
+    private async void ConfirmSelected_Click(object? sender, RoutedEventArgs e) => await Vm.ConfirmSelectedAsync();
+
+    private async void RejectSelected_Click(object? sender, RoutedEventArgs e) => await Vm.RejectSelectedAsync();
 
     private PeopleViewModel Vm => (PeopleViewModel)DataContext!;
 

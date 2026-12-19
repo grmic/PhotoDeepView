@@ -31,7 +31,7 @@
             </DockPanel>
             <TextBlock Text="{Binding Main.TaskHeader}" IsVisible="{Binding Main.IsRunning}" TextWrapping="Wrap" Opacity="0.8" />
         </StackPanel>
-        <TabControl IsEnabled="{Binding !IsBusy}">
+        <TabControl x:Name="Tabs" IsEnabled="{Binding !IsBusy}">
             <!-- Personnes nommées -->
             <TabItem Header="{Binding PersonsHeader}">
                 <ScrollViewer>
@@ -77,6 +77,17 @@
 
             <!-- Visages qui ressemblent à une personne nommée -->
             <TabItem Header="{Binding SuggestionsHeader}">
+                <DockPanel>
+                <!-- 2.10.10 : cocher plusieurs visages, puis Oui ou Non pour tous -->
+                <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,4">
+                    <Button Content="{x:Static r:Strings.PeopleSelectAll}" Click="SelectAll_Click" Margin="0,0,8,4" />
+                    <Button Content="{Binding ConfirmSelectedLabel}" Click="ConfirmSelected_Click" Classes="accent"
+                            IsVisible="{Binding HasSelection}" Margin="0,0,8,4" />
+                    <Button Content="{Binding RejectSelectedLabel}" Click="RejectSelected_Click"
+                            IsVisible="{Binding HasSelection}" Margin="0,0,8,4" />
+                    <TextBlock Text="{x:Static r:Strings.PeopleSelectHint}" IsVisible="{Binding !HasSelection}"
+                               Opacity="0.7" VerticalAlignment="Center" Margin="0,0,0,4" />
+                </WrapPanel>
                 <ScrollViewer>
                     <ItemsControl ItemsSource="{Binding Suggestions}">
                         <ItemsControl.ItemsPanel>
@@ -85,10 +96,13 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:FaceSuggestionViewModel">
                                 <StackPanel Width="150" Margin="0,8,12,8" Spacing="4">
-                                    <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceTile}" HorizontalAlignment="Left" />
+                                    <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceTile}" HorizontalAlignment="Left"
+                                                    Tag="{Binding}" Tapped="SuggestionFace_Tapped" Cursor="Hand" />
                                     <TextBlock Text="{Binding Question}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.7" />
                                     <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <CheckBox IsChecked="{Binding IsSelected}" Click="Select_Click" MinWidth="0" Padding="0"
+                                                  ToolTip.Tip="{x:Static r:Strings.PeopleSelectHint}" />
                                         <Button Content="{x:Static r:Strings.PeopleConfirm}" Click="Confirm_Click" Tag="{Binding}" Classes="accent" />
                                         <Button Content="{x:Static r:Strings.PeopleReject}" Click="Reject_Click" Tag="{Binding}" />
                                     </StackPanel>
@@ -97,6 +111,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                </DockPanel>
             </TabItem>
 
             <!-- Groupes de visages sans nom -->

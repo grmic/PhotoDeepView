@@ -176,6 +176,8 @@
   <data name="PeopleIgnoreGroup" xml:space="preserve"><value>Ignore</value></data>
   <data name="PeopleConfirm" xml:space="preserve"><value>Yes</value></data>
   <data name="PeopleReject" xml:space="preserve"><value>No</value></data>
+  <data name="PeopleSelectAll" xml:space="preserve"><value>Tick / untick all</value></data>
+  <data name="PeopleSelectHint" xml:space="preserve"><value>Tick faces to answer Yes or No for all of them at once.</value></data>
   <data name="PeopleRemoveFace" xml:space="preserve"><value>This is not this person</value></data>
   <data name="PeopleIgnoreFace" xml:space="preserve"><value>Ignore this face</value></data>
   <data name="PeopleNameFace" xml:space="preserve"><value>Name this face…</value></data>
