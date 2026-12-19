@@ -457,17 +457,42 @@ public partial class MainWindow : Window
         }
         IsEnabled = false;
         vm.Status = L.T("Fermeture : arrêt de la tâche en cours et fermeture de la base…");
+        // 2.10.11 : la fermeture peut durer quelques secondes (tâche en cours, base refermée proprement) : on le dit.
+        var notice = ClosingNotice();
         try
         {
+            notice.Show(this);
             await vm.ShutdownAsync(TimeSpan.FromSeconds(20));
         }
         finally
         {
+            try { notice.Close(); } catch (InvalidOperationException) { }
             Close();
             // Quitter pour de bon, même si une autre fenêtre est restée ouverte.
             if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.Shutdown();
         }
     }
+
+    /// <summary>Petite fenêtre « Fermeture en cours, patientez… », au milieu de la fenêtre principale.</summary>
+    private static Window ClosingNotice() => new()
+    {
+        Title = "PhotoDeepView",
+        SizeToContent = SizeToContent.WidthAndHeight,
+        CanResize = false,
+        ShowInTaskbar = false,
+        WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        Content = new StackPanel
+        {
+            Margin = new Thickness(28, 20),
+            Spacing = 12,
+            MinWidth = 280,
+            Children =
+            {
+                new TextBlock { Text = L.T("Fermeture en cours, patientez…"), FontWeight = Avalonia.Media.FontWeight.SemiBold },
+                new ProgressBar { IsIndeterminate = true },
+            },
+        },
+    };
 
     private readonly NativeMenu _recentMenu = new();
     private NativeMenuItem? _recentItem;

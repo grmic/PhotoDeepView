@@ -231,7 +231,11 @@ public sealed class IndexingPipeline(
                 {
                     // 2.10.9 : base momentanément occupée (« database is locked ») : la photo est reprise un peu plus tard
                     // au lieu d'être comptée en erreur.
-                    await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+                    // 2.10.11 : attente croissante (0,5 s, 1 s, 2 s… 10 s au plus) et plus de reprises, pour laisser passer
+                    // une écriture longue au lieu de compter des rafales d'erreurs.
+                    var attempt = busyRetries.GetValueOrDefault(path, 1);
+                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Min(10_000, 500 * (1 << Math.Min(attempt - 1, 5)))), cancellationToken)
+                        .ConfigureAwait(false);
                     returned.Enqueue(path);
                 }
                 catch (Exception ex)
@@ -263,7 +267,7 @@ public sealed class IndexingPipeline(
     }
 
     /// <summary>Reprises d'une photo quand la base est occupée, avant de la compter en erreur.</summary>
-    public const int MaxBusyRetries = 3;
+    public const int MaxBusyRetries = 8;
 
     /// <summary>Un pipeline de <see cref="RunParallelAsync"/> et son propre jeton, pour lui reprendre sa photo.</summary>
     private sealed class WorkerSlot(IndexingPipeline worker, CancellationToken cancellationToken) : IDisposable

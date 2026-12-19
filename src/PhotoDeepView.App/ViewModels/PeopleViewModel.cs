@@ -44,6 +44,45 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
     /// <summary>Recompte les suggestions cochées (appelé quand une case change).</summary>
     public void UpdateSelection() => SelectedCount = Suggestions.Count(s => s.IsSelected);
 
+    private FaceSuggestionViewModel? _anchor;
+
+    /// <summary>
+    /// Clic sur un visage, comme dans le Finder ou l'Explorateur (2.10.11) : seul, il ne coche que ce visage (ou le
+    /// décoche s'il était le seul) ; avec Cmd (Mac) ou Ctrl, il coche ou décoche ce visage sans toucher aux autres ;
+    /// avec Maj, il coche tous les visages entre le dernier cliqué et celui-ci.
+    /// </summary>
+    public void ClickSuggestion(FaceSuggestionViewModel target, bool range, bool toggle)
+    {
+        var end = Suggestions.IndexOf(target);
+        if (end < 0) return;
+        var start = _anchor is null ? -1 : Suggestions.IndexOf(_anchor);
+        if (range && start >= 0)
+        {
+            if (!toggle) foreach (var s in Suggestions) s.IsSelected = false;
+            for (var i = Math.Min(start, end); i <= Math.Max(start, end); i++) Suggestions[i].IsSelected = true;
+        }
+        else if (toggle || range)
+        {
+            target.IsSelected = !target.IsSelected;
+            _anchor = target;
+        }
+        else
+        {
+            var alone = target.IsSelected && Suggestions.All(s => ReferenceEquals(s, target) || !s.IsSelected);
+            foreach (var s in Suggestions) s.IsSelected = false;
+            target.IsSelected = !alone;
+            _anchor = target;
+        }
+        UpdateSelection();
+    }
+
+    /// <summary>Case cochée ou décochée à la main : elle devient le point de départ d'un Maj+clic.</summary>
+    public void CheckboxChanged(FaceSuggestionViewModel target)
+    {
+        _anchor = target;
+        UpdateSelection();
+    }
+
     /// <summary>Coche toutes les suggestions affichées, ou les décoche si elles le sont déjà toutes.</summary>
     public void ToggleSelectAll()
     {

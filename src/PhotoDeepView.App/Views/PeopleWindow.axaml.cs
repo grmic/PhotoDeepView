@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -45,14 +46,21 @@ public partial class PeopleWindow : Window
         }, DispatcherPriority.Background);
     }
 
-    private void Select_Click(object? sender, RoutedEventArgs e) => Vm.UpdateSelection();
+    private void Select_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ContextOf<FaceSuggestionViewModel>(sender) is { } suggestion) Vm.CheckboxChanged(suggestion);
+        else Vm.UpdateSelection();
+    }
 
-    /// <summary>Un clic sur le visage coche ou décoche la suggestion.</summary>
-    private void SuggestionFace_Tapped(object? sender, TappedEventArgs e)
+    /// <summary>Clic sur un visage : sélection comme dans le Finder ou l'Explorateur (Maj : plage ; Cmd ou Ctrl : un de plus).</summary>
+    private void SuggestionFace_Pressed(object? sender, PointerPressedEventArgs e)
     {
         if (TagOf<FaceSuggestionViewModel>(sender) is not { } suggestion) return;
-        suggestion.IsSelected = !suggestion.IsSelected;
-        Vm.UpdateSelection();
+        if (!e.GetCurrentPoint(sender as Visual).Properties.IsLeftButtonPressed) return;
+        var keys = e.KeyModifiers;
+        var toggle = keys.HasFlag(KeyModifiers.Control) || keys.HasFlag(KeyModifiers.Meta);
+        Vm.ClickSuggestion(suggestion, keys.HasFlag(KeyModifiers.Shift), toggle);
+        e.Handled = true;
     }
 
     private void SelectAll_Click(object? sender, RoutedEventArgs e) => Vm.ToggleSelectAll();

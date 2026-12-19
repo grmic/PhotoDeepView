@@ -128,6 +128,7 @@ internal static class English
         ["Analyse de la nature arrêtée. Relancez-la pour continuer."] = "Kind analysis stopped. Start it again to continue.",
         ["Personnes nommées ({0})"] = "Named people ({0})",
         ["À confirmer"] = "To confirm",
+        ["Fermeture en cours, patientez…"] = "Closing, please wait…",
         ["Sans nom"] = "Unnamed",
         ["Oui pour les {0} cochée(s)"] = "Yes for the {0} ticked",
         ["Non pour les {0} cochée(s)"] = "No for the {0} ticked",

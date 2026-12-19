@@ -1554,9 +1554,15 @@ public sealed partial class PhotoDatabase : IDisposable
 
     public void ReplaceLightroomRefs(long photoId, IEnumerable<LightroomReference> refs)
     {
+        // 2.10.11 : rien à écrire si les liens n'ont pas changé. Pour une photo inchangée, la passe rapide réécrivait ses
+        // liens à chaque fois : des milliers d'écritures par minute sur plusieurs fils, si serrées qu'un fil pouvait
+        // attendre la base plus de 30 s plusieurs fois de suite (« database is locked » en rafale).
+        var wanted = refs.Distinct().ToList();
+        var current = GetLightroomRefs(photoId);
+        if (current.Count == wanted.Count && current.ToHashSet().SetEquals(wanted)) return;
         using var tx = _connection.BeginTransaction();
         Execute("DELETE FROM lightroom_refs WHERE photo_id = $id;", tx, ("$id", photoId));
-        foreach (var r in refs)
+        foreach (var r in wanted)
         {
             Execute("""
                 INSERT OR IGNORE INTO lightroom_refs (photo_id, catalog_path, lr_file_id, lr_path, match_kind)

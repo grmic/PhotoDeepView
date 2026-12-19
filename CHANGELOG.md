@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 2.10.11 — Sélection comme dans le Finder, moins d'erreurs « database is locked », message de fermeture
+
+- Personnes, onglet **À confirmer** : un clic sur un visage le sélectionne (cadre de couleur), **Maj+clic** sélectionne tous les visages entre le dernier cliqué et celui-ci, **Cmd+clic** (Mac) ou **Ctrl+clic** (Windows) ajoute ou retire un visage. Les cases à cocher restent disponibles.
+- Passe rapide : les liens Lightroom d'une photo inchangée ne sont plus réécrits à chaque fois. Ces milliers d'écritures inutiles, sur plusieurs fils à la fois, pouvaient faire attendre un fil plus de 30 s plusieurs fois de suite, d'où des rafales de « database is locked ». Si la base reste occupée, la photo est reprise jusqu'à 8 fois, avec une attente croissante, avant d'être comptée en erreur.
+- Si la fermeture précédente n'a pas pu vider le journal de la base (fichier `-wal`), il est vidé à l'ouverture suivante, avant toute indexation.
+- À la fermeture, une petite fenêtre « Fermeture en cours, patientez… » s'affiche jusqu'à ce que la base soit refermée.
+
 ## 2.10.10 — Personnes : Oui ou Non pour plusieurs visages en une fois
 
 - Onglet **À confirmer** : chaque visage a une case à cocher (un clic sur le visage la coche aussi). **Tout cocher / décocher**, puis **Oui pour les N cochée(s)** ou **Non pour les N cochée(s)** répond pour tous les visages cochés en une fois.
