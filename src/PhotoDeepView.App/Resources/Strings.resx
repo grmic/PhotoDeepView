@@ -178,6 +178,8 @@
   <data name="PeopleIgnoreGroup" xml:space="preserve"><value>Ignorer</value></data>
   <data name="PeopleConfirm" xml:space="preserve"><value>Oui</value></data>
   <data name="PeopleReject" xml:space="preserve"><value>Non</value></data>
+  <data name="PeopleSelectAll" xml:space="preserve"><value>Tout cocher / décocher</value></data>
+  <data name="PeopleSelectHint" xml:space="preserve"><value>Cochez des visages pour répondre Oui ou Non à tous en une fois.</value></data>
   <data name="PeopleRemoveFace" xml:space="preserve"><value>Ce n'est pas cette personne</value></data>
   <data name="PeopleIgnoreFace" xml:space="preserve"><value>Ignorer ce visage</value></data>
   <data name="PeopleNameFace" xml:space="preserve"><value>Nommer ce visage…</value></data>

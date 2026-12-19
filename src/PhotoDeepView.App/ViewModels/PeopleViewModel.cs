@@ -26,9 +26,76 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
     public ObservableCollection<FaceClusterViewModel> Clusters { get; } = [];
 
     [ObservableProperty] public partial string Summary { get; private set; } = string.Empty;
-    [ObservableProperty] public partial string PersonsHeader { get; private set; } = string.Empty;
-    [ObservableProperty] public partial string SuggestionsHeader { get; private set; } = string.Empty;
-    [ObservableProperty] public partial string ClustersHeader { get; private set; } = string.Empty;
+    // 2.10.10 : titres jamais vides. Vides à l'ouverture, les onglets restaient invisibles sur macOS tant que la fenêtre
+    // n'était pas redimensionnée (la barre d'onglets n'était pas remesurée quand le texte arrivait).
+    [ObservableProperty] public partial string PersonsHeader { get; private set; } = L.T("Personnes nommées");
+    [ObservableProperty] public partial string SuggestionsHeader { get; private set; } = L.T("À confirmer");
+    [ObservableProperty] public partial string ClustersHeader { get; private set; } = L.T("Sans nom");
+
+    /// <summary>Suggestions cochées pour répondre en une fois (2.10.10).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(ConfirmSelectedLabel), nameof(RejectSelectedLabel))]
+    public partial int SelectedCount { get; private set; }
+
+    public bool HasSelection => SelectedCount > 0;
+    public string ConfirmSelectedLabel => L.F("Oui pour les {0} cochée(s)", SelectedCount);
+    public string RejectSelectedLabel => L.F("Non pour les {0} cochée(s)", SelectedCount);
+
+    /// <summary>Recompte les suggestions cochées (appelé quand une case change).</summary>
+    public void UpdateSelection() => SelectedCount = Suggestions.Count(s => s.IsSelected);
+
+    /// <summary>Coche toutes les suggestions affichées, ou les décoche si elles le sont déjà toutes.</summary>
+    public void ToggleSelectAll()
+    {
+        var all = Suggestions.Count > 0 && Suggestions.All(s => s.IsSelected);
+        foreach (var s in Suggestions) s.IsSelected = !all;
+        UpdateSelection();
+    }
+
+    /// <summary>« Oui » pour toutes les suggestions cochées : une écriture par personne, puis une seule mise à jour.</summary>
+    public async Task ConfirmSelectedAsync()
+    {
+        var chosen = Suggestions.Where(s => s.IsSelected).ToList();
+        if (chosen.Count == 0) return;
+        var ids = chosen.Select(s => s.Face.FaceId).ToHashSet();
+        foreach (var s in chosen) Suggestions.Remove(s);
+        _suggestions.RemoveAll(s => ids.Contains(s.Face.Id));
+        UpdateSelection();
+        UpdateTexts();
+        var byPerson = chosen.GroupBy(s => s.PersonId).Select(g => (Person: g.Key, Faces: g.Select(s => s.Face.FaceId).ToArray())).ToList();
+        await WriteAsync(db =>
+        {
+            foreach (var (person, faces) in byPerson) db.AssignFaces(faces, person);
+        });
+        foreach (var (person, faces) in byPerson) SetFaces(faces, person, false);
+        await DropFacesAsync(ids);
+        await RemoveShownSuggestionsAsync(ids);
+        await ReloadPersonsAsync();
+        UpdateTexts();
+    }
+
+    /// <summary>« Non » pour toutes les suggestions cochées.</summary>
+    public async Task RejectSelectedAsync()
+    {
+        var chosen = Suggestions.Where(s => s.IsSelected).ToList();
+        if (chosen.Count == 0) return;
+        var pairs = chosen.Select(s => (s.Face.FaceId, s.PersonId)).ToHashSet();
+        foreach (var s in chosen) Suggestions.Remove(s);
+        _suggestions.RemoveAll(s => pairs.Contains((s.Face.Id, s.PersonId)));
+        UpdateSelection();
+        UpdateTexts();
+        await WriteAsync(db =>
+        {
+            foreach (var (face, person) in pairs) db.RejectFace(face, person);
+        });
+        foreach (var pair in pairs) _rejections.Add(pair);
+        var named = pairs.Where(p => _position.TryGetValue(p.FaceId, out var i) && _faces[i].PersonId == p.PersonId)
+            .Select(p => p.FaceId).ToList();
+        if (named.Count > 0) SetFaces(named, null, false);
+        await RemoveShownSuggestionsAsync(pairs.Select(p => p.FaceId).ToHashSet());
+        if (named.Count > 0) await ReloadPersonsAsync();
+        UpdateTexts();
+    }
     [ObservableProperty] public partial bool IsBusy { get; private set; }
 
     /// <summary>Avancement de la comparaison des visages (0 à 100), visible pendant le calcul.</summary>
@@ -170,6 +237,7 @@ public partial class PeopleViewModel(MainViewModel main) : ViewModelBase
 
     private void UpdateTexts()
     {
+        UpdateSelection();
         var unnamed = _faces.Count(f => f.PersonId is null && !f.Ignored);
         var ignored = _faces.Count(f => f.Ignored);
         PersonsHeader = L.F("Personnes nommées ({0})", _persons.Count);
@@ -390,8 +458,11 @@ public sealed class PersonViewModel(Person person, IReadOnlyList<FaceTileViewMod
     public IReadOnlyList<FaceTileViewModel> Faces { get; } = faces;
 }
 
-public sealed class FaceSuggestionViewModel(FaceTileViewModel face, long personId, string personName, float similarity)
+public sealed partial class FaceSuggestionViewModel(FaceTileViewModel face, long personId, string personName, float similarity) : ViewModelBase
 {
+    /// <summary>Cochée pour « Oui » ou « Non » en une fois (2.10.10).</summary>
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+
     public FaceTileViewModel Face { get; } = face;
     public long PersonId { get; } = personId;
     public string PersonName { get; } = personName;

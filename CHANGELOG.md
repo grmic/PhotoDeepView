@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 2.10.10 — Personnes : Oui ou Non pour plusieurs visages en une fois
+
+- Onglet **À confirmer** : chaque visage a une case à cocher (un clic sur le visage la coche aussi). **Tout cocher / décocher**, puis **Oui pour les N cochée(s)** ou **Non pour les N cochée(s)** répond pour tous les visages cochés en une fois.
+- Les onglets **À confirmer** et **Sans nom** sont visibles dès l'ouverture de la fenêtre : sur macOS, il fallait l'agrandir pour les voir.
+
 ## 2.10.9 — Plus d'erreurs « database is locked » pendant la passe rapide
 
 - Correction de la 2.10.7 : le vidage régulier du journal de la base attendait que plus personne ne lise, en bloquant les écritures pendant ce temps. Pendant une passe rapide, cela pouvait durer assez longtemps pour que des photos soient comptées en erreur (« database is locked »). Le vidage régulier ne bloque plus jamais les écritures ; le journal reste limité à 64 Mo et il est vidé complètement à la fermeture.
