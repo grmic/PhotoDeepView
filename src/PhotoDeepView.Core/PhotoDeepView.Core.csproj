@@ -10,7 +10,7 @@
     <PackageReference Include="FaceAiSharp.Bundle" Version="0.6.38" />
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
     <PackageReference Include="MetadataExtractor" Version="2.10.0" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
