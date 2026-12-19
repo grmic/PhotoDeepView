@@ -178,6 +178,8 @@
   <data name="PeopleIgnoreGroup" xml:space="preserve"><value>Ignorer</value></data>
   <data name="PeopleConfirm" xml:space="preserve"><value>Oui</value></data>
   <data name="PeopleReject" xml:space="preserve"><value>Non</value></data>
+  <data name="PeopleShownCount" xml:space="preserve"><value>Visages affichés :</value></data>
+  <data name="PeopleShownCountTip" xml:space="preserve"><value>Nombre de visages affichés à la fois (de 20 à 1000). Avec beaucoup de visages, l'affichage est plus lent.</value></data>
   <data name="PeopleSelectAll" xml:space="preserve"><value>Tout cocher / décocher</value></data>
   <data name="PeopleSelectHint" xml:space="preserve"><value>Cochez des visages pour répondre Oui ou Non à tous en une fois.</value></data>
   <data name="PeopleRemoveFace" xml:space="preserve"><value>Ce n'est pas cette personne</value></data>

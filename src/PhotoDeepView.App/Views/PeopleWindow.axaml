@@ -80,6 +80,12 @@
                 <DockPanel>
                 <!-- 2.10.10 : cocher plusieurs visages, puis Oui ou Non pour tous -->
                 <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,4">
+                    <!-- 2.10.12 : nombre de visages affichés (60 par défaut, jusqu'à 1000) -->
+                    <TextBlock Text="{x:Static r:Strings.PeopleShownCount}" VerticalAlignment="Center" Margin="0,0,6,4" />
+                    <NumericUpDown Value="{Binding SuggestionsShown}" Minimum="20"
+                                   Maximum="1000" Increment="60" FormatString="0"
+                                   Width="130" Margin="0,0,8,4" ToolTip.Tip="{x:Static r:Strings.PeopleShownCountTip}" />
+                    <TextBlock Text="{Binding ShownText}" VerticalAlignment="Center" Opacity="0.7" Margin="0,0,16,4" />
                     <Button Content="{x:Static r:Strings.PeopleSelectAll}" Click="SelectAll_Click" Margin="0,0,8,4" />
                     <Button Content="{Binding ConfirmSelectedLabel}" Click="ConfirmSelected_Click" Classes="accent"
                             IsVisible="{Binding HasSelection}" Margin="0,0,8,4" />
