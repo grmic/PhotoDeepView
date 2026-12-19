@@ -96,8 +96,13 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:FaceSuggestionViewModel">
                                 <StackPanel Width="150" Margin="0,8,12,8" Spacing="4">
-                                    <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceTile}" HorizontalAlignment="Left"
-                                                    Tag="{Binding}" Tapped="SuggestionFace_Tapped" Cursor="Hand" />
+                                    <Panel HorizontalAlignment="Left" Tag="{Binding}" PointerPressed="SuggestionFace_Pressed" Cursor="Hand" Background="Transparent">
+                                        <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceTile}" />
+                                        <!-- visage sélectionné : cadre de couleur d'accent -->
+                                        <Border Width="88" Height="88" Margin="0,0,6,6" CornerRadius="6" BorderThickness="3"
+                                                BorderBrush="{DynamicResource SystemAccentColor}" IsVisible="{Binding IsSelected}"
+                                                IsHitTestVisible="False" />
+                                    </Panel>
                                     <TextBlock Text="{Binding Question}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.7" />
                                     <StackPanel Orientation="Horizontal" Spacing="6">

@@ -508,3 +508,39 @@ public class Version2108Tests
         }
     }
 }
+
+/// <summary>2.10.11 : la passe rapide ne réécrit plus les liens Lightroom inchangés (rafales de « database is locked »).</summary>
+public class Version21011Tests
+{
+    [Fact]
+    public void Unchanged_lightroom_links_are_not_rewritten()
+    {
+        using var tmp = new TempFolder();
+        var path = Path.Combine(tmp.Path, "pdv.db");
+        using var db = new PhotoDatabase(path);
+        var id = db.UpsertPhoto(new PhotoRecord { Path = "/p/a.jpg", Sha256 = "a", SizeBytes = 1, ModifiedUtc = DateTimeOffset.UnixEpoch });
+        LightroomReference[] refs = [new("/lr/a.lrcat", "/Volumes/G/a.jpg", 3) { Match = LightroomMatch.NameAndDate }];
+        db.ReplaceLightroomRefs(id, refs);
+
+        // data_version change, vu d'une autre connexion, à chaque écriture validée par une autre connexion.
+        using var watcher = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False");
+        watcher.Open();
+        long Version()
+        {
+            using var cmd = watcher.CreateCommand();
+            cmd.CommandText = "PRAGMA data_version;";
+            return (long)cmd.ExecuteScalar()!;
+        }
+        var before = Version();
+        db.ReplaceLightroomRefs(id, [new("/lr/a.lrcat", "/Volumes/G/a.jpg", 3) { Match = LightroomMatch.NameAndDate }]);
+        Assert.Equal(before, Version()); // mêmes liens : aucune écriture
+
+        db.ReplaceLightroomRefs(id, []);
+        Assert.NotEqual(before, Version());
+        Assert.Empty(db.GetLightroomRefs(id));
+        db.ReplaceLightroomRefs(id, [refs[0], refs[0]]); // doublon fourni : un seul lien
+        Assert.Single(db.GetLightroomRefs(id));
+        watcher.Close();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+    }
+}

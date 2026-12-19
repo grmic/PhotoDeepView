@@ -22,14 +22,14 @@ public partial class MainViewModel
     /// </summary>
     private void StartHousekeeping()
     {
-        _ = HousekeepingAsync();
+        _ = HousekeepingAsync(opening: true);
         if (_housekeepingTimer is not null) return;
         _housekeepingTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(1) };
         _housekeepingTimer.Tick += (_, _) => _ = HousekeepingAsync();
         _housekeepingTimer.Start();
     }
 
-    private async Task HousekeepingAsync()
+    private async Task HousekeepingAsync(bool opening = false)
     {
         if (_shuttingDown || !File.Exists(DatabasePath)) return;
         var path = DatabasePath;
@@ -40,7 +40,10 @@ public partial class MainViewModel
             {
                 using var db = new PhotoDatabase(path);
                 db.PurgeTrash(days);
-                db.CheckpointWal(); // 2.10.7 : journal WAL vidé régulièrement, pas seulement à la fermeture
+                // 2.10.7 : journal WAL vidé régulièrement, pas seulement à la fermeture. 2.10.11 : à l'ouverture, avant toute
+                // indexation, il est aussi remis à zéro, au cas où la fermeture précédente n'a pas pu le faire (tâche encore
+                // en cours) ; si quelqu'un lit déjà la base, SQLite n'attend pas et rien n'est bloqué.
+                db.CheckpointWal(truncate: opening);
                 // 2.10.1 : photos indexées avant la 2.10 classées d'après leurs métadonnées enregistrées, sans relire les fichiers.
                 return db.ClassifyNaturesFromStoredMetadata(_shutdownCts.Token);
             }, _shutdownCts.Token);
