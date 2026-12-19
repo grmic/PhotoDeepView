@@ -1,6 +1,6 @@
 # PhotoDeepView : architecture
 
-_Version 0.3, 12 décembre 2026._
+_Notes de conception détaillées (algorithmes, seuils, choix), tenues depuis la version 0.3. La référence à jour (dépendances, fichiers de configuration, modèle de données complet, compilation, publication, sécurité) est la [documentation technique](documentation-technique.md)._
 
 ## 1. Choix techniques
 
@@ -66,16 +66,7 @@ Fichier par défaut : `photodeepview.db`, dans le dossier des données de l'appl
 
 Chaque base porte une signature dans son en-tête SQLite (`PRAGMA application_id` = « PDVB »). Avant toute écriture, le logiciel vérifie qu'un fichier est vide ou est bien une base PhotoDeepView : un autre fichier SQLite (catalogue Lightroom…) est refusé sans être modifié.
 
-| Table | Contenu |
-|---|---|
-| `photos` | Une ligne par fichier : chemin (unique), SHA-256, taille, date de modification, date de prise de vue, appareil, GPS, description, langue, modèle, statut, `user_edited` (fiche modifiée à la main), `color_mode` (0 non analysée, 1 couleur, 2 noir et blanc, 3 viré), et l'inventaire des éléments visibles : `elements` (texte « Catégorie : a, b », une ligne par catégorie), `elements_model`, `elements_utc`, `elements_edited` (corrigé à la main), `elements_updated` (repère d'écriture). |
-| `metadata` | Toutes les balises brutes : groupe, nom, valeur. |
-| `lightroom_refs` | Lien photo ↔ catalogue : chemin du `.lrcat`, identifiant Lightroom, chemin vu par Lightroom, `match_kind` (0 même fichier, 1 même nom + même date, 2 même nom seulement). |
-| `exclusions` | Fichiers à ne plus indexer (chemin, sans tenir compte de la casse), ignorés par l'indexation. |
-| `annotations` | Réponses du chat validées par l'utilisateur : photo, intitulé, consigne, réponse, modèle, date. |
-| `photos_fts`, `annotations_fts` | Index plein texte FTS5, accents ignorés, tenus à jour par des déclencheurs. `photos_fts` a trois colonnes : `description`, `path`, `elements` (filtre de colonne `elements : (…)` pour l'inventaire seul). La recherche interroge les deux tables. |
-
-La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la version 6 ajoute `description_prompt` et `described_utc` à `photos`, la version 7 la table `embeddings`, la version 8 `embeddings.keywords_vector`, la version 9 `embeddings.subject_vector`, la version 10 les colonnes `elements*` et recrée `photos_fts` avec la colonne `elements`). Chaque version a sa migration (`MigrateTo1`, `MigrateTo2`…), appliquée à l'ouverture de la base. Avant toute migration d'une base existante, une copie complète est faite à côté d'elle (`<base>.v<ancienne version>.bak`, API de sauvegarde SQLite, jamais écrasée).
+Tables, colonnes, historique des migrations (schéma 24 en version 2.0.3) et sauvegardes : voir la [documentation technique](documentation-technique.md#6-modèle-de-données), sections 6 et 7.
 
 ## 5. Modèle vision
 
@@ -222,8 +213,8 @@ Chemin complet = `absolutePath` + `pathFromRoot` + `idx_filename`. Quand elles e
 
 ## 10. Tests et intégration continue
 
-- `dotnet test` lance les tests du noyau (41 tests) : scan, extraction de l'aperçu RAW, conversion et orientation, analyse couleur / noir et blanc / viré, vignettes, réglages, liste des modèles, création et ouverture de bases (refus des fichiers étrangers), base de données, réponses enregistrées et recherche, modifications de l'utilisateur protégées, lecture d'un mini-catalogue Lightroom, normalisation des chemins Mac/Windows, format des requêtes Ollama et OpenAI (serveur simulé), conversation en plusieurs messages, pipeline complet.
-- GitHub Actions compile et teste sur **macOS (Apple Silicon)** et **Windows** à chaque push.
+- `dotnet test` lance les tests du noyau (plus de 260 en version 2.0.3). Détails, intégration continue et publication : [documentation technique](documentation-technique.md#18-compiler-tester-publier), section 18.
+- GitHub Actions : Windows pour les demandes de fusion, Windows et macOS (non bloquant) après fusion dans `main`.
 - Publication (v1.2) : `.github/workflows/release.yml` se déclenche sur une étiquette `v*`. Windows : `dotnet publish -r win-x64` en un seul fichier autonome ; macOS : `osx-arm64` empaqueté en `PhotoDeepView.app` (`packaging/macos/Info.plist`, icône `.icns`, signature ad hoc), zippé avec `ditto`. Chaque binaire passe `PhotoDeepView --self-test` (`App/SelfTest.cs` : Magick.NET, SQLite, QuestPDF, modèles ONNX des visages) avant la création de la Release avec `packaging/release-notes.md`. Une étiquette contenant « - » donne une préversion.
 
 ## 11. Prochaines étapes (après la 1.0)

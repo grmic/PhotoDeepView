@@ -1261,7 +1261,7 @@ Chaque fichier est lu uniquement selon son extension (un `.jpg` n'est lu que com
 
 ## 12. En cas de problème
 
-Voir aussi la [FAQ](faq.md).
+Voir aussi la [FAQ](faq.md). Emplacement des fichiers, réglages de `settings.json`, contenu de la base et dépannage avancé : [documentation technique](documentation-technique.md).
 
 **Quitter pendant une tâche.** Vous pouvez fermer PhotoDeepView à tout moment, même pendant une indexation ou un export. La tâche en cours est arrêtée (la photo en cours sera refaite la prochaine fois), puis la base est refermée proprement. La fermeture peut prendre quelques secondes.
 

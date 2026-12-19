@@ -20,7 +20,8 @@ Application de bureau pour **macOS** (puce Apple, macOS 14 ou plus récent) et *
 - [Installer depuis le code source](docs/installation.md)
 - [Historique des versions](CHANGELOG.md)
 - [Cahier des charges](docs/cahier-des-charges.md)
-- [Architecture](docs/architecture.md)
+- [Documentation technique](docs/documentation-technique.md) : fonctionnement, dépendances, fichiers de configuration, modèle de données, compilation
+- [Notes d'architecture](docs/architecture.md) : détails des algorithmes
 
 ## Licence et soutien
 
@@ -67,7 +68,7 @@ Desktop application for **macOS** (Apple silicon, macOS 14 or later) and **Windo
 
 - **[Download the ready-to-use version (Releases)](https://github.com/grmic/PhotoDeepView/releases)**: a `.exe` for Windows, a `.app` (in a `.zip`) for Mac.
 - **[Getting started](docs/en/getting-started.md)**: step by step for non-technical users (prerequisites, installation, LM Studio, AI models, first settings)
-- **[User guide](docs/en/user-guide.md)**, **[FAQ](docs/en/faq.md)**, [Installing from source](docs/en/installation.md)
+- **[User guide](docs/en/user-guide.md)**, **[FAQ](docs/en/faq.md)**, [Installing from source](docs/en/installation.md), [Technical documentation](docs/en/technical-documentation.md)
 
 **Licence.** Free software under the **[MIT licence](LICENSE)**, provided "as is", without any warranty: you use it at your own risk. Third-party components: [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES.md). **Exception:** the icon is a photo by the author, **© Micg, all rights reserved**, not MIT-licensed ([details](packaging/icon/LICENSE-ICON.md)).
 
