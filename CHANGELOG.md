@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 2.10.14 — Liste et grille : les vignettes suivent le défilement
+
+- Sous Windows surtout, après un défilement dans la liste ou la grille, les nouvelles photos restaient sans vignette, comme si l'affichage était figé. Les vignettes étaient calculées dans l'ordre des demandes, deux à la fois : chaque ligne qui passait à l'écran pendant le défilement s'ajoutait à la file, et les photos réellement affichées attendaient derrière des centaines d'autres, chacune lue depuis l'original (lent sur un disque externe, un partage réseau ou avec l'antivirus). Maintenant, les photos à l'écran passent en premier, et une photo qui a quitté l'écran avant son tour n'est plus calculée.
+- La vérification et la lecture des fichiers pour les vignettes se font hors de l'affichage : un disque en veille ne bloque plus le défilement.
+
 ## 2.10.13 — Doublons : mémoire et rapidité sur une grande base
 
 - La fenêtre **Doublons et photos similaires** ne charge plus d'un coup les fiches et les vignettes de toutes les photos : avec 60 000 photos, la mémoire dépassait 20 Go et continuait de grimper, même fenêtre fermée. La liste est maintenant virtualisée (seuls les groupes à l'écran chargent leurs vignettes, 40 au plus par groupe), le calcul se fait en arrière-plan, et tout est arrêté à la fermeture de la fenêtre.

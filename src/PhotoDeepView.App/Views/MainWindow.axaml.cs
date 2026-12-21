@@ -44,7 +44,32 @@ public partial class MainWindow : Window
         // Recherche par image : une photo déposée sur la liste (depuis le Finder, l'Explorateur, un navigateur…).
         ResultsList.AddHandler(DragDrop.DragOverEvent, ResultsList_DragOver);
         ResultsList.AddHandler(DragDrop.DropEvent, ResultsList_Drop);
+        TrackShownRows();
         InitFilterUi();
+    }
+
+    /// <summary>Ligne affichée par chaque case de la liste principale (les cases sont recyclées au défilement).</summary>
+    private readonly Dictionary<Control, PhotoItemViewModel> _shownRows = [];
+
+    /// <summary>
+    /// 2.10.14 : chaque ligne sait si elle est à l'écran. Une vignette demandée par une ligne qui a disparu au défilement
+    /// avant son tour n'est plus lue ; les lignes qui viennent d'apparaître passent en premier.
+    /// </summary>
+    private void TrackShownRows()
+    {
+        ResultsList.ContainerPrepared += (_, e) =>
+        {
+            if (_shownRows.Remove(e.Container, out var previous)) previous.MarkHidden();
+            if (e.Container.DataContext is PhotoItemViewModel item)
+            {
+                _shownRows[e.Container] = item;
+                item.MarkShown();
+            }
+        };
+        ResultsList.ContainerClearing += (_, e) =>
+        {
+            if (_shownRows.Remove(e.Container, out var previous)) previous.MarkHidden();
+        };
     }
 
     private static readonly FilePickerFileType ImageFileType = new(L.T("Images"))

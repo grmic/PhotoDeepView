@@ -9,8 +9,9 @@ namespace PhotoDeepView.App.ViewModels;
 /// <summary>Une ligne de la liste : la photo et sa vignette, chargée en arrière-plan.</summary>
 public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
 {
-    // Deux vignettes calculées à la fois au plus, pour ne pas saturer le disque et le processeur.
-    private static readonly SemaphoreSlim Throttle = new(2);
+    // Deux vignettes calculées à la fois au plus, pour ne pas saturer le disque et le processeur ; 2.10.14 : la ligne
+    // apparue en dernier passe en premier, et une ligne sortie de l'écran avant son tour ne lit rien.
+    private static readonly LatestFirstQueue Throttle = new(2);
     /// <summary>Taille de la vignette demandée (0 : aucune) ; une taille plus grande remplace la petite au zoom.</summary>
     private int _requestedSize;
 
@@ -81,7 +82,7 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
             }
             else if (_requestedSize == 0 && OnDemand?.Invoke() is { } source)
             {
-                _ = LoadThumbnailAsync(source.Cache, source.Token);
+                _ = LoadThumbnailAsync(source.Cache, source.Token, onlyWhenShown: true);
             }
             return _thumbnail;
         }
@@ -120,29 +121,73 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
 
     public bool HasScore => Score is not null;
 
-    public async Task LoadThumbnailAsync(ThumbnailCache cache, CancellationToken cancellationToken)
+    private int _screenCount;
+    private bool _everShown;
+
+    /// <summary>
+    /// 2.10.14 : la ligne est (ou n'a jamais cessé d'être) à l'écran de la liste principale. Une ligne jamais marquée
+    /// compte comme visible : elle vient d'être créée et sa case est en cours de préparation.
+    /// </summary>
+    public bool IsShown => !_everShown || Volatile.Read(ref _screenCount) > 0;
+
+    /// <summary>Une case de la liste principale affiche cette ligne (appelé par la fenêtre).</summary>
+    public void MarkShown()
+    {
+        _everShown = true;
+        Interlocked.Increment(ref _screenCount);
+        RequestThumbnail();
+    }
+
+    /// <summary>La case qui affichait cette ligne est recyclée pour une autre (défilement).</summary>
+    public void MarkHidden()
+    {
+        _everShown = true;
+        if (Interlocked.Decrement(ref _screenCount) < 0) Interlocked.Exchange(ref _screenCount, 0);
+    }
+
+    /// <summary>
+    /// Charge la vignette en arrière-plan. <paramref name="onlyWhenShown"/> : demande de la liste principale,
+    /// abandonnée si la ligne n'est plus à l'écran quand vient son tour (elle sera redemandée si elle revient).
+    /// </summary>
+    public async Task LoadThumbnailAsync(ThumbnailCache cache, CancellationToken cancellationToken, bool onlyWhenShown = false)
     {
         if (_requestedSize >= cache.Size) return;
         var previous = _requestedSize;
         _requestedSize = cache.Size;
-        await Throttle.WaitAsync(cancellationToken);
+        byte[]? bytes;
         try
         {
-            var bytes = await cache.GetOrCreateAsync(Photo, cancellationToken);
-            Thumbnail = new Bitmap(new MemoryStream(bytes));
+            // Tout le travail sur fichier (existence, ouverture, lecture de l'original) hors du fil de l'interface :
+            // un disque externe en veille ou un partage réseau ne fige plus le défilement.
+            bytes = await Throttle.RunAsync(ct => cache.GetOrCreateAsync(Photo, ct), () => !onlyWhenShown || IsShown, cancellationToken);
         }
         catch (OperationCanceledException)
         {
             _requestedSize = previous;
+            return;
         }
-        catch (Exception ex) when (ex is IOException or ImageMagick.MagickException or NotSupportedException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or ImageMagick.MagickException or NotSupportedException or UnauthorizedAccessException
+                                       or InvalidDataException or ArgumentException)
         {
             // Fichier absent (disque débranché) : une image déjà gardée, sinon la ligne reste sans image.
             if (Thumbnail is null && OfflineImages.FindCached(Photo) is { } cached) Thumbnail = new Bitmap(new MemoryStream(cached));
+            return;
         }
-        finally
+        if (bytes is null)
         {
-            Throttle.Release();
+            // Ligne sortie de l'écran avant son tour : rien n'a été lu. Si elle y est revenue entre-temps, on la redemande.
+            if (_requestedSize == cache.Size) _requestedSize = previous;
+            if (IsShown && _thumbnail is null && _requestedSize == 0 && OnDemand?.Invoke() is { } source)
+                _ = LoadThumbnailAsync(source.Cache, source.Token, onlyWhenShown: true);
+            return;
+        }
+        try
+        {
+            Thumbnail = new Bitmap(new MemoryStream(bytes));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
+        {
+            // Vignette illisible : la ligne reste sans image.
         }
     }
 }
