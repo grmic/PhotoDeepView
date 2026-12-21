@@ -10,8 +10,20 @@ namespace PhotoDeepView.App.ViewModels;
 public partial class MainViewModel
 {
     private bool _fileBadgesScheduled;
+    private readonly List<PhotoItemViewModel> _badgeQueue = [];
 
-    /// <summary>Repère « Hors ligne » / « Introuvable » sur les lignes de la liste, vérifié en arrière-plan.</summary>
+    /// <summary>
+    /// 2.11 : une ligne vient d'apparaître à l'écran (appelé par la fenêtre). Son fichier est vérifié à ce moment-là :
+    /// avec toute la base dans la liste, vérifier chaque fichier (70 000, sur un partage réseau) prendrait des heures.
+    /// </summary>
+    public void OnRowShown(PhotoItemViewModel item)
+    {
+        if (item.FileChecked) return;
+        _badgeQueue.Add(item);
+        ScheduleFileBadges();
+    }
+
+    /// <summary>Repère « Hors ligne » / « Introuvable » sur les lignes affichées, vérifié en arrière-plan.</summary>
     private void ScheduleFileBadges()
     {
         if (_fileBadgesScheduled) return;
@@ -19,10 +31,12 @@ public partial class MainViewModel
         Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
         {
             _fileBadgesScheduled = false;
-            var items = Results.Where(r => !r.FileChecked).ToList();
+            var items = _badgeQueue.Where(r => !r.FileChecked && r.IsOnScreen).Distinct().ToList();
+            _badgeQueue.Clear();
             if (items.Count == 0) return;
             foreach (var item in items) item.FileChecked = true;
-            var states = await Task.Run(() => items.Select(i => FileChecker.StateOf(i.Photo.Path)).ToList());
+            var paths = items.Select(i => i.Photo.Path).ToList();
+            var states = await Task.Run(() => paths.Select(p => p.Length == 0 ? FileState.Online : FileChecker.StateOf(p)).ToList());
             for (var i = 0; i < items.Count; i++)
             {
                 items[i].FileBadge = states[i] switch
@@ -244,7 +258,7 @@ public partial class MainViewModel
         using var db = new PhotoDatabase(DatabasePath);
         var done = moved.Count(m => db.RelinkPhoto(m.PhotoId, m.NewPath));
         Status = L.F("{0} photo(s) reliée(s) à leur nouvel emplacement. Leurs fiches sont gardées ; aucun fichier n'a été déplacé.", done);
-        foreach (var item in Results.Where(r => moved.Any(m => m.PhotoId == r.Photo.Id)).ToList())
+        foreach (var item in Results.Where(r => moved.Any(m => m.PhotoId == r.PhotoId)).ToList())
         {
             if (db.GetById(item.Photo.Id) is { } photo) Results[Results.IndexOf(item)] = new PhotoItemViewModel(photo);
         }

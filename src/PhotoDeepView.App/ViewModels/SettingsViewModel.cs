@@ -55,6 +55,9 @@ public partial class SettingsViewModel : ViewModelBase
         PreventSleepDuringTasks = settings.PreventSleepDuringTasks;
         ServerWaitMinutes = Math.Clamp(settings.ServerWaitMinutes, MinServerWaitMinutes, MaxServerWaitMinutes);
         QuickPassThreads = settings.EffectiveQuickPassThreads;
+        ExcludedFolderNamesText = string.Join(Environment.NewLine, settings.ExcludedFolderNames);
+        SkipSoftwareFolders = settings.SkipSoftwareFolders;
+        MinImageSide = Math.Clamp(settings.MinImageSide, 0, MaxMinImageSide);
         ImageMaxSide = settings.Vision.EffectiveImageMaxSide;
         foreach (var server in settings.ExtraVisionServers) ExtraServers.Add(new VisionServerItem(server));
         var embedding = settings.Embedding;
@@ -277,6 +280,31 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Fichiers à ne plus indexer (base ouverte). Les changements ne sont appliqués qu'à l'enregistrement.</summary>
     public ObservableCollection<string> Exclusions { get; } = [];
 
+    // --- 2.11 : règles d'indexation (dossiers ignorés, dossiers de logiciels, images trop petites) ---
+
+    /// <summary>Dossiers ignorés, un nom par ligne.</summary>
+    [ObservableProperty] public partial string ExcludedFolderNamesText { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial bool SkipSoftwareFolders { get; set; } = true;
+
+    /// <summary>Côté le plus long minimal, en pixels (0 : aucune limite).</summary>
+    [ObservableProperty] public partial decimal MinImageSide { get; set; } = Core.Scanning.ScanRules.DefaultMinImageSide;
+
+    public const int MaxMinImageSide = 5000;
+
+    /// <summary>Après l'enregistrement, chercher les photos déjà indexées que ces règles écartent.</summary>
+    [ObservableProperty] public partial bool CleanupAfterSave { get; set; }
+
+    /// <summary>Remet la liste des dossiers ignorés par défaut.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void ResetExcludedFolders() =>
+        ExcludedFolderNamesText = string.Join(Environment.NewLine, Core.Scanning.ScanRules.DefaultExcludedFolderNames);
+
+    /// <summary>Noms saisis, nettoyés (lignes vides et doublons retirés).</summary>
+    internal List<string> ParsedExcludedFolderNames() => ExcludedFolderNamesText
+        .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     private readonly HashSet<string> _initialExclusions;
 
     public IReadOnlyCollection<string> AddedExclusions => Exclusions.Except(_initialExclusions, StringComparer.OrdinalIgnoreCase).ToList();
@@ -495,6 +523,9 @@ public partial class SettingsViewModel : ViewModelBase
             ServerWaitMinutes = (int)Math.Clamp(ServerWaitMinutes, MinServerWaitMinutes, MaxServerWaitMinutes),
             // Valeur toujours enregistrée telle quelle : « 0 = défaut » changeait de sens d'une machine à l'autre.
             QuickPassThreads = (int)Math.Clamp(QuickPassThreads, 1, MaxQuickPassThreads),
+            ExcludedFolderNames = ParsedExcludedFolderNames(),
+            SkipSoftwareFolders = SkipSoftwareFolders,
+            MinImageSide = (int)Math.Clamp(MinImageSide, 0, MaxMinImageSide),
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),

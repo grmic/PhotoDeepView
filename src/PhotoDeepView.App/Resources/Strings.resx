@@ -432,4 +432,17 @@
   <data name="MovePhotoFolderUpTip" xml:space="preserve"><value>Monter ce dossier : ses photos sont décrites par l'IA avant celles des dossiers suivants</value></data>
   <data name="MenuDescribeMissing" xml:space="preserve"><value>Décrire les photos sans description</value></data>
   <data name="SettingsQuickPassThreads" xml:space="preserve"><value>Cœurs utilisés par la passe rapide</value></data>
+  <data name="ResultsOrderTip" xml:space="preserve"><value>Ordre de la liste. La recherche en langage naturel garde son classement par pertinence.</value></data>
+  <data name="SettingsRulesTitle" xml:space="preserve"><value>Fichiers ignorés par l'indexation</value></data>
+  <data name="SettingsRulesHelp" xml:space="preserve"><value>Ces règles évitent d'indexer ce qui n'est pas une photo : icônes, boutons et fonds d'interface des logiciels, dossiers de développement. Le dossier de photos choisi n'est jamais ignoré lui-même, seulement ses sous-dossiers. Les RAW ne sont jamais écartés pour leur taille.</value></data>
+  <data name="SettingsExcludedFolders" xml:space="preserve"><value>Dossiers ignorés, avec tout leur contenu (un nom par ligne, majuscules sans importance) :</value></data>
+  <data name="SettingsExcludedFoldersReset" xml:space="preserve"><value>Remettre la liste par défaut</value></data>
+  <data name="SettingsSkipSoftwareFolders" xml:space="preserve"><value>Ignorer les dossiers de logiciels (qui contiennent un .exe, une .dll…) et les paquets .app</value></data>
+  <data name="SettingsMinImageSide" xml:space="preserve"><value>Ignorer les images de moins de (pixels, côté le plus long ; 0 = aucune limite) :</value></data>
+  <data name="SettingsRulesCleanup" xml:space="preserve"><value>Après l'enregistrement, chercher les photos déjà indexées que ces règles écartent (proposées pour la corbeille)</value></data>
+  <data name="RulesCleanupTitle" xml:space="preserve"><value>Photos exclues par les règles</value></data>
+  <data name="RulesCleanupMessage" xml:space="preserve"><value>{0} photo(s) déjà indexée(s) sont maintenant écartées par les règles d'indexation (dossier ignoré, dossier de logiciel ou image trop petite).</value></data>
+  <data name="RulesCleanupDetail" xml:space="preserve"><value>Elles iront à la corbeille de PhotoDeepView : retirées de la liste, restaurables pendant le délai de la corbeille. Les fichiers ne sont jamais touchés.</value></data>
+  <data name="RulesCleanupAction" xml:space="preserve"><value>Mettre à la corbeille</value></data>
+  <data name="RulesCleanupNone" xml:space="preserve"><value>Aucune photo de la base n'est écartée par les règles d'indexation.</value></data>
 </root>

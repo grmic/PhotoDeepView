@@ -7,15 +7,46 @@ using PhotoDeepView.Core.Models;
 namespace PhotoDeepView.App.ViewModels;
 
 /// <summary>Une ligne de la liste : la photo et sa vignette, chargée en arrière-plan.</summary>
-public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
+public partial class PhotoItemViewModel : ViewModelBase
 {
+    private PhotoRecord? _photo;
+    private readonly PhotoBatch? _batch;
+
+    public PhotoItemViewModel(PhotoRecord photo)
+    {
+        _photo = photo;
+        PhotoId = photo.Id;
+    }
+
+    /// <summary>
+    /// 2.11 : ligne dont la fiche n'est lue dans la base qu'à son premier affichage, avec celles de son paquet. La liste
+    /// principale peut ainsi contenir toute la base (70 000 photos et plus) sans tout lire.
+    /// </summary>
+    public PhotoItemViewModel(long photoId, PhotoBatch batch)
+    {
+        PhotoId = photoId;
+        _batch = batch;
+        batch.Add(this);
+    }
+
+    /// <summary>Identifiant de la photo, connu sans lire sa fiche.</summary>
+    public long PhotoId { get; }
+
+    /// <summary>La fiche est déjà lue (tests et diagnostic).</summary>
+    public bool IsPhotoLoaded => Volatile.Read(ref _photo) is not null;
+
+    /// <summary>Fiche de la photo, lue à la première demande (avec tout son paquet) pour une ligne chargée à la demande.</summary>
+    public PhotoRecord Photo => Volatile.Read(ref _photo) ?? _batch!.Load(this);
+
+    /// <summary>Appelé par le paquet : fiche lue.</summary>
+    internal void SetPhoto(PhotoRecord photo) => Volatile.Write(ref _photo, photo);
+
     // Deux vignettes calculées à la fois au plus, pour ne pas saturer le disque et le processeur ; 2.10.14 : la ligne
     // apparue en dernier passe en premier, et une ligne sortie de l'écran avant son tour ne lit rien.
     private static readonly LatestFirstQueue Throttle = new(2);
     /// <summary>Taille de la vignette demandée (0 : aucune) ; une taille plus grande remplace la petite au zoom.</summary>
     private int _requestedSize;
 
-    public PhotoRecord Photo { get; } = photo;
     public string FileName => Photo.FileName;
     public string? Description => Photo.Description;
 
@@ -130,6 +161,9 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
     /// </summary>
     public bool IsShown => !_everShown || Volatile.Read(ref _screenCount) > 0;
 
+    /// <summary>Une case de la liste principale affiche cette ligne en ce moment.</summary>
+    public bool IsOnScreen => Volatile.Read(ref _screenCount) > 0;
+
     /// <summary>Une case de la liste principale affiche cette ligne (appelé par la fenêtre).</summary>
     public void MarkShown()
     {
@@ -159,7 +193,8 @@ public partial class PhotoItemViewModel(PhotoRecord photo) : ViewModelBase
         {
             // Tout le travail sur fichier (existence, ouverture, lecture de l'original) hors du fil de l'interface :
             // un disque externe en veille ou un partage réseau ne fige plus le défilement.
-            bytes = await Throttle.RunAsync(ct => cache.GetOrCreateAsync(Photo, ct), () => !onlyWhenShown || IsShown, cancellationToken);
+            var photo = Photo;
+            bytes = await Throttle.RunAsync(ct => cache.GetOrCreateAsync(photo, ct), () => !onlyWhenShown || IsShown, cancellationToken);
         }
         catch (OperationCanceledException)
         {

@@ -192,7 +192,7 @@ public partial class MainViewModel
         {
             ReapplyLocationFilter();
             if (selected is null) return;
-            var again = Results.FirstOrDefault(r => r.Photo.Id == selected.Photo.Id);
+            var again = Results.FirstOrDefault(r => r.PhotoId == selected.Photo.Id);
             if (again is null)
             {
                 // Sortie des 2000 photos affichées : gardée en tête pour ne pas perdre la fiche en cours.

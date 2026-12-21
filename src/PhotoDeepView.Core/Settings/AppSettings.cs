@@ -131,6 +131,26 @@ public sealed record AppSettings
     /// <summary>2.2 : la liste n'est pas mise à jour au fil de l'indexation (bouton « N nouvelles images »).</summary>
     public bool FreezeResultsDuringIndexing { get; init; }
 
+    /// <summary>2.11 : ordre de la liste principale (prise de vue par défaut).</summary>
+    public PhotoDeepView.Core.Storage.ResultsOrder ResultsOrder { get; init; } = PhotoDeepView.Core.Storage.ResultsOrder.TakenDesc;
+
+    /// <summary>2.11 : dossiers ignorés par l'indexation (nom seul). L'utilisateur peut vider ou compléter la liste.</summary>
+    public List<string> ExcludedFolderNames { get; init; } = [.. PhotoDeepView.Core.Scanning.ScanRules.DefaultExcludedFolderNames];
+
+    /// <summary>2.11 : ignorer les dossiers de logiciels (qui contiennent un .exe, une .dll…).</summary>
+    public bool SkipSoftwareFolders { get; init; } = true;
+
+    /// <summary>2.11 : images plus petites ignorées (côté le plus long, en pixels ; 0 : aucune limite).</summary>
+    public int MinImageSide { get; init; } = PhotoDeepView.Core.Scanning.ScanRules.DefaultMinImageSide;
+
+    /// <summary>Règles d'exclusion de l'indexation tirées de ces réglages.</summary>
+    public PhotoDeepView.Core.Scanning.ScanRules ScanRules => new()
+    {
+        ExcludedFolderNames = ExcludedFolderNames.Select(n => n.Trim()).Where(n => n.Length > 0).ToList(),
+        SkipSoftwareFolders = SkipSoftwareFolders,
+        MinImageSide = Math.Clamp(MinImageSide, 0, 10_000),
+    };
+
     /// <summary>2.6 : sauvegarde automatique du travail humain (un fichier JSON par jour, s'il a changé).</summary>
     public bool HumanWorkAutoBackup { get; init; } = true;
 

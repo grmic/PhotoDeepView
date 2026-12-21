@@ -291,6 +291,9 @@
                             IsVisible="{Binding HasPendingNew}" Classes="accent" Margin="8,0,0,0" />
                     <CheckBox DockPanel.Dock="Right" Content="{x:Static r:Strings.FreezeResults}" IsChecked="{Binding FreezeResults}"
                               ToolTip.Tip="{x:Static r:Strings.FreezeResultsTip}" Margin="8,0,0,0" />
+                    <!-- 2.11 : ordre de la liste (prise de vue, dossier, indexation) -->
+                    <ComboBox DockPanel.Dock="Right" x:Name="OrderBox" ItemsSource="{Binding OrderOptions}" SelectedItem="{Binding SelectedOrder}"
+                              ToolTip.Tip="{x:Static r:Strings.ResultsOrderTip}" Margin="8,0,0,0" MinWidth="150" />
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <ToggleButton Content="{x:Static r:Strings.ViewList}" IsChecked="{Binding IsListView, Mode=OneWay}"
                                       Click="ViewList_Click" ToolTip.Tip="{x:Static r:Strings.ViewListTip}" />
