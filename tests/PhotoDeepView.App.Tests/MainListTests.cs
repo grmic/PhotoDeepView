@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using PhotoDeepView.App.ViewModels;
 using PhotoDeepView.Core.Models;
 using PhotoDeepView.Core.Storage;
@@ -152,6 +153,37 @@ public class MainListTests
             Ui.Pump();
             Assert.Equal(133, ui.Vm.Results.Count);
             Assert.False(ui.Vm.HasPendingNew);
+        });
+    }
+
+    [Fact]
+    public void The_list_shows_the_information_of_the_chosen_order()
+    {
+        Ui.NewDatabase(30);
+        WithWindow(ui =>
+        {
+            // 2.11.1 : sous le nom, la date de prise de vue, le dossier ou la date d'indexation selon le tri choisi.
+            string? Shown()
+            {
+                var row = ui.List.GetRealizedContainers().First(c => c.IsVisible && c.DataContext == ui.Vm.Results[0]);
+                var texts = row.GetVisualDescendants().OfType<Avalonia.Controls.TextBlock>()
+                    .Where(t => t.Name is "TakenInfoText" or "FolderInfoText" or "IndexedInfoText" && t.IsEffectivelyVisible).ToList();
+                return Assert.Single(texts).Text;
+            }
+
+            var first = ui.Vm.Results[0];
+            Assert.Equal(first.TakenInfo, Shown());
+            Assert.Contains("2024", first.TakenInfo);
+
+            ui.Vm.SelectedOrder = ui.Vm.OrderOptions.Single(o => o.Order == ResultsOrder.Folder);
+            Ui.Pump();
+            Assert.Equal(ui.Vm.Results[0].FolderInfo, Shown());
+            Assert.EndsWith("photos", ui.Vm.Results[0].FolderInfo);
+
+            ui.Vm.SelectedOrder = ui.Vm.OrderOptions.Single(o => o.Order == ResultsOrder.IndexedDesc);
+            Ui.Pump();
+            Assert.Equal(ui.Vm.Results[0].IndexedInfo, Shown());
+            Assert.Contains(DateTime.Now.Year.ToString(System.Globalization.CultureInfo.InvariantCulture), ui.Vm.Results[0].IndexedInfo);
         });
     }
 }

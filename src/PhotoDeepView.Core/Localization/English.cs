@@ -1364,5 +1364,11 @@ internal static class English
         ["Recherche des photos exclues par les règles d'indexation…"] = "Looking for photos excluded by the indexing rules…",
         ["Exclue par les règles d'indexation"] = "Excluded by the indexing rules",
         ["{0} photo(s) mise(s) à la corbeille. Les fichiers n'ont pas été touchés ; la corbeille permet de les restaurer."] = "{0} photo(s) moved to the trash. The files were not touched; the trash lets you restore them.",
+        // 2.11.1
+        ["Prise de vue : {0}"] = "Taken: {0}",
+        ["Sans date de prise de vue · fichier : {0}"] = "No capture date · file: {0}",
+        ["Dossier : {0}"] = "Folder: {0}",
+        ["Indexée le {0}"] = "Indexed on {0}",
+        ["Date d'indexation inconnue"] = "Indexing date unknown",
     };
 }

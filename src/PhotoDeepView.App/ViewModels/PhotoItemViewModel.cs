@@ -50,6 +50,22 @@ public partial class PhotoItemViewModel : ViewModelBase
     public string FileName => Photo.FileName;
     public string? Description => Photo.Description;
 
+    /// <summary>2.11.1 : date de prise de vue affichée quand la liste est triée par date de prise de vue (sinon date du fichier, qui sert au tri).</summary>
+    public string TakenInfo => Photo.TakenAt is { } taken
+        ? L.F("Prise de vue : {0}", FormatDate(taken))
+        : L.F("Sans date de prise de vue · fichier : {0}", FormatDate(Photo.ModifiedUtc));
+
+    /// <summary>2.11.1 : dossier affiché quand la liste est triée par dossier.</summary>
+    public string FolderInfo => L.F("Dossier : {0}", System.IO.Path.GetDirectoryName(Photo.Path) ?? string.Empty);
+
+    /// <summary>2.11.1 : date de première indexation affichée quand la liste est triée par date d'indexation.</summary>
+    public string IndexedInfo => Photo.IndexedUtc is { } indexed
+        ? L.F("Indexée le {0}", FormatDate(indexed))
+        : L.T("Date d'indexation inconnue");
+
+    private static string FormatDate(DateTimeOffset date) =>
+        date.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture);
+
     /// <summary>Repère court affiché dans la liste pour les photos non colorées.</summary>
     public string? ColorBadge => Photo.ColorMode switch
     {
