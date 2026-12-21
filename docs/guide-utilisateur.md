@@ -166,7 +166,7 @@ Pendant l'indexation, le bandeau bleu donne la vitesse à côté du compteur, pa
 - **Une ligne par serveur d'IA** : son adresse, son adresse IP entre parenthèses, le chemin complet de la photo en cours et sa vitesse, par exemple « 192.168.1.20:1234 (192.168.1.20)  /chemin/complet/photo.jpg  6 images/min · 42 photo(s) ». Sans IA, la ligne s'appelle « cet ordinateur (sans IA) ».
 - **Les erreurs** n'apparaissent que s'il y en a, avec leur nombre et la dernière.
 - **Replier le bandeau** avec le bouton **▾** (puis **▸** pour le rouvrir) : il tient alors sur une ligne avec le titre, le compteur et la vitesse. La zone **Dossiers de photos** se replie de la même façon et montre « N dossier(s) : noms ». Ces deux choix sont gardés d'une fois à l'autre.
-- **Figer la vue** : cette case, au-dessus de la liste, empêche la liste ou la grille de changer pendant l'indexation. Un bouton « N nouvelle(s) image(s) : afficher » les ajoute quand vous le décidez. Décocher la case fait de même. Même sans figer la vue, quand plus de 50 nouvelles photos arrivent d'un coup, ce bouton les annonce au lieu de les insérer une à une, pour garder la fenêtre fluide.
+- **Figer la vue** : cette case, au-dessus de la liste, empêche la liste ou la grille de changer pendant l'indexation. Un bouton « N nouvelle(s) image(s) : afficher » les ajoute quand vous le décidez. Décocher la case fait de même. Sans figer la vue, la liste suit l'indexation : quand plus de 50 nouvelles photos arrivent d'un coup, elle est refaite en une fois, au plus toutes les 10 secondes, au lieu de les insérer une à une. La photo sélectionnée reste sélectionnée, et une modification en cours dans sa fiche n'est pas perdue.
 
 ## 2 bis. Indexer un site web
 

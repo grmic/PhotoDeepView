@@ -168,7 +168,7 @@ During indexing, the blue banner shows the speed next to the counter, for exampl
 - **One line per AI server**: its address, its IP address in brackets, the full path of the current photo and its speed, for example "192.168.1.20:1234 (192.168.1.20)  /full/path/photo.jpg  6 images/min · 42 photo(s)". Without AI, the line reads "this computer (no AI)".
 - **Errors** only appear if there are any, with their number and the last one.
 - **Collapse the banner** with the **▾** button (then **▸** to open it again): it then fits on one line with the title, the counter and the speed. The **Photo folders** area collapses the same way and shows "N folder(s): names". Both choices are remembered from one session to the next.
-- **Freeze view**: this box, above the list, stops the list or grid from changing during indexing. A "N new image(s): show" button adds them when you decide. Unticking the box does the same. Even without freezing the view, when more than 50 new photos arrive at once, this button announces them instead of inserting them one by one, to keep the window smooth.
+- **Freeze view**: this box, above the list, stops the list or grid from changing during indexing. A "N new image(s): show" button adds them when you decide. Unticking the box does the same. Without freezing the view, the list follows the indexing: when more than 50 new photos arrive at once, it is rebuilt in one go, at most every 10 seconds, instead of inserting them one by one. The selected photo stays selected, and an edit in progress in its record is not lost.
 
 ## 2a. Indexing a website
 

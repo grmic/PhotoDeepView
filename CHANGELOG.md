@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.10.15 — La liste suit l'indexation quand « Figer la vue » est décochée
+
+- Depuis la 2.10.5, quand plus de 50 nouvelles photos arrivaient d'un coup pendant l'indexation, elles n'étaient qu'annoncées par « N nouvelle(s) image(s) : afficher », même avec « Figer la vue » décochée. Pendant une première indexation, presque tous les groupes dépassent 50 photos : la liste restait sur les photos du début et semblait figée, même en la faisant défiler. Maintenant, sans « Figer la vue », la liste est refaite d'un coup, au plus toutes les 10 secondes (même recherche, mêmes filtres). La photo sélectionnée reste sélectionnée et une modification en cours dans sa fiche n'est pas perdue. Le bouton « N nouvelle(s) image(s) » ne sert plus qu'avec « Figer la vue » cochée.
+
 ## 2.10.14 — Liste et grille : les vignettes suivent le défilement
 
 - Sous Windows surtout, après un défilement dans la liste ou la grille, les nouvelles photos restaient sans vignette, comme si l'affichage était figé. Les vignettes étaient calculées dans l'ordre des demandes, deux à la fois : chaque ligne qui passait à l'écran pendant le défilement s'ajoutait à la file, et les photos réellement affichées attendaient derrière des centaines d'autres, chacune lue depuis l'original (lent sur un disque externe, un partage réseau ou avec l'antivirus). Maintenant, les photos à l'écran passent en premier, et une photo qui a quitté l'écran avant son tour n'est plus calculée.
