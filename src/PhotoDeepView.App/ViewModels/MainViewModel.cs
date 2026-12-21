@@ -593,7 +593,7 @@ public partial class MainViewModel : ViewModelBase
             if (photo is null) return Task.CompletedTask;
             item = new PhotoItemViewModel(photo);
             Results.Insert(0, item);
-            if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token);
+            if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token, onlyWhenShown: true);
         }
         SelectedItem = item;
         return Task.CompletedTask;
@@ -1061,7 +1061,7 @@ public partial class MainViewModel : ViewModelBase
         }
         var item = new PhotoItemViewModel(photo);
         Results[index] = item;
-        if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token);
+        if (ThumbnailsWanted) _ = item.LoadThumbnailAsync(CurrentThumbnails, _thumbnailsCts.Token, onlyWhenShown: true);
     }
 
     /// <summary>Affiche dans la liste principale les photos choisies (un groupe de doublons…).</summary>
@@ -2002,7 +2002,7 @@ public partial class MainViewModel : ViewModelBase
         PhotoItemViewModel.OnDemand = () => ThumbnailsWanted ? (CurrentThumbnails, _thumbnailsCts.Token) : null;
         foreach (var item in Results.ToList())
         {
-            if (item.HasThumbnail) _ = item.LoadThumbnailAsync(CurrentThumbnails, token);
+            if (item.HasThumbnail) _ = item.LoadThumbnailAsync(CurrentThumbnails, token, onlyWhenShown: true);
             else item.RequestThumbnail();
         }
     }
