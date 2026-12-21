@@ -146,6 +146,67 @@ public partial class MainViewModel
         ReapplyLocationFilter();
     }
 
+    /// <summary>Intervalle minimal entre deux rafraîchissements automatiques de la liste pendant l'indexation.</summary>
+    public static readonly TimeSpan LiveRefreshInterval = TimeSpan.FromSeconds(10);
+
+    private DateTimeOffset _lastLiveRefresh = DateTimeOffset.MinValue;
+    private bool _liveRefreshScheduled;
+    private bool _keepDetailWhileRefreshing;
+
+    /// <summary>
+    /// 2.10.14 : beaucoup de nouvelles photos, liste non figée. Depuis la 2.10.5, elles n'étaient qu'annoncées
+    /// (« N nouvelles images : afficher ») même sans « Figer la vue » : pendant une première indexation, la liste restait
+    /// sur les quelques photos du début. Elle est maintenant refaite d'un coup, au plus toutes les 10 secondes.
+    /// </summary>
+    private void ScheduleLiveRefresh()
+    {
+        if (_liveRefreshScheduled) return;
+        _liveRefreshScheduled = true;
+        var wait = _lastLiveRefresh + LiveRefreshInterval - DateTimeOffset.Now;
+        if (wait < TimeSpan.FromMilliseconds(200)) wait = TimeSpan.FromMilliseconds(200);
+        Avalonia.Threading.DispatcherTimer.RunOnce(() =>
+        {
+            _liveRefreshScheduled = false;
+            if (_pendingNew.Count == 0) return;
+            if (FreezeResults || IsSimilarMode)
+            {
+                PendingNewCount = _pendingNew.Count; // case cochée entre-temps, ou photos semblables : annoncées seulement
+                return;
+            }
+            _lastLiveRefresh = DateTimeOffset.Now;
+            RefreshKeepingSelection();
+        }, wait);
+    }
+
+    /// <summary>
+    /// Refait la liste (même recherche, mêmes filtres) sans toucher à la fiche affichée : la photo sélectionnée reste
+    /// sélectionnée et une modification en cours dans sa fiche n'est pas perdue.
+    /// </summary>
+    private void RefreshKeepingSelection()
+    {
+        var selected = SelectedItem;
+        _pendingNew.Clear();
+        PendingNewCount = 0;
+        _keepDetailWhileRefreshing = selected is not null;
+        try
+        {
+            ReapplyLocationFilter();
+            if (selected is null) return;
+            var again = Results.FirstOrDefault(r => r.Photo.Id == selected.Photo.Id);
+            if (again is null)
+            {
+                // Sortie des 2000 photos affichées : gardée en tête pour ne pas perdre la fiche en cours.
+                again = selected;
+                Results.Insert(0, again);
+            }
+            SelectedItem = again;
+        }
+        finally
+        {
+            _keepDetailWhileRefreshing = false;
+        }
+    }
+
     // --- Vitesse et photo en cours (points 1, 6, 9) ---
 
     private readonly Dictionary<string, DateTimeOffset> _photoStarts = new(StringComparer.Ordinal);

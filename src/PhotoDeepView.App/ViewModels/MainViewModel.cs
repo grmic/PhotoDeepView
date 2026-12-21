@@ -424,6 +424,7 @@ public partial class MainViewModel : ViewModelBase
 
     async partial void OnSelectedItemChanged(PhotoItemViewModel? value)
     {
+        if (_keepDetailWhileRefreshing) return; // 2.10.14 : liste rafraîchie pendant l'indexation, fiche inchangée
         Chat.SetPhoto(value?.Photo);
         await Detail.LoadAsync(value?.Photo.Id);
     }
@@ -835,8 +836,11 @@ public partial class MainViewModel : ViewModelBase
             if (fresh > MaxInsertedPerBatch)
             {
                 foreach (var photo in photos.Where(p => !positions.ContainsKey(p.Id))) _pendingNew.Add(photo.Id);
-                PendingNewCount = _pendingNew.Count;
                 photos = photos.Where(p => positions.ContainsKey(p.Id)).ToList();
+                // 2.10.14 : « Figer la vue » décochée, la liste est refaite d'un coup, au plus toutes les 10 s, au lieu
+                // d'attendre un clic sur « N nouvelles images » (la liste semblait figée sur les premières photos).
+                if (FreezeResults) PendingNewCount = _pendingNew.Count;
+                else ScheduleLiveRefresh();
             }
             var inserted = 0;
             foreach (var photo in photos)
@@ -1430,7 +1434,7 @@ public partial class MainViewModel : ViewModelBase
                 ? L.F("{0} photo(s) mise(s) à la corbeille et exclue(s) des prochaines indexations. Les fichiers n'ont pas été touchés.", deleted)
                 : L.F("{0} photo(s) mise(s) à la corbeille (Fichier › Corbeille pour les restaurer). Les fichiers n'ont pas été touchés.", deleted);
         }
-        catch (Microsoft.Data.Sqlite.SqliteException ex)
+        catch (Microsoft.Data.Sqlite.SqliteException)
         {
             Status = L.F("Suppression impossible : {0}", ex.Message);
         }
