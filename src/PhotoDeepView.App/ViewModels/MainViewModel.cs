@@ -1434,7 +1434,7 @@ public partial class MainViewModel : ViewModelBase
                 ? L.F("{0} photo(s) mise(s) à la corbeille et exclue(s) des prochaines indexations. Les fichiers n'ont pas été touchés.", deleted)
                 : L.F("{0} photo(s) mise(s) à la corbeille (Fichier › Corbeille pour les restaurer). Les fichiers n'ont pas été touchés.", deleted);
         }
-        catch (Microsoft.Data.Sqlite.SqliteException)
+        catch (Microsoft.Data.Sqlite.SqliteException ex)
         {
             Status = L.F("Suppression impossible : {0}", ex.Message);
         }
