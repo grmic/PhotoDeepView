@@ -148,6 +148,10 @@
   <data name="DuplicatesTitle" xml:space="preserve"><value>Duplicates and similar photos</value></data>
   <data name="DuplicatesIntro" xml:space="preserve"><value>Groups are computed from each photo's visual fingerprint. The suggested photo (★) is the sharpest, then the largest; for identical files, the one with the most complete record. No file is ever deleted: “Remove from index” only touches the database.</value></data>
   <data name="DuplicatesCompute" xml:space="preserve"><value>Compute missing fingerprints</value></data>
+  <data name="DuplicatesFixIndexedTwice" xml:space="preserve"><value>Clean up photos indexed several times…</value></data>
+  <data name="DuplicatesFixTitle" xml:space="preserve"><value>Photos indexed several times</value></data>
+  <data name="DuplicatesFixMessage" xml:space="preserve"><value>{0} duplicate record(s) will be moved to the trash.</value></data>
+  <data name="DuplicatesFixDetail" xml:space="preserve"><value>Each file stays indexed once, under its most complete record. These records are not excluded from future indexing, and the files are not touched. The trash lets you restore them.</value></data>
   <data name="DuplicatesRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="DuplicatesShow" xml:space="preserve"><value>Show in the list</value></data>
   <data name="DuplicatesRemoveOthers" xml:space="preserve"><value>Remove the others from the index…</value></data>

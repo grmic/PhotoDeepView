@@ -932,7 +932,7 @@ public partial class MainWindow : Window
         if (_duplicatesWindow is { } open)
         {
             open.Activate();
-            ((DuplicatesViewModel)open.DataContext!).Refresh();
+            _ = ((DuplicatesViewModel)open.DataContext!).RefreshAsync();
             return;
         }
         _duplicatesWindow = new DuplicatesWindow(new DuplicatesViewModel(Vm));

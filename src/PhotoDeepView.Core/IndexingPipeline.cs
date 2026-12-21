@@ -134,7 +134,7 @@ public sealed class IndexingPipeline(
                 // Un délai dépassé (le client HTTP lève alors une OperationCanceledException) ou un serveur occupé
                 // n'arrête pas l'indexation : la photo est comptée en erreur et reprise à la prochaine indexation.
                 var message = ErrorLog.Report(L.T("Indexation"), ex, path);
-                progress?.Report(new IndexingProgress(++processed, path, message, database.GetByPath(path)?.Id));
+                progress?.Report(new IndexingProgress(++processed, path, message, database.FindByPath(path, PhotoDatabase.CaseInsensitiveFileSystem)?.Id));
             }
         }
     }
@@ -243,7 +243,7 @@ public sealed class IndexingPipeline(
                     counted = worker.LastPhotoCounted; // réponse du modèle reçue, puis erreur : le temps a bien été passé
                     var message = ErrorLog.Report(L.T("Indexation"), ex, $"{path} ({worker.ServerName})");
                     progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, message,
-                        worker.Database.GetByPath(path)?.Id));
+                        worker.Database.FindByPath(path, PhotoDatabase.CaseInsensitiveFileSystem)?.Id));
                 }
                 finally
                 {
@@ -306,8 +306,10 @@ public sealed class IndexingPipeline(
     internal async Task<long> ProcessAsync(string path, CancellationToken cancellationToken)
     {
         LastPhotoCounted = false;
+        var existing = database.FindByPath(path, PhotoDatabase.CaseInsensitiveFileSystem);
+        // 2.10.13 : même fichier, chemin écrit autrement (casse) : on garde l'orthographe déjà connue, une seule fiche.
+        if (existing is not null && !string.Equals(existing.Path, path, StringComparison.Ordinal)) path = existing.Path;
         var info = new FileInfo(path);
-        var existing = database.GetByPath(path);
         var modified = new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero);
 
         var unchanged = existing is not null && existing.SizeBytes == info.Length && existing.ModifiedUtc == modified

@@ -801,6 +801,12 @@ Ce n'est qu'une suggestion. Pour chaque groupe :
 - **Afficher dans la liste** montre les photos du groupe dans la fenêtre principale, pour les comparer et ouvrir leur fiche.
 - **Retirer les autres de l'index…** garde la photo suggérée et retire les autres de la base, après confirmation. Elles sont ajoutées aux exclusions (section 8), pour ne pas revenir à la prochaine indexation.
 
+**Des groupes resserrés.** Chaque groupe ne contient que des photos proches de la photo de référence du groupe, pas de simples voisines de voisines. Une rafale couvre au plus 30 secondes.
+
+**Une fenêtre qui reste légère.** Seuls les groupes visibles à l'écran chargent leurs miniatures, et 40 photos au plus sont montrées par groupe. **Afficher dans la liste** les montre toutes dans la fenêtre principale.
+
+**Groupes « Indexée plusieurs fois ».** Sous Windows et macOS, un même fichier peut avoir été indexé deux fois parce que son chemin était écrit avec des majuscules différentes (par exemple `D:\Photos` et `d:\photos`). Ce n'est pas une copie sur le disque : il n'y a qu'un seul fichier, avec deux fiches dans l'index. Pour ces groupes, **Retirer les autres de l'index…** n'ajoute pas d'exclusion, sinon le fichier lui-même serait exclu. Le bouton **Nettoyer les photos indexées plusieurs fois…** traite tous ces groupes d'un coup : les fiches en trop vont à la corbeille (elles restent restaurables), sans exclure le fichier, et la fiche la plus complète est gardée. Depuis la version 2.10.13, l'indexation ne crée plus de tels doublons.
+
 Pour retrouver des photos qui se ressemblent sans être la même image (même lieu, même lumière, même ambiance), utilisez plutôt la [recherche par image](#3-ter-rechercher-par-image).
 
 **Aucun fichier n'est jamais supprimé ni déplacé.** Pour supprimer vraiment un doublon du disque, faites-le vous-même dans le Finder, l'Explorateur ou Lightroom.

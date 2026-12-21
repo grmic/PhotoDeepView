@@ -150,6 +150,10 @@
   <data name="DuplicatesTitle" xml:space="preserve"><value>Doublons et photos similaires</value></data>
   <data name="DuplicatesIntro" xml:space="preserve"><value>Les groupes sont calculés à partir de l'empreinte visuelle de chaque photo. La photo suggérée (★) est la plus nette, puis la plus lourde ; pour des fichiers identiques, celle dont la fiche est la plus complète. Aucun fichier n'est jamais supprimé : « Retirer de l'index » ne touche que la base.</value></data>
   <data name="DuplicatesCompute" xml:space="preserve"><value>Calculer les empreintes manquantes</value></data>
+  <data name="DuplicatesFixIndexedTwice" xml:space="preserve"><value>Nettoyer les photos indexées plusieurs fois…</value></data>
+  <data name="DuplicatesFixTitle" xml:space="preserve"><value>Photos indexées plusieurs fois</value></data>
+  <data name="DuplicatesFixMessage" xml:space="preserve"><value>{0} fiche(s) en double vont être mises à la corbeille.</value></data>
+  <data name="DuplicatesFixDetail" xml:space="preserve"><value>Chaque fichier reste indexé une fois, sous sa fiche la plus complète. Ces fiches ne sont pas exclues des prochaines indexations, et les fichiers ne sont pas touchés. La corbeille permet de les restaurer.</value></data>
   <data name="DuplicatesRefresh" xml:space="preserve"><value>Rafraîchir</value></data>
   <data name="DuplicatesShow" xml:space="preserve"><value>Afficher dans la liste</value></data>
   <data name="DuplicatesRemoveOthers" xml:space="preserve"><value>Retirer les autres de l'index…</value></data>

@@ -21,6 +21,12 @@ public enum DuplicateKind
 public sealed record DuplicateGroup(DuplicateKind Kind, IReadOnlyList<FingerprintRow> Members, string Reason)
 {
     public FingerprintRow Best => Members[0];
+
+    /// <summary>
+    /// Le même fichier figure plusieurs fois dans l'index, sous des chemins qui ne diffèrent que par la casse ou les
+    /// séparateurs (2.10.13) : ce n'est pas une vraie copie sur le disque.
+    /// </summary>
+    public bool IndexedTwice { get; init; }
 }
 
 /// <summary>
@@ -38,9 +44,17 @@ public static class DuplicateFinder
     /// <summary>Écart maximal entre deux prises d'une même rafale.</summary>
     public static readonly TimeSpan BurstGap = TimeSpan.FromSeconds(3);
 
+    /// <summary>Durée maximale couverte par une rafale, depuis sa première photo.</summary>
+    public static readonly TimeSpan MaxBurstSpan = TimeSpan.FromSeconds(30);
+
     public static IReadOnlyList<DuplicateGroup> Find(IReadOnlyList<FingerprintRow> rows, int similarDistance = SimilarDistance)
     {
-        var parent = Enumerable.Range(0, rows.Count).ToArray();
+        // Fichiers identiques (même SHA-256) : une seule « unité », comparée une seule fois aux autres.
+        var units = Enumerable.Range(0, rows.Count).GroupBy(i => rows[i].Sha256, StringComparer.Ordinal)
+            .Select(g => g.ToArray()).ToArray();
+        FingerprintRow Rep(int u) => rows[units[u][0]];
+
+        var parent = Enumerable.Range(0, units.Length).ToArray();
         int Root(int i)
         {
             while (parent[i] != i) i = parent[i] = parent[parent[i]];
@@ -48,58 +62,94 @@ public static class DuplicateFinder
         }
         void Union(int a, int b) => parent[Root(a)] = Root(b);
 
-        // Fichiers identiques.
-        foreach (var same in Enumerable.Range(0, rows.Count).GroupBy(i => rows[i].Sha256).Where(g => g.Count() > 1))
-        {
-            var first = same.First();
-            foreach (var i in same.Skip(1)) Union(first, i);
-        }
-
         // Images semblables : deux empreintes à 7 bits près ont forcément un octet identique sur les 8
         // (principe des tiroirs), on ne compare donc que les photos qui partagent un octet au même rang.
         var buckets = new Dictionary<(int, byte), List<int>>();
-        for (var i = 0; i < rows.Count; i++)
+        for (var u = 0; u < units.Length; u++)
         {
-            if (VisualFingerprint.IsUninformative(rows[i].Hash)) continue; // image unie : pas de ressemblance fiable
+            if (VisualFingerprint.IsUninformative(Rep(u).Hash)) continue; // image unie : pas de ressemblance fiable
             for (var b = 0; b < 8; b++)
             {
-                var key = (b, (byte)(rows[i].Hash >> (8 * b)));
+                var key = (b, (byte)(Rep(u).Hash >> (8 * b)));
                 if (!buckets.TryGetValue(key, out var list)) buckets[key] = list = [];
-                list.Add(i);
+                list.Add(u);
             }
         }
         foreach (var list in buckets.Values.Where(l => l.Count > 1 && l.Count < 5000))
         {
             for (var x = 0; x < list.Count; x++)
                 for (var y = x + 1; y < list.Count; y++)
-                    if (VisualFingerprint.Distance(rows[list[x]].Hash, rows[list[y]].Hash) <= similarDistance)
+                    if (VisualFingerprint.Distance(Rep(list[x]).Hash, Rep(list[y]).Hash) <= similarDistance)
                         Union(list[x], list[y]);
         }
 
         // Rafales : même appareil, prises consécutives à quelques secondes, images proches.
-        var timed = Enumerable.Range(0, rows.Count).Where(i => rows[i].TakenAt is not null)
-            .GroupBy(i => rows[i].Camera ?? string.Empty);
+        var timed = Enumerable.Range(0, units.Length).Where(u => Rep(u).TakenAt is not null)
+            .GroupBy(u => Rep(u).Camera ?? string.Empty);
         foreach (var camera in timed)
         {
-            var ordered = camera.OrderBy(i => rows[i].TakenAt).ToList();
+            var ordered = camera.OrderBy(u => Rep(u).TakenAt).ToList();
             for (var k = 1; k < ordered.Count; k++)
             {
-                int a = ordered[k - 1], b = ordered[k];
-                if (rows[b].TakenAt - rows[a].TakenAt <= BurstGap
-                    && !VisualFingerprint.IsUninformative(rows[a].Hash) && !VisualFingerprint.IsUninformative(rows[b].Hash)
-                    && VisualFingerprint.Distance(rows[a].Hash, rows[b].Hash) <= BurstDistance)
-                    Union(a, b);
+                FingerprintRow a = Rep(ordered[k - 1]), b = Rep(ordered[k]);
+                if (b.TakenAt - a.TakenAt <= BurstGap && IsBurstPair(a, b)) Union(ordered[k - 1], ordered[k]);
             }
         }
 
-        return Enumerable.Range(0, rows.Count)
-            .GroupBy(Root)
-            .Where(g => g.Count() > 1)
-            .Select(g => MakeGroup(g.Select(i => rows[i]).ToList()))
-            .OrderBy(g => g.Kind)
-            .ThenByDescending(g => g.Members.Count)
-            .ToList();
+        // 2.10.13 : la ressemblance n'est pas transitive. A proche de B, B proche de C… finissait par réunir des milliers
+        // de photos sans rapport dans un seul groupe. Chaque ensemble relié est donc redécoupé autour d'une photo de
+        // référence : un groupe ne garde que les photos proches de sa référence elle-même.
+        var groups = new List<DuplicateGroup>();
+        foreach (var component in Enumerable.Range(0, units.Length).GroupBy(Root))
+        {
+            var remaining = component.OrderBy(u => Rep(u).TakenAt ?? DateTimeOffset.MaxValue).ThenBy(u => u).ToList();
+            while (remaining.Count > 0)
+            {
+                var seed = Rep(remaining[0]);
+                var taken = new List<int>();
+                var rest = new List<int>();
+                foreach (var u in remaining)
+                {
+                    var row = Rep(u);
+                    var join = taken.Count == 0 || IsClose(seed, row, similarDistance) || IsBurstWith(seed, row, taken.Select(Rep));
+                    (join ? taken : rest).Add(u);
+                }
+                remaining = rest;
+                var members = taken.SelectMany(u => units[u]).Select(i => rows[i]).ToList();
+                if (members.Count > 1) groups.Add(MakeGroup(members));
+            }
+        }
+        return groups.OrderBy(g => g.Kind).ThenByDescending(g => g.Members.Count).ToList();
     }
+
+    private static bool IsBurstPair(FingerprintRow a, FingerprintRow b) =>
+        !VisualFingerprint.IsUninformative(a.Hash) && !VisualFingerprint.IsUninformative(b.Hash)
+        && VisualFingerprint.Distance(a.Hash, b.Hash) <= BurstDistance;
+
+    /// <summary>Même image que la référence <paramref name="seed"/> du groupe.</summary>
+    private static bool IsClose(FingerprintRow seed, FingerprintRow other, int similarDistance) =>
+        !VisualFingerprint.IsUninformative(seed.Hash) && !VisualFingerprint.IsUninformative(other.Hash)
+        && VisualFingerprint.Distance(seed.Hash, other.Hash) <= similarDistance;
+
+    /// <summary>
+    /// Suite de la rafale de la référence : même appareil, au plus <see cref="MaxBurstSpan"/> après elle, et proche d'une
+    /// photo déjà prise dans le groupe à quelques secondes près (le sujet bouge peu à peu au fil de la rafale).
+    /// </summary>
+    private static bool IsBurstWith(FingerprintRow seed, FingerprintRow other, IEnumerable<FingerprintRow> taken)
+    {
+        if (seed.TakenAt is not { } start || other.TakenAt is not { } at) return false;
+        var camera = other.Camera ?? string.Empty;
+        if ((seed.Camera ?? string.Empty) != camera || (at - start).Duration() > MaxBurstSpan) return false;
+        return taken.Any(m => m.TakenAt is { } t && (m.Camera ?? string.Empty) == camera && (at - t).Duration() <= BurstGap
+                              && IsBurstPair(m, other));
+    }
+
+    /// <summary>
+    /// Clé d'un chemin pour reconnaître le même fichier écrit autrement : casse, séparateurs « / » et « \ »,
+    /// forme Unicode (macOS décompose les accents). Windows et macOS ignorent la casse des noms de fichiers.
+    /// </summary>
+    public static string PathKey(string path) =>
+        path.Replace('\\', '/').Normalize(System.Text.NormalizationForm.FormC).ToUpperInvariant();
 
     private static DuplicateGroup MakeGroup(List<FingerprintRow> members)
     {
@@ -108,9 +158,13 @@ public static class DuplicateFinder
         if (members.Select(m => m.Sha256).Distinct().Count() == 1)
         {
             kind = DuplicateKind.Identical;
-            reason = L.T("Fichiers identiques : même contenu à des endroits différents.");
+            var twice = members.Select(m => PathKey(m.Path)).Distinct().Count() < members.Count;
+            reason = twice
+                ? L.T("Même fichier indexé plusieurs fois : son chemin est écrit de deux façons (majuscules, séparateurs). Ce n'est pas une copie sur le disque : retirez les autres de l'index.")
+                : L.T("Fichiers identiques : même contenu à des endroits différents.");
             // Garder de préférence la fiche la plus travaillée.
             members = [.. members.OrderByDescending(m => m.UserEdited).ThenByDescending(m => m.Described).ThenBy(m => m.Path, StringComparer.Ordinal)];
+            return new DuplicateGroup(kind, members, reason) { IndexedTwice = twice };
         }
         else
         {
