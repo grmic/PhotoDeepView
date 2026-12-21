@@ -64,6 +64,7 @@ public partial class MainWindow : Window
             {
                 _shownRows[e.Container] = item;
                 item.MarkShown();
+                (DataContext as MainViewModel)?.OnRowShown(item);
             }
         };
         ResultsList.ContainerClearing += (_, e) =>
@@ -292,7 +293,7 @@ public partial class MainWindow : Window
             Vm.Status = L.T("Une tâche est déjà en cours : attendez qu'elle se termine.");
             return;
         }
-        var options = await new ShareArchiveWindow(Vm.PhotoCount(), Vm.Results.Select(r => r.Photo.Id).ToList(),
+        var options = await new ShareArchiveWindow(Vm.PhotoCount(), Vm.Results.Select(r => r.PhotoId).ToList(),
             ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? []).ShowDialog<Core.Backup.ShareOptions?>(this);
         if (options is null) return;
         var name = L.T("partage") + "-" + DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
@@ -585,7 +586,7 @@ public partial class MainWindow : Window
         var compare = new NativeMenuItem(L.T("Comparer les descriptions entre modèles…"));
         compare.Click += (_, _) => ShowCompareWindow();
         var describeShown = new NativeMenuItem(L.T("Décrire d'abord les photos affichées"));
-        describeShown.Click += (_, _) => RunSafely(() => Vm.DescribeFirstAsync(Vm.Results.Select(r => r.Photo.Id).ToList()));
+        describeShown.Click += (_, _) => RunSafely(() => Vm.DescribeFirstAsync(Vm.Results.Select(r => r.PhotoId).ToList()));
         // 2.7 : table de correspondance des emplacements.
         var locations = new NativeMenuItem(L.T("Emplacements des photos…"));
         locations.Click += (_, _) => new LocationMappingWindow(Vm).Show(this);
@@ -724,7 +725,22 @@ public partial class MainWindow : Window
             Vm.ApplySettings(result);
             // 2.8 : changement de modèle de description, proposer la comparaison plutôt qu'une redescription aveugle.
             Vm.SuggestComparisonAfterModelChange(previousModel);
+            if (svm.CleanupAfterSave) await CleanupExcludedByRulesAsync();
         }
+    }
+
+    /// <summary>2.11 : photos déjà indexées que les règles d'indexation écartent : proposées pour la corbeille.</summary>
+    private async Task CleanupExcludedByRulesAsync()
+    {
+        var ids = await Vm.FindExcludedByRulesAsync();
+        if (ids.Count == 0)
+        {
+            Vm.Status = Strings.RulesCleanupNone;
+            return;
+        }
+        var window = new RedescribeWindow(Strings.RulesCleanupTitle, string.Format(Strings.RulesCleanupMessage, ids.Count),
+            Strings.RulesCleanupDetail, string.Empty, 0, Strings.RulesCleanupAction, Strings.RulesCleanupAction, string.Empty);
+        if (await window.ShowDialog<RedescribeChoice>(this) == RedescribeChoice.KeepUserEdited) Vm.TrashExcludedByRules(ids);
     }
 
     private async Task NewDatabaseAsync()
@@ -972,7 +988,7 @@ public partial class MainWindow : Window
     private async Task ExportAsync(ExportKind kind, bool print = false)
     {
         var selected = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? [];
-        var listed = Vm.Results.Select(i => i.Photo.Id).ToList();
+        var listed = Vm.Results.Select(i => i.PhotoId).ToList();
         if (selected.Count == 0 && listed.Count == 0)
         {
             Vm.Status = Strings.ExportNothing;
@@ -1060,7 +1076,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void ShowViewer(bool play)
     {
-        var photos = Vm.Results.Select(i => i.Photo).ToList();
+        var photos = new LazyPhotoList(Vm.Results.ToList()); // 2.11 : fiches lues au fil du défilement
         if (photos.Count == 0)
         {
             Vm.Status = Strings.ViewerEmpty;

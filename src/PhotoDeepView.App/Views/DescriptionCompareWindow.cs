@@ -219,7 +219,7 @@ public sealed class DescriptionCompareWindow : Window
         {
             sources.Add(new Source(L.F("Photos sélectionnées ({0})", _selected.Count), edited => _main.KeepDescribed(_selected, edited)));
         }
-        var shown = _main.Results.Select(r => r.Photo.Id).ToList();
+        var shown = _main.Results.Select(r => r.PhotoId).ToList();
         if (shown.Count > 0)
         {
             sources.Add(new Source(L.F("Photos affichées ({0})", shown.Count), edited => _main.KeepDescribed(shown, edited)));

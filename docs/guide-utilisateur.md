@@ -222,6 +222,8 @@ La liste de gauche montre chaque photo avec sa vignette, son nom et sa descripti
 
 **Liste ou grille.** Les boutons **☰ Liste** et **▦ Grille**, au-dessus des photos, changent l'affichage. En grille, seules les vignettes apparaissent, avec le nom du fichier et les étiquettes (N&B, pertinence de la recherche). Pour lire la description, laissez la souris sur une vignette ou ouvrez la fiche. Le curseur à côté des boutons règle la taille des vignettes, de 80 à 480 pixels. Au-delà de la taille ordinaire, PhotoDeepView calcule des vignettes plus fines, une seule fois par photo. La sélection multiple (Maj ou Cmd/Ctrl + clic), le clic droit et les flèches du clavier marchent comme dans la liste. Même avec des milliers de photos, seules les vignettes visibles sont chargées à l'écran. Une vignette encore jamais affichée est calculée depuis la photo d'origine, ce qui peut prendre un instant sur un disque externe ou un partage réseau : les photos à l'écran passent toujours en premier, et celles que vous avez seulement fait défiler ne sont pas calculées. Le mode et la taille choisis sont gardés pour la prochaine ouverture.
 
+**Ordre.** La liste et la grille contiennent toute la base, sans limite. Les fiches ne sont lues que pour les lignes affichées, par paquets de 200, et l'état des fichiers (« Hors ligne », « Introuvable ») n'est vérifié qu'à l'affichage. La liste déroulante à côté de **Figer la vue** choisit l'ordre : **Date de prise de vue** (par défaut, les plus récentes d'abord ; la date du fichier sert si la photo n'a pas de date de prise de vue), **Dossier** (ordre alphabétique du chemin complet) ou **Date d'indexation** (l'ancien ordre). Le choix est gardé. La recherche en langage naturel garde son classement par pertinence.
+
 ![Liste en grille](images/grille.png)
 
 **Clic droit sur une photo.** En liste comme en grille, un clic droit sur une photo propose en premier :
@@ -513,7 +515,7 @@ Désactivez l'interrupteur **Langage naturel** pour retrouver la recherche class
 - **Description, mots-clés, éléments visibles et réponses du chat** : tapez le début d'un mot. `eglis` trouve « église », `sein` trouve un inventaire qui contient « seins ».
 - **Plusieurs mots** : chaque mot doit se retrouver dans la photo. Exemple : `plage coucher`, ou `2024 chien`.
 - Les accents et les majuscules ne comptent pas.
-- Le nombre de photos trouvées s'affiche sous le champ. La liste montre au plus 2 000 photos, les plus récemment indexées d'abord. S'il y en a plus, le message vous invite à préciser la recherche.
+- Le nombre de photos trouvées s'affiche sous le champ. La liste contient toutes les photos trouvées, sans limite : les fiches ne sont lues que pour les lignes affichées, par paquets de 200.
 - Le bouton **✕** dans le champ efface la recherche et réaffiche toute la base. Un champ vide affiche aussi toute la base.
 
 En langage naturel, la recherche ne part qu'avec **Entrée** ou le bouton **Rechercher**, car elle fait travailler les modèles d'IA. Vider le champ réaffiche toute la base.
@@ -1252,6 +1254,13 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - La liste des fichiers à ne plus indexer dans la base ouverte.
 - **Retirer de la liste** : le fichier sera de nouveau indexé à la prochaine indexation.
 - **Ajouter des fichiers…** : exclut des fichiers sans passer par la liste principale.
+
+*Règles d'indexation (depuis la 2.11.0).* Cet onglet règle aussi les fichiers que l'indexation ignore d'elle-même. Les règles sont actives par défaut et vous avez le dernier mot :
+- **Dossiers ignorés** : une liste de noms de dossiers, un par ligne, sans tenir compte des majuscules. Un dossier de ce nom est ignoré avec tout son contenu. Liste par défaut : node_modules, bower_components, .git, .svn, .hg, __pycache__, site-packages, .venv, venv, Program Files, Program Files (x86), ProgramData, Windows, AppData, $RECYCLE.BIN, System Volume Information, .Trash, .Trashes, .cache, Caches. Le bouton **Remettre la liste par défaut** la rétablit.
+- **Ignorer les dossiers de logiciels (qui contiennent un .exe, une .dll…) et les paquets .app** : un dossier qui contient des fichiers .exe, .dll, .so, .dylib, .jar, .msi ou .sys est ignoré avec ses sous-dossiers, car ses images sont des icônes, des boutons ou des fonds d'interface.
+- **Ignorer les images de moins de … pixels** : la valeur porte sur le côté le plus long (300 par défaut, 0 pour ne rien écarter). Les fichiers RAW ne sont jamais écartés pour leur taille, et une image dont la taille est inconnue est gardée.
+- Le dossier de photos que vous choisissez n'est jamais ignoré lui-même, seulement ses sous-dossiers. La surveillance des dossiers suit les mêmes règles. À la fin de l'indexation, la ligne d'état indique combien d'images ont été écartées parce qu'elles étaient trop petites.
+- **Après l'enregistrement, chercher les photos déjà indexées que ces règles écartent (proposées pour la corbeille)** : après l'enregistrement des paramètres, PhotoDeepView les compte et demande confirmation avant de les mettre dans la corbeille de PhotoDeepView. Elles quittent la liste et se restaurent pendant le délai de la corbeille ; les fichiers ne sont jamais touchés.
 
 ## 11. Formats pris en charge
 

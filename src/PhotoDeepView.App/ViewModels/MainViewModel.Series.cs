@@ -62,7 +62,7 @@ public partial class MainViewModel
         if (index < 0 || target < 0 || target >= Results.Count) return;
         Results.Move(index, target);
         using var db = new PhotoDatabase(DatabasePath);
-        db.ReorderSeries(series.Id, Results.Select(r => r.Photo.Id).ToList());
+        db.ReorderSeries(series.Id, Results.Select(r => r.PhotoId).ToList());
         SelectedItem = item;
     }
 

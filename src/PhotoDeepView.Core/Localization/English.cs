@@ -1358,5 +1358,11 @@ internal static class English
         ["empreintes et images des visages retirées"] = "face vectors and images removed",
         ["numéros de série, propriétaire et auteur retirés"] = "serial numbers, owner and author removed",
         ["partage"] = "sharing",
+        // 2.11
+        [" {0} image(s) trop petite(s) ignorée(s) (Paramètres › Exclusions)."] = " {0} image(s) too small ignored (Settings › Exclusions).",
+        ["Date d'indexation"] = "Indexing date",
+        ["Recherche des photos exclues par les règles d'indexation…"] = "Looking for photos excluded by the indexing rules…",
+        ["Exclue par les règles d'indexation"] = "Excluded by the indexing rules",
+        ["{0} photo(s) mise(s) à la corbeille. Les fichiers n'ont pas été touchés ; la corbeille permet de les restaurer."] = "{0} photo(s) moved to the trash. The files were not touched; the trash lets you restore them.",
     };
 }

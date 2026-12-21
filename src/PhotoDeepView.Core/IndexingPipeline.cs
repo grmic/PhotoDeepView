@@ -36,6 +36,19 @@ public sealed class IndexingPipeline(
     /// </summary>
     public bool AnalyzeContent { get; init; }
 
+    /// <summary>
+    /// 2.11 : règles d'exclusion (dossiers ignorés, images trop petites). Null : tout est indexé. Les chemins venus d'ailleurs
+    /// que le parcours (surveillance des dossiers, liste donnée) passent aussi par <see cref="RuleChecker"/>.
+    /// </summary>
+    public ScanRules? Rules { get; init; }
+
+    /// <summary>Vérificateur de dossiers ignorés, partagé par les pipelines d'une même indexation.</summary>
+    public ScanRuleChecker? RuleChecker { get; init; }
+
+    /// <summary>Fichiers écartés par les règles pendant cette indexation (dossier ignoré ou image trop petite).</summary>
+    public int SkippedByRules => _skippedByRules;
+    private int _skippedByRules;
+
     private PhotoDatabase Database => database;
 
     /// <summary>Le serveur d'IA de ce pipeline est en panne et le client attend son retour.</summary>
@@ -108,7 +121,7 @@ public sealed class IndexingPipeline(
         var damaged = DamagedFiles.Index(database);
         foreach (var path in scanner.Scan(rootFolder, cancellationToken))
         {
-            if (excluded.Contains(path) || DamagedFiles.StillDamaged(damaged, path))
+            if (excluded.Contains(path) || DamagedFiles.StillDamaged(damaged, path) || RuleChecker?.Excludes(path) == true)
             {
                 continue; // l'utilisateur a demandé à ne plus indexer ce fichier, ou fichier abîmé qui n'a pas changé
             }
@@ -119,7 +132,7 @@ public sealed class IndexingPipeline(
             try
             {
                 var id = await ProcessAsync(path, cancellationToken).ConfigureAwait(false);
-                progress?.Report(new IndexingProgress(++processed, path, PhotoId: id));
+                progress?.Report(new IndexingProgress(++processed, path, PhotoId: id > 0 ? id : null));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -153,6 +166,7 @@ public sealed class IndexingPipeline(
     {
         if (workers.Count == 0) throw new ArgumentException("Au moins un pipeline.", nameof(workers));
         var excluded = new HashSet<string>(workers[0].Database.GetExclusions(), StringComparer.OrdinalIgnoreCase);
+        var ruleChecker = workers[0].RuleChecker;
         var damaged = DamagedFiles.Index(workers[0].Database);
         using var source = paths.GetEnumerator();
         var sourceLock = new object();
@@ -169,7 +183,8 @@ public sealed class IndexingPipeline(
             {
                 while (source.MoveNext())
                 {
-                    if (!excluded.Contains(source.Current) && !DamagedFiles.StillDamaged(damaged, source.Current))
+                    if (!excluded.Contains(source.Current) && !DamagedFiles.StillDamaged(damaged, source.Current)
+                        && ruleChecker?.Excludes(source.Current) != true)
                     {
                         path = source.Current;
                         return true;
@@ -205,7 +220,7 @@ public sealed class IndexingPipeline(
                 {
                     var id = await worker.ProcessAsync(path, slot.Token).ConfigureAwait(false);
                     counted = worker.LastPhotoCounted;
-                    progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, PhotoId: id));
+                    progress?.Report(new IndexingProgress(Interlocked.Increment(ref processed), path, PhotoId: id > 0 ? id : null));
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
@@ -366,8 +381,16 @@ public sealed class IndexingPipeline(
         }
         database.ClearDamaged(path);
 
-        var sha = await FileHasher.Sha256Async(path, cancellationToken).ConfigureAwait(false);
         var metadata = metadataReader.Read(path);
+        // 2.11 : icône, bouton, fond d'interface (moins de 300 pixels de côté par défaut) : pas une photo, pas indexée.
+        // Une fiche déjà existante n'est pas touchée ici (Paramètres › Indexation › Retirer de la liste… s'en charge).
+        if (existing is null && Rules?.IsTooSmall(path, metadata.Entries) == true)
+        {
+            Interlocked.Increment(ref _skippedByRules);
+            return 0;
+        }
+
+        var sha = await FileHasher.Sha256Async(path, cancellationToken).ConfigureAwait(false);
         var (colorMode, look) = colorAnalyzer is null ? (ColorMode.Unknown, null) : await AnalyzeColorAsync(path, cancellationToken).ConfigureAwait(false);
 
         var record = new PhotoRecord

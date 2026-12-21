@@ -224,6 +224,8 @@ The list on the left shows each photo with its thumbnail, its name and its full 
 
 **List or grid.** The **☰ List** and **▦ Grid** buttons above the photos change the view. In the grid, only thumbnails appear, with the file name and the labels (B&W, search relevance). To read the description, hover over a thumbnail or open the record. The slider next to the buttons sets the thumbnail size, from 80 to 480 pixels. Above the usual size, PhotoDeepView computes sharper thumbnails, once per photo. Multiple selection (Shift or Cmd/Ctrl + click), right-click and the arrow keys work as in the list. Even with thousands of photos, only the visible thumbnails are loaded on screen. A thumbnail never shown before is computed from the original photo, which can take a moment on an external drive or a network share: the photos on screen always come first, and those you only scrolled past are not computed. The mode and size you choose are kept for next time.
 
+**Order.** The list and the grid contain the whole database, with no limit. Records are read only for the rows shown, in batches of 200, and the file state ("Offline", "Missing") is checked only when a row is shown. The drop-down next to **Freeze view** chooses the order: **Capture date** (the default, most recent first; the file date is used if the photo has no capture date), **Folder** (alphabetical by full path) or **Indexing date** (the old order). The choice is remembered. Natural-language search keeps its relevance ranking.
+
 ![Grid view](../images/en/grille.png)
 
 **Right-clicking a photo.** In the list or the grid, right-clicking a photo first offers:
@@ -516,7 +518,7 @@ Turn off the **Natural language** switch to get the classic search. It filters t
 - **Description, keywords, visible elements and chat answers**: type the start of a word. `churc` finds "church".
 - **Several words**: each word must be found in the photo. Example: `beach sunset`, or `2024 dog`.
 - Accents and capitals do not matter.
-- The number of photos found appears under the field. The list shows at most 2,000 photos, most recently indexed first. If there are more, the message invites you to refine the search.
+- The number of photos found appears under the field. The list contains all the photos found, with no limit: records are read only for the rows shown, in batches of 200.
 - The **✕** button in the field clears the search and shows the whole database again. An empty field also shows the whole database.
 
 In natural language, the search only starts with **Enter** or the **Search** button, because it puts the AI models to work. Emptying the field shows the whole database again.
@@ -1261,6 +1263,13 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
 - The list of files no longer indexed in the open database.
 - **Remove from list**: the file will be indexed again at the next indexing.
 - **Add files…**: excludes files without going through the main list.
+
+*Indexing rules (since 2.11.0).* This tab also sets which files indexing skips on its own. The rules are on by default and you have the last word:
+- **Ignored folders**: a list of folder names, one per line, case-insensitive. A folder with one of these names is ignored with all its content. Default list: node_modules, bower_components, .git, .svn, .hg, __pycache__, site-packages, .venv, venv, Program Files, Program Files (x86), ProgramData, Windows, AppData, $RECYCLE.BIN, System Volume Information, .Trash, .Trashes, .cache, Caches. The **Restore the default list** button brings it back.
+- **Ignore software folders (containing an .exe, a .dll…) and .app bundles**: a folder containing .exe, .dll, .so, .dylib, .jar, .msi or .sys files is skipped with its subfolders, because its images are icons, buttons or interface backgrounds.
+- **Ignore images smaller than … pixels**: the value applies to the longest side (300 by default, 0 for no limit). RAW files are never skipped for their size, and an image whose size is unknown is kept.
+- The photo folder you choose is never ignored itself, only its subfolders. Folder watching follows the same rules. At the end of indexing, the status line says how many images were skipped as too small.
+- **After saving, look for already indexed photos that these rules exclude (offered for the trash)**: after the settings are saved, PhotoDeepView counts them and asks before moving them to the PhotoDeepView trash. They leave the list and can be restored during the trash period; the files are never touched.
 
 ## 11. Supported formats
 

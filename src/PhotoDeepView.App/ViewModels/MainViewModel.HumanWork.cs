@@ -139,7 +139,7 @@ public partial class MainViewModel
     private int TrashPhotos(PhotoDatabase db, IReadOnlyCollection<long> ids, string reason)
     {
         var count = db.MoveToTrash(ids, reason);
-        foreach (var item in Results.Where(r => ids.Contains(r.Photo.Id)).ToList()) Results.Remove(item);
+        foreach (var item in Results.Where(r => ids.Contains(r.PhotoId)).ToList()) Results.Remove(item);
         if (SelectedItem is not null && ids.Contains(SelectedItem.Photo.Id)) SelectedItem = null;
         return count;
     }

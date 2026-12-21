@@ -432,4 +432,17 @@
   <data name="SettingsQuickPassThreads" xml:space="preserve"><value>Cores used by the quick pass</value></data>
   <data name="DescribeFirstMenu" xml:space="preserve"><value>Describe first</value></data>
   <data name="CompareDescriptionsMenu" xml:space="preserve"><value>Compare with the current model…</value></data>
+  <data name="ResultsOrderTip" xml:space="preserve"><value>List order. Natural-language search keeps its relevance ranking.</value></data>
+  <data name="SettingsRulesTitle" xml:space="preserve"><value>Files ignored by indexing</value></data>
+  <data name="SettingsRulesHelp" xml:space="preserve"><value>These rules avoid indexing what is not a photo: icons, buttons and interface backgrounds of software, development folders. The photo folder you chose is never ignored itself, only its subfolders. RAW files are never skipped for their size.</value></data>
+  <data name="SettingsExcludedFolders" xml:space="preserve"><value>Ignored folders, with all their content (one name per line, case does not matter):</value></data>
+  <data name="SettingsExcludedFoldersReset" xml:space="preserve"><value>Restore the default list</value></data>
+  <data name="SettingsSkipSoftwareFolders" xml:space="preserve"><value>Ignore software folders (containing an .exe, a .dll…) and .app bundles</value></data>
+  <data name="SettingsMinImageSide" xml:space="preserve"><value>Ignore images smaller than (pixels, longest side; 0 = no limit):</value></data>
+  <data name="SettingsRulesCleanup" xml:space="preserve"><value>After saving, look for already indexed photos that these rules exclude (offered for the trash)</value></data>
+  <data name="RulesCleanupTitle" xml:space="preserve"><value>Photos excluded by the rules</value></data>
+  <data name="RulesCleanupMessage" xml:space="preserve"><value>{0} already indexed photo(s) are now excluded by the indexing rules (ignored folder, software folder or image too small).</value></data>
+  <data name="RulesCleanupDetail" xml:space="preserve"><value>They will go to the PhotoDeepView trash: removed from the list, restorable during the trash period. The files are never touched.</value></data>
+  <data name="RulesCleanupAction" xml:space="preserve"><value>Move to the trash</value></data>
+  <data name="RulesCleanupNone" xml:space="preserve"><value>No photo in the database is excluded by the indexing rules.</value></data>
 </root>

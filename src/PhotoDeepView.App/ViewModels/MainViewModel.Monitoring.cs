@@ -182,7 +182,7 @@ public partial class MainViewModel
     /// Refait la liste (même recherche, mêmes filtres) sans toucher à la fiche affichée : la photo sélectionnée reste
     /// sélectionnée et une modification en cours dans sa fiche n'est pas perdue.
     /// </summary>
-    private void RefreshKeepingSelection()
+    internal void RefreshKeepingSelection()
     {
         var selected = SelectedItem;
         _pendingNew.Clear();
@@ -192,7 +192,7 @@ public partial class MainViewModel
         {
             ReapplyLocationFilter();
             if (selected is null) return;
-            var again = Results.FirstOrDefault(r => r.Photo.Id == selected.Photo.Id);
+            var again = Results.FirstOrDefault(r => r.PhotoId == selected.Photo.Id);
             if (again is null)
             {
                 // Sortie des 2000 photos affichées : gardée en tête pour ne pas perdre la fiche en cours.

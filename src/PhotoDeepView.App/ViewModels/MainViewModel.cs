@@ -128,7 +128,6 @@ public partial class MainViewModel : ViewModelBase
         if (databaseError is null)
         {
             RefreshLocations();
-            Results.CollectionChanged += (_, _) => ScheduleFileBadges();
             ShowKeywordResults(); // affiche les photos déjà indexées
             StartHousekeeping();
         }
@@ -417,7 +416,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;
 
-    public ObservableCollection<PhotoItemViewModel> Results { get; } = [];
+    public PhotoList Results { get; } = new();
 
     [ObservableProperty]
     public partial PhotoItemViewModel? SelectedItem { get; set; }
@@ -586,7 +585,7 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Sélectionne une photo par son identifiant (utilisé par le chat quand un nom de fichier est cité).</summary>
     private Task SelectPhotoAsync(long id)
     {
-        var item = Results.FirstOrDefault(p => p.Photo.Id == id);
+        var item = Results.FirstOrDefault(p => p.PhotoId == id);
         if (item is null)
         {
             using var db = new PhotoDatabase(DatabasePath);
@@ -607,13 +606,14 @@ public partial class MainViewModel : ViewModelBase
     {
         var folders = PhotoFolders.Select(f => f.ToSetting()).ToList();
         var missing = PhotoFolders.Where(f => f.Missing).Select(f => f.Path).ToList();
-        return RunIndexingAsync(L.F("Indexation de {0} dossier(s)", folders.Count), token => PhotoScanner.ScanAll(folders, token), missing);
+        return RunIndexingAsync(L.F("Indexation de {0} dossier(s)", folders.Count), token => PhotoScanner.ScanAll(folders, token, Settings.ScanRules), missing);
     }
 
     /// <summary>Indexe des photos (un dossier entier, ou les photos signalées par la surveillance des dossiers).</summary>
     private async Task RunIndexingAsync(string title, Func<CancellationToken, IEnumerable<string>> paths, IReadOnlyList<string> missing)
     {
         var token = BeginTask(title, 0);
+        _skippedByRules = 0;
         var counts = (Errors: 0, Done: 0);
         try
         {
@@ -662,6 +662,7 @@ public partial class MainViewModel : ViewModelBase
                 counts = await IndexPathsAsync(title, paths(token), counts, token);
             }
             var note = missing.Count == 0 ? string.Empty : L.F(" Dossier(s) introuvable(s), ignoré(s) : {0}.", string.Join(", ", missing));
+            if (_skippedByRules > 0) note += L.F(" {0} image(s) trop petite(s) ignorée(s) (Paramètres › Exclusions).", _skippedByRules);
             Status = L.F("Terminé. {0} erreur(s).{1} Base : {2}", counts.Errors, note, DatabasePath);
             await PrepareSemanticSearchCoreAsync(L.F("Terminé. {0} erreur(s).{1} ", counts.Errors, note), token);
         }
@@ -688,6 +689,9 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Photos traitées par l'indexation en cours (pour le message d'arrêt).</summary>
     private int _indexedSoFar;
 
+    /// <summary>2.11 : images écartées par les règles pendant l'indexation en cours (trop petites).</summary>
+    private int _skippedByRules;
+
     /// <summary>
     /// Cœur de l'indexation, dans une tâche de fond déjà commencée : un pipeline par serveur d'IA, la liste mise à jour
     /// au fil de l'eau. Renvoie le nombre d'erreurs et de photos traitées.
@@ -708,6 +712,9 @@ public partial class MainViewModel : ViewModelBase
             // Un pipeline par serveur d'IA (chacun sa connexion à la base) ; sans IA, un seul suffit.
             using var servers = new VisionWorkerSet(ai ? Settings.BackgroundVisionServers : [Settings.Vision]);
             var workers = new List<IndexingPipeline>();
+            // 2.11 : dossiers ignorés et images trop petites (Paramètres › Exclusions), un vérificateur pour tous les pipelines.
+            var rules = Settings.ScanRules;
+            var ruleChecker = rules.CheckerFor(PhotoFolderPaths);
             // Sans IA (passe rapide), plusieurs photos à la fois sur cet ordinateur (2.5) : un pipeline par photo
             // traitée en même temps, chacun avec sa connexion à la base. Avec IA, un pipeline par serveur.
             var slots = ai ? servers.Servers : Enumerable.Repeat(servers.Servers[0], Settings.EffectiveQuickPassThreads).ToList();
@@ -722,6 +729,8 @@ public partial class MainViewModel : ViewModelBase
                     AnalyzeContent = ai && Settings.AnalyzeContentDuringIndexing,
                     Fingerprinter = new Core.Duplicates.VisualFingerprinter(),
                     FaceDetector = Settings.DetectFacesDuringIndexing ? Core.Faces.FaceAnalyzer.Shared : null,
+                    Rules = rules,
+                    RuleChecker = ruleChecker,
                 });
             }
             TaskTitle = title + (ai ? servers.Summary : workers.Count > 1 ? L.F(" — {0} photos à la fois", workers.Count) : string.Empty);
@@ -744,7 +753,14 @@ public partial class MainViewModel : ViewModelBase
                 if (p.PhotoId is { } id) ShowIndexedPhoto(id);
             });
             var activity = StartMonitoring(workers.Select(w => w.ServerName));
-            await IndexingPipeline.RunParallelAsync(workers, paths, progress, token, _pause, activity);
+            try
+            {
+                await IndexingPipeline.RunParallelAsync(workers, paths, progress, token, _pause, activity);
+            }
+            finally
+            {
+                _skippedByRules += workers.Sum(w => w.SkippedByRules);
+            }
             return (counts.Errors + errors, counts.Done + done);
         }
         finally
@@ -791,7 +807,7 @@ public partial class MainViewModel : ViewModelBase
     /// 2.10.3 : regroupées toutes les 0,4 s et lues dans la base hors du fil de l'interface ; avec plusieurs photos
     /// traitées à la fois, une lecture par photo sur ce fil faisait « mouliner » la fenêtre.
     /// </summary>
-    private void ShowIndexedPhoto(long id)
+    internal void ShowIndexedPhoto(long id)
     {
         if (HoldIndexedPhoto(id)) return; // liste figée : « N nouvelles images »
         _indexedToShow.Add(id);
@@ -800,7 +816,7 @@ public partial class MainViewModel : ViewModelBase
         Avalonia.Threading.DispatcherTimer.RunOnce(() => _ = FlushIndexedPhotosAsync(), TimeSpan.FromMilliseconds(400));
     }
 
-    private async Task FlushIndexedPhotosAsync()
+    internal async Task FlushIndexedPhotosAsync()
     {
         var ids = _indexedToShow.Distinct().ToList();
         _indexedToShow.Clear();
@@ -828,12 +844,14 @@ public partial class MainViewModel : ViewModelBase
             var positions = new Dictionary<long, int>(wanted.Count);
             for (var i = 0; i < Results.Count && positions.Count < wanted.Count; i++)
             {
-                if (wanted.Contains(Results[i].Photo.Id)) positions.TryAdd(Results[i].Photo.Id, i);
+                if (wanted.Contains(Results[i].PhotoId)) positions.TryAdd(Results[i].PhotoId, i);
             }
             // 2.10.5 : un gros groupe de nouvelles photos n'est pas inséré une à une en tête d'une liste de 100 000
             // lignes (chaque insertion décale toute la liste et redessine) : il passe par « N nouvelles images ».
             var fresh = photos.Count(p => !positions.ContainsKey(p.Id));
-            if (fresh > MaxInsertedPerBatch)
+            // 2.11 : liste triée autrement que par date d'indexation : une nouvelle photo n'a pas sa place en tête, la liste
+            // est refaite (au plus toutes les 10 s) pour la mettre à sa place.
+            if (fresh > MaxInsertedPerBatch || (fresh > 0 && ResultsOrder != ResultsOrder.IndexedDesc))
             {
                 foreach (var photo in photos.Where(p => !positions.ContainsKey(p.Id))) _pendingNew.Add(photo.Id);
                 photos = photos.Where(p => positions.ContainsKey(p.Id)).ToList();
@@ -847,7 +865,7 @@ public partial class MainViewModel : ViewModelBase
             {
                 var item = new PhotoItemViewModel(photo);
                 if (positions.TryGetValue(photo.Id, out var index) && index + inserted < Results.Count
-                    && Results[index + inserted].Photo.Id == photo.Id)
+                    && Results[index + inserted].PhotoId == photo.Id)
                 {
                     if (ReferenceEquals(Results[index + inserted], SelectedItem)) continue;
                     Results[index + inserted] = item;
@@ -1055,7 +1073,7 @@ public partial class MainViewModel : ViewModelBase
         // Connexion propre : la tâche de fond utilise la sienne sur un autre fil.
         PhotoRecord? photo;
         using (var db = new PhotoDatabase(DatabasePath)) photo = db.GetById(id);
-        var index = Results.ToList().FindIndex(i => i.Photo.Id == id);
+        var index = Results.ToList().FindIndex(i => i.PhotoId == id);
         if (photo is null || index < 0) return;
         if (id == selectedId)
         {
@@ -1496,7 +1514,11 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Recherche classique : toutes les photos qui contiennent tous les mots saisis.</summary>
+    /// <summary>
+    /// Recherche classique : toutes les photos qui contiennent tous les mots saisis (champ vide : toute la base).
+    /// 2.11 : plus de limite à 2000 photos. Les identifiants de toutes les photos sont lus d'un coup (rapide), dans
+    /// l'ordre choisi ; les fiches ne sont lues que pour les lignes affichées, par paquets de 200.
+    /// </summary>
     private void ShowKeywordResults()
     {
         _lastSearch = null; // le curseur de précision ne concerne plus ces résultats
@@ -1513,22 +1535,19 @@ public partial class MainViewModel : ViewModelBase
         }
 
         var scope = CurrentLocationScope;
+        IReadOnlyList<long> ids;
         using (var db = new PhotoDatabase(DatabasePath))
         {
-            foreach (var photo in db.Search(SearchText, scope: scope, tech: ActiveAdvancedFilter))
-            {
-                Results.Add(new PhotoItemViewModel(photo));
-            }
-            var total = Results.Count < PhotoDatabase.SearchLimit ? Results.Count : db.CountSearch(SearchText, scope, ActiveAdvancedFilter);
-            var empty = string.IsNullOrWhiteSpace(SearchText);
-            SearchSummary = total == 0
-                ? (scope is not null ? L.T("Aucune photo dans les emplacements cochés.")
-                    : empty ? L.T("La base est vide : lancez une indexation.") : L.T("Aucune photo ne correspond."))
-                : total > Results.Count
-                    ? L.F("{0} photos affichées sur {1} (les plus récemment indexées) : précisez la recherche.", Results.Count, total)
-                    : empty ? (scope is null ? L.F("{0} photo(s) dans la base.", total) : L.F("{0} photo(s) dans les emplacements cochés.", total))
-                    : L.F("{0} photo(s) trouvée(s).", total);
+            ids = db.SearchIds(SearchText, ResultsOrder, scope, ActiveAdvancedFilter);
         }
+        Results.ReplaceAll(PhotoBatch.CreateItems(ids, DatabasePath));
+        var total = ids.Count;
+        var empty = string.IsNullOrWhiteSpace(SearchText);
+        SearchSummary = total == 0
+            ? (scope is not null ? L.T("Aucune photo dans les emplacements cochés.")
+                : empty ? L.T("La base est vide : lancez une indexation.") : L.T("Aucune photo ne correspond."))
+            : empty ? (scope is null ? L.F("{0} photo(s) dans la base.", total) : L.F("{0} photo(s) dans les emplacements cochés.", total))
+            : L.F("{0} photo(s) trouvée(s).", total);
         if (ThumbnailsWanted)
         {
             LoadThumbnails();

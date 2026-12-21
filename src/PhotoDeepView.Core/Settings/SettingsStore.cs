@@ -15,8 +15,14 @@ public sealed class SettingsStore(string filePath)
     public string FilePath { get; } = filePath;
 
     /// <summary>Dossier des données de l'application (base, réglages, vignettes).</summary>
-    public static string DefaultDataFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PhotoDeepView");
+    /// <remarks>
+    /// 2.11 : la variable d'environnement PHOTODEEPVIEW_DATA_FOLDER le remplace. Elle sert aux tests de l'interface, qui
+    /// ne doivent jamais toucher la vraie base ni les vrais réglages de l'ordinateur qui les lance.
+    /// </remarks>
+    public static string DefaultDataFolder { get; } =
+        Environment.GetEnvironmentVariable("PHOTODEEPVIEW_DATA_FOLDER") is { Length: > 0 } custom
+            ? Path.GetFullPath(custom)
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PhotoDeepView");
 
     private readonly object _gate = new();
 
