@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 2.11.0 — Toute la base dans la liste, ordre au choix, fichiers qui ne sont pas des photos ignorés
+
+- **Plus de limite à 2000 photos.** Sans recherche, la liste et la grille ne montraient que les 2000 photos les plus récemment indexées (« 2000 photos affichées sur 70 376 »). Sur une grande base, le défilement ne montrait donc jamais les autres : si les dernières indexées étaient des boutons de logiciels, on ne voyait qu'eux. La liste contient maintenant toute la base ; les fiches ne sont lues que pour les lignes affichées, par paquets de 200, et les fichiers ne sont vérifiés (« Hors ligne », « Introuvable ») qu'à l'affichage.
+- **Ordre au choix**, à côté de « Figer la vue » : date de prise de vue (par défaut, les plus récentes d'abord ; date du fichier si la photo n'en a pas), dossier, ou date d'indexation (l'ordre d'avant). Le choix est gardé ; la recherche en langage naturel garde son classement par pertinence.
+- **Fichiers ignorés par l'indexation** (Paramètres › Exclusions), actifs par défaut et modifiables : dossiers de développement et de système (node_modules, .git, Program Files, AppData…), dossiers de logiciels (qui contiennent un .exe ou une .dll, et paquets .app) et images de moins de 300 pixels de côté (les RAW ne sont jamais écartés pour leur taille). Le dossier de photos choisi n'est jamais ignoré lui-même. La surveillance des dossiers suit les mêmes règles.
+- Pour les photos déjà indexées, la case **Après l'enregistrement, chercher les photos déjà indexées que ces règles écartent** les propose pour la corbeille (restaurables ; les fichiers ne sont jamais touchés).
+- **Tests de l'interface** : un nouveau projet de tests ouvre la vraie fenêtre principale sans écran et vérifie le défilement jusqu'à la dernière photo (liste et grille), les vignettes après défilement, l'ordre, et la liste pendant l'indexation (sélection et fiche en cours gardées, « Figer la vue »). Ils tournent dans la CI à chaque PR.
+
 ## 2.10.15 — La liste suit l'indexation quand « Figer la vue » est décochée
 
 - Depuis la 2.10.5, quand plus de 50 nouvelles photos arrivaient d'un coup pendant l'indexation, elles n'étaient qu'annoncées par « N nouvelle(s) image(s) : afficher », même avec « Figer la vue » décochée. Pendant une première indexation, presque tous les groupes dépassent 50 photos : la liste restait sur les photos du début et semblait figée, même en la faisant défiler. Maintenant, sans « Figer la vue », la liste est refaite d'un coup, au plus toutes les 10 secondes (même recherche, mêmes filtres). La photo sélectionnée reste sélectionnée et une modification en cours dans sa fiche n'est pas perdue. Le bouton « N nouvelle(s) image(s) » ne sert plus qu'avec « Figer la vue » cochée.

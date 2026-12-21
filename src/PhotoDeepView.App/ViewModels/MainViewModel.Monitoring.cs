@@ -182,7 +182,7 @@ public partial class MainViewModel
     /// Refait la liste (même recherche, mêmes filtres) sans toucher à la fiche affichée : la photo sélectionnée reste
     /// sélectionnée et une modification en cours dans sa fiche n'est pas perdue.
     /// </summary>
-    private void RefreshKeepingSelection()
+    internal void RefreshKeepingSelection()
     {
         var selected = SelectedItem;
         _pendingNew.Clear();

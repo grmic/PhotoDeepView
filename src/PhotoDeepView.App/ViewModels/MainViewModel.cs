@@ -807,7 +807,7 @@ public partial class MainViewModel : ViewModelBase
     /// 2.10.3 : regroupées toutes les 0,4 s et lues dans la base hors du fil de l'interface ; avec plusieurs photos
     /// traitées à la fois, une lecture par photo sur ce fil faisait « mouliner » la fenêtre.
     /// </summary>
-    private void ShowIndexedPhoto(long id)
+    internal void ShowIndexedPhoto(long id)
     {
         if (HoldIndexedPhoto(id)) return; // liste figée : « N nouvelles images »
         _indexedToShow.Add(id);
@@ -816,7 +816,7 @@ public partial class MainViewModel : ViewModelBase
         Avalonia.Threading.DispatcherTimer.RunOnce(() => _ = FlushIndexedPhotosAsync(), TimeSpan.FromMilliseconds(400));
     }
 
-    private async Task FlushIndexedPhotosAsync()
+    internal async Task FlushIndexedPhotosAsync()
     {
         var ids = _indexedToShow.Distinct().ToList();
         _indexedToShow.Clear();

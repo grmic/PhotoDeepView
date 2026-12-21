@@ -39,4 +39,8 @@
   <ItemGroup>
     <ProjectReference Include="..\PhotoDeepView.Core\PhotoDeepView.Core.csproj" />
   </ItemGroup>
+  <!-- 2.11 : tests de l'interface (fenêtre réelle, sans écran). -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="PhotoDeepView.App.Tests" />
+  </ItemGroup>
 </Project>
