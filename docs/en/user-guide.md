@@ -808,6 +808,12 @@ It is only a suggestion. For each group:
 - **Show in the list** shows the photos of the group in the main window, to compare them and open their record.
 - **Remove the others from the index…** keeps the suggested photo and removes the others from the database, after confirmation. They are added to the exclusions (section 8), so they do not come back at the next indexing.
 
+**Tight groups.** Each group only holds photos close to the group's reference photo, not just neighbours of neighbours. A burst covers at most 30 seconds.
+
+**A window that stays light.** Only the groups visible on screen load their thumbnails, and at most 40 photos are shown per group. **Show in the list** shows them all in the main window.
+
+**"Indexed several times" groups.** On Windows and macOS, the same file may have been indexed twice because its path was written with different capitals (for example `D:\Photos` and `d:\photos`). It is not a copy on disk: there is a single file, with two records in the index. For these groups, **Remove the others from the index…** does not add an exclusion, otherwise the file itself would be excluded. The **Clean up photos indexed several times…** button handles all these groups at once: the extra records go to the trash (they can be restored), without excluding the file, and the most complete record is kept. Since version 2.10.13, indexing no longer creates such duplicates.
+
 To find photos that look alike without being the same picture (same place, same light, same mood), use [search by image](#3b-searching-by-image) instead.
 
 **No file is ever deleted or moved.** To really delete a duplicate from the disk, do it yourself in the Finder, Explorer or Lightroom.

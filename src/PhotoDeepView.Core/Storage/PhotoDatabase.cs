@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 31;
+    public const int SchemaVersion = 32;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -567,6 +567,13 @@ public sealed partial class PhotoDatabase : IDisposable
                     checked_utc  TEXT NOT NULL
                 );
                 """, tx);
+        }
+
+        if (current < 32)
+        {
+            // 2.10.13 : sous Windows et macOS, « D:\Photos\a.jpg » et « d:\photos\a.jpg » sont le même fichier. Index pour
+            // le retrouver sans tenir compte de la casse, et ne plus l'indexer deux fois.
+            Execute("CREATE INDEX IF NOT EXISTS ix_photos_path_nocase ON photos(path COLLATE NOCASE);", tx);
         }
 
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
@@ -1509,6 +1516,30 @@ public sealed partial class PhotoDatabase : IDisposable
     }
 
     public PhotoRecord? GetByPath(string path) => QueryPhotos("WHERE path = $p", ("$p", path)).FirstOrDefault();
+
+    /// <summary>
+    /// Comme <see cref="GetByPath"/>, mais sans tenir compte de la casse (ASCII) quand le système de fichiers l'ignore
+    /// (Windows, macOS) : le même fichier, vu sous un chemin écrit autrement, garde sa fiche au lieu d'en recevoir une seconde.
+    /// </summary>
+    public PhotoRecord? FindByPath(string path, bool ignoreCase)
+    {
+        if (GetByPath(path) is { } exact) return exact;
+        return ignoreCase
+            ? QueryPhotos("WHERE path = $p COLLATE NOCASE ORDER BY id LIMIT 1", ("$p", path)).FirstOrDefault()
+            : null;
+    }
+
+    /// <summary>Le système de fichiers ignore la casse des noms (Windows, macOS par défaut).</summary>
+    public static bool CaseInsensitiveFileSystem => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+
+    /// <summary>Plusieurs fiches d'un coup (l'ordre n'est pas garanti ; les identifiants inconnus sont ignorés).</summary>
+    public IReadOnlyList<PhotoRecord> GetByIds(IReadOnlyList<long> ids)
+    {
+        var result = new List<PhotoRecord>(ids.Count);
+        foreach (var chunk in ids.Distinct().Chunk(500))
+            result.AddRange(QueryPhotos($"WHERE id IN ({string.Join(",", chunk.Select(i => i.ToString(CultureInfo.InvariantCulture)))})"));
+        return result;
+    }
 
     /// <summary>Une photo déjà décrite qui a la même empreinte (photo déplacée ou dupliquée).</summary>
     public PhotoRecord? FindDescribedBySha256(string sha256) =>

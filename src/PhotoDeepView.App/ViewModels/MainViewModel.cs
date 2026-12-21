@@ -1099,9 +1099,17 @@ public partial class MainViewModel : ViewModelBase
     /// Retire de l'index des photos par leur identifiant et les exclut des prochaines indexations.
     /// La base seulement : les fichiers ne sont jamais touchés.
     /// </summary>
-    public int RemoveFromIndex(IReadOnlyList<long> ids)
+    public int RemoveFromIndex(IReadOnlyList<long> ids, bool exclude = true)
     {
         using var db = new PhotoDatabase(DatabasePath);
+        if (!exclude)
+        {
+            // 2.10.13 : fiche en double d'un fichier indexé sous un chemin écrit autrement. L'exclure exclurait aussi
+            // l'autre fiche (les exclusions ignorent la casse) : on la met seulement à la corbeille.
+            var removed = TrashPhotos(db, ids, L.T("Fiche en double du même fichier"));
+            Status = L.F("{0} fiche(s) en double mise(s) à la corbeille. Chaque fichier reste indexé une fois ; les fichiers n'ont pas été touchés.", removed);
+            return removed;
+        }
         var paths = ids.Select(id => db.GetById(id)?.Path).Where(p => p is not null).Select(p => p!).ToList();
         db.AddExclusions(paths);
         var deleted = TrashPhotos(db, ids, L.T("Retirée et exclue"));

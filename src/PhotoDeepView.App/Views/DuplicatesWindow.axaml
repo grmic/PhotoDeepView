@@ -12,18 +12,20 @@
             <TextBlock Text="{x:Static r:Strings.DuplicatesIntro}" TextWrapping="Wrap" Opacity="0.8" />
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Content="{x:Static r:Strings.DuplicatesFixIndexedTwice}" Click="FixIndexedTwice_Click"
+                            IsVisible="{Binding HasIndexedTwice}" IsEnabled="{Binding !IsBusy}" />
                     <Button Content="{x:Static r:Strings.DuplicatesCompute}" Click="Compute_Click"
                             IsVisible="{Binding HasMissing}" IsEnabled="{Binding !Main.IsRunning}" />
-                    <Button Content="{x:Static r:Strings.DuplicatesRefresh}" Click="Refresh_Click" />
+                    <Button Content="{x:Static r:Strings.DuplicatesRefresh}" Click="Refresh_Click" IsEnabled="{Binding !IsBusy}" />
                 </StackPanel>
                 <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
             </DockPanel>
             <TextBlock Text="{Binding MissingText}" IsVisible="{Binding HasMissing}" TextWrapping="Wrap" Opacity="0.8" />
             <TextBlock Text="{Binding Main.TaskHeader}" IsVisible="{Binding Main.IsRunning}" TextWrapping="Wrap" Opacity="0.8" />
         </StackPanel>
-        <ScrollViewer>
-            <ItemsControl ItemsSource="{Binding Groups}">
-                <ItemsControl.ItemTemplate>
+        <!-- 2.10.13 : liste virtualisée, seuls les groupes visibles sont construits et chargent leurs vignettes. -->
+        <ListBox ItemsSource="{Binding Groups}" Background="Transparent" SelectionMode="Single">
+                <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:DuplicateGroupViewModel">
                         <Border BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="0,8,0,12">
                             <StackPanel Spacing="6">
@@ -57,11 +59,11 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <TextBlock Text="{Binding MoreText}" IsVisible="{Binding HasMore}" Opacity="0.7" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+                </ListBox.ItemTemplate>
+        </ListBox>
     </DockPanel>
 </Window>

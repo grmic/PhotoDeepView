@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 2.10.13 — Doublons : mémoire et rapidité sur une grande base
+
+- La fenêtre **Doublons et photos similaires** ne charge plus d'un coup les fiches et les vignettes de toutes les photos : avec 60 000 photos, la mémoire dépassait 20 Go et continuait de grimper, même fenêtre fermée. La liste est maintenant virtualisée (seuls les groupes à l'écran chargent leurs vignettes, 40 au plus par groupe), le calcul se fait en arrière-plan, et tout est arrêté à la fermeture de la fenêtre.
+- Les groupes ne s'enchaînent plus : A proche de B, B proche de C… réunissait des milliers de photos sans rapport. Chaque photo d'un groupe est maintenant proche de la photo de référence du groupe ; une rafale couvre au plus 30 secondes.
+- **Même fichier indexé plusieurs fois** : sous Windows et macOS, un chemin écrit avec d'autres majuscules (« D:\Photos » et « d:\photos ») créait une seconde fiche pour le même fichier. L'indexation retrouve maintenant la fiche existante (schéma 32 : index sans casse sur les chemins), et la fenêtre Doublons signale ces groupes « Indexée plusieurs fois » avec un bouton **Nettoyer les photos indexées plusieurs fois…** (fiches en trop à la corbeille, sans exclusion).
+
 ## 2.10.12 — Personnes : jusqu'à 1000 visages à confirmer à la fois
 
 - Onglet **À confirmer** : le champ **Visages affichés** règle combien de visages sont montrés à la fois, de 20 à 1000 (60 par défaut). Les visages déjà cochés le restent quand la valeur change. **Tout cocher**, Maj+clic et **Oui / Non pour les N cochée(s)** portent sur tous les visages affichés. Le nombre total à confirmer est indiqué à côté (« 60 affichés sur 25 000 »). La valeur est gardée jusqu'à la fermeture de l'application.
