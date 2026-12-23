@@ -445,4 +445,6 @@
   <data name="RulesCleanupDetail" xml:space="preserve"><value>They will go to the PhotoDeepView trash: removed from the list, restorable during the trash period. The files are never touched.</value></data>
   <data name="RulesCleanupAction" xml:space="preserve"><value>Move to the trash</value></data>
   <data name="RulesCleanupNone" xml:space="preserve"><value>No photo in the database is excluded by the indexing rules.</value></data>
+  <data name="SettingsEmbeddedHelp" xml:space="preserve"><value>The model runs inside PhotoDeepView, on this computer: neither LM Studio nor Ollama is needed, and the photos never leave it.</value></data>
+  <data name="SettingsEmbeddedModels" xml:space="preserve"><value>Built-in models…</value></data>
 </root>

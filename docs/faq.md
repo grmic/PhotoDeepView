@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 2.10.2. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 2.12.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -30,10 +30,10 @@ Non. Votre travail humain (noms, corrections, séries, mots-clés, tirages, coll
 ## Confidentialité et sécurité
 
 **Mes photos partent-elles sur Internet ?**
-Non. Les images ne sont envoyées qu'au serveur d'IA que vous avez choisi (LM Studio ou Ollama, sur votre ordinateur ou votre réseau local). Les visages, les doublons et les couleurs sont analysés sur l'ordinateur même, sans modèle d'IA.
+Non. Avec le modèle intégré, les photos ne quittent pas l'ordinateur. Avec LM Studio ou Ollama, les images ne sont envoyées qu'à ce serveur, sur votre ordinateur ou votre réseau local. Les visages, les doublons et les couleurs sont analysés sur l'ordinateur même, sans modèle d'IA.
 
 **PhotoDeepView se connecte-t-il à Internet ?**
-Jamais de lui-même. La seule connexion possible est **Aide › Rechercher une mise à jour…**, quand vous la choisissez : elle lit la liste publique des versions sur GitHub, sans rien envoyer sur vous ni sur vos photos.
+Jamais de lui-même. À part vos serveurs d'IA et les sites web que vous indexez, il ne se connecte que si vous le demandez : **Aide › Rechercher une mise à jour…** (lecture de la liste publique des versions sur GitHub) et le téléchargement d'un modèle intégré depuis Hugging Face. Aucune information sur vous ni sur vos photos n'est envoyée.
 
 **Comment mettre à jour PhotoDeepView ?**
 **Aide › Rechercher une mise à jour…** indique s'il existe une version plus récente et ouvre sa page. Téléchargez-la et remplacez l'ancienne application : vos bases et vos réglages sont gardés.
@@ -48,15 +48,18 @@ PhotoDeepView reconnaît ses propres bases et refuse d'ouvrir tout autre fichier
 Non. Les tirages et les ventes (acheteurs, prix, lieux) restent dans la base, sur votre ordinateur. Ils ne sont écrits ni dans les photos ni ailleurs. À l'export, les prix et les acheteurs ne sortent que si vous cochez exprès l'attribut « Prix et acheteurs des ventes (confidentiel) ».
 
 **La traduction envoie-t-elle mes photos ?**
-Non. Seul le texte de la description est envoyé au serveur d'IA que vous avez configuré (sur votre ordinateur ou votre réseau local) ; aucune image n'est transmise. Les descriptions d'origine ne changent jamais.
+Non. Seul le texte de la description est donné au modèle d'IA que vous avez configuré (modèle intégré, ou serveur sur votre ordinateur ou votre réseau local) ; aucune image n'est transmise. Les descriptions d'origine ne changent jamais.
 
 **Les noms que je donne aux visages sont-ils partagés ?**
 Non. Ils restent dans votre base. Ils ne sont écrits ni dans les photos ni dans Lightroom.
 
 ## Modèles d'IA
 
+**Ai-je encore besoin de LM Studio ?**
+Non. PhotoDeepView peut faire tourner lui-même un modèle : **Fichier › Modèles d'IA intégrés…** ([guide](guide-utilisateur.md#1-bis-les-modèles-dia-intégrés)). LM Studio, Ollama et les serveurs du réseau fonctionnent toujours, si vous les préférez.
+
 **Quel modèle choisir ?**
-Un modèle vision de 7 à 8 milliards de paramètres donne de bonnes descriptions en français : Qwen3-VL 8B (LM Studio) ou Qwen2.5-VL 7B (Ollama). Pour la recherche en langage naturel, prenez bge-m3, en version GGUF dans LM Studio.
+Avec le modèle intégré, suivez le conseil de la fenêtre des modèles : Qwen3-VL 2B (le plus rapide, avec plus d'erreurs de détail), 4B (bon équilibre) ou 8B (le plus juste). Avec un serveur, un modèle vision de 7 à 8 milliards de paramètres donne de bonnes descriptions en français : Qwen3-VL 8B (LM Studio) ou Qwen2.5-VL 7B (Ollama). Pour la recherche en langage naturel, prenez bge-m3 (en version GGUF dans LM Studio).
 
 **L'indexation avec l'IA est longue : comment aller plus vite ?**
 - Gardez le mode **Passe rapide, puis l'IA** (à côté de « Décrire avec l'IA ») : les photos sont cherchables en quelques minutes, et l'IA décrit ensuite en arrière-plan.

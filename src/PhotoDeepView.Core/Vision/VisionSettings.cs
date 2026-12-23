@@ -8,6 +8,9 @@ public enum VisionProvider
 
     /// <summary>API compatible OpenAI (/v1/chat/completions) : LM Studio, llama.cpp, vLLM, LocalAI…</summary>
     OpenAiCompatible,
+
+    /// <summary>2.12 : modèle téléchargé et exécuté par PhotoDeepView, sans serveur (<see cref="Embedded.EmbeddedEngine"/>).</summary>
+    Embedded,
 }
 
 /// <summary>Réglages choisis par l'utilisateur pour le modèle vision.</summary>
@@ -17,6 +20,13 @@ public sealed record VisionSettings
 
     /// <summary>Adresse du serveur, locale ou sur le réseau (ex. http://192.168.1.20:11434).</summary>
     public Uri Endpoint { get; init; } = new("http://localhost:11434");
+
+    /// <summary>« Serveur » du modèle intégré, dans les mesures et les messages.</summary>
+    public const string EmbeddedServerName = "PhotoDeepView";
+
+    /// <summary>Nom du serveur pour l'interface, le journal et les mesures : son adresse, ou PhotoDeepView pour le modèle intégré.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ServerName => Provider == VisionProvider.Embedded ? EmbeddedServerName : Endpoint.Authority;
 
     /// <summary>Nom du modèle, par exemple « qwen2.5vl:7b » ou « gemma3:12b ».</summary>
     public string Model { get; init; } = "qwen2.5vl:7b";

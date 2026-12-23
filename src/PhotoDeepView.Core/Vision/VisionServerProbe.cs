@@ -14,6 +14,10 @@ public static class VisionServerProbe
     public static async Task<IReadOnlyList<string>> ListModelsAsync(HttpClient http, VisionSettings settings,
         CancellationToken cancellationToken = default)
     {
+        if (settings.Provider == VisionProvider.Embedded)
+        {
+            return Embedded.EmbeddedModelManager.Shared.Installed(Embedded.EmbeddedModelKind.Vision).Select(m => m.Id).ToList();
+        }
         var path = settings.Provider == VisionProvider.Ollama ? "api/tags" : "v1/models";
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(settings.Endpoint, path));
         if (!string.IsNullOrWhiteSpace(settings.ApiKey))

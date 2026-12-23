@@ -600,6 +600,9 @@ public partial class MainWindow : Window
         var benchmark = new NativeMenuItem(Strings.MenuBenchmark);
         benchmark.Click += (_, _) => new BenchmarkWindow(Vm,
             ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Path).ToList() ?? []).Show(this);
+        // 2.12 : modèles d'IA téléchargés et exécutés par PhotoDeepView.
+        var embeddedModels = new NativeMenuItem(L.T("Modèles d'IA intégrés…"));
+        embeddedModels.Click += (_, _) => ShowEmbeddedModels();
         var statistics = new NativeMenuItem(Strings.MenuStatistics);
         statistics.Click += (_, _) => RunSafely(() => new StatisticsWindow(Vm.DatabasePath).ShowDialog(this));
         var exportPdf = new NativeMenuItem(Strings.MenuExportPdf);
@@ -650,6 +653,7 @@ public partial class MainWindow : Window
             backup,
             checkFiles,
             trash,
+            embeddedModels,
             settings,
             new NativeMenuItemSeparator(),
             quit,
@@ -708,10 +712,35 @@ public partial class MainWindow : Window
 
     private static KeyModifiers PlatformCommand => OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
 
+    private EmbeddedModelsWindow? _embeddedModelsWindow;
+
+    private void ShowEmbeddedModels()
+    {
+        if (_embeddedModelsWindow is { } open)
+        {
+            open.Activate();
+            return;
+        }
+        _embeddedModelsWindow = new EmbeddedModelsWindow(Vm, Vm.UseEmbeddedModel, () => Vm.EmbeddedModelsInUse);
+        _embeddedModelsWindow.Closed += (_, _) => _embeddedModelsWindow = null;
+        _embeddedModelsWindow.Show(this);
+    }
+
+    /// <summary>2.12 : au tout premier lancement, propose une fois un modèle adapté à l'ordinateur. Rien n'est téléchargé sans clic.</summary>
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (DataContext is MainViewModel vm && vm.ShouldProposeEmbeddedModel())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(ShowEmbeddedModels, Avalonia.Threading.DispatcherPriority.Background);
+        }
+    }
+
     private async Task ShowSettingsAsync()
     {
         var window = new SettingsWindow
         {
+            Main = Vm,
             DataContext = new SettingsViewModel(Vm.Settings, MainViewModel.DataFolder, Vm.DatabasePath, Vm.GetExclusions())
             {
                 CurrentSettings = () => Vm.Settings,

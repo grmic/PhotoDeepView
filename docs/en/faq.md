@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.10.2. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.12.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -30,10 +30,10 @@ No. Your human work (names, corrections, series, keywords, prints, collections�
 ## Privacy and safety
 
 **Do my photos go to the Internet?**
-No. Pictures are only sent to the AI server you chose (LM Studio or Ollama, on your computer or your local network). Faces, duplicates and colours are analysed on the computer itself, without an AI model.
+No. With the built-in model, photos never leave the computer. With LM Studio or Ollama, pictures are only sent to that server, on your computer or your local network. Faces, duplicates and colours are analysed on the computer itself, without an AI model.
 
 **Does PhotoDeepView connect to the Internet?**
-Never on its own. The only possible connection is **Help › Check for updates…**, when you choose it: it reads the public list of versions on GitHub, without sending anything about you or your photos.
+Never on its own. Apart from your AI servers and the websites you index, it only connects when you ask: **Help › Check for updates…** (reads the public list of versions on GitHub) and downloading a built-in model from Hugging Face. No information about you or your photos is sent.
 
 **How do I update PhotoDeepView?**
 **Help › Check for updates…** tells you whether a newer version exists and opens its page. Download it and replace the old application: your databases and settings are kept.
@@ -48,15 +48,18 @@ PhotoDeepView recognises its own databases and refuses to open any other SQLite 
 No. Prints and sales (buyers, prices, places) stay in the database, on your computer. They are not written into the photos or anywhere else. When exporting, prices and buyers are only included if you deliberately tick the "Sale prices and buyers (confidential)" attribute.
 
 **Does translation send my photos?**
-No. Only the description text is sent to the AI server you configured (on your computer or local network); no image is transmitted. Original descriptions never change.
+No. Only the description text is given to the AI model you configured (built-in model, or a server on your computer or local network); no image is transmitted. Original descriptions never change.
 
 **Are the names I give to faces shared?**
 No. They stay in your database. They are written neither to the photos nor to Lightroom.
 
 ## AI models
 
+**Do I still need LM Studio?**
+No. PhotoDeepView can run a model itself: **File › Built-in AI models…** ([user guide](user-guide.md#1a-built-in-ai-models)). LM Studio, Ollama and network servers still work, if you prefer them.
+
 **Which model should I choose?**
-A vision model with 7 to 8 billion parameters gives good descriptions: Qwen3-VL 8B (LM Studio) or Qwen2.5-VL 7B (Ollama). For natural-language search, take bge-m3, in its GGUF version in LM Studio.
+With the built-in model, follow the advice of the models window: Qwen3-VL 2B (the fastest, with more errors in details), 4B (a good balance) or 8B (the most accurate). With a server, a vision model with 7 to 8 billion parameters gives good descriptions: Qwen3-VL 8B (LM Studio) or Qwen2.5-VL 7B (Ollama). For natural-language search, take bge-m3 (in its GGUF version in LM Studio).
 
 **Indexing with AI is slow: how can I speed it up?**
 - Keep the **Quick pass, then AI** mode (next to "Describe with AI"): photos are searchable within minutes, and the AI then describes them afterwards.

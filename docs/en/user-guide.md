@@ -1,12 +1,12 @@
 # PhotoDeepView user guide
 
-*Version 2.10.2. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.12.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
 PhotoDeepView catalogs a personal photo library. It goes through a folder of photos, reads all their metadata, has each picture described by an AI vision model running on your computer or on your network, finds the Lightroom Classic catalogs that contain each photo, and stores everything in a database you can query in plain language.
 
-Nothing leaves your network: no photo is sent to the Internet. Only indexing a website, if you start it, reads pages on the Internet (section 2a); it only downloads.
+Nothing leaves your network: no photo is sent to the Internet. PhotoDeepView connects to the Internet only when you ask: to index a website (section 2a), to download a built-in AI model (section 1a) or to check for updates (section 12). No information about you or your photos is sent.
 
 **Your files are never modified or deleted.** PhotoDeepView reads photos and Lightroom catalogs without ever writing to them. It only writes to its own database.
 
@@ -17,6 +17,7 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
 ## Contents
 
 1. [Before you start](#1-before-you-start)
+   - [Built-in AI models](#1a-built-in-ai-models)
 2. [Indexing a photo folder](#2-indexing-a-photo-folder)
    - [Quick pass, then AI](#quick-pass-then-ai)
    - [AI description priorities](#ai-description-priorities)
@@ -63,16 +64,66 @@ Nothing leaves your network: no photo is sent to the Internet. Only indexing a w
 
 ## 1. Before you start
 
-The easiest way is to follow [Getting started](getting-started.md): downloading the ready-to-use version for Windows or Mac, installing LM Studio, choosing the AI models and the first settings. Installing from the source code is described in [Installing PhotoDeepView](installation.md).
+The easiest way is to follow [Getting started](getting-started.md): downloading the ready-to-use version for Windows or Mac, choosing the AI models and the first settings. Installing from the source code is described in [Installing PhotoDeepView](installation.md).
 
-For descriptions, you need an AI vision model server. Two simple options:
+For descriptions, you need an AI vision model. There are three options:
 
+- **The built-in model** (the simplest): PhotoDeepView runs the model itself, with no other software. See section [1a](#1a-built-in-ai-models).
 - **LM Studio**: load a vision model and start the local server. It listens on port 1234.
 - **Ollama**: install it, then download a vision model, for example `ollama pull qwen2.5vl:7b`. It listens on port 11434.
 
-The server can run on another computer on the local network. Enter its address in the settings (for example `http://192.168.1.20:11434`).
+The server (LM Studio or Ollama) can run on another computer on the local network. Enter its address in the settings (for example `http://192.168.1.20:11434`).
 
-PhotoDeepView also works without an AI server: untick "Describe with AI". Metadata, thumbnails, colour / black-and-white detection and the Lightroom link are then saved without a description.
+PhotoDeepView also works without an AI model: untick "Describe with AI". Metadata, thumbnails, colour / black-and-white detection and the Lightroom link are then saved without a description.
+
+## 1a. Built-in AI models
+
+PhotoDeepView can run an AI model itself. LM Studio and Ollama are then not needed. It is your choice: LM Studio, Ollama and network servers work as before.
+
+**Open the window.** Menu **File › Built-in AI models…**. You can also go through **Settings › AI model**: choose the **Server type** "Built into PhotoDeepView", then click **Built-in models…**. At the very first start of a new installation, the window opens once by itself. Nothing is downloaded without a click from you.
+
+![Built-in AI models](../images/en/modeles-integres.png)
+
+**Choose a model.** The window examines the computer (memory, graphics card) and says which model is advised. Each model has a card with its size, the memory it needs and its licence.
+
+| Model | To download | Memory while working | Good to know |
+|---|---|---|---|
+| **Qwen3-VL 2B** | 1.6 GB | about 2.9 GB | the fastest. Simpler descriptions, with more errors in details: in our tests, its detailed analysis called a moth a "fly" |
+| **Qwen3-VL 4B** | 3.0 GB | about 4.7 GB | a good balance |
+| **Qwen3-VL 8B** | 5.8 GB | about 7.8 GB | the most accurate. Needs a recent Mac or a good graphics card |
+| **bge-m3** | 0.6 GB | about 0.9 GB | for natural-language search |
+
+The Qwen3-VL models are under the Apache 2.0 licence, bge-m3 under the MIT licence.
+
+The advice follows these guidelines:
+
+| Your computer | Advised model |
+|---|---|
+| Apple silicon Mac with 8 GB of memory | 2B |
+| Apple silicon Mac with 16 GB | 4B |
+| Apple silicon Mac with 24 GB or more | 8B |
+| Graphics card with 4 GB of its own memory | 2B |
+| Graphics card with 8 GB | 4B |
+| Graphics card with 12 GB | 8B |
+| No fast graphics card | 2B |
+
+**Download.** Click **Download and use**. The files come from Hugging Face (huggingface.co). Their exact version is fixed and their integrity is checked (SHA-256) before use. Free disk space is checked.
+
+- **Stop** interrupts the download. **Resume download** continues where it stopped.
+- You can close the window: the download continues while PhotoDeepView is open.
+- Models are stored in the `modeles` subfolder of the data folder. **Change folder…** lets you choose another one.
+
+**Use.** **Use this model** selects a model that is already installed. If you opened the window from Settings, then click **Save**. Description and search are independent: description can use the built-in model while search stays on LM Studio, or the reverse. Switching descriptions to the built-in model keeps the search server. Changing the search model means all records are prepared again (section 3).
+
+**Test.** The **Test** button of a description model describes one photo of the database, without saving anything. It shows the time taken and an estimate for 1,000 photos.
+
+**Delete.** **Delete** asks for confirmation, then erases only the model's files.
+
+**Speed.** The model uses the graphics chip on Apple silicon Macs (Metal) and, on Windows, a compatible graphics card (Vulkan). Otherwise the processor works alone, much more slowly. On a 4-core test machine without a graphics card, count about 1.5 minutes per photo with 2B and close to 3 minutes with 4B. So without a graphics card, keep this option for a small library. Speed on Mac and on Windows with a graphics card has not been measured yet: use **Test** to find yours.
+
+**Memory.** The built-in model handles one request at a time. It is loaded at first use and released after 10 minutes without use. Free memory is checked before loading. If there is not enough, a message says so: close LM Studio for example, or take a lighter model. During an indexing, the task then stops and the remaining photos wait for the next one.
+
+**If PhotoDeepView closes by itself.** The model runs inside PhotoDeepView: if the engine crashes, the program closes. At the next start, it does not reload that model on its own. Choose a lighter model, or click **Test** to try again. Indexing resumes where it stopped.
 
 ## 2. Indexing a photo folder
 
@@ -94,7 +145,7 @@ The status line shows the progress, the number of photos processed and the error
 
 **Automatic pause during a search or the chat.** As soon as you start a natural-language search or ask the chat a question, the running task waits after the current photo. The banner says "waiting: your search or the chat goes first". The AI model thus answers your request first, and the task resumes on its own as soon as it is done. You have nothing to do. If the model does not answer in time or the server cannot be reached, the task does not stop: the banner says so, the photo is retried after a short wait (10 seconds, then up to 2 minutes), skipped after three attempts, and the task continues with the next one.
 
-**AI server down.** If LM Studio or Ollama stops responding during indexing (application closed, computer asleep, network down), the photos are not counted as errors. PhotoDeepView checks the server at growing intervals (5 s, 10 s, 20 s, 40 s, 1 min, then every 2 min) and resumes as soon as it responds. An orange banner shows the server, the cause, the duration and the next check, for example "⚠ AI server 192.168.1.20:1234 unreachable for 3 min (Connection refused by the AI server: is LM Studio or Ollama running, with its server started?). New check in 40 s, attempt 5.", then "✓ AI server 192.168.1.20:1234: reconnected.".
+**AI server down.** (This paragraph is about servers, not the built-in model.) If LM Studio or Ollama stops responding during indexing (application closed, computer asleep, network down), the photos are not counted as errors. PhotoDeepView checks the server at growing intervals (5 s, 10 s, 20 s, 40 s, 1 min, then every 2 min) and resumes as soon as it responds. An orange banner shows the server, the cause, the duration and the next check, for example "⚠ AI server 192.168.1.20:1234 unreachable for 3 min (Connection refused by the AI server: is LM Studio or Ollama running, with its server started?). New check in 40 s, attempt 5.", then "✓ AI server 192.168.1.20:1234: reconnected.".
 
 - A busy server (errors 429, 500, 502, 503, 504) gets two more attempts.
 - A timeout while the server is responding remains an error for that photo only (the model is too slow).
@@ -286,7 +337,7 @@ Changing notch does not run the search again (except the AI review, once): the r
 
 **Quality depends on the embedding model.** Choose a **multilingual** model such as **bge-m3**: it understands English and French, so a question in English also finds photos described in French. The **Test** button warns you if a model seems to be English-only.
 
-**What you need: an embedding model.** This small model turns a text into a series of numbers that represents its meaning. **PhotoDeepView never downloads a model itself**: like the vision model, the model must be downloaded and served by **Ollama**, **LM Studio** or another OpenAI-compatible server.
+**What you need: an embedding model.** This small model turns a text into a series of numbers that represents its meaning. It can be the built-in **bge-m3**: download it in **File › Built-in AI models…** (section 1a). It can also be served by **Ollama**, **LM Studio** or another OpenAI-compatible server. In that case, the server downloads the model: a Hugging Face page address is not enough, you must first get the model into the server.
 
 - **Ollama**: `ollama pull bge-m3` (multilingual, recommended).
 - **LM Studio**: in the model search, look for "bge-m3" and download an embedding model (it appears under a name like `text-embedding-bge-m3`). If **Test** says a model does not compute embeddings, LM Studio is loading it as a chat model: take another version, for example the GGUF one.
@@ -299,7 +350,7 @@ Then choose the model in **Settings › Search**:
 
 ![Search settings (French interface)](../images/parametres-recherche.png)
 
-1. Leave **Use the same server as the AI model** ticked, or untick it to enter another server. For example, the vision model can run on Ollama and the embedding model on LM Studio.
+1. Leave **Use the same server as the AI model** ticked, or untick it to enter another server or the built-in model (**Server type** "Built into PhotoDeepView"). For example, the vision model can run on Ollama and the embedding model on LM Studio.
 2. Click **Refresh list**. All the server's models are offered. Those recognised as embedding models are listed first.
 3. Choose the model, or type its exact name, then click **Test**. A message confirms that it works, or explains why not.
 4. Click **Save**.
@@ -1210,9 +1261,12 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
 ![Settings](../images/en/parametres.png)
 
 **AI model**
-- **Server type**: Ollama, or OpenAI-compatible (LM Studio, llama.cpp, vLLM…).
+- **Server type**: Ollama, OpenAI-compatible (LM Studio, llama.cpp, vLLM…) or "Built into PhotoDeepView" (section 1a). With the built-in model there is no address and no key: the **Built-in models…** button opens the models window.
+
+  ![Settings with the built-in model](../images/en/parametres-modele-integre.png)
+
 - **Server address**, and **API key** if your server asks for one.
-- **Model**: choose it from the list of models installed on the server. After changing the address, click **Refresh list**. A message says whether the connection worked.
+- **Model**: choose it from the list of models installed on the server (or on this computer for the built-in model). After changing the address, click **Refresh list**. A message says whether the connection worked.
 - **Description language**: the language in which the model writes descriptions. At first start, it is the interface language. Descriptions already written are not translated: to redo them in the new language, use **Describe again with the current prompt** (section 4). Natural-language search with bge-m3 understands both languages: a question in English also finds photos described in French.
 - **Additional AI servers (parallel processing)**: if another computer on the local network runs Ollama or LM Studio, add it with **Add a server…**.
   - Enter its type, its address (for example `http://192.168.1.30:1234` for LM Studio, `:11434` for Ollama) and its API key if it asks for one.
@@ -1220,6 +1274,7 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
   - During indexing, detailed analysis and new descriptions, photos are shared between all enabled servers, one at a time each. With two servers of the same power, processing goes about twice as fast. The banner shows the number of servers.
   - A server that fails does not block the others: they carry on, and take over the photo it was waiting to process once nothing else is left. Only an error specific to a photo (unreadable image, model too slow for it) counts it as a failure.
   - Search and chat always use the main server. Language, prompts and image size are the same for all.
+  - Extra servers can be added alongside a built-in main model. The built-in model itself cannot be an extra server.
   - Untick **Enabled** to set a server aside without deleting it.
 - **Size of the image sent to the model**: long side in pixels, 1536 by default, from 512 to 4096. It is used for the description, the chat, the detailed analysis and checking results by looking at the pictures. Larger gives the model more detail, but takes more time and memory. It can also be chosen next to the indexing button (**Image sent:**).
 - **Cores used by the quick pass**: number of photos processed at the same time without AI, half of the cores by default, from 1 to the number of cores of the computer. The new number applies to the next indexing you start, not to the one in progress.
@@ -1290,7 +1345,9 @@ See also the [FAQ](faq.md).
 **Quitting during a task.** You can close PhotoDeepView at any time, even during indexing or an export. The current task is stopped (the photo in progress will be redone next time), then the database is closed cleanly. Closing can take a few seconds: a small "Closing, please wait…" window stays visible until it is done.
 
 - **"Connection failed" in the settings**: check that the AI server is started, that the address and port are right, and that no firewall blocks access from another computer.
-- **"Natural-language search unavailable"**: the embedding model is not downloaded in the server, or the server does not answer. Open **Settings › Search** and click **Test**: the message says what is wrong. Keyword search works in the meantime. If the message mentions a model that is not loaded, see "Model not loaded in LM Studio" in the search section.
+- **"Natural-language search unavailable"**: the embedding model is not downloaded (in the server or in the built-in models), or the server does not answer. Open **Settings › Search** and click **Test**: the message says what is wrong. Keyword search works in the meantime. If the message mentions a model that is not loaded, see "Model not loaded in LM Studio" in the search section.
+- **Message about memory with the built-in model**: close other applications (LM Studio, for example) or choose a lighter model (section 1a).
+- **PhotoDeepView closed while the built-in model was working**: choose a lighter model, or try again with **Test** in **File › Built-in AI models…**.
 - **No Lightroom link**: check the catalog folder, then run indexing again. For a catalog created on the other system, add a drive mapping.
 - **Unexpected error**: it is written to the error log (see below).
 
@@ -1314,7 +1371,7 @@ A few short causes shown on screen:
 
 ### Checking for updates
 
-PhotoDeepView **never** connects to the Internet on its own. To find out whether a newer version exists, choose **Help › Check for updates…**. The software then reads the public list of versions on GitHub, once, without sending any information about you or your photos. It tells you whether you have the latest version, or offers to **open the new version's page** in your browser. Nothing is downloaded or installed automatically: you download the new version yourself, as the first time (see [Getting started](getting-started.md)). Your databases and settings are kept.
+PhotoDeepView **never** connects to the Internet on its own. It does so only when you ask: to index a website, to download a built-in model from Hugging Face or to check for updates. To find out whether a newer version exists, choose **Help › Check for updates…**. The software then reads the public list of versions on GitHub, once, without sending any information about you or your photos. It tells you whether you have the latest version, or offers to **open the new version's page** in your browser. Nothing is downloaded or installed automatically: you download the new version yourself, as the first time (see [Getting started](getting-started.md)). Your databases and settings are kept.
 
 **About.** The **Help › About PhotoDeepView…** menu (and, on macOS, the application menu) shows the name of the software, its version, its author and its licence, with a link to [support my work](support.md). The software's icon, a white moth on ferns, is one of my photos: it is not under a free licence (© Micg, [all rights reserved](../../packaging/icon/LICENSE-ICON.md)).
 

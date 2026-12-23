@@ -445,4 +445,6 @@
   <data name="RulesCleanupDetail" xml:space="preserve"><value>Elles iront à la corbeille de PhotoDeepView : retirées de la liste, restaurables pendant le délai de la corbeille. Les fichiers ne sont jamais touchés.</value></data>
   <data name="RulesCleanupAction" xml:space="preserve"><value>Mettre à la corbeille</value></data>
   <data name="RulesCleanupNone" xml:space="preserve"><value>Aucune photo de la base n'est écartée par les règles d'indexation.</value></data>
+  <data name="SettingsEmbeddedHelp" xml:space="preserve"><value>Le modèle tourne dans PhotoDeepView, sur cet ordinateur : ni LM Studio ni Ollama ne sont nécessaires, et les photos ne le quittent pas.</value></data>
+  <data name="SettingsEmbeddedModels" xml:space="preserve"><value>Modèles intégrés…</value></data>
 </root>

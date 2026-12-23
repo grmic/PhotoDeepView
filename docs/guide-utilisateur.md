@@ -1,10 +1,10 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.10.2. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.12.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
-Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l'indexation d'un site web, si vous la lancez, lit des pages sur Internet (section 2 bis) ; elle ne fait que télécharger.
+Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. PhotoDeepView ne se connecte à Internet que si vous le demandez : pour indexer un site web (section 2 bis), télécharger un modèle d'IA intégré (section 1 bis) ou rechercher une mise à jour (section 12). Aucune information sur vous ni sur vos photos n'est envoyée.
 
 **Vos fichiers ne sont jamais modifiés ni supprimés.** PhotoDeepView lit les photos et les catalogues Lightroom sans jamais y écrire. Il n'écrit que dans sa propre base.
 
@@ -15,6 +15,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
 ## Sommaire
 
 1. [Avant de commencer](#1-avant-de-commencer)
+   - [Les modèles d'IA intégrés](#1-bis-les-modèles-dia-intégrés)
 2. [Indexer un dossier de photos](#2-indexer-un-dossier-de-photos)
    - [Passe rapide, puis l'IA](#passe-rapide-puis-lia)
    - [Priorités de la description par l'IA](#priorités-de-la-description-par-lia)
@@ -61,16 +62,66 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. Seule l
 
 ## 1. Avant de commencer
 
-Le plus simple est de suivre la [Mise en route](mise-en-route.md) : téléchargement de la version prête à l'emploi pour Windows ou Mac, installation de LM Studio, choix des modèles d'IA et premiers réglages. L'installation depuis le code source est décrite dans [Installer PhotoDeepView](installation.md).
+Le plus simple est de suivre la [Mise en route](mise-en-route.md) : téléchargement de la version prête à l'emploi pour Windows ou Mac, choix des modèles d'IA et premiers réglages. L'installation depuis le code source est décrite dans [Installer PhotoDeepView](installation.md).
 
-Pour les descriptions, il faut un serveur de modèle d'IA vision. Deux solutions simples :
+Pour les descriptions, il faut un modèle d'IA vision. Trois solutions, au choix :
 
+- **Le modèle intégré** (la plus simple) : PhotoDeepView fait tourner lui-même le modèle, sans autre logiciel. Voir la section [1 bis](#1-bis-les-modèles-dia-intégrés).
 - **Ollama** : installez-le, puis téléchargez un modèle vision, par exemple `ollama pull qwen2.5vl:7b`. Il écoute sur le port 11434.
 - **LM Studio** : chargez un modèle vision et démarrez le serveur local. Il écoute sur le port 1234.
 
-Le serveur peut tourner sur un autre ordinateur du réseau local. Indiquez alors son adresse dans les paramètres (par exemple `http://192.168.1.20:11434`).
+Le serveur (Ollama ou LM Studio) peut tourner sur un autre ordinateur du réseau local. Indiquez alors son adresse dans les paramètres (par exemple `http://192.168.1.20:11434`).
 
-Sans serveur d'IA, PhotoDeepView fonctionne quand même : décochez « Décrire avec l'IA ». Les métadonnées, les vignettes, la détection couleur / noir et blanc et le lien avec Lightroom sont alors enregistrés sans description.
+Sans modèle d'IA, PhotoDeepView fonctionne quand même : décochez « Décrire avec l'IA ». Les métadonnées, les vignettes, la détection couleur / noir et blanc et le lien avec Lightroom sont alors enregistrés sans description.
+
+## 1 bis. Les modèles d'IA intégrés
+
+PhotoDeepView peut faire tourner lui-même un modèle d'IA. LM Studio et Ollama ne sont alors pas nécessaires. C'est un choix : les serveurs LM Studio, Ollama et ceux du réseau fonctionnent comme avant.
+
+**Ouvrir la fenêtre.** Menu **Fichier › Modèles d'IA intégrés…**. On y accède aussi par **Paramètres › Modèle d'IA** : choisissez le **Type de serveur** « Intégré à PhotoDeepView », puis cliquez sur **Modèles intégrés…**. Au tout premier lancement d'une nouvelle installation, la fenêtre s'ouvre une fois d'elle-même. Rien n'est téléchargé sans un clic de votre part.
+
+![Modèles d'IA intégrés](images/modeles-integres.png)
+
+**Choisir un modèle.** La fenêtre examine l'ordinateur (mémoire, carte graphique) et indique le modèle conseillé. Chaque modèle a sa fiche : taille, mémoire nécessaire et licence.
+
+| Modèle | À télécharger | Mémoire quand il travaille | À savoir |
+|---|---|---|---|
+| **Qwen3-VL 2B** | 1,6 Go | environ 2,9 Go | le plus rapide. Descriptions plus simples, avec plus d'erreurs de détail : dans nos essais, son analyse détaillée a pris un papillon de nuit pour une « mouche » |
+| **Qwen3-VL 4B** | 3,0 Go | environ 4,7 Go | bon équilibre |
+| **Qwen3-VL 8B** | 5,8 Go | environ 7,8 Go | le plus juste. Demande un Mac récent ou une bonne carte graphique |
+| **bge-m3** | 0,6 Go | environ 0,9 Go | pour la recherche en langage naturel |
+
+Les modèles Qwen3-VL sont sous licence Apache 2.0, bge-m3 sous licence MIT.
+
+Le conseil suit ces repères :
+
+| Votre ordinateur | Modèle conseillé |
+|---|---|
+| Mac à puce Apple avec 8 Go de mémoire | 2B |
+| Mac à puce Apple avec 16 Go | 4B |
+| Mac à puce Apple avec 24 Go ou plus | 8B |
+| Carte graphique avec 4 Go de mémoire propre | 2B |
+| Carte graphique avec 8 Go | 4B |
+| Carte graphique avec 12 Go | 8B |
+| Pas de carte graphique rapide | 2B |
+
+**Télécharger.** Cliquez sur **Télécharger et utiliser**. Les fichiers viennent de Hugging Face (huggingface.co). Leur version est fixée et leur intégrité est vérifiée (SHA-256) avant l'emploi. L'espace libre sur le disque est contrôlé.
+
+- **Arrêter** interrompt le téléchargement. **Reprendre le téléchargement** continue là où il s'était arrêté.
+- Vous pouvez fermer la fenêtre : le téléchargement continue tant que PhotoDeepView est ouvert.
+- Les modèles sont rangés dans le sous-dossier `modeles` du dossier des données. **Changer de dossier…** permet d'en choisir un autre.
+
+**Utiliser.** **Utiliser ce modèle** choisit un modèle déjà installé. Si vous avez ouvert la fenêtre depuis les Paramètres, cliquez ensuite sur **Enregistrer**. La description des photos et la recherche sont indépendantes : la description peut utiliser le modèle intégré et la recherche rester sur LM Studio, ou l'inverse. Passer la description au modèle intégré ne change pas le serveur de la recherche. Changer de modèle de recherche oblige à préparer à nouveau toutes les fiches (section 3).
+
+**Tester.** Le bouton **Tester** d'un modèle de description décrit une photo de la base, sans rien enregistrer. Il affiche le temps mis et une estimation pour 1000 photos.
+
+**Supprimer.** **Supprimer** demande une confirmation, puis efface seulement les fichiers du modèle.
+
+**Vitesse.** Le modèle utilise la puce graphique des Mac à puce Apple (Metal) et, sous Windows, une carte graphique compatible (Vulkan). Sinon, le processeur travaille seul, bien plus lentement. Sur une machine d'essai à 4 cœurs sans carte graphique, comptez environ 1 minute 30 par photo avec le 2B et près de 3 minutes avec le 4B. Sans carte graphique, réservez donc cette solution à une petite photothèque. La vitesse sur Mac et sous Windows avec une carte graphique n'a pas encore été mesurée : utilisez **Tester** pour connaître la vôtre.
+
+**Mémoire.** Le modèle intégré traite une seule demande à la fois. Il est chargé à la première utilisation et libéré après 10 minutes sans utilisation. La mémoire libre est vérifiée avant le chargement. Si elle ne suffit pas, un message le dit : fermez par exemple LM Studio, ou prenez un modèle plus léger. Pendant une indexation, la tâche s'arrête alors et les photos restantes attendent la prochaine.
+
+**Si PhotoDeepView se ferme tout seul.** Le modèle tourne dans PhotoDeepView : si le moteur plante, le logiciel se ferme. Au lancement suivant, il ne recharge pas ce modèle de lui-même. Choisissez un modèle plus léger, ou cliquez sur **Tester** pour réessayer. L'indexation reprend là où elle s'était arrêtée.
 
 ## 2. Indexer un dossier de photos
 
@@ -92,7 +143,7 @@ La ligne d'état indique la progression, le nombre de photos traitées et d'erre
 
 **Pause automatique pendant une recherche ou le chat.** Dès que vous lancez une recherche en langage naturel ou posez une question au chat, la tâche en cours se met en attente après la photo en cours. Le bandeau indique « en attente : votre recherche ou le chat passe d'abord ». Le modèle d'IA répond ainsi d'abord à votre demande, et la tâche reprend toute seule dès qu'elle est terminée. Vous n'avez rien à faire. Si le modèle ne répond pas à temps ou si le serveur est injoignable, la tâche ne s'arrête pas : le bandeau l'indique, la photo est réessayée après une courte attente (10 secondes, puis jusqu'à 2 minutes), puis passée après trois essais, et la tâche continue avec la suivante.
 
-**Serveur d'IA en panne.** Si LM Studio ou Ollama ne répond plus pendant l'indexation (application fermée, ordinateur en veille, réseau coupé), les photos ne sont pas comptées en erreur. PhotoDeepView contrôle le serveur à intervalles croissants (5 s, 10 s, 20 s, 40 s, 1 min, puis toutes les 2 min) et reprend dès qu'il répond. Un bandeau orange indique le serveur, la cause, la durée et le prochain contrôle, par exemple « ⚠ Serveur d'IA 192.168.1.20:1234 injoignable depuis 3 min (Connexion refusée par le serveur d'IA : LM Studio ou Ollama est-il lancé, avec le serveur démarré ?). Nouveau contrôle dans 40 s, essai 5. », puis « ✓ Serveur d'IA 192.168.1.20:1234 : reconnecté. ».
+**Serveur d'IA en panne.** (Ce paragraphe concerne les serveurs, pas le modèle intégré.) Si LM Studio ou Ollama ne répond plus pendant l'indexation (application fermée, ordinateur en veille, réseau coupé), les photos ne sont pas comptées en erreur. PhotoDeepView contrôle le serveur à intervalles croissants (5 s, 10 s, 20 s, 40 s, 1 min, puis toutes les 2 min) et reprend dès qu'il répond. Un bandeau orange indique le serveur, la cause, la durée et le prochain contrôle, par exemple « ⚠ Serveur d'IA 192.168.1.20:1234 injoignable depuis 3 min (Connexion refusée par le serveur d'IA : LM Studio ou Ollama est-il lancé, avec le serveur démarré ?). Nouveau contrôle dans 40 s, essai 5. », puis « ✓ Serveur d'IA 192.168.1.20:1234 : reconnecté. ».
 
 - Un serveur occupé (erreurs 429, 500, 502, 503, 504) a droit à deux nouvelles tentatives.
 - Un délai dépassé alors que le serveur répond reste une erreur pour cette photo seulement (le modèle est trop lent).
@@ -283,7 +334,7 @@ Changer de cran ne relance pas la recherche (sauf la relecture par l'IA, une seu
 
 **La qualité dépend du modèle d'embeddings.** Les descriptions sont en français : choisissez un modèle **multilingue**, comme **bge-m3**. Un modèle surtout entraîné sur l'anglais, comme `nomic-embed-text` v1.5, comprend mal le français et classe moins bien. Le bouton **Tester** vous prévient dans ce cas.
 
-**Ce qu'il faut : un modèle d'embeddings.** Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. **PhotoDeepView ne télécharge aucun modèle lui-même** : comme pour le modèle vision, le modèle doit être téléchargé et servi par **Ollama**, **LM Studio** ou un autre serveur compatible OpenAI. Une adresse de page Hugging Face ne suffit donc pas : il faut d'abord récupérer le modèle dans le serveur.
+**Ce qu'il faut : un modèle d'embeddings.** Ce petit modèle transforme un texte en une suite de nombres qui en représente le sens. Il peut s'agir du modèle intégré **bge-m3** : téléchargez-le dans **Fichier › Modèles d'IA intégrés…** (section 1 bis). Il peut aussi être servi par **Ollama**, **LM Studio** ou un autre serveur compatible OpenAI. Dans ce cas, c'est le serveur qui télécharge le modèle : une adresse de page Hugging Face ne suffit pas, il faut d'abord récupérer le modèle dans le serveur.
 
 - **Ollama** : `ollama pull bge-m3` (multilingue, recommandé).
 - **LM Studio** : dans l'onglet de recherche de modèles, cherchez « bge-m3 » et téléchargez un modèle d'embeddings (il apparaît sous un nom comme `text-embedding-bge-m3`). Si **Tester** indique qu'un modèle ne calcule pas d'embeddings, c'est que LM Studio le charge comme un modèle de chat : prenez une autre version, par exemple la version GGUF.
@@ -296,7 +347,7 @@ Ensuite, choisissez le modèle dans **Paramètres › Recherche** :
 
 ![Paramètres de la recherche](images/parametres-recherche.png)
 
-1. Laissez cochée **Utiliser le même serveur que le modèle d'IA**, ou décochez-la pour indiquer un autre serveur. Par exemple, le modèle vision peut tourner sur Ollama et le modèle d'embeddings sur LM Studio.
+1. Laissez cochée **Utiliser le même serveur que le modèle d'IA**, ou décochez-la pour indiquer un autre serveur ou le modèle intégré (**Type de serveur** « Intégré à PhotoDeepView »). Par exemple, le modèle vision peut tourner sur Ollama et le modèle d'embeddings sur LM Studio.
 2. Cliquez sur **Actualiser la liste**. Tous les modèles du serveur sont proposés. Ceux qui sont reconnus comme modèles d'embeddings sont placés en tête : avec LM Studio, ce sont ceux que LM Studio marque comme tels ; avec les autres serveurs, ceux dont le nom l'évoque (« bge », « embed », « e5 »…). Les autres modèles restent dans la liste. Attention : un modèle que LM Studio ne marque pas comme modèle d'embeddings, par exemple une version MLX de bge-m3 comme `bge-m3-8bit`, est chargé comme un modèle de chat et échoue en général (« Failed to load LLM »).
 3. Choisissez le modèle, ou tapez son nom exact dans la case, puis cliquez sur **Tester**. Un message confirme qu'il fonctionne, ou explique pourquoi il ne fonctionne pas (modèle introuvable, modèle de chat au lieu d'un modèle d'embeddings…).
 4. Cliquez sur **Enregistrer**.
@@ -1201,9 +1252,12 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 ![Paramètres](images/parametres.png)
 
 **Modèle d'IA**
-- **Type de serveur** : Ollama, ou compatible OpenAI (LM Studio, llama.cpp, vLLM…).
+- **Type de serveur** : Ollama, compatible OpenAI (LM Studio, llama.cpp, vLLM…) ou « Intégré à PhotoDeepView » (section 1 bis). Avec le modèle intégré, il n'y a ni adresse ni clé : le bouton **Modèles intégrés…** ouvre la fenêtre des modèles.
+
+  ![Paramètres avec le modèle intégré](images/parametres-modele-integre.png)
+
 - **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
-- **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur. Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
+- **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur (ou sur cet ordinateur pour le modèle intégré). Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
 - **Langue des descriptions** : la langue dans laquelle le modèle écrit les descriptions. Au premier lancement, c'est la langue de l'interface. Les descriptions déjà écrites ne sont pas traduites : pour les refaire dans la nouvelle langue, utilisez **Redécrire avec le prompt actuel** (section 4). La recherche en langage naturel avec bge-m3 comprend les deux langues : une question en anglais trouve aussi des photos décrites en français.
 - **Serveurs d'IA supplémentaires (traitement en parallèle)** : si un autre ordinateur du réseau local fait tourner Ollama ou LM Studio, ajoutez-le avec **Ajouter un serveur…**.
   - Indiquez son type, son adresse (par exemple `http://192.168.1.30:1234` pour LM Studio, `:11434` pour Ollama) et sa clé d'API s'il en demande une.
@@ -1211,6 +1265,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
   - Pendant l'indexation, l'analyse détaillée et les nouvelles descriptions, les photos se répartissent entre tous les serveurs activés, une à la fois chacun. Avec deux serveurs de même puissance, le traitement va environ deux fois plus vite. Le bandeau indique le nombre de serveurs.
   - Un serveur en panne ne bloque pas les autres : ils continuent, et reprennent la photo qu'il attendait de traiter quand il n'y a plus rien d'autre à distribuer. Seule une erreur propre à une photo (image illisible, modèle trop lent pour elle) la compte en échec.
   - La recherche et le chat utilisent toujours le serveur principal. La langue, les prompts et la taille d'image sont les mêmes pour tous.
+  - Des serveurs supplémentaires peuvent accompagner un modèle principal intégré. Le modèle intégré, lui, ne peut pas être un serveur supplémentaire.
   - Décochez **Activé** pour mettre un serveur de côté sans le supprimer.
 - **Taille de l'image envoyée au modèle** : côté long en pixels, 1536 par défaut, de 512 à 4096. Elle sert pour la description, le chat, l'analyse détaillée et la vérification des résultats en regardant les images. Plus grand donne plus de détails au modèle, mais prend plus de temps et de mémoire. Ce réglage peut aussi être choisi à côté du bouton d'indexation (**Image envoyée :**).
 - **Cœurs utilisés par la passe rapide** : nombre de photos traitées en même temps sans IA, la moitié des cœurs par défaut, de 1 au nombre de cœurs de l'ordinateur. Le nouveau nombre s'applique à la prochaine indexation lancée, pas à celle en cours.
@@ -1282,7 +1337,9 @@ Voir aussi la [FAQ](faq.md).
 
 
 - **« Échec de la connexion » dans les paramètres** : vérifiez que le serveur d'IA est démarré, que l'adresse et le port sont justes, et qu'aucun pare-feu ne bloque l'accès depuis un autre ordinateur.
-- **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas téléchargé dans le serveur, ou le serveur ne répond pas. Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique le problème. La recherche par mots-clés fonctionne en attendant. Si le message parle d'un modèle non chargé, voyez « Modèle non chargé dans LM Studio » à la section sur la recherche.
+- **« Recherche en langage naturel indisponible »** : le modèle d'embeddings n'est pas téléchargé (dans le serveur ou dans les modèles intégrés), ou le serveur ne répond pas. Ouvrez **Paramètres › Recherche** et cliquez sur **Tester** : le message indique le problème. La recherche par mots-clés fonctionne en attendant. Si le message parle d'un modèle non chargé, voyez « Modèle non chargé dans LM Studio » à la section sur la recherche.
+- **Message sur la mémoire avec le modèle intégré** : fermez d'autres applications (LM Studio, par exemple) ou choisissez un modèle plus léger (section 1 bis).
+- **PhotoDeepView s'est fermé pendant que le modèle intégré travaillait** : choisissez un modèle plus léger, ou réessayez avec **Tester** dans **Fichier › Modèles d'IA intégrés…**.
 - **Aucun lien Lightroom** : vérifiez le dossier des catalogues, puis relancez une indexation. Pour un catalogue créé sur l'autre système, ajoutez une correspondance de disques.
 - **Erreur inattendue** : elle est notée dans le journal des erreurs (voir ci-dessous).
 
@@ -1306,7 +1363,7 @@ Quelques causes courtes affichées à l'écran :
 
 ### Rechercher une mise à jour
 
-PhotoDeepView ne se connecte **jamais** à Internet de lui-même. Pour savoir s'il existe une version plus récente, choisissez **Aide › Rechercher une mise à jour…**. Le logiciel lit alors la liste publique des versions sur GitHub, une seule fois, sans envoyer aucune information sur vous ni sur vos photos. Il indique si vous avez la dernière version, ou propose d'**ouvrir la page de la nouvelle version** dans votre navigateur. Rien n'est téléchargé ni installé automatiquement : vous téléchargez vous-même la nouvelle version, comme la première fois (voir la [Mise en route](mise-en-route.md)). Vos bases et vos réglages sont conservés.
+PhotoDeepView ne se connecte **jamais** à Internet de lui-même. Il ne le fait que lorsque vous le demandez : pour indexer un site web, télécharger un modèle intégré depuis Hugging Face ou rechercher une mise à jour. Pour savoir s'il existe une version plus récente, choisissez **Aide › Rechercher une mise à jour…**. Le logiciel lit alors la liste publique des versions sur GitHub, une seule fois, sans envoyer aucune information sur vous ni sur vos photos. Il indique si vous avez la dernière version, ou propose d'**ouvrir la page de la nouvelle version** dans votre navigateur. Rien n'est téléchargé ni installé automatiquement : vous téléchargez vous-même la nouvelle version, comme la première fois (voir la [Mise en route](mise-en-route.md)). Vos bases et vos réglages sont conservés.
 
 **À propos.** Le menu **Aide › À propos…** (et, sur macOS, le menu de l'application) affiche le nom du logiciel, sa version, son auteur et sa licence, avec un lien pour [soutenir mon travail](soutenir.md). L'icône du logiciel, un papillon blanc sur des fougères, est une de mes photos : elle n'est pas sous licence libre (© Micg, [tous droits réservés](../packaging/icon/LICENSE-ICON.md)).
 

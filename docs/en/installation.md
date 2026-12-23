@@ -1,14 +1,14 @@
 # Installing PhotoDeepView
 
-*Version 2.10.2. Version française : [Installer PhotoDeepView](../installation.md).*
+*Version 2.12.0. Version française : [Installer PhotoDeepView](../installation.md).*
 
 PhotoDeepView runs on **macOS 14 Sonoma or later** (Apple silicon Mac, M1 to M5) and on **Windows 10 or 11** (64-bit).
 
-**The easiest way: the ready-to-use version.** Download the `.exe` file (Windows) or `.zip` file (Mac) from the [Releases](https://github.com/grmic/PhotoDeepView/releases) page and follow [Getting started](getting-started.md), written for non-technical users. Nothing else to install apart from the AI server.
+**The easiest way: the ready-to-use version.** Download the `.exe` file (Windows) or `.zip` file (Mac) from the [Releases](https://github.com/grmic/PhotoDeepView/releases) page and follow [Getting started](getting-started.md), written for non-technical users. Nothing else to install: the built-in AI model is enough (LM Studio and Ollama remain possible).
 
 This page describes the other way: installing PhotoDeepView **from its source code**, with the .NET SDK and Git. It takes about ten minutes the first time and lets you follow the very latest changes.
 
-You also need an **AI model server** for descriptions and natural-language search. It can run on the same computer or on another computer on the local network. See section 3.
+Descriptions and natural-language search also need AI models: the built-in model, or a server on the same computer or on another computer on the local network. See section 3.
 
 ## 1. macOS
 
@@ -58,12 +58,18 @@ You also need an **AI model server** for descriptions and natural-language searc
 
 **Application data**: `%LOCALAPPDATA%\PhotoDeepView\` (for example `C:\Users\you\AppData\Local\PhotoDeepView\`).
 
-## 3. The AI server
+## 3. The AI models
 
-PhotoDeepView needs two models:
+PhotoDeepView uses two models:
 
 - a **vision model**, which describes photos, answers in the chat and analyses content;
 - an **embedding model**, used for natural-language search.
+
+You can choose the built-in model, LM Studio or Ollama.
+
+### The built-in model (the simplest)
+
+Nothing to install. In PhotoDeepView, open **File › Built-in AI models…** and download the advised model, then bge-m3 for search. See the [user guide](user-guide.md#1a-built-in-ai-models). Without a fast graphics card it is very slow: keep it for a small library.
 
 ### LM Studio (recommended on Mac)
 
@@ -94,7 +100,7 @@ Open **File › Settings…** (Cmd/Ctrl + ,):
 - **Description language**: English or French. By default, the language of the interface.
 - **Search**: choose the embedding model (bge-m3) and click **Test**.
 
-Without an AI server, PhotoDeepView still works: untick "Describe with AI". Metadata, thumbnails, duplicates, faces and the Lightroom link are all computed without an AI model.
+Without an AI model, PhotoDeepView still works: untick "Describe with AI". Metadata, thumbnails, duplicates, faces and the Lightroom link are all computed without an AI model.
 
 ## 4. First steps
 
@@ -117,7 +123,7 @@ When a new version changes the database structure, PhotoDeepView first makes a b
 
 ## 6. Building a standalone application
 
-The ready-to-use versions on the [Releases](https://github.com/grmic/PhotoDeepView/releases) page are built automatically by GitHub for each new version (file `.github/workflows/release.yml`): a single `PhotoDeepView.exe` file for Windows and a `PhotoDeepView.app` application for Mac. Before publication, each one runs a self-test that checks the image libraries, the SQLite database, PDF creation and the face models.
+The ready-to-use versions on the [Releases](https://github.com/grmic/PhotoDeepView/releases) page are built automatically by GitHub for each new version (file `.github/workflows/release.yml`): a single `PhotoDeepView.exe` file for Windows and a `PhotoDeepView.app` application for Mac. The built-in model engine (LLamaSharp and llama.cpp) is shipped with the application. Before publication, each one runs a self-test that checks the image libraries, the SQLite database, PDF creation and the face models.
 
 To build a standalone version yourself:
 
@@ -139,9 +145,9 @@ These versions are not signed with a paid certificate: at first start, macOS and
 
 Your photos and your Lightroom catalogs are never touched by PhotoDeepView, neither when installing nor when uninstalling.
 
-## 8. For the curious: no outgoing connection
+## 8. For the curious: connections
 
-At run time, PhotoDeepView only talks to the AI servers you entered. The only exception is **Help › Check for updates…**, and only when you choose it: one read of the public list of versions on GitHub, without any information about you. Faces are analysed on your computer, and the telemetry of ONNX Runtime (the engine of the face models) is turned off at start-up. Only compiling (`dotnet run`, `dotnet build`) may send anonymous statistics, those of the .NET tool and of Avalonia. To turn them off, add these two lines to your profile (`~/.zshrc` on Mac) or set them in the Windows environment variables:
+At run time, PhotoDeepView only talks to the AI servers you entered and the websites you index. Other connections happen only when you ask: **Help › Check for updates…** (one read of the public list of versions on GitHub) and downloading a built-in model from Hugging Face. No information about you or your photos is sent. Faces are analysed on your computer, and the telemetry of ONNX Runtime (the engine of the face models) is turned off at start-up. Only compiling (`dotnet run`, `dotnet build`) may send anonymous statistics, those of the .NET tool and of Avalonia. To turn them off, add these two lines to your profile (`~/.zshrc` on Mac) or set them in the Windows environment variables:
 
 ```bash
 export DOTNET_CLI_TELEMETRY_OPTOUT=1

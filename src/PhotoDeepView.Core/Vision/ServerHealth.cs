@@ -55,10 +55,14 @@ public sealed class ServerHealth
 /// Le serveur d'IA n'a pas répondu pendant toute l'attente permise (Paramètres) : la photo en cours n'est pas comptée
 /// en erreur, elle est reprise par un autre serveur ou à la prochaine indexation.
 /// </summary>
-public sealed class ServerUnavailableException(string server, TimeSpan waited, Exception? inner)
-    : Exception(L.F("Serveur d'IA {0} injoignable depuis {1} min : PhotoDeepView a cessé de l'attendre. Les photos restantes seront traitées à la prochaine indexation.",
-        server, Math.Max(1, (int)Math.Round(waited.TotalMinutes))), inner)
+public sealed class ServerUnavailableException(string server, string message, Exception? inner) : Exception(message, inner)
 {
+    public ServerUnavailableException(string server, TimeSpan waited, Exception? inner)
+        : this(server, L.F("Serveur d'IA {0} injoignable depuis {1} min : PhotoDeepView a cessé de l'attendre. Les photos restantes seront traitées à la prochaine indexation.",
+            server, Math.Max(1, (int)Math.Round(waited.TotalMinutes))), inner)
+    {
+    }
+
     public string Server { get; } = server;
 }
 

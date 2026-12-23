@@ -27,6 +27,18 @@ public partial class SettingsWindow : Window
         }
     }
 
+    /// <summary>2.12 : modèles intégrés. Un modèle choisi là est repris ici, et appliqué seulement avec « Enregistrer ».</summary>
+    private async void EmbeddedModels_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Main is null) return;
+        await new EmbeddedModelsWindow(Main, Vm.UseEmbeddedModel, () => (Vm.IsEmbeddedProvider ? Vm.Model : null, Vm.IsEmbeddingServer ? null : Vm.EmbeddingModel))
+            .ShowDialog(this);
+        Vm.RefreshModelsCommand.Execute(null);
+    }
+
+    /// <summary>Fenêtre principale, pour la fenêtre des modèles intégrés.</summary>
+    public MainViewModel? Main { get; init; }
+
     private void Cancel_Click(object? sender, RoutedEventArgs e) => Close((AppSettings?)null);
 
     private void RemoveExclusions_Click(object? sender, RoutedEventArgs e) =>

@@ -182,6 +182,28 @@ public sealed record AppSettings
     /// <summary>Attente bornée entre 1 minute et 24 heures.</summary>
     public TimeSpan EffectiveServerWait => TimeSpan.FromMinutes(Math.Clamp(ServerWaitMinutes, 1, 24 * 60));
 
+    /// <summary>2.12 : dossier des modèles intégrés ; vide = dans le dossier des données de l'application.</summary>
+    public string EmbeddedModelsFolder { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Réglages avec ce modèle intégré, pour les photos ou pour la recherche selon son genre. Si la recherche utilisait le même
+    /// serveur que le modèle vision, elle garde ce serveur quand le modèle vision change.
+    /// </summary>
+    public AppSettings WithEmbeddedModel(PhotoDeepView.Core.Embedded.EmbeddedModel model)
+    {
+        if (model.Kind == PhotoDeepView.Core.Embedded.EmbeddedModelKind.Embedding)
+        {
+            return this with { Embedding = Embedding with { SameServerAsVision = false, Provider = VisionProvider.Embedded, Model = model.Id } };
+        }
+        var embedding = Embedding.SameServerAsVision && Embedding.Enabled && Vision.Provider != VisionProvider.Embedded
+            ? Embedding.Resolve(Vision) with { SameServerAsVision = false }
+            : Embedding;
+        return this with { Vision = Vision with { Provider = VisionProvider.Embedded, Model = model.Id }, Embedding = embedding };
+    }
+
+    /// <summary>2.12 : la proposition d'installer un modèle intégré, au premier lancement, a déjà été faite.</summary>
+    public bool EmbeddedModelProposed { get; init; }
+
     /// <summary>Consignes données au modèle pour les textes de publication (ton, exposition, mots-dièse à inclure…).</summary>
     public string PublishInstructions { get; init; } = string.Empty;
 
