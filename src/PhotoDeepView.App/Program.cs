@@ -19,7 +19,10 @@ sealed class Program
         Errors.Install();
         if (args.Length > 0 && args[0] == "--self-test") return SelfTest.Run(args.Length > 1 ? args[1] : null);
         UiLanguage.Apply();
-        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        var code = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        // 2.12 : rend la mémoire du modèle intégré avant de quitter (sinon macOS peut signaler un plantage).
+        PhotoDeepView.Core.Embedded.EmbeddedEngine.Shared.Dispose();
+        return code;
     }
 
     // Avalonia configuration, don't remove; also used by visual designer.

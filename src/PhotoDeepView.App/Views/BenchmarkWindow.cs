@@ -53,7 +53,7 @@ public sealed class BenchmarkWindow : Window
         {
             _servers.Children.Add(new CheckBox
             {
-                Content = L.F("{0} · {1}", server.Endpoint.Authority, server.Model),
+                Content = L.F("{0} · {1}", server.ServerName, server.Model),
                 IsChecked = true,
                 Tag = server,
             });
@@ -271,7 +271,7 @@ public sealed class BenchmarkWindow : Window
                 : L.F("{0} · {1} : photo {2} sur {3}\n{4}", p.Server, p.Model, p.Done + 1, p.Total, p.CurrentPath));
             foreach (var server in servers)
             {
-                var name = server.Endpoint.Authority;
+                var name = server.ServerName;
                 var result = await Task.Run(async () =>
                 {
                     using var http = HttpClients.Create(server.Timeout);

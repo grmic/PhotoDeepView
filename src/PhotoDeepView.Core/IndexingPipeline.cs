@@ -55,7 +55,7 @@ public sealed class IndexingPipeline(
     internal bool IsWaitingForServer => visionClient is IServerAware aware && aware.IsWaitingForServer;
 
     /// <summary>Adresse du serveur d'IA (journal des erreurs, vitesse par serveur) ; « local » sans IA.</summary>
-    public string ServerName => visionClient is null ? LocalServer : visionSettings.Endpoint.Authority;
+    public string ServerName => visionClient is null ? LocalServer : visionSettings.ServerName;
 
     /// <summary>Nom du « serveur » quand l'indexation se fait sans IA.</summary>
     public const string LocalServer = "local";

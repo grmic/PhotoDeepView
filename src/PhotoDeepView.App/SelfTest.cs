@@ -59,6 +59,7 @@ internal static class SelfTest
             if (FaceAnalyzer.Shared is not { } analyzer) throw new InvalidOperationException(FaceAnalyzer.UnavailableReason);
             _ = analyzer.AnalyzeAsync(photo).GetAwaiter().GetResult();
         });
+        Check("Moteur du modèle intégré (llama.cpp)", Core.Embedded.NativeRuntime.EnsureReady);
         PhotoDatabase.CloseAll(dbPath);
         try
         {

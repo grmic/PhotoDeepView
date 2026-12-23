@@ -1,5 +1,21 @@
 # Historique des versions
 
+## 2.12.0 — Un modèle d'IA intégré, sans autre logiciel
+
+- PhotoDeepView peut maintenant faire tourner lui-même un modèle d'IA : **LM Studio ou Ollama ne sont plus obligatoires**. Ils fonctionnent comme avant : c'est un choix.
+- Nouvelle fenêtre **Fichier › Modèles d'IA intégrés…** : elle examine l'ordinateur, conseille un modèle, télécharge, teste et supprime. Elle s'ouvre une fois au premier lancement d'une nouvelle installation.
+- Modèles proposés : Qwen3-VL 2B, 4B et 8B pour les descriptions, bge-m3 pour la recherche en langage naturel. Description et recherche se choisissent séparément.
+- Les fichiers viennent de Hugging Face, seulement quand vous le demandez. Leur version est fixée et leur empreinte vérifiée. Un téléchargement interrompu reprend.
+- Puce graphique utilisée sur Mac Apple Silicon (Metal) et sous Windows avec une carte compatible (Vulkan). Avec le processeur seul, c'est très lent : à réserver à une petite photothèque.
+- La mémoire libre est vérifiée avant de charger le modèle, et il est libéré après 10 minutes sans utilisation.
+- Si le moteur fait fermer l'application, le même modèle n'est pas rechargé tout seul au lancement suivant.
+- Moteur livré avec l'application : LLamaSharp et llama.cpp (licence MIT).
+
+## 2.11.1 — La vue liste montre l'information du tri choisi
+
+- En vue liste, sous le nom de chaque photo, une ligne rappelle ce qui sert au tri : la **date de prise de vue** (ou la date du fichier si la photo n'en a pas), le **dossier**, ou la **date d'indexation**, selon l'ordre choisi à côté de « Figer la vue ».
+- La date de première indexation est maintenant gardée dans la base (schéma 33). Pour les photos indexées avant cette version, c'est la date de la dernière mise à jour de leur fiche, la seule connue.
+
 ## 2.11.0 — Toute la base dans la liste, ordre au choix, fichiers qui ne sont pas des photos ignorés
 
 - **Plus de limite à 2000 photos.** Sans recherche, la liste et la grille ne montraient que les 2000 photos les plus récemment indexées (« 2000 photos affichées sur 70 376 »). Sur une grande base, le défilement ne montrait donc jamais les autres : si les dernières indexées étaient des boutons de logiciels, on ne voyait qu'eux. La liste contient maintenant toute la base ; les fiches ne sont lues que pour les lignes affichées, par paquets de 200, et les fichiers ne sont vérifiés (« Hors ligne », « Introuvable ») qu'à l'affichage.

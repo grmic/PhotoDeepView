@@ -1,14 +1,14 @@
 # Installer PhotoDeepView
 
-*Version 2.10.2. English version: [Installing PhotoDeepView](en/installation.md).*
+*Version 2.12.0. English version: [Installing PhotoDeepView](en/installation.md).*
 
 PhotoDeepView fonctionne sur **macOS 14 Sonoma ou plus récent** (Mac à puce Apple, M1 à M5) et sur **Windows 10 ou 11** (64 bits).
 
-**Le plus simple : la version prête à l'emploi.** Téléchargez le fichier `.exe` (Windows) ou `.zip` (Mac) sur la page [Releases](https://github.com/grmic/PhotoDeepView/releases) et suivez le guide [Mise en route](mise-en-route.md), écrit pour les non-informaticiens. Rien d'autre à installer que le serveur d'IA.
+**Le plus simple : la version prête à l'emploi.** Téléchargez le fichier `.exe` (Windows) ou `.zip` (Mac) sur la page [Releases](https://github.com/grmic/PhotoDeepView/releases) et suivez le guide [Mise en route](mise-en-route.md), écrit pour les non-informaticiens. Rien d'autre à installer : le modèle d'IA intégré suffit (LM Studio et Ollama restent possibles).
 
 Cette page décrit l'autre façon : installer PhotoDeepView **depuis son code source**, avec le SDK .NET et Git. Cela prend une dizaine de minutes la première fois et permet de suivre les toutes dernières modifications.
 
-Il faut aussi un **serveur de modèle d'IA** pour les descriptions et la recherche en langage naturel. Il peut tourner sur le même ordinateur ou sur un autre ordinateur du réseau local. Voir la section 3.
+Les descriptions et la recherche en langage naturel demandent aussi des modèles d'IA : le modèle intégré, ou un serveur sur le même ordinateur ou sur un autre ordinateur du réseau local. Voir la section 3.
 
 ## 1. macOS
 
@@ -58,12 +58,18 @@ Il faut aussi un **serveur de modèle d'IA** pour les descriptions et la recherc
 
 **Données de l'application** : `%LOCALAPPDATA%\PhotoDeepView\` (par exemple `C:\Users\vous\AppData\Local\PhotoDeepView\`).
 
-## 3. Le serveur d'IA
+## 3. Les modèles d'IA
 
-PhotoDeepView a besoin de deux modèles :
+PhotoDeepView utilise deux modèles :
 
 - un **modèle vision**, qui décrit les photos, répond dans le chat et analyse le contenu ;
 - un **modèle d'embeddings**, qui sert à la recherche en langage naturel.
+
+Vous avez le choix entre le modèle intégré, LM Studio et Ollama.
+
+### Le modèle intégré (le plus simple)
+
+Rien à installer. Dans PhotoDeepView, ouvrez **Fichier › Modèles d'IA intégrés…** et téléchargez le modèle conseillé, puis bge-m3 pour la recherche. Voir le [guide](guide-utilisateur.md#1-bis-les-modèles-dia-intégrés). Sans carte graphique rapide, il est très lent : réservez-le à une petite photothèque.
 
 ### LM Studio (conseillé sur Mac)
 
@@ -93,7 +99,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,) :
 - **Modèle d'IA** : choisissez le fournisseur (Ollama ou « compatible OpenAI » pour LM Studio), l'adresse (`http://localhost:1234`, ou `http://192.168.1.20:1234` pour un autre ordinateur), puis le modèle. **Tester** vérifie la connexion et liste les modèles disponibles. Vous pouvez ajouter d'autres serveurs du réseau pour aller plus vite (guide, section 10).
 - **Recherche** : choisissez le modèle d'embeddings (bge-m3) et cliquez sur **Tester**.
 
-Sans serveur d'IA, PhotoDeepView fonctionne quand même : décochez « Décrire avec l'IA ». Les métadonnées, les vignettes, les doublons, les visages et le lien avec Lightroom sont tous calculés sans modèle d'IA.
+Sans modèle d'IA, PhotoDeepView fonctionne quand même : décochez « Décrire avec l'IA ». Les métadonnées, les vignettes, les doublons, les visages et le lien avec Lightroom sont tous calculés sans modèle d'IA.
 
 ## 4. Premiers pas
 
@@ -116,7 +122,7 @@ Quand une nouvelle version fait évoluer la base, PhotoDeepView en fait d'abord 
 
 ## 6. Préparer une application autonome
 
-Les versions prêtes à l'emploi de la page [Releases](https://github.com/grmic/PhotoDeepView/releases) sont fabriquées automatiquement par GitHub à chaque nouvelle version (fichier `.github/workflows/release.yml`) : un seul fichier `PhotoDeepView.exe` pour Windows et une application `PhotoDeepView.app` pour Mac. Avant publication, chacune lance un auto-test qui vérifie les bibliothèques d'images, la base SQLite, la création de PDF et les modèles de visages.
+Les versions prêtes à l'emploi de la page [Releases](https://github.com/grmic/PhotoDeepView/releases) sont fabriquées automatiquement par GitHub à chaque nouvelle version (fichier `.github/workflows/release.yml`) : un seul fichier `PhotoDeepView.exe` pour Windows et une application `PhotoDeepView.app` pour Mac. Le moteur du modèle intégré (LLamaSharp et llama.cpp) est livré avec l'application. Avant publication, chacune lance un auto-test qui vérifie les bibliothèques d'images, la base SQLite, la création de PDF et les modèles de visages.
 
 Pour fabriquer vous-même une version autonome :
 
@@ -138,9 +144,9 @@ Ces versions ne sont pas signées par un certificat payant : au premier lancemen
 
 Vos photos et vos catalogues Lightroom ne sont jamais touchés par PhotoDeepView, ni à l'installation ni à la désinstallation.
 
-## 8. Pour les curieux : aucune connexion sortante
+## 8. Pour les curieux : les connexions
 
-À l'exécution, PhotoDeepView ne parle qu'aux serveurs d'IA que vous avez indiqués. La seule exception est **Aide › Rechercher une mise à jour…**, et seulement quand vous la choisissez : une lecture de la liste publique des versions sur GitHub, sans aucune information sur vous. Les visages sont analysés sur votre ordinateur, et la télémétrie d'ONNX Runtime (le moteur des modèles de visages) est coupée dès le lancement. Seule la compilation (`dotnet run`, `dotnet build`) peut envoyer des statistiques anonymes, celles de l'outil .NET et d'Avalonia. Pour les couper, ajoutez ces deux lignes à votre profil (`~/.zshrc` sur Mac) ou définissez-les dans les variables d'environnement de Windows :
+À l'exécution, PhotoDeepView ne parle qu'aux serveurs d'IA que vous avez indiqués et aux sites web que vous indexez. Les autres connexions n'ont lieu que si vous les demandez : **Aide › Rechercher une mise à jour…** (lecture de la liste publique des versions sur GitHub) et le téléchargement d'un modèle intégré depuis Hugging Face. Aucune information sur vous ni sur vos photos n'est envoyée. Les visages sont analysés sur votre ordinateur, et la télémétrie d'ONNX Runtime (le moteur des modèles de visages) est coupée dès le lancement. Seule la compilation (`dotnet run`, `dotnet build`) peut envoyer des statistiques anonymes, celles de l'outil .NET et d'Avalonia. Pour les couper, ajoutez ces deux lignes à votre profil (`~/.zshrc` sur Mac) ou définissez-les dans les variables d'environnement de Windows :
 
 ```bash
 export DOTNET_CLI_TELEMETRY_OPTOUT=1

@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 32;
+    public const int SchemaVersion = 33;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -576,6 +576,14 @@ public sealed partial class PhotoDatabase : IDisposable
             Execute("CREATE INDEX IF NOT EXISTS ix_photos_path_nocase ON photos(path COLLATE NOCASE);", tx);
         }
 
+        if (current < 33)
+        {
+            // 2.11.1 : date de la première indexation, affichée dans la liste triée par date d'indexation. Les photos déjà
+            // en base n'en ont pas : on reprend la date de leur dernière écriture, la meilleure approximation connue.
+            AddColumnIfMissing("photos", "indexed_utc", "TEXT", tx);
+            Execute("UPDATE photos SET indexed_utc = updated_utc WHERE indexed_utc IS NULL;", tx);
+        }
+
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
         if (current >= 1 && Convert.ToInt64(Scalar("PRAGMA application_id;"), CultureInfo.InvariantCulture) == 0)
@@ -760,9 +768,9 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.CommandText = """
             INSERT INTO photos (path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
                                 description, description_language, description_model, description_prompt, described_utc,
-                                status, user_edited, color_mode, updated_utc)
+                                status, user_edited, color_mode, updated_utc, indexed_utc)
             VALUES ($path, $sha, $size, $mod, $taken, $camera, $lat, $lon, $desc, $lang, $model, $prompt, $described,
-                    $status, $edited, $color, $now)
+                    $status, $edited, $color, $now, $now)
             ON CONFLICT(path) DO UPDATE SET
                 sha256 = excluded.sha256, size_bytes = excluded.size_bytes, modified_utc = excluded.modified_utc,
                 taken_at = excluded.taken_at, camera_model = excluded.camera_model,
@@ -1994,7 +2002,7 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.CommandText = $"""
             SELECT id, path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
                    description, description_language, description_model, status, user_edited, color_mode,
-                   description_prompt, described_utc
+                   description_prompt, described_utc, indexed_utc
             FROM photos {where};
             """;
         foreach (var (name, value) in parameters)
@@ -2025,6 +2033,7 @@ public sealed partial class PhotoDatabase : IDisposable
                 ColorMode = (ColorMode)r.GetInt32(14),
                 DescriptionPrompt = r.IsDBNull(15) ? null : r.GetString(15),
                 DescribedUtc = r.IsDBNull(16) ? null : DateTimeOffset.Parse(r.GetString(16), CultureInfo.InvariantCulture),
+                IndexedUtc = r.IsDBNull(17) ? null : DateTimeOffset.Parse(r.GetString(17), CultureInfo.InvariantCulture),
             });
         }
         return list;

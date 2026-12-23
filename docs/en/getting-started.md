@@ -1,18 +1,18 @@
 # Getting started
 
-*For starting with PhotoDeepView without being a computer specialist. Allow about an hour the first time, mostly to download the AI models. Version française : [Mise en route](../mise-en-route.md).*
+*For starting with PhotoDeepView without being a computer specialist. The first time, most of the time goes into downloading the AI models. Version française : [Mise en route](../mise-en-route.md).*
 
 PhotoDeepView organises your photos in a database where you can find them by typing what you are looking for ("a red-haired woman seen from behind"). To understand what is in the pictures, it relies on an **artificial intelligence (AI) that runs on your computer**: your photos never go to the Internet.
 
-So there are **two programs** to install:
+There are two paths:
 
-1. **PhotoDeepView** itself;
-2. **LM Studio**, a free program that runs AI models on your computer. PhotoDeepView sends it the photos and LM Studio answers.
+- **The simplest: the built-in model.** Only one program to install, PhotoDeepView. It downloads the AI model when you ask and runs it itself. Follow sections 1, 2, 2a and 5.
+- **With LM Studio**, a free program that runs AI models. PhotoDeepView sends it the photos and LM Studio answers. Follow sections 1 to 5, without 2a.
 
-And **two AI models** to download in LM Studio:
+In both cases there are **two AI models**:
 
-- a **vision model**, which looks at each photo and describes it in a few sentences (recommended: **Qwen3-VL 8B**, about 6 GB);
-- an **embedding model**, which lets you search in your own words (recommended: **bge-m3**, about 1 GB).
+- a **vision model**, which looks at each photo and describes it in a few sentences (**Qwen3-VL**, 1.6 to 6 GB depending on the version);
+- an **embedding model**, which lets you search in your own words (**bge-m3**, 0.6 to 1 GB).
 
 ## 1. What you need (prerequisites)
 
@@ -22,14 +22,14 @@ And **two AI models** to download in LM Studio:
 | **System** | macOS 14 (Sonoma) or later | Windows 11 (64-bit Windows 10 also works) |
 | **Memory (RAM)** | 16 GB recommended. With 8 GB, use a smaller vision model (see below). | 16 GB recommended |
 | **Graphics card** | nothing more: the Apple chip is enough | a graphics card with at least 6 GB of memory (preferably NVIDIA) makes the AI much faster. Without one it works, but slowly. |
-| **Free disk space** | 15 GB (AI models, database and thumbnails) | 15 GB |
+| **Free disk space** | 15 GB with LM Studio (AI models, database and thumbnails). The built-in model needs 1.6 to 5.8 GB, plus 0.6 GB for search. | same |
 | **Internet** | only for the downloads on this page | same |
 
 **How do I know what I have?**
 - On a Mac: menu  › **About This Mac**. The "Chip" line must start with "Apple M". The macOS version and the memory are shown next to it.
 - On Windows: **Settings › System › About**. "System type" must say "64-bit". The memory is the "Installed RAM" line.
 
-**How long will it take to describe my photos?** With an M1 to M5 Mac or a PC with a good graphics card, count **5 to 20 seconds per photo**. 1,000 photos therefore take a few hours: start the indexing in the evening and leave the computer on. You can use PhotoDeepView in the meantime.
+**How long will it take to describe my photos?** With LM Studio, on an M1 to M5 Mac or a PC with a good graphics card, count **5 to 20 seconds per photo**. 1,000 photos therefore take a few hours: start the indexing in the evening and leave the computer on. You can use PhotoDeepView in the meantime. With the built-in model, the **Test** button of the models window gives the time on your computer.
 
 ## 2. Install PhotoDeepView
 
@@ -64,7 +64,21 @@ xattr -dr com.apple.quarantine /Applications/PhotoDeepView.app
 
 PhotoDeepView appears in French if your computer is in French, otherwise in English. You can change the language in **Settings › Interface**.
 
+## 2a. The simplest: the built-in model
+
+1. At first start, the **Built-in AI models** window opens by itself. Otherwise, choose **File › Built-in AI models…**.
+2. The window examines your computer and says which model is advised. On that model, click **Download and use**. Nothing is downloaded without this click.
+3. To search in your own words, do the same with **bge-m3**.
+4. Wait for the download to finish. You can close the window, but leave PhotoDeepView open. An interrupted download resumes where it stopped.
+5. Click **Test** to see the time needed per photo, then go to [section 5](#5-first-use).
+
+![Built-in AI models](../images/en/modeles-integres.png)
+
+Without a fast graphics card, the built-in model is very slow (more than a minute per photo on a test machine): keep it for a small library. More details in the [user guide](user-guide.md#1a-built-in-ai-models).
+
 ## 3. Install LM Studio and the AI models
+
+*Sections 3 and 4 are only for the LM Studio path.*
 
 1. Download **LM Studio** from **[lmstudio.ai](https://lmstudio.ai)** (download button for Mac or Windows) and install it like any other program. It is free.
 2. Open LM Studio. If it offers to download a first model or to show a tour, you can skip it.
@@ -75,7 +89,7 @@ PhotoDeepView appears in French if your computer is in French, otherwise in Engl
 5. **Start the server.** Click the **Developer** tab (`>_` icon, on the left). At the top, turn on the **Status: Running** switch (or "Start Server"). LM Studio shows an address like `http://localhost:1234`: this is the one PhotoDeepView will use.
 6. Load the vision model: **Select a model to load** button at the top, then **Qwen3-VL 8B**. The embedding model does not need to be loaded by hand: PhotoDeepView asks LM Studio to load it when needed.
 
-**Remember:** LM Studio must be open, with its server started, whenever you want PhotoDeepView to describe photos or to search in your own words. Everything else (browsing, records, duplicates, faces, export) works without it.
+**Remember:** if you chose LM Studio, it must be open, with its server started, whenever you want PhotoDeepView to describe photos or to search in your own words. Everything else (browsing, records, duplicates, faces, export) works without it. The built-in model does not have this constraint.
 
 *Prefer Ollama? That works too: see [Installing PhotoDeepView](installation.md#ollama).*
 
@@ -115,7 +129,7 @@ To go further (collections, duplicates, people, export, Lightroom), read the **[
 ## 6. Good to know
 
 - **Your photos are never modified, moved or deleted.** PhotoDeepView reads them and writes only to its own database. Your Lightroom catalogs are never modified either.
-- **Nothing goes to the Internet.** The AI runs in LM Studio, on your computer (or on another computer on your network if you chose so).
+- **Your photos do not go to the Internet.** The AI runs on your computer, with the built-in model or LM Studio (or on another computer on your network if you chose so). PhotoDeepView connects to the Internet only when you ask, for example to download a model.
 - **Backups.** The database is in the data folder (Mac: `~/Library/Application Support/PhotoDeepView/`; Windows: `%LOCALAPPDATA%\PhotoDeepView\`). Include it in your backups.
 - **Updating.** Download the new version from the same page and replace the old one. Your database and settings are kept.
 
@@ -125,6 +139,7 @@ To go further (collections, duplicates, people, export, Lightroom), read the **[
 |---|---|
 | "Connection failed" in the settings | Is LM Studio open, with the server started (Developer tab)? Is the address exactly `http://localhost:1234`? |
 | The model list is empty | Download the vision model in LM Studio, then click **Refresh list**. |
+| "Not enough free memory" message (built-in model) | Close other programs, or choose a lighter model. |
 | Descriptions are very slow | Close other demanding programs. On a PC without a graphics card, try a smaller model (Qwen3-VL 4B). |
 | "Natural-language search unavailable" | In **Settings › Search**, choose the GGUF version of bge-m3 and click **Test**: the message explains what is missing. |
 | The Mac refuses to open PhotoDeepView | See step 3 of "On Mac" above (**Open Anyway**). |

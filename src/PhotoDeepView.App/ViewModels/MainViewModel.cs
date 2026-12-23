@@ -79,6 +79,7 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel()
     {
         PhotoItemViewModel.OnDemand = () => ThumbnailsWanted ? (CurrentThumbnails, _thumbnailsCts.Token) : null;
+        IsFirstLaunch = !File.Exists(SettingsStore.FilePath);
         Settings = SettingsStore.Load();
         if (SettingsStore.LastBackup is { } unreadable)
         {
@@ -148,7 +149,7 @@ public partial class MainViewModel : ViewModelBase
     public double ThumbnailSize => Settings.ThumbnailSize;
 
     public string ModelSummary =>
-        L.F("Modèle : {0} ({1}, {2}), descriptions en « {3} »", Settings.Vision.Model, Settings.Vision.Provider, Settings.Vision.Endpoint.Authority, Settings.Vision.Language);
+        L.F("Modèle : {0} ({1}, {2}), descriptions en « {3} »", Settings.Vision.Model, ProviderLabels.Of(Settings.Vision.Provider), Settings.Vision.ServerName, Settings.Vision.Language);
 
     /// <summary>Dossiers de photos à indexer, chacun avec son option « sous-dossiers ».</summary>
     public ObservableCollection<PhotoFolderItem> PhotoFolders { get; } = [];
@@ -384,6 +385,7 @@ public partial class MainViewModel : ViewModelBase
         _watchQueue.Clear();
         _cts?.Cancel();
         _exportCts?.Cancel();
+        Core.Embedded.EmbeddedModelManager.Shared.CancelAll(); // la partie reçue est gardée
         _pause.Resume();
         var clock = System.Diagnostics.Stopwatch.StartNew();
         while ((IsRunning || IsExporting) && clock.Elapsed < timeout) await Task.Delay(100);
@@ -2008,7 +2010,7 @@ public partial class MainViewModel : ViewModelBase
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
         {
             Status = L.F("{0}Recherche en langage naturel indisponible : le modèle « {1} » ", statusPrefix, embedding.Model)
-                   + L.F("sur {0} ne répond pas ({1}). Vérifiez-le dans Paramètres › Recherche ", embedding.Endpoint.Authority, ex.Message)
+                   + L.F("sur {0} ne répond pas ({1}). Vérifiez-le dans Paramètres › Recherche ", embedding.ServerName, ex.Message)
                    + L.T("(bouton « Tester »). Recherche par mots-clés seulement.");
             return false;
         }

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <None Include="Assets\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets\tiny-model\*.gguf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

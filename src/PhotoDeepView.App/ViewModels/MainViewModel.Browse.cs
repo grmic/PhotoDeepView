@@ -23,6 +23,11 @@ public partial class MainViewModel
     /// <summary>Ordre en vigueur (enregistré dans les réglages).</summary>
     public ResultsOrder ResultsOrder => Settings.ResultsOrder;
 
+    /// <summary>2.11.1 : la vue liste montre, sous le nom, l'information qui sert au tri choisi.</summary>
+    public bool ShowTakenInfo => Settings.ResultsOrder == ResultsOrder.TakenDesc;
+    public bool ShowFolderInfo => Settings.ResultsOrder == ResultsOrder.Folder;
+    public bool ShowIndexedInfo => Settings.ResultsOrder == ResultsOrder.IndexedDesc;
+
     /// <summary>Ordre choisi dans le menu : la liste est refaite dans le nouvel ordre (même recherche, mêmes filtres).</summary>
     public OrderOption SelectedOrder
     {
@@ -32,6 +37,10 @@ public partial class MainViewModel
             if (value is null || value.Order == Settings.ResultsOrder) return;
             SaveSettings(Settings with { ResultsOrder = value.Order });
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ResultsOrder));
+            OnPropertyChanged(nameof(ShowTakenInfo));
+            OnPropertyChanged(nameof(ShowFolderInfo));
+            OnPropertyChanged(nameof(ShowIndexedInfo));
             // La recherche en langage naturel garde son classement par pertinence.
             if (_lastSearch is null && !IsSimilarMode && _shownIds is null) RefreshKeepingSelection();
         }

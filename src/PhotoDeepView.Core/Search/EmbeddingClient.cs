@@ -27,7 +27,9 @@ public sealed class EmbeddingClient(HttpClient http, EmbeddingSettings settings)
 
     /// <summary>Client pour des réglages effectifs (voir <see cref="EmbeddingSettings.Resolve"/>), ou null si désactivé.</summary>
     public static IEmbeddingClient? Create(HttpClient http, EmbeddingSettings settings) =>
-        settings.Enabled ? new EmbeddingClient(http, settings) : null;
+        !settings.Enabled ? null
+        : settings.Provider == VisionProvider.Embedded ? new Embedded.EmbeddedEmbeddingClient(Embedded.EmbeddedEngine.Current, settings.Model)
+        : new EmbeddingClient(http, settings);
 
     public async Task<float[][]> EmbedAsync(IReadOnlyList<string> texts, CancellationToken cancellationToken = default)
     {

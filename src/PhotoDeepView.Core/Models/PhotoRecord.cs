@@ -22,6 +22,9 @@ public sealed record PhotoRecord
 
     /// <summary>Date à laquelle le modèle a rédigé la description.</summary>
     public DateTimeOffset? DescribedUtc { get; init; }
+
+    /// <summary>2.11.1 : date de la première indexation (null pour une fiche qui n'est pas lue dans la base).</summary>
+    public DateTimeOffset? IndexedUtc { get; init; }
     public PhotoStatus Status { get; init; } = PhotoStatus.Discovered;
 
     /// <summary>Couleur, noir et blanc ou monochrome viré.</summary>

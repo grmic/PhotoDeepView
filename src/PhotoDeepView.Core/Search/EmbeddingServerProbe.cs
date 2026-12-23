@@ -31,6 +31,11 @@ public static class EmbeddingServerProbe
     public static async Task<EmbeddingModelList> ListModelsAsync(HttpClient http, EmbeddingSettings settings,
         CancellationToken cancellationToken = default)
     {
+        if (settings.Provider == VisionProvider.Embedded)
+        {
+            var installed = Embedded.EmbeddedModelManager.Shared.Installed(Embedded.EmbeddedModelKind.Embedding).Select(m => m.Id).ToList();
+            return new EmbeddingModelList(installed, installed.ToHashSet(StringComparer.Ordinal), TypedByServer: true);
+        }
         IReadOnlyList<(string Id, string? Type)>? models = null;
         if (settings.Provider == VisionProvider.OpenAiCompatible)
         {
@@ -82,9 +87,9 @@ public static class EmbeddingServerProbe
     public static async Task<(int Size, bool LoadedOnDemand)> TestAsync(HttpClient http, EmbeddingSettings settings,
         CancellationToken cancellationToken = default)
     {
-        var client = new EmbeddingClient(http, settings);
+        var client = EmbeddingClient.Create(http, settings) ?? new EmbeddingClient(http, settings);
         var vectors = await client.EmbedAsync(["Une femme aux cheveux roux, de dos."], cancellationToken).ConfigureAwait(false);
-        return (vectors[0].Length, client.LoadedOnDemand);
+        return (vectors[0].Length, client is EmbeddingClient { LoadedOnDemand: true });
     }
 
     private static async Task<IReadOnlyList<(string Id, string? Type)>?> TryLmStudioAsync(HttpClient http, EmbeddingSettings settings,

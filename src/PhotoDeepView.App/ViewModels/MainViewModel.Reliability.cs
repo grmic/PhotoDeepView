@@ -24,6 +24,7 @@ public partial class MainViewModel
     partial void OnSettingsChanged(AppSettings value)
     {
         VisionClientFactory.MaxServerWait = value.EffectiveServerWait;
+        Core.Embedded.EmbeddedModelManager.Shared.Folder = value.EmbeddedModelsFolder;
         RefreshQuickPassChoices();
     }
 

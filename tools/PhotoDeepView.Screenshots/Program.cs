@@ -210,6 +210,32 @@ settingsVm.ConnectionStatus = PhotoDeepView.Core.Localization.L.F("Connecté. {0
 Pump(10);
 Save(settingsWindow, "parametres.png");
 settingsWindow.Close();
+
+// 2.12 : modèles d'IA intégrés, sur un Mac de démonstration (16 Go). Le modèle « installé » est un fichier vide de la bonne taille.
+var demoModels = new PhotoDeepView.Core.Embedded.EmbeddedModelManager(Path.Combine(work, "modeles"));
+var demoModel = PhotoDeepView.Core.Embedded.EmbeddedModelCatalog.Find(PhotoDeepView.Core.Embedded.EmbeddedModelCatalog.MediumId)!;
+Directory.CreateDirectory(demoModels.FolderOf(demoModel));
+foreach (var file in demoModel.Files)
+{
+    using var empty = File.Create(demoModels.PathOf(demoModel, file));
+    empty.SetLength(file.Size);
+}
+var modelsWindow = new EmbeddedModelsWindow(vm, _ => { }, () => (demoModel.Id, null),
+    () => new PhotoDeepView.Core.Embedded.MachineInfo(16L << 30, 9L << 30, 10, null, AppleSilicon: true), demoModels) { Height = 780 };
+modelsWindow.Show(main);
+Pump(30);
+Save(modelsWindow, "modeles-integres.png");
+modelsWindow.Close();
+
+var embeddedSettings = new SettingsViewModel(vm.Settings, MainViewModel.DataFolder, vm.DatabasePath, vm.GetExclusions());
+var embeddedSettingsWindow = new SettingsWindow { DataContext = embeddedSettings };
+embeddedSettingsWindow.Show(main);
+embeddedSettings.UseEmbeddedModel(demoModel);
+Pump(20);
+embeddedSettings.ConnectionStatus = PhotoDeepView.Core.Localization.L.F("{0} modèle(s) intégré(s) installé(s) sur cet ordinateur.", 1);
+Pump(5);
+Save(embeddedSettingsWindow, "parametres-modele-integre.png");
+embeddedSettingsWindow.Close();
 var about = new AboutWindow();
 about.Show(main);
 Pump(20);

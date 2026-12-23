@@ -361,6 +361,12 @@
                                             <TextBlock Text="{Binding FileBadge}" FontSize="11" />
                                         </Border>
                                     </StackPanel>
+                                    <TextBlock x:Name="TakenInfoText" Text="{Binding TakenInfo}" FontSize="12" Opacity="0.65"
+                                               IsVisible="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ShowTakenInfo}" />
+                                    <TextBlock x:Name="FolderInfoText" Text="{Binding FolderInfo}" FontSize="12" Opacity="0.65" TextTrimming="LeadingCharacterEllipsis"
+                                               IsVisible="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ShowFolderInfo}" />
+                                    <TextBlock x:Name="IndexedInfoText" Text="{Binding IndexedInfo}" FontSize="12" Opacity="0.65"
+                                               IsVisible="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ShowIndexedInfo}" />
                                     <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity="0.8" />
                                 </StackPanel>
                             </Grid>

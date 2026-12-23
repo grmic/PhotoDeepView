@@ -66,7 +66,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 - Depuis le menu Fichier, l'utilisateur peut **créer une nouvelle base** ou **ouvrir une base existante** (par exemple une base par disque ou par projet). Les bases récentes sont proposées dans le menu, et la dernière base ouverte est rouverte au démarrage.
 - Le logiciel refuse d'ouvrir un fichier qui n'est pas une base PhotoDeepView (un catalogue Lightroom, par exemple), sans le modifier.
 - Recherche plein texte dans les descriptions, les chemins et les réponses enregistrées depuis le chat, insensible aux accents.
-- **Recherche en langage naturel** : l'utilisateur décrit la photo avec ses mots (« une femme aux cheveux roux, de dos ») et le logiciel propose les photos les plus ressemblantes, classées, avec un pourcentage de ressemblance. Recherche hybride : sens (embeddings d'un modèle local choisi par l'utilisateur dans la liste des modèles du serveur, par exemple bge-m3 ; même serveur que le modèle vision ou serveur distinct ; bouton « Tester » ; le modèle est servi par Ollama ou LM Studio, jamais chargé par le logiciel) et mots-clés (FTS5, BM25), fusionnés par rang. Les embeddings sont calculés après chaque indexation et avant chaque recherche pour les fiches nouvelles ou modifiées. Sans modèle d'embeddings, la recherche se fait par mots-clés.
+- **Recherche en langage naturel** : l'utilisateur décrit la photo avec ses mots (« une femme aux cheveux roux, de dos ») et le logiciel propose les photos les plus ressemblantes, classées, avec un pourcentage de ressemblance. Recherche hybride : sens (embeddings d'un modèle local choisi par l'utilisateur dans la liste des modèles du serveur, par exemple bge-m3 ; même serveur que le modèle vision ou serveur distinct ; bouton « Tester » ; le modèle est intégré (2.12) ou servi par Ollama ou LM Studio) et mots-clés (FTS5, BM25), fusionnés par rang. Les embeddings sont calculés après chaque indexation et avant chaque recherche pour les fiches nouvelles ou modifiées. Sans modèle d'embeddings, la recherche se fait par mots-clés.
 - **Analyse détaillée du contenu** : sur demande (sélection ou toute la base, en tâche de fond avec Pause et Arrêter) ou en option pendant l'indexation, le modèle vision dresse l'inventaire des éléments visibles par catégorie (personnes, corps, vêtements, animaux, objets, nature et ciel, lieu, véhicules, autres). L'inventaire est enregistré dans la base, affiché et modifiable dans la fiche ; une correction à la main n'est jamais remplacée sans confirmation. La recherche l'utilise avec un poids fort et des synonymes simples (seins/poitrine), sans que le décor passe devant le sujet.
 - Filtres à venir : date, appareil, lieu, catalogue Lightroom.
 
@@ -141,7 +141,7 @@ L'utilisateur peut ensuite retrouver ses photos par une recherche en texte libre
 
 ## 4. Exigences non fonctionnelles
 
-- **Confidentialité** : aucune donnée envoyée sur Internet. Pas de télémétrie.
+- **Confidentialité** : aucune information sur l'utilisateur ni sur ses photos envoyée sur Internet. Pas de télémétrie.
 - **Sécurité des données** : le logiciel ne modifie jamais les photos ni les catalogues Lightroom.
 - **Performance** : le scan et l'extraction des métadonnées ne doivent pas attendre l'IA. Objectif : plus de 50 photos par seconde hors IA sur un disque SSD.
 - **Robustesse** : bibliothèques de plus de 100 000 photos.

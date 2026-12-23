@@ -163,6 +163,10 @@ La version du schéma est dans `PRAGMA user_version` (actuellement 10 : la versi
 - Styles `ListBox#ResultsList` / `.grid` : modèle et panneau changés par la classe `grid` (liée à `MainViewModel.IsGridView`). `AppSettings.ResultsAsGrid` et `GridThumbnailSize` mémorisent le choix.
 - Vignettes : `ThumbnailCache` de 192 px et second cache de 512 px (`LargeThumbnails`) dès que le zoom dépasse 192 ; `PhotoItemViewModel` remplace une petite vignette par une plus grande, jamais l'inverse.
 
+## 5 decies. Modèles d'IA intégrés (2.12)
+
+Le code est dans `src/PhotoDeepView.Core/Embedded`. `EmbeddedEngine` fait tourner llama.cpp dans l'application par LLamaSharp : modèle chargé à la première demande, une demande à la fois, déchargé après 10 minutes. `EmbeddedClients` le place derrière les mêmes interfaces que LM Studio et Ollama. `NativeRuntime` charge les bibliothèques à la première utilisation (Metal, Vulkan ou processeur). Comme le moteur vit dans l'application, la mémoire libre est contrôlée avant le chargement, et `CrashGuard` évite de recharger seul un modèle qui l'a fermée. `EmbeddedModelCatalog` fige la version et l'empreinte SHA-256 de chaque fichier ; `EmbeddedModelAdvisor` conseille un modèle ; `EmbeddedModelManager` et `ModelDownloader` gèrent le téléchargement, qui appartient à l'application et non à la fenêtre.
+
 ## 6. Couleur ou noir et blanc
 
 `ColorAnalyzer` réduit l'image à 256 pixels, puis calcule pour chaque pixel sa chrominance (composantes Cb/Cr, c'est-à-dire l'écart à un gris de même luminosité). Les ombres et hautes lumières extrêmes sont ignorées.
