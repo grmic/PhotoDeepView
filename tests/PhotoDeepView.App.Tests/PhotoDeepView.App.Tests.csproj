@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 2.11 : tests de l'interface sur la vraie fenêtre principale, sans écran (Avalonia Headless). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+  </ItemGroup>
+
+  <!-- Pas de télémétrie de Microsoft.Testing.Platform pendant les tests (aucune connexion sortante). -->
+  <ItemGroup>
+    <TestingPlatformBuilderHook Remove="98058041-B5B6-4A75-9834-58E6DF796A22" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\PhotoDeepView.Core.Tests\Assets\astronaut.jpg" Link="Assets\astronaut.jpg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PhotoDeepView.App\PhotoDeepView.App.csproj" />
+  </ItemGroup>
+</Project>

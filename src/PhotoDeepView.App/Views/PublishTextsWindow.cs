@@ -258,7 +258,7 @@ public sealed class PublishTextsWindow : Window
                     || ex is TaskCanceledException && !cts.IsCancellationRequested)
                 {
                     failed++;
-                    if (photos.Count == 1) _info.Text = L.F("Erreur : {0}", ex.Message);
+                    if (photos.Count == 1) _info.Text = Errors.Show(ex);
                 }
             }
             if (photos.Count > 1)

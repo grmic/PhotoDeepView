@@ -22,14 +22,22 @@
                 <ScrollViewer>
                     <StackPanel Spacing="10" Margin="0,12">
                         <TextBlock Text="{x:Static r:Strings.SettingsProvider}" FontWeight="SemiBold" />
-                        <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" Width="240" />
+                        <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" DisplayMemberBinding="{Binding Converter={x:Static vm:ProviderLabels.Converter}}" Width="240" />
 
-                        <TextBlock Text="{x:Static r:Strings.SettingsEndpoint}" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding Endpoint}" />
-                        <TextBlock Text="{x:Static r:Strings.SettingsEndpointHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                        <!-- 2.12 : modèle intégré : ni adresse ni clé, mais la fenêtre des modèles à télécharger -->
+                        <StackPanel Spacing="10" IsVisible="{Binding IsEmbeddedProvider}">
+                            <TextBlock Text="{x:Static r:Strings.SettingsEmbeddedHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                            <Button Content="{x:Static r:Strings.SettingsEmbeddedModels}" Click="EmbeddedModels_Click" />
+                        </StackPanel>
 
-                        <TextBlock Text="{x:Static r:Strings.SettingsApiKey}" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding ApiKey}" PasswordChar="•" />
+                        <StackPanel Spacing="10" IsVisible="{Binding IsServerProvider}">
+                            <TextBlock Text="{x:Static r:Strings.SettingsEndpoint}" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding Endpoint}" />
+                            <TextBlock Text="{x:Static r:Strings.SettingsEndpointHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                            <TextBlock Text="{x:Static r:Strings.SettingsApiKey}" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding ApiKey}" PasswordChar="•" />
+                        </StackPanel>
 
                         <TextBlock Text="{x:Static r:Strings.SettingsModel}" FontWeight="SemiBold" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -37,7 +45,7 @@
                             <Button Grid.Column="1" Content="{x:Static r:Strings.SettingsRefreshModels}" Command="{Binding RefreshModelsCommand}" />
                         </Grid>
                         <TextBlock Text="{Binding ConnectionStatus}" TextWrapping="Wrap" />
-                        <TextBlock Text="{x:Static r:Strings.SettingsModelHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsModelHelp}" IsVisible="{Binding IsServerProvider}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
 
                         <TextBlock Text="{x:Static r:Strings.SettingsDescriptionLanguage}" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding DescriptionLanguages}" SelectedItem="{Binding DescriptionLanguage}" Width="240" />
@@ -76,11 +84,25 @@
                                        Increment="256" FormatString="0" Width="180" HorizontalAlignment="Left" />
                         <TextBlock Text="{x:Static r:Strings.SettingsImageMaxSideHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
 
+                        <!-- 2.5 : passe rapide sur plusieurs cœurs -->
+                        <TextBlock Text="{x:Static r:Strings.SettingsQuickPassThreads}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <NumericUpDown Value="{Binding QuickPassThreads}" Minimum="1" Maximum="{Binding MaxQuickPassThreads}"
+                                       Increment="1" FormatString="0" Width="180" HorizontalAlignment="Left" />
+                        <TextBlock Text="{Binding QuickPassThreadsHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
                         <CheckBox IsChecked="{Binding AnalyzeContentDuringIndexing}" Content="{x:Static r:Strings.SettingsAnalyzeContent}" Margin="0,8,0,0" />
                         <TextBlock Text="{x:Static r:Strings.SettingsAnalyzeContentHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
 
                         <CheckBox IsChecked="{Binding DetectFacesDuringIndexing}" Content="{x:Static r:Strings.SettingsDetectFaces}" Margin="0,8,0,0" />
                         <TextBlock Text="{x:Static r:Strings.SettingsDetectFacesHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <CheckBox IsChecked="{Binding PreventSleepDuringTasks}" Content="{x:Static r:Strings.SettingsPreventSleep}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsPreventSleepHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
+
+                        <TextBlock Text="{x:Static r:Strings.SettingsServerWait}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <NumericUpDown Value="{Binding ServerWaitMinutes}" Minimum="{Binding MinServerWaitMinutes}" Maximum="{Binding MaxServerWaitMinutes}"
+                                       Increment="5" FormatString="0" Width="180" HorizontalAlignment="Left" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsServerWaitHelp}" TextWrapping="Wrap" Opacity="0.7" FontSize="12" />
 
                     </StackPanel>
                 </ScrollViewer>
@@ -115,11 +137,13 @@
 
                         <StackPanel Spacing="10" IsVisible="{Binding !EmbeddingSameServer}">
                             <TextBlock Text="{x:Static r:Strings.SettingsProvider}" FontWeight="SemiBold" />
-                            <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding EmbeddingProvider}" Width="240" />
-                            <TextBlock Text="{x:Static r:Strings.SettingsEndpoint}" FontWeight="SemiBold" />
-                            <TextBox Text="{Binding EmbeddingEndpoint}" />
-                            <TextBlock Text="{x:Static r:Strings.SettingsApiKey}" FontWeight="SemiBold" />
-                            <TextBox Text="{Binding EmbeddingApiKey}" PasswordChar="•" />
+                            <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding EmbeddingProvider}" DisplayMemberBinding="{Binding Converter={x:Static vm:ProviderLabels.Converter}}" Width="240" />
+                            <StackPanel Spacing="10" IsVisible="{Binding IsEmbeddingServer}">
+                                <TextBlock Text="{x:Static r:Strings.SettingsEndpoint}" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EmbeddingEndpoint}" />
+                                <TextBlock Text="{x:Static r:Strings.SettingsApiKey}" FontWeight="SemiBold" />
+                                <TextBox Text="{Binding EmbeddingApiKey}" PasswordChar="•" />
+                            </StackPanel>
                         </StackPanel>
 
                         <TextBlock Text="{x:Static r:Strings.SettingsEmbeddingModel}" FontWeight="SemiBold" />
@@ -173,6 +197,21 @@
             </TabItem>
             <TabItem Header="{x:Static r:Strings.SettingsExclusionsSection}">
                 <DockPanel Margin="0,12">
+                    <!-- 2.11 : règles d'indexation, appliquées à tous les dossiers -->
+                    <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,16">
+                        <TextBlock Text="{x:Static r:Strings.SettingsRulesTitle}" FontWeight="SemiBold" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsRulesHelp}" TextWrapping="Wrap" Opacity="0.8" FontSize="12" />
+                        <TextBlock Text="{x:Static r:Strings.SettingsExcludedFolders}" Margin="0,4,0,0" />
+                        <TextBox Text="{Binding ExcludedFolderNamesText}" AcceptsReturn="True" MinHeight="80" MaxHeight="160" />
+                        <Button Content="{x:Static r:Strings.SettingsExcludedFoldersReset}" Command="{Binding ResetExcludedFoldersCommand}" />
+                        <CheckBox IsChecked="{Binding SkipSoftwareFolders}" Content="{x:Static r:Strings.SettingsSkipSoftwareFolders}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{x:Static r:Strings.SettingsMinImageSide}" VerticalAlignment="Center" />
+                            <NumericUpDown Value="{Binding MinImageSide}" Minimum="0" Maximum="5000"
+                                           Increment="50" FormatString="0" MinWidth="130" />
+                        </StackPanel>
+                        <CheckBox IsChecked="{Binding CleanupAfterSave}" Content="{x:Static r:Strings.SettingsRulesCleanup}" />
+                    </StackPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{x:Static r:Strings.SettingsExclusionsHelp}" TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,8" />
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
                         <Button Content="{x:Static r:Strings.SettingsExclusionsRemove}" Click="RemoveExclusions_Click" />

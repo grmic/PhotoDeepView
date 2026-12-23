@@ -44,7 +44,7 @@ public sealed class StatisticsWindow : Window
             catch (Exception ex)
             {
                 _body.Children.Clear();
-                _body.Children.Add(new TextBlock { Text = L.F("Erreur : {0}", ex.Message), TextWrapping = TextWrapping.Wrap });
+                _body.Children.Add(new TextBlock { Text = Errors.Show(ex), TextWrapping = TextWrapping.Wrap });
             }
         };
     }

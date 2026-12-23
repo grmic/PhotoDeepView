@@ -73,7 +73,7 @@ public sealed class TranslateWindow : Window
     private IReadOnlyList<long> Ids()
     {
         if (_language.SelectedItem is not LanguageOption language) return [];
-        var among = _shown.IsChecked == true ? _main.Results.Select(r => r.Photo.Id).ToList() : null;
+        var among = _shown.IsChecked == true ? _main.Results.Select(r => r.PhotoId).ToList() : null;
         return _main.PhotosToTranslate(language.Code, among, _includeEdited.IsChecked == true);
     }
 

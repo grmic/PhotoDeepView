@@ -10,4 +10,7 @@ public sealed record SmartCollection(long Id, string Name, string Query, bool Na
 {
     /// <summary>Filtre « Emplacements » enregistré avec la recherche ; null : tous les emplacements.</summary>
     public Locations.LocationFilter? Locations { get; init; }
+
+    /// <summary>Critères techniques de la recherche avancée (2.6) ; null : aucun.</summary>
+    public Search.TechnicalFilter? Technical { get; init; }
 }

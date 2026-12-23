@@ -108,6 +108,25 @@ Pump(30);
 Save(people, "personnes-a-confirmer.png");
 people.Close();
 
+// 2.3 : auto-complétion du nom (quelques personnes de plus, sans visage, pour la liste).
+IReadOnlyList<Person> known;
+using (var db = new PhotoDatabase(vm.DatabasePath))
+{
+    foreach (var extraName in new[] { "Élodie Martin", "Marc Eliot", "Eloïse Dubois", "Paul Renaud" }) db.GetOrCreatePerson(extraName);
+    known = db.GetPersons();
+}
+var namePrompt = new NamePromptWindow(known, string.Empty) { SizeToContent = SizeToContent.Manual, Height = 330 };
+namePrompt.Show(main);
+Pump(20);
+Avalonia.Headless.HeadlessWindowExtensions.KeyTextInput(namePrompt, "el");
+for (var i = 0; i < 10; i++)
+{
+    Thread.Sleep(20);
+    Pump(5);
+}
+Save(namePrompt, "nommer-autocompletion.png");
+namePrompt.Close();
+
 // Séries et projets : une séance (les quatre paysages pris le même matin) et une série d'exposition.
 using (var db = new PhotoDatabase(vm.DatabasePath))
 {
@@ -143,7 +162,7 @@ var importWindow = new ImportArchiveWindow(new PhotoDeepView.Core.Backup.Archive
     AppVersion = "1.5.0", Schema = PhotoDatabase.SchemaVersion, CreatedUtc = new DateTimeOffset(2026, 12, 13, 18, 0, 0, TimeSpan.Zero),
     Platform = "macOS", DatabaseName = "PhotoDeepView-Photos.db", Photos = 12480,
     Roots = [new("/Users/michel/Pictures", 11200), new("/Volumes/Archives/Scans", 1280)],
-}, vm.DatabasePath);
+}, vm.DatabasePath, Path.Combine(work, "demo.pdvarchive"), vm);
 importWindow.Show(main);
 Pump(30);
 Save(importWindow, "import-archive.png");
@@ -191,6 +210,32 @@ settingsVm.ConnectionStatus = PhotoDeepView.Core.Localization.L.F("Connecté. {0
 Pump(10);
 Save(settingsWindow, "parametres.png");
 settingsWindow.Close();
+
+// 2.12 : modèles d'IA intégrés, sur un Mac de démonstration (16 Go). Le modèle « installé » est un fichier vide de la bonne taille.
+var demoModels = new PhotoDeepView.Core.Embedded.EmbeddedModelManager(Path.Combine(work, "modeles"));
+var demoModel = PhotoDeepView.Core.Embedded.EmbeddedModelCatalog.Find(PhotoDeepView.Core.Embedded.EmbeddedModelCatalog.MediumId)!;
+Directory.CreateDirectory(demoModels.FolderOf(demoModel));
+foreach (var file in demoModel.Files)
+{
+    using var empty = File.Create(demoModels.PathOf(demoModel, file));
+    empty.SetLength(file.Size);
+}
+var modelsWindow = new EmbeddedModelsWindow(vm, _ => { }, () => (demoModel.Id, null),
+    () => new PhotoDeepView.Core.Embedded.MachineInfo(16L << 30, 9L << 30, 10, null, AppleSilicon: true), demoModels) { Height = 780 };
+modelsWindow.Show(main);
+Pump(30);
+Save(modelsWindow, "modeles-integres.png");
+modelsWindow.Close();
+
+var embeddedSettings = new SettingsViewModel(vm.Settings, MainViewModel.DataFolder, vm.DatabasePath, vm.GetExclusions());
+var embeddedSettingsWindow = new SettingsWindow { DataContext = embeddedSettings };
+embeddedSettingsWindow.Show(main);
+embeddedSettings.UseEmbeddedModel(demoModel);
+Pump(20);
+embeddedSettings.ConnectionStatus = PhotoDeepView.Core.Localization.L.F("{0} modèle(s) intégré(s) installé(s) sur cet ordinateur.", 1);
+Pump(5);
+Save(embeddedSettingsWindow, "parametres-modele-integre.png");
+embeddedSettingsWindow.Close();
 var about = new AboutWindow();
 about.Show(main);
 Pump(20);
@@ -416,6 +461,194 @@ translateWindow.Close();
     dropDown.Flyout?.Hide();
     vm.ShowAllLocationsCommand.Execute(null);
     Pump(10);
+}
+
+// 2.6 : recherche avancée, priorités de l'IA, corbeille et sauvegarde du travail humain.
+{
+    vm.AdvancedFilter = new PhotoDeepView.Core.Search.TechnicalFilter { Camera = "X-T5", Orientation = PhotoDeepView.Core.Search.PhotoOrientation.Landscape };
+    Pump(10);
+    var (advCameras, advLenses) = vm.GetTechnicalChoices();
+    var advancedWindow = new AdvancedSearchWindow(vm.AdvancedFilter, advCameras, advLenses);
+    advancedWindow.Show(main);
+    Pump(60);
+    Save(advancedWindow, "recherche-avancee.png");
+    advancedWindow.Close();
+    vm.AdvancedFilter = PhotoDeepView.Core.Search.TechnicalFilter.None;
+    Pump(20);
+
+    vm.SaveDescriptionPriority(new PhotoDeepView.Core.Background.PriorityQueue
+    {
+        Rules =
+        [
+            new PhotoDeepView.Core.Background.PriorityRule { Name = english ? "Photos of 2026" : "Photos de 2026",
+                Technical = new PhotoDeepView.Core.Search.TechnicalFilter { DateFrom = new DateOnly(2026, 1, 1), DateTo = new DateOnly(2026, 12, 31) },
+                Order = PhotoDeepView.Core.Background.PriorityOrder.NewestTaken },
+            new PhotoDeepView.Core.Background.PriorityRule { Name = english ? "Worked in Lightroom, 4 stars and up" : "Travaillées dans Lightroom, 4 étoiles et plus",
+                LightroomCatalog = "*", MinRating = 4 },
+            new PhotoDeepView.Core.Background.PriorityRule { Name = english ? "RAW files from the X-T5" : "Fichiers RAW du X-T5",
+                Technical = new PhotoDeepView.Core.Search.TechnicalFilter { Camera = "X-T5" }, FileTypes = PhotoDeepView.Core.Background.PriorityFileTypes.Raw },
+        ],
+    }, enabled: true);
+    vm.SavePriorityPreset(english ? "Exhibition preparation" : "Préparation d'exposition", vm.DescriptionPriority);
+    var priorityWindow = new PriorityWindow(vm);
+    priorityWindow.Show(main);
+    for (var i = 0; i < 30; i++)
+    {
+        Thread.Sleep(30);
+        Pump(5);
+    }
+    Save(priorityWindow, "priorites-ia.png");
+    priorityWindow.Close();
+    var ruleWindow = new PriorityRuleWindow(vm, vm.DescriptionPriority.Rules[0]) { Height = 1200 };
+    ruleWindow.Show(main);
+    Pump(40);
+    Save(ruleWindow, "critere-priorite.png");
+    ruleWindow.Close();
+    vm.SaveDescriptionPriority(new PhotoDeepView.Core.Background.PriorityQueue(), enabled: true);
+
+    using (var db = new PhotoDatabase(vm.DatabasePath))
+    {
+        db.MoveToTrash([db.GetByPath(Path.Combine(photos, N("plage-coucher-de-soleil-web.jpg")))!.Id], english ? "Removed from the index" : "Retirée de l'index");
+        db.MoveToTrash([db.GetByPath(Path.Combine(photos, N("astronaute-portrait.jpg")))!.Id], english ? "Removed and excluded" : "Retirée et exclue");
+    }
+    var trashWindow = new TrashWindow(vm);
+    trashWindow.Show(main);
+    Pump(40);
+    Save(trashWindow, "corbeille.png");
+    trashWindow.Close();
+    using (var db = new PhotoDatabase(vm.DatabasePath))
+    {
+        foreach (var entry in db.GetTrash()) db.RestoreFromTrash(entry.Id);
+        var astronautId = db.GetByPath(Path.Combine(photos, N("astronaute.jpg")))!.Id;
+        db.UpdateByUser(astronautId, db.GetById(astronautId)!.Description, null, "X-T5", null, null, PhotoDeepView.Core.Models.ColorMode.Color);
+        PhotoDeepView.Core.Backup.HumanWorkBackup.Run(db, vm.HumanWorkFolder, now: new DateTimeOffset(2026, 12, 17, 18, 0, 0, TimeSpan.Zero));
+        db.AddAnnotation(astronautId, english ? "Caption" : "Légende", "?", english ? "Eileen Collins, first woman to pilot the Space Shuttle." : "Eileen Collins, première femme pilote de la navette spatiale.", null);
+        PhotoDeepView.Core.Backup.HumanWorkBackup.Run(db, vm.HumanWorkFolder, now: new DateTimeOffset(2026, 12, 18, 9, 0, 0, TimeSpan.Zero));
+    }
+    var humanWindow = new HumanWorkWindow(vm);
+    humanWindow.Show(main);
+    Pump(40);
+    Save(humanWindow, "travail-humain.png");
+    humanWindow.Close();
+}
+
+// 2.7 : langage de filtres (requête, auto-complétion, aide, requêtes enregistrées) et emplacements des photos.
+{
+    var searchBox = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<TextBox>().First(t => t.Name == "SearchBox");
+    vm.SelectedItem = null;
+    vm.SearchText = english ? "? faces>=1 and not person:* sort:name+" : "? visages>=1 et pas personne:* tri:nom+";
+    vm.SearchCommand.Execute(null);
+    Pump(60);
+    Save(main, "requete-filtres.png");
+
+    searchBox.Focus();
+    vm.SearchText = english ? "? person:\"Eileen Collins\" and le" : "? personne:\"Eileen Collins\" et obj";
+    Pump(5);
+    searchBox.CaretIndex = searchBox.Text!.Length;
+    Pump(40);
+    Save(main, "auto-completion.png");
+    vm.SearchText = string.Empty;
+    Pump(10);
+
+    var help = new FilterHelpWindow(_ => { }) { Height = 900 };
+    help.Show(main);
+    Pump(40);
+    Save(help, "aide-filtres.png");
+    help.Close();
+
+    using (var db = new PhotoDatabase(vm.DatabasePath))
+    {
+        db.SaveQuery(english ? "Portraits with a named person" : "Portraits avec une personne nommée", "? person:* AND orientation:portrait");
+        db.SaveQuery(english ? "RAW files not yet described" : "RAW pas encore décrits", "? type:raw AND described:no");
+        db.SaveQuery(english ? "Night shots, high ISO" : "Photos de nuit, ISO élevés", "? iso>=3200 AND shutter>=1/60");
+    }
+    vm.OpenDatabase(vm.DatabasePath, create: false);
+    vm.SearchText = english ? "? iso>=3200 and shutter>=1/60" : "? iso>=3200 et vitesse>=1/60";
+    Pump(20);
+    var starButton = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<Button>().First(b => b.Name == "SavedQueriesButton");
+    starButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+    Pump(40);
+    var firstName = english ? "Night shots, high ISO" : "Photos de nuit, ISO élevés";
+    var firstItem = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<MenuItem>().FirstOrDefault(m => m.Header as string == firstName);
+    Console.WriteLine(firstItem is null ? "menu des requêtes introuvable" : "menu des requêtes ouvert");
+    if (firstItem is not null)
+    {
+        firstItem.IsSubMenuOpen = true;
+        Pump(30);
+    }
+    Save(main, "mes-requetes.png");
+    Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(main).OfType<Avalonia.Controls.Primitives.Popup>().ToList().ForEach(p => p.IsOpen = false);
+    vm.SearchText = string.Empty;
+    Pump(10);
+
+    // Les scans du disque « Archives 2019 » sont maintenant sur un NAS monté ailleurs.
+    var nas = Path.Combine(work, "NAS", "Archives 2019");
+    Directory.CreateDirectory(nas);
+    for (var i = 1; i <= 3; i++) File.WriteAllText(Path.Combine(nas, $"scan-{i:0000}.jpg"), "demo");
+    var mappingWindow = new LocationMappingWindow(vm);
+    mappingWindow.Show(main);
+    Pump(30);
+    var editor = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(mappingWindow).OfType<PhotoDeepView.App.Controls.MappingEditor>().First();
+    var archivesBox = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(editor).OfType<TextBox>()
+        .First(t => Avalonia.VisualTree.VisualExtensions.GetVisualParent(t) is not null && Grid.GetRow(t) == 1 + 2 * editor.RootIndexOf("Archives 2019"));
+    archivesBox.Text = nas;
+    _ = editor.RunPreviewAsync();
+    for (var i = 0; i < 40; i++)
+    {
+        Thread.Sleep(30);
+        Pump(5);
+    }
+    Save(mappingWindow, "emplacements.png");
+    mappingWindow.Close();
+}
+
+// 2.8 : comparer les descriptions quand on change de modèle.
+{
+    using (var db = new PhotoDatabase(vm.DatabasePath))
+    {
+        void Propose(string file, string text, bool edited = false)
+        {
+            var id = db.GetByPath(Path.Combine(photos, N(file)))!.Id;
+            if (edited) db.UpdateByUser(id, db.GetById(id)!.Description, null, null, null, null, PhotoDeepView.Core.Models.ColorMode.Unknown);
+            db.SaveProposal(id, text, english ? "en" : "fr", "gemma-3-27b", "prompt");
+        }
+        Propose("astronaute.jpg", english
+            ? "Smiling astronaut in an orange launch and entry suit, NASA patches on the chest, holding a white helmet; American flag and Space Shuttle model in the background."
+            : "Astronaute souriante en combinaison orange de lancement, écussons de la NASA sur la poitrine, tenant un casque blanc ; drapeau américain et maquette de navette spatiale en arrière-plan.");
+        Propose("photographe.jpg", english
+            ? "Black and white photograph of a photographer behind a camera on a tripod, in a park."
+            : "Photographie en noir et blanc d'un photographe derrière un appareil sur trépied, dans un parc.", edited: true);
+        Propose("montagne-neige.jpg", english ? "Snow-capped peaks under a clear blue sky." : "Sommets enneigés sous un ciel bleu dégagé.");
+    }
+    var compareWindow = new DescriptionCompareWindow(vm, []);
+    compareWindow.Show(main);
+    Pump(60);
+    Save(compareWindow, "comparer-descriptions.png");
+    compareWindow.Close();
+}
+
+// 2.13 : analyse par l'IA, modèle au choix.
+{
+    var analysisStates = vm.Results.Take(12).Select((r, i) => new PhotoDeepView.Core.Background.AnalysisState(
+        r.PhotoId, i < 9, i < 9 ? "qwen3-vl-8b" : null, false, i < 8, i < 8 ? "qwen3-vl-8b" : null, i == 2)).ToList();
+    var analysisServer = new PhotoDeepView.Core.Vision.VisionSettings { Model = "gemma-3-27b" };
+    var analysisWindow = new AnalysisWindow(analysisStates,
+        [PhotoDeepView.Core.Background.AnalysisPart.Description, PhotoDeepView.Core.Background.AnalysisPart.Elements], null,
+        _ => [new PhotoDeepView.Core.Background.AnalysisModelChoice("gemma-3-27b · localhost:11434", [analysisServer])],
+        _ => Task.FromResult<IReadOnlyList<string>>([]));
+    analysisWindow.Show(main);
+    Pump(40);
+    Save(analysisWindow, "analyse-ia.png");
+    analysisWindow.Close();
+}
+
+// 2.9 : archive à partager.
+{
+    var shareWindow = new ShareArchiveWindow(vm.PhotoCount(), vm.Results.Select(r => r.Photo.Id).ToList(), []);
+    shareWindow.Show(main);
+    Pump(40);
+    Save(shareWindow, "archive-partage.png");
+    shareWindow.Close();
 }
 
 // Mini-site HTML de la base de démonstration (capturé ensuite dans un navigateur : docs/images/mini-site.png).

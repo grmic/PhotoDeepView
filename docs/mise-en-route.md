@@ -1,18 +1,18 @@
 # Mise en route
 
-*Pour démarrer avec PhotoDeepView sans être informaticien. Comptez une heure la première fois, surtout pour télécharger les modèles d'IA. English version: [Getting started](en/getting-started.md).*
+*Pour démarrer avec PhotoDeepView sans être informaticien. La première fois, l'essentiel du temps passe à télécharger les modèles d'IA. English version: [Getting started](en/getting-started.md).*
 
 PhotoDeepView range vos photos dans une base où vous pouvez les retrouver en tapant ce que vous cherchez (« une femme aux cheveux roux, de dos »). Pour comprendre le contenu des images, il s'appuie sur une **intelligence artificielle (IA) qui tourne sur votre ordinateur** : vos photos ne partent jamais sur Internet.
 
-Il y a donc **deux logiciels** à installer :
+Deux chemins sont possibles :
 
-1. **PhotoDeepView** lui-même ;
-2. **LM Studio**, un logiciel gratuit qui fait tourner les modèles d'IA sur votre ordinateur. PhotoDeepView lui envoie les photos et LM Studio lui répond.
+- **Le plus simple : le modèle intégré.** Un seul logiciel à installer, PhotoDeepView. Il télécharge le modèle d'IA quand vous le lui demandez et le fait tourner lui-même. Suivez les sections 1, 2, 2 bis et 5.
+- **Avec LM Studio**, un logiciel gratuit qui fait tourner les modèles d'IA. PhotoDeepView lui envoie les photos et LM Studio lui répond. Suivez les sections 1 à 5, sans la 2 bis.
 
-Et **deux modèles d'IA** à télécharger dans LM Studio :
+Dans les deux cas, il y a **deux modèles d'IA** :
 
-- un **modèle de vision**, qui regarde chaque photo et la décrit en quelques phrases (conseillé : **Qwen3-VL 8B**, environ 6 Go) ;
-- un **modèle d'embeddings**, qui permet de chercher avec vos propres mots (conseillé : **bge-m3**, environ 1 Go).
+- un **modèle de vision**, qui regarde chaque photo et la décrit en quelques phrases (**Qwen3-VL**, de 1,6 à 6 Go selon la version) ;
+- un **modèle d'embeddings**, qui permet de chercher avec vos propres mots (**bge-m3**, de 0,6 à 1 Go).
 
 ## 1. Ce qu'il vous faut (prérequis)
 
@@ -22,14 +22,14 @@ Et **deux modèles d'IA** à télécharger dans LM Studio :
 | **Système** | macOS 14 (Sonoma) ou plus récent | Windows 11 (Windows 10 64 bits fonctionne aussi) |
 | **Mémoire (RAM)** | 16 Go conseillés. Avec 8 Go, prenez un modèle de vision plus petit (voir plus bas). | 16 Go conseillés |
 | **Carte graphique** | rien de plus : la puce Apple suffit | une carte graphique avec au moins 6 Go de mémoire (NVIDIA de préférence) rend l'IA beaucoup plus rapide. Sans elle, ça marche, mais lentement. |
-| **Espace disque libre** | 15 Go (modèles d'IA, base et vignettes) | 15 Go |
+| **Espace disque libre** | 15 Go avec LM Studio (modèles d'IA, base et vignettes). Le modèle intégré demande de 1,6 à 5,8 Go, plus 0,6 Go pour la recherche. | idem |
 | **Internet** | seulement pour les téléchargements de cette page | idem |
 
 **Où savoir ce que j'ai ?**
 - Sur Mac : menu  › **À propos de ce Mac**. La ligne « Puce » doit commencer par « Apple M ». La version de macOS et la mémoire sont affichées juste à côté.
 - Sur Windows : **Paramètres › Système › Informations système**. « Type du système » doit indiquer « 64 bits ». La mémoire est la ligne « Mémoire RAM installée ».
 
-**Combien de temps pour décrire mes photos ?** Avec un Mac M1 à M5 ou un PC équipé d'une bonne carte graphique, comptez **5 à 20 secondes par photo**. 1 000 photos prennent donc quelques heures : lancez l'indexation le soir et laissez l'ordinateur allumé. Vous pouvez utiliser PhotoDeepView pendant ce temps.
+**Combien de temps pour décrire mes photos ?** Avec LM Studio, sur un Mac M1 à M5 ou un PC équipé d'une bonne carte graphique, comptez **5 à 20 secondes par photo**. 1 000 photos prennent donc quelques heures : lancez l'indexation le soir et laissez l'ordinateur allumé. Vous pouvez utiliser PhotoDeepView pendant ce temps. Avec le modèle intégré, le bouton **Tester** de la fenêtre des modèles donne le temps sur votre ordinateur.
 
 ## 2. Installer PhotoDeepView
 
@@ -64,7 +64,21 @@ xattr -dr com.apple.quarantine /Applications/PhotoDeepView.app
 
 PhotoDeepView s'affiche en français si votre ordinateur est en français, sinon en anglais. Vous pouvez changer de langue dans **Paramètres › Interface**.
 
+## 2 bis. Le plus simple : le modèle intégré
+
+1. Au premier lancement, la fenêtre **Modèles d'IA intégrés** s'ouvre d'elle-même. Sinon, choisissez **Fichier › Modèles d'IA intégrés…**.
+2. La fenêtre examine votre ordinateur et indique le modèle conseillé. Sur ce modèle, cliquez sur **Télécharger et utiliser**. Rien n'est téléchargé sans ce clic.
+3. Pour chercher avec vos propres mots, faites de même avec **bge-m3**.
+4. Attendez la fin du téléchargement. Vous pouvez fermer la fenêtre, mais laissez PhotoDeepView ouvert. Un téléchargement interrompu reprend où il en était.
+5. Cliquez sur **Tester** pour voir le temps nécessaire par photo, puis passez à la [section 5](#5-première-utilisation).
+
+![Modèles d'IA intégrés](images/modeles-integres.png)
+
+Sans carte graphique rapide, le modèle intégré est très lent (plus d'une minute par photo sur une machine d'essai) : réservez-le à une petite photothèque. Plus de détails dans le [guide](guide-utilisateur.md#1-bis-les-modèles-dia-intégrés).
+
 ## 3. Installer LM Studio et les modèles d'IA
+
+*Les sections 3 et 4 concernent seulement le chemin avec LM Studio.*
 
 1. Téléchargez **LM Studio** sur **[lmstudio.ai](https://lmstudio.ai)** (bouton de téléchargement pour Mac ou Windows) et installez-le comme n'importe quel logiciel. Il est gratuit.
 2. Ouvrez LM Studio. S'il propose de télécharger un premier modèle ou de suivre une présentation, vous pouvez passer cette étape.
@@ -75,7 +89,7 @@ PhotoDeepView s'affiche en français si votre ordinateur est en français, sinon
 5. **Démarrer le serveur.** Cliquez sur l'onglet **Developer** (icône `>_`, à gauche). En haut, activez l'interrupteur **Status: Running** (ou « Start Server »). LM Studio indique une adresse de la forme `http://localhost:1234` : c'est elle que PhotoDeepView utilisera.
 6. Chargez le modèle de vision : bouton **Select a model to load** en haut, puis **Qwen3-VL 8B**. Le modèle d'embeddings n'a pas besoin d'être chargé à la main : PhotoDeepView le demande lui-même à LM Studio quand il en a besoin.
 
-**À retenir :** LM Studio doit être ouvert, avec le serveur démarré, chaque fois que vous voulez que PhotoDeepView décrive des photos ou cherche avec vos mots. Le reste (parcourir, fiches, doublons, visages, export) fonctionne sans lui.
+**À retenir :** si vous avez choisi LM Studio, il doit être ouvert, avec le serveur démarré, chaque fois que vous voulez que PhotoDeepView décrive des photos ou cherche avec vos mots. Le reste (parcourir, fiches, doublons, visages, export) fonctionne sans lui. Le modèle intégré n'a pas cette contrainte.
 
 *Vous préférez Ollama ? C'est aussi possible : voir [Installer PhotoDeepView](installation.md#ollama).*
 
@@ -108,14 +122,14 @@ Cliquez sur **Enregistrer**.
 5. **La fiche.** Cliquez sur une photo pour voir sa description, ses informations de prise de vue et les catalogues Lightroom qui la contiennent. Vous pouvez corriger la description : vos corrections ne seront jamais écrasées.
 6. **En grand.** Double-cliquez sur une photo pour l'afficher en plein écran ; les flèches passent d'une photo à l'autre et **Espace** lance le diaporama. **Échap** ferme la visionneuse.
 6. **Le chat.** Onglet **Chat** : posez une question sur la photo sélectionnée (« Donne-moi un titre poétique »). Si la réponse vous plaît, enregistrez-la dans la fiche.
-7. **Clic droit sur une photo** : **Afficher dans le dossier**, **Ouvrir le fichier**, exporter, etc.
+7. **Clic droit sur une photo** : **Afficher dans le dossier**, **Ouvrir le fichier**, **Analyse par l'IA**, exporter, etc.
 
 Pour aller plus loin (collections, doublons, personnes, export, Lightroom), lisez le **[guide utilisateur](guide-utilisateur.md)**.
 
 ## 6. Bon à savoir
 
 - **Vos photos ne sont jamais modifiées, déplacées ni supprimées.** PhotoDeepView les lit et écrit uniquement dans sa propre base. Vos catalogues Lightroom ne sont jamais modifiés non plus.
-- **Rien ne part sur Internet.** L'IA tourne dans LM Studio, sur votre ordinateur (ou sur un autre ordinateur de votre réseau si vous l'avez choisi).
+- **Vos photos ne partent pas sur Internet.** L'IA tourne sur votre ordinateur, avec le modèle intégré ou LM Studio (ou sur un autre ordinateur de votre réseau si vous l'avez choisi). PhotoDeepView ne se connecte à Internet que si vous le demandez, par exemple pour télécharger un modèle.
 - **Sauvegardes.** La base est dans le dossier des données (Mac : `~/Library/Application Support/PhotoDeepView/` ; Windows : `%LOCALAPPDATA%\PhotoDeepView\`). Incluez-le dans vos sauvegardes.
 - **Mettre à jour.** Téléchargez la nouvelle version sur la même page et remplacez l'ancienne. Votre base et vos réglages sont gardés.
 
@@ -125,6 +139,7 @@ Pour aller plus loin (collections, doublons, personnes, export, Lightroom), lise
 |---|---|
 | « Échec de la connexion » dans les paramètres | LM Studio est-il ouvert, et le serveur démarré (onglet Developer) ? L'adresse est-elle bien `http://localhost:1234` ? |
 | La liste des modèles est vide | Téléchargez le modèle de vision dans LM Studio, puis cliquez sur **Actualiser la liste**. |
+| Message « Pas assez de mémoire libre » (modèle intégré) | Fermez les autres logiciels, ou choisissez un modèle plus léger. |
 | Les descriptions sont très lentes | Fermez les autres logiciels gourmands. Sur un PC sans carte graphique, essayez un modèle plus petit (Qwen3-VL 4B). |
 | « Recherche en langage naturel indisponible » | Dans **Paramètres › Recherche**, choisissez bge-m3 en version GGUF et cliquez sur **Tester** : le message explique ce qui manque. |
 | Le Mac refuse d'ouvrir PhotoDeepView | Voir l'étape 3 de « Sur Mac » ci-dessus (**Ouvrir quand même**). |

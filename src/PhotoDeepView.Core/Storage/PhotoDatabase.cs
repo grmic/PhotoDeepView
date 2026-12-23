@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 24;
+    public const int SchemaVersion = 34;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -34,6 +34,25 @@ public sealed partial class PhotoDatabase : IDisposable
             isDeterministic: true);
         EnsureSchema(); // d'abord : vérifie que le fichier est bien à nous avant toute écriture
         Execute("PRAGMA journal_mode = WAL;");
+        // 2.10.7 : après chaque point de contrôle, le journal WAL est ramené à 64 Mo au plus (il gardait sinon la taille
+        // de son plus gros pic, 822 Mo après une indexation interrompue).
+        Execute("PRAGMA journal_size_limit = 67108864;");
+    }
+
+    /// <summary>
+    /// Recopie le journal WAL dans la base (au démarrage et toutes les heures, en arrière-plan). 2.10.9 : en mode
+    /// PASSIVE, qui ne bloque jamais les écritures : en 2.10.7, le mode TRUNCATE, réessayé pendant 30 s tant que la
+    /// passe rapide lisait, empêchait celle-ci d'écrire (« database is locked »). Le journal est ramené à 64 Mo par
+    /// journal_size_limit et vidé pour de bon à la fermeture. <paramref name="truncate"/> : vider aussi le fichier
+    /// (seulement quand rien d'autre ne travaille sur la base). Renvoie true si tout le journal a été recopié.
+    /// </summary>
+    public bool CheckpointWal(bool truncate = false)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = truncate ? "PRAGMA wal_checkpoint(TRUNCATE);" : "PRAGMA wal_checkpoint(PASSIVE);";
+        cmd.CommandTimeout = 1;
+        using var r = cmd.ExecuteReader();
+        return r.Read() && r.GetInt32(0) == 0 && r.GetInt32(1) == r.GetInt32(2);
     }
 
     private void EnsureSchema()
@@ -390,11 +409,215 @@ public sealed partial class PhotoDatabase : IDisposable
                 """, tx);
         }
 
+        if (current < 25)
+        {
+            // 2.2 : durée de chaque réponse du modèle, par serveur et par modèle (fenêtre Performances des modèles).
+            Execute("""
+                CREATE TABLE IF NOT EXISTS model_timings (
+                    id         INTEGER PRIMARY KEY,
+                    server     TEXT NOT NULL,
+                    model      TEXT NOT NULL,
+                    task       TEXT NOT NULL,
+                    seconds    REAL NOT NULL,
+                    ok         INTEGER NOT NULL,
+                    at_utc     TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_model_timings_model ON model_timings(model, server, task);
+                """, tx);
+        }
+
+        if (current < 26)
+        {
+            // 2.6 : valeurs techniques pour la recherche avancée, état du fichier d'origine, corbeille,
+            // noms de visages en attente (travail humain réappliqué avant la détection des visages).
+            Execute("""
+                CREATE TABLE IF NOT EXISTS photo_tech (
+                    photo_id   INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+                    make       TEXT,
+                    lens       TEXT,
+                    focal_mm   REAL,
+                    focal35_mm REAL,
+                    aperture   REAL,
+                    iso        INTEGER,
+                    exposure_s REAL,
+                    width      INTEGER,
+                    height     INTEGER,
+                    rating     INTEGER,
+                    label      TEXT
+                );
+                CREATE TABLE IF NOT EXISTS trash (
+                    id          INTEGER PRIMARY KEY,
+                    photo_id    INTEGER NOT NULL,
+                    path        TEXT NOT NULL,
+                    sha256      TEXT NOT NULL,
+                    reason      TEXT NOT NULL DEFAULT '',
+                    deleted_utc TEXT NOT NULL,
+                    payload     TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_trash_deleted ON trash(deleted_utc);
+                CREATE TABLE IF NOT EXISTS pending_faces (
+                    photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL,
+                    person   TEXT,
+                    ignored  INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX IF NOT EXISTS ix_pending_faces_photo ON pending_faces(photo_id);
+                """, tx);
+            AddColumnIfMissing("photos", "file_state", "INTEGER NOT NULL DEFAULT 0", tx);
+            AddColumnIfMissing("photos", "file_checked_utc", "TEXT", tx);
+            AddColumnIfMissing("photos", "moved_to", "TEXT", tx);
+            AddColumnIfMissing("collections", "tech_filter", "TEXT", tx);
+            if (current >= 1) BackfillTech(tx);
+        }
+
+        if (current < 27)
+        {
+            // 2.7 : requêtes du langage de filtres enregistrées par l'utilisateur, en forme neutre (indépendante de la langue).
+            Execute("""
+                CREATE TABLE IF NOT EXISTS saved_queries (
+                    id          INTEGER PRIMARY KEY,
+                    name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    query       TEXT NOT NULL,
+                    created_utc TEXT NOT NULL
+                );
+                """, tx);
+        }
+
+        if (current < 28)
+        {
+            // 2.8 : nouvelles descriptions proposées par un autre modèle (à comparer, rien n'est remplacé sans accord)
+            // et anciennes descriptions gardées après acceptation, pour revenir en arrière.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS description_proposals (
+                    photo_id          INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+                    description       TEXT NOT NULL,
+                    language          TEXT,
+                    model             TEXT NOT NULL,
+                    prompt            TEXT,
+                    created_utc       TEXT NOT NULL,
+                    old_description   TEXT,
+                    old_model         TEXT,
+                    old_described_utc TEXT
+                );
+                CREATE TABLE IF NOT EXISTS description_history (
+                    id            INTEGER PRIMARY KEY,
+                    photo_id      INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    description   TEXT,
+                    language      TEXT,
+                    model         TEXT,
+                    prompt        TEXT,
+                    described_utc TEXT,
+                    replaced_utc  TEXT NOT NULL,
+                    batch         TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_description_history_photo ON description_history(photo_id);
+                CREATE INDEX IF NOT EXISTS ix_description_history_batch ON description_history(batch);
+                """, tx);
+        }
+
+        if (current < 29)
+        {
+            // 2.9.1 : groupes de visages sans nom gardés d'une ouverture à l'autre de la fenêtre Personnes,
+            // pour ne comparer que les nouveaux visages (la comparaison complète est quadratique).
+            Execute("""
+                CREATE TABLE IF NOT EXISTS face_groups (
+                    face_id INTEGER PRIMARY KEY REFERENCES faces(id) ON DELETE CASCADE,
+                    root    INTEGER NOT NULL
+                );
+                """, tx);
+        }
+
+        if (current < 30)
+        {
+            // 2.10 : nature de l'image (photo, illustration, dessin, capture d'écran, document, image IA) : chaque indice
+            // (métadonnées, analyse de l'image, modèle d'IA), le classement retenu, et le choix fait à la main.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS photo_nature (
+                    photo_id        INTEGER PRIMARY KEY REFERENCES photos(id) ON DELETE CASCADE,
+                    nature          INTEGER NOT NULL DEFAULT 0,
+                    confidence      REAL NOT NULL DEFAULT 0,
+                    source          INTEGER NOT NULL DEFAULT 0,
+                    reason          TEXT,
+                    meta_nature     INTEGER,
+                    meta_confidence REAL,
+                    meta_reason     TEXT,
+                    look_nature     INTEGER,
+                    look_confidence REAL,
+                    look_reason     TEXT,
+                    ai_nature       INTEGER,
+                    ai_model        TEXT,
+                    user_edited     INTEGER NOT NULL DEFAULT 0,
+                    checked_utc     TEXT,
+                    updated_utc     TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_photo_nature_nature ON photo_nature(nature);
+                """, tx);
+        }
+
+        if (current < 31)
+        {
+            // 2.10.8 : fichiers vides ou abîmés (début rempli de zéros), notés pour ne plus les relire à chaque indexation
+            // tant que leur taille et leur date ne changent pas. Les fichiers eux-mêmes ne sont jamais touchés.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS damaged_files (
+                    path         TEXT PRIMARY KEY,
+                    size_bytes   INTEGER NOT NULL,
+                    modified_utc TEXT NOT NULL,
+                    reason       TEXT NOT NULL,
+                    checked_utc  TEXT NOT NULL
+                );
+                """, tx);
+        }
+
+        if (current < 32)
+        {
+            // 2.10.13 : sous Windows et macOS, « D:\Photos\a.jpg » et « d:\photos\a.jpg » sont le même fichier. Index pour
+            // le retrouver sans tenir compte de la casse, et ne plus l'indexer deux fois.
+            Execute("CREATE INDEX IF NOT EXISTS ix_photos_path_nocase ON photos(path COLLATE NOCASE);", tx);
+        }
+
+        if (current < 33)
+        {
+            // 2.11.1 : date de la première indexation, affichée dans la liste triée par date d'indexation. Les photos déjà
+            // en base n'en ont pas : on reprend la date de leur dernière écriture, la meilleure approximation connue.
+            AddColumnIfMissing("photos", "indexed_utc", "TEXT", tx);
+            Execute("UPDATE photos SET indexed_utc = updated_utc WHERE indexed_utc IS NULL;", tx);
+        }
+
+        if (current < 34)
+        {
+            // 2.13 : anciens inventaires des éléments visibles, gardés quand une nouvelle analyse les remplace.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS elements_history (
+                    id           INTEGER PRIMARY KEY,
+                    photo_id     INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    elements     TEXT,
+                    model        TEXT,
+                    prompt       TEXT,
+                    elements_utc TEXT,
+                    edited       INTEGER NOT NULL DEFAULT 0,
+                    replaced_utc TEXT NOT NULL,
+                    batch        TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_elements_history_photo ON elements_history(photo_id);
+                """, tx);
+        }
+
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
         if (current >= 1 && Convert.ToInt64(Scalar("PRAGMA application_id;"), CultureInfo.InvariantCulture) == 0)
         {
             Execute($"PRAGMA application_id = {ApplicationId};");
+        }
+    }
+
+    /// <summary>Ajoute une colonne si elle n'existe pas encore (migration qu'on peut rejouer sans erreur).</summary>
+    private void AddColumnIfMissing(string table, string column, string definition, SqliteTransaction tx)
+    {
+        if (Convert.ToInt64(Scalar2Tx($"SELECT count(*) FROM pragma_table_info('{table}') WHERE name = $c;", tx, ("$c", column)),
+                CultureInfo.InvariantCulture) == 0)
+        {
+            Execute($"ALTER TABLE {table} ADD COLUMN {column} {definition};", tx);
         }
     }
 
@@ -564,9 +787,9 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.CommandText = """
             INSERT INTO photos (path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
                                 description, description_language, description_model, description_prompt, described_utc,
-                                status, user_edited, color_mode, updated_utc)
+                                status, user_edited, color_mode, updated_utc, indexed_utc)
             VALUES ($path, $sha, $size, $mod, $taken, $camera, $lat, $lon, $desc, $lang, $model, $prompt, $described,
-                    $status, $edited, $color, $now)
+                    $status, $edited, $color, $now, $now)
             ON CONFLICT(path) DO UPDATE SET
                 sha256 = excluded.sha256, size_bytes = excluded.size_bytes, modified_utc = excluded.modified_utc,
                 taken_at = excluded.taken_at, camera_model = excluded.camera_model,
@@ -621,11 +844,16 @@ public sealed partial class PhotoDatabase : IDisposable
     /// <summary>
     /// Enregistre l'inventaire établi par le modèle. Rien n'est écrit si l'inventaire a changé depuis <paramref name="expectedStamp"/>,
     /// ni s'il a été corrigé à la main et que <paramref name="overwriteUserEdited"/> est faux.
+    /// Avec <paramref name="historyBatch"/>, l'inventaire remplacé est gardé dans l'historique sous ce lot.
     /// </summary>
     public bool SetAiElements(long id, IReadOnlyList<Content.ElementGroup> groups, string model, string? expectedStamp,
-        bool overwriteUserEdited = false, string? prompt = null)
+        bool overwriteUserEdited = false, string? prompt = null, string? historyBatch = null)
     {
+        var now = Iso(DateTimeOffset.UtcNow);
+        using var tx = _connection.BeginTransaction();
+        if (historyBatch is not null) KeepElements(id, now, historyBatch, tx);
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = """
             UPDATE photos SET elements = $e, elements_model = $model, elements_utc = $now, elements_edited = 0, elements_updated = $now,
                 elements_error = NULL, elements_prompt = $prompt
@@ -639,8 +867,11 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.Parameters.AddWithValue("$stamp", (object?)expectedStamp ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$overwrite", overwriteUserEdited ? 1 : 0);
         cmd.Parameters.AddWithValue("$prompt", (object?)prompt ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        return cmd.ExecuteNonQuery() == 1;
+        cmd.Parameters.AddWithValue("$now", now);
+        if (cmd.ExecuteNonQuery() != 1) return false; // rien n'est écrit, l'historique non plus
+        if (historyBatch is not null) TrimVersions("elements_history", id, tx);
+        tx.Commit();
+        return true;
     }
 
     /// <summary>Consigne envoyée lors de la dernière analyse détaillée de la photo (null avant la 1.9.3 ou sans analyse).</summary>
@@ -880,6 +1111,7 @@ public sealed partial class PhotoDatabase : IDisposable
         Execute("UPDATE photos SET faces_utc = $now WHERE id = $p;", tx,
             ("$p", photoId), ("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)));
         tx.Commit();
+        ApplyPendingFaces(photoId); // 2.6 : noms réappliqués depuis une sauvegarde du travail humain
     }
 
     /// <summary>Vrai si la recherche de visages a déjà été faite sur cette photo (même sans résultat).</summary>
@@ -1003,6 +1235,39 @@ public sealed partial class PhotoDatabase : IDisposable
         return set;
     }
 
+    /// <summary>Groupes de visages sans nom calculés la dernière fois : visage → groupe (2.9.1).</summary>
+    public Dictionary<long, long> GetFaceGroups()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT face_id, root FROM face_groups;";
+        using var r = cmd.ExecuteReader();
+        var groups = new Dictionary<long, long>();
+        while (r.Read()) groups[r.GetInt64(0)] = r.GetInt64(1);
+        return groups;
+    }
+
+    /// <summary>Remplace les groupes enregistrés par ceux qui viennent d'être calculés.</summary>
+    public void SaveFaceGroups(IReadOnlyDictionary<long, long> groups)
+    {
+        using var tx = _connection.BeginTransaction();
+        Execute("DELETE FROM face_groups;", tx);
+        using var cmd = _connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "INSERT INTO face_groups (face_id, root) SELECT $f, $r WHERE EXISTS (SELECT 1 FROM faces WHERE id = $f);";
+        var f = cmd.Parameters.Add("$f", Microsoft.Data.Sqlite.SqliteType.Integer);
+        var root = cmd.Parameters.Add("$r", Microsoft.Data.Sqlite.SqliteType.Integer);
+        foreach (var (face, group) in groups)
+        {
+            f.Value = face;
+            root.Value = group;
+            cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
+    }
+
+    /// <summary>« Recalculer les groupes » : la prochaine ouverture compare de nouveau tous les visages.</summary>
+    public void ClearFaceGroups() => Execute("DELETE FROM face_groups;", null);
+
     /// <summary>Visages sans intérêt (passants, affiches) : plus proposés, sans être supprimés.</summary>
     public void IgnoreFaces(IEnumerable<long> faceIds, bool ignored = true)
     {
@@ -1063,7 +1328,7 @@ public sealed partial class PhotoDatabase : IDisposable
     public IReadOnlyList<SmartCollection> GetCollections()
     {
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT id, name, query, natural, precision, created_utc, locations FROM collections ORDER BY name COLLATE NOCASE;";
+        cmd.CommandText = "SELECT id, name, query, natural, precision, created_utc, locations, tech_filter FROM collections ORDER BY name COLLATE NOCASE;";
         using var r = cmd.ExecuteReader();
         var list = new List<SmartCollection>();
         while (r.Read())
@@ -1072,6 +1337,7 @@ public sealed partial class PhotoDatabase : IDisposable
                 DateTimeOffset.Parse(r.GetString(5), CultureInfo.InvariantCulture))
             {
                 Locations = r.IsDBNull(6) ? null : Locations.LocationFilter.Deserialize(r.GetString(6)),
+                Technical = r.IsDBNull(7) ? null : TechnicalFilter.Deserialize(r.GetString(7)),
             });
         }
         return list;
@@ -1081,18 +1347,21 @@ public sealed partial class PhotoDatabase : IDisposable
     /// Enregistre une collection. Un nom déjà pris (sans tenir compte de la casse) remplace la recherche de cette collection.
     /// <paramref name="locations"/> : filtre « Emplacements » de la recherche (null : tous les emplacements).
     /// </summary>
-    public long SaveCollection(string name, string query, bool naturalLanguage, int precision, Locations.LocationFilter? locations = null)
+    public long SaveCollection(string name, string query, bool naturalLanguage, int precision, Locations.LocationFilter? locations = null,
+        TechnicalFilter? technical = null)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Nom de collection vide.", nameof(name));
+        query = Core.Search.Filters.FilterQuery.Neutralize(query); // 2.7 : requête de filtres enregistrée sans dépendre de la langue
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO collections(name, query, natural, precision, created_utc, locations)
-            VALUES ($name, $query, $natural, $precision, $now, $locations)
+            INSERT INTO collections(name, query, natural, precision, created_utc, locations, tech_filter)
+            VALUES ($name, $query, $natural, $precision, $now, $locations, $tech)
             ON CONFLICT(name) DO UPDATE SET query = excluded.query, natural = excluded.natural, precision = excluded.precision,
-                locations = excluded.locations
+                locations = excluded.locations, tech_filter = excluded.tech_filter
             RETURNING id;
             """;
         cmd.Parameters.AddWithValue("$locations", (object?)locations?.Serialize() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$tech", (object?)technical?.Serialize() ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$name", name.Trim());
         cmd.Parameters.AddWithValue("$query", query.Trim());
         cmd.Parameters.AddWithValue("$natural", naturalLanguage ? 1 : 0);
@@ -1123,9 +1392,17 @@ public sealed partial class PhotoDatabase : IDisposable
     /// </summary>
     /// <returns>Vrai si la description a été enregistrée.</returns>
     public bool SetAiDescription(long id, string description, string language, string model, string prompt,
-        string? expectedStamp, bool overwriteUserEdited = false)
+        string? expectedStamp, bool overwriteUserEdited = false, string? historyBatch = null)
     {
+        // 2.10 : la ligne « NATURE: » demandée au modèle n'est pas gardée dans la description ; elle devient un indice.
+        var (text, nature) = Nature.NatureAnswer.Split(description);
+        description = text;
+        var now = Iso(DateTimeOffset.UtcNow);
+        using var tx = _connection.BeginTransaction();
+        // 2.13 : la description remplacée est gardée (même horodatage que la nouvelle, pour RevertBatch).
+        if (historyBatch is not null) KeepDescription(id, now, historyBatch, tx);
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = """
             UPDATE photos SET description = $desc, description_language = $lang, description_model = $model,
                 description_prompt = $prompt, described_utc = $now, status = $status, updated_utc = $now
@@ -1141,8 +1418,12 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.Parameters.AddWithValue("$status", (int)PhotoStatus.Described);
         cmd.Parameters.AddWithValue("$stamp", (object?)expectedStamp ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$overwrite", overwriteUserEdited ? 1 : 0);
-        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        return cmd.ExecuteNonQuery() == 1;
+        cmd.Parameters.AddWithValue("$now", now);
+        if (cmd.ExecuteNonQuery() != 1) return false; // rien n'est écrit, l'historique non plus
+        if (historyBatch is not null) TrimVersions("description_history", id, tx);
+        tx.Commit();
+        if (nature is { } n) SetAiNature(id, n, model);
+        return true;
     }
 
     /// <summary>Photos dont le nom de fichier correspond (casse ignorée), ex. « IMG3456.jpg ».</summary>
@@ -1278,12 +1559,37 @@ public sealed partial class PhotoDatabase : IDisposable
 
     public PhotoRecord? GetByPath(string path) => QueryPhotos("WHERE path = $p", ("$p", path)).FirstOrDefault();
 
+    /// <summary>
+    /// Comme <see cref="GetByPath"/>, mais sans tenir compte de la casse (ASCII) quand le système de fichiers l'ignore
+    /// (Windows, macOS) : le même fichier, vu sous un chemin écrit autrement, garde sa fiche au lieu d'en recevoir une seconde.
+    /// </summary>
+    public PhotoRecord? FindByPath(string path, bool ignoreCase)
+    {
+        if (GetByPath(path) is { } exact) return exact;
+        return ignoreCase
+            ? QueryPhotos("WHERE path = $p COLLATE NOCASE ORDER BY id LIMIT 1", ("$p", path)).FirstOrDefault()
+            : null;
+    }
+
+    /// <summary>Le système de fichiers ignore la casse des noms (Windows, macOS par défaut).</summary>
+    public static bool CaseInsensitiveFileSystem => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+
+    /// <summary>Plusieurs fiches d'un coup (l'ordre n'est pas garanti ; les identifiants inconnus sont ignorés).</summary>
+    public IReadOnlyList<PhotoRecord> GetByIds(IReadOnlyList<long> ids)
+    {
+        var result = new List<PhotoRecord>(ids.Count);
+        foreach (var chunk in ids.Distinct().Chunk(500))
+            result.AddRange(QueryPhotos($"WHERE id IN ({string.Join(",", chunk.Select(i => i.ToString(CultureInfo.InvariantCulture)))})"));
+        return result;
+    }
+
     /// <summary>Une photo déjà décrite qui a la même empreinte (photo déplacée ou dupliquée).</summary>
     public PhotoRecord? FindDescribedBySha256(string sha256) =>
         QueryPhotos("WHERE sha256 = $s AND status = 2 LIMIT 1", ("$s", sha256)).FirstOrDefault();
 
     public void ReplaceMetadata(long photoId, IEnumerable<MetadataEntry> entries)
     {
+        var list = entries as IReadOnlyList<MetadataEntry> ?? entries.ToList();
         using var tx = _connection.BeginTransaction();
         Execute("DELETE FROM metadata WHERE photo_id = $id;", tx, ("$id", photoId));
         using var cmd = _connection.CreateCommand();
@@ -1293,7 +1599,7 @@ public sealed partial class PhotoDatabase : IDisposable
         var pD = cmd.Parameters.Add("$d", SqliteType.Text);
         var pT = cmd.Parameters.Add("$t", SqliteType.Text);
         var pV = cmd.Parameters.Add("$v", SqliteType.Text);
-        foreach (var e in entries)
+        foreach (var e in list)
         {
             pId.Value = photoId;
             pD.Value = e.Directory;
@@ -1301,6 +1607,7 @@ public sealed partial class PhotoDatabase : IDisposable
             pV.Value = (object?)e.Value ?? DBNull.Value;
             cmd.ExecuteNonQuery();
         }
+        UpsertTech(photoId, TechnicalInfo.FromEntries(list), tx);
         tx.Commit();
     }
 
@@ -1320,9 +1627,15 @@ public sealed partial class PhotoDatabase : IDisposable
 
     public void ReplaceLightroomRefs(long photoId, IEnumerable<LightroomReference> refs)
     {
+        // 2.10.11 : rien à écrire si les liens n'ont pas changé. Pour une photo inchangée, la passe rapide réécrivait ses
+        // liens à chaque fois : des milliers d'écritures par minute sur plusieurs fils, si serrées qu'un fil pouvait
+        // attendre la base plus de 30 s plusieurs fois de suite (« database is locked » en rafale).
+        var wanted = refs.Distinct().ToList();
+        var current = GetLightroomRefs(photoId);
+        if (current.Count == wanted.Count && current.ToHashSet().SetEquals(wanted)) return;
         using var tx = _connection.BeginTransaction();
         Execute("DELETE FROM lightroom_refs WHERE photo_id = $id;", tx, ("$id", photoId));
-        foreach (var r in refs)
+        foreach (var r in wanted)
         {
             Execute("""
                 INSERT OR IGNORE INTO lightroom_refs (photo_id, catalog_path, lr_file_id, lr_path, match_kind)
@@ -1356,16 +1669,17 @@ public sealed partial class PhotoDatabase : IDisposable
     /// dans la description (mots-clés compris), les éléments visibles et les réponses du chat (« eglis » trouve « église »).
     /// Sans tenir compte des accents ni de la casse. Les plus récemment indexées d'abord. Champ vide : toute la base.
     /// </summary>
-    public IReadOnlyList<PhotoRecord> Search(string query, int limit = SearchLimit, Locations.LocationScope? scope = null)
+    public IReadOnlyList<PhotoRecord> Search(string query, int limit = SearchLimit, Locations.LocationScope? scope = null,
+        TechnicalFilter? tech = null)
     {
-        var (where, parameters) = SearchCondition(query, scope: scope);
+        var (where, parameters) = SearchCondition(query, scope: scope, tech: tech);
         return QueryPhotos($"{where} ORDER BY id DESC LIMIT {limit}", parameters);
     }
 
     /// <summary>Nombre total de photos qui correspondent à la recherche classique (sans la limite d'affichage).</summary>
-    public int CountSearch(string query, Locations.LocationScope? scope = null)
+    public int CountSearch(string query, Locations.LocationScope? scope = null, TechnicalFilter? tech = null)
     {
-        var (where, parameters) = SearchCondition(query, scope: scope);
+        var (where, parameters) = SearchCondition(query, scope: scope, tech: tech);
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = $"SELECT count(*) FROM photos {where};";
         foreach (var (name, value) in parameters) cmd.Parameters.AddWithValue(name, value);
@@ -1373,10 +1687,17 @@ public sealed partial class PhotoDatabase : IDisposable
     }
 
     private static (string Where, (string Name, object Value)[] Parameters) SearchCondition(string? query, long? id = null,
-        Locations.LocationScope? scope = null)
+        Locations.LocationScope? scope = null, TechnicalFilter? tech = null)
     {
         var conditions = new List<string>();
-        var parameters = new List<(string, object)>();
+        var parameters = new List<(string Name, object Value)>();
+        // 2.6 : critères techniques du panneau, et ceux écrits dans la saisie (« 85 mm », « f/1.8 », « ISO 3200 »).
+        var (inline, rest) = TechnicalFilter.Extract(query);
+        query = rest;
+        if ((tech ?? TechnicalFilter.None).Merge(inline).ToSql(parameters) is { } techCondition)
+        {
+            conditions.Add(techCondition);
+        }
         if (id is not null)
         {
             conditions.Add("id = $id");
@@ -1698,9 +2019,9 @@ public sealed partial class PhotoDatabase : IDisposable
     }
 
     /// <summary>Vrai si la photo fait partie des résultats de la recherche classique (toujours vrai pour une recherche vide).</summary>
-    public bool Matches(long id, string query, Locations.LocationScope? scope = null)
+    public bool Matches(long id, string query, Locations.LocationScope? scope = null, TechnicalFilter? tech = null)
     {
-        var (where, parameters) = SearchCondition(query, id, scope);
+        var (where, parameters) = SearchCondition(query, id, scope, tech);
         return QueryPhotos(where, parameters).Count > 0;
     }
 
@@ -1715,7 +2036,7 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.CommandText = $"""
             SELECT id, path, sha256, size_bytes, modified_utc, taken_at, camera_model, latitude, longitude,
                    description, description_language, description_model, status, user_edited, color_mode,
-                   description_prompt, described_utc
+                   description_prompt, described_utc, indexed_utc
             FROM photos {where};
             """;
         foreach (var (name, value) in parameters)
@@ -1746,6 +2067,7 @@ public sealed partial class PhotoDatabase : IDisposable
                 ColorMode = (ColorMode)r.GetInt32(14),
                 DescriptionPrompt = r.IsDBNull(15) ? null : r.GetString(15),
                 DescribedUtc = r.IsDBNull(16) ? null : DateTimeOffset.Parse(r.GetString(16), CultureInfo.InvariantCulture),
+                IndexedUtc = r.IsDBNull(17) ? null : DateTimeOffset.Parse(r.GetString(17), CultureInfo.InvariantCulture),
             });
         }
         return list;
@@ -1793,9 +2115,20 @@ public sealed partial class PhotoDatabase : IDisposable
             check.CommandText = "PRAGMA application_id;";
             // Seulement une base PhotoDeepView : on ne touche à aucun autre fichier SQLite.
             if (Convert.ToInt64(check.ExecuteScalar(), CultureInfo.InvariantCulture) != ApplicationId) return;
-            using var cmd = connection.CreateCommand();
-            cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-            cmd.ExecuteNonQuery();
+            // 2.10.8 : une lecture encore en cours (tâche de fond qui se termine) faisait échouer le point de contrôle sans
+            // erreur, et le journal restait à côté de la base. On laisse SQLite attendre les lecteurs, puis on réessaie.
+            using var wait = connection.CreateCommand();
+            wait.CommandText = "PRAGMA busy_timeout = 5000;";
+            wait.ExecuteNonQuery();
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+                using var r = cmd.ExecuteReader();
+                if (r.Read() && r.GetInt32(0) == 0) break; // 0 : journal recopié et vidé
+                SqliteConnection.ClearAllPools();
+                Thread.Sleep(500);
+            }
         }
         catch (SqliteException)
         {

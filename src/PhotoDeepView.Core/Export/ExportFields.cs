@@ -69,6 +69,7 @@ public static class ExportFields
         new("pub-alt", PublishGroup, "Texte alternatif", i => i.PublishText(Publishing.PublishKinds.AltText)),
 
         new("color", OtherGroup, "Rendu", i => i.ColorLabel),
+        new("nature", OtherGroup, "Nature de l'image", i => i.NatureLabel),
         new("rating", OtherGroup, "Note", Rating),
         new("collection", OtherGroup, "Collection", i => i.Collection),
         // Sans prix ni acheteur : ceux-ci ne sortent que si l'on coche exprès l'attribut suivant.

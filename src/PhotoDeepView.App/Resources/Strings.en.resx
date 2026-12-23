@@ -77,6 +77,20 @@
   <data name="Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="Resume" xml:space="preserve"><value>Resume</value></data>
   <data name="IncludeSubfolders" xml:space="preserve"><value>Include subfolders</value></data>
+  <data name="NatureLabel" xml:space="preserve"><value>Kind</value></data>
+  <data name="NatureTip" xml:space="preserve"><value>Automatic: PhotoDeepView works out the kind from the metadata, the AI model's answer and an analysis of the image. Any other choice is kept, even after reindexing.</value></data>
+  <data name="MenuAnalyzeNature" xml:space="preserve"><value>Work out the kind of photos (image analysis)…</value></data>
+  <data name="NatureAskTitle" xml:space="preserve"><value>Kind of photos</value></data>
+  <data name="NatureAskMessage" xml:space="preserve"><value>{0} photo(s) have no kind from their metadata (no camera in the EXIF data, no known software).</value></data>
+  <data name="NatureAskDetail" xml:space="preserve"><value>PhotoDeepView can read a reduced version of their images to recognise drawings, graphics and document pages. The files are not changed and the analysis can be stopped. The AI model will also give its view in the next descriptions.</value></data>
+  <data name="NatureAskNow" xml:space="preserve"><value>Analyse now</value></data>
+  <data name="NatureAskLater" xml:space="preserve"><value>Later</value></data>
+  <data name="NatureAskNever" xml:space="preserve"><value>Don't suggest again</value></data>
+  <data name="PreviewsAskTitle" xml:space="preserve"><value>Offline previews</value></data>
+  <data name="PreviewsAskMessage" xml:space="preserve"><value>{0} photo(s) on external drives have no preview for offline viewing yet.</value></data>
+  <data name="PreviewsAskDetail" xml:space="preserve"><value>Preparing these previews (1600 px) reads each file, which can take a long time. The files are not changed and you can stop it. “Stop preparing” unticks the option in the Check files window.</value></data>
+  <data name="PreviewsAskNow" xml:space="preserve"><value>Prepare now</value></data>
+  <data name="PreviewsAskNever" xml:space="preserve"><value>Stop preparing</value></data>
   <data name="ColorMode" xml:space="preserve"><value>Rendering</value></data>
   <data name="SettingsRefreshModels" xml:space="preserve"><value>Refresh list</value></data>
   <data name="SettingsModelHelp" xml:space="preserve"><value>Models installed on the server. Click “Refresh list” after changing servers.</value></data>
@@ -111,17 +125,10 @@
   <data name="SettingsRerankHelp" xml:space="preserve"><value>The AI model from the “AI model” tab rereads the 25 best results and keeps first those that really match your description.</value></data>
   <data name="SettingsPromptsSection" xml:space="preserve"><value>Prompts</value></data>
   <data name="SettingsDescriptionPrompt" xml:space="preserve"><value>Automatic description prompt</value></data>
-  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Instruction sent to the model to describe each photo during indexing. If your text does not ask for the framing or the “Keywords:” line, PhotoDeepView adds them, because search needs them. The prompt actually used is saved in the record. The new prompt applies to photos described afterwards. For photos already described: right-click in the list › “Describe again with the current prompt”.</value></data>
+  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Instruction sent to the model to describe each photo during indexing. If your text does not ask for the framing or the “Keywords:” line, PhotoDeepView adds them, because search needs them. The prompt actually used is saved in the record. The new prompt applies to photos described afterwards. For photos already described: right-click in the list › “AI analysis › Description…”.</value></data>
   <data name="SettingsChatPrompt" xml:space="preserve"><value>Chat prompt</value></data>
   <data name="SettingsChatPromptHelp" xml:space="preserve"><value>Instruction given to the model at the start of each chat conversation: its role and the topics it accepts. The rule that flags off-topic questions is always added, even if you change this text.</value></data>
   <data name="SettingsResetPrompt" xml:space="preserve"><value>Restore the default prompt</value></data>
-  <data name="RedescribeMenu" xml:space="preserve"><value>Describe again with the current prompt…</value></data>
-  <data name="RedescribeTitle" xml:space="preserve"><value>Describe again with the current prompt</value></data>
-  <data name="RedescribeDetail" xml:space="preserve"><value>The AI model writes the description again with the prompt from Settings › Prompts. The old description is replaced; the new prompt, the model and the date are saved in the record. Chat answers and other fields do not change. “Stop” interrupts the operation.</value></data>
-  <data name="RedescribeEditedWarning" xml:space="preserve"><value>Records edited by hand: {0} of {1}. By default they are left as they are. “Describe all again” also replaces their description.</value></data>
-  <data name="RedescribeKeepEdited" xml:space="preserve"><value>Describe again except edited records</value></data>
-  <data name="RedescribeAll" xml:space="preserve"><value>Describe all again</value></data>
-  <data name="Redescribe" xml:space="preserve"><value>Describe again</value></data>
   <data name="SettingsInterpretQuery" xml:space="preserve"><value>Understand the request with the AI model</value></data>
   <data name="SettingsInterpretQueryHelp" xml:space="preserve"><value>Before searching, the AI model from the “AI model” tab analyses your sentence: main subject, required criteria, exclusions (“without people”) and framing. A photo whose subject matches comes before a photo where it is only in the background. Adds one to a few seconds per search. If the model does not answer, search uses the usual rules.</value></data>
   <data name="SettingsRerankVisually" xml:space="preserve"><value>Check the best results by looking at the pictures</value></data>
@@ -129,11 +136,14 @@
   <data name="SearchPrecisionLarge" xml:space="preserve"><value>Broad</value></data>
   <data name="SearchPrecisionAiVerified" xml:space="preserve"><value>AI-verified</value></data>
   <data name="SearchPrecisionTip" xml:space="preserve"><value>Broad: all photos close in meaning. Balanced: default setting. Precise: all criteria appear in the record's subject or keywords. Very precise: the main subject matches. AI-verified: the AI model rereads all “Precise” photos and keeps only those it confirms (a few seconds per batch of 25). Changing the notch does not run the search again.</value></data>
-  <data name="AnalyzeContentMenu" xml:space="preserve"><value>Analyse content in detail…</value></data>
   <data name="MenuDuplicates" xml:space="preserve"><value>Duplicates and similar photos…</value></data>
   <data name="DuplicatesTitle" xml:space="preserve"><value>Duplicates and similar photos</value></data>
   <data name="DuplicatesIntro" xml:space="preserve"><value>Groups are computed from each photo's visual fingerprint. The suggested photo (★) is the sharpest, then the largest; for identical files, the one with the most complete record. No file is ever deleted: “Remove from index” only touches the database.</value></data>
   <data name="DuplicatesCompute" xml:space="preserve"><value>Compute missing fingerprints</value></data>
+  <data name="DuplicatesFixIndexedTwice" xml:space="preserve"><value>Clean up photos indexed several times…</value></data>
+  <data name="DuplicatesFixTitle" xml:space="preserve"><value>Photos indexed several times</value></data>
+  <data name="DuplicatesFixMessage" xml:space="preserve"><value>{0} duplicate record(s) will be moved to the trash.</value></data>
+  <data name="DuplicatesFixDetail" xml:space="preserve"><value>Each file stays indexed once, under its most complete record. These records are not excluded from future indexing, and the files are not touched. The trash lets you restore them.</value></data>
   <data name="DuplicatesRefresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="DuplicatesShow" xml:space="preserve"><value>Show in the list</value></data>
   <data name="DuplicatesRemoveOthers" xml:space="preserve"><value>Remove the others from the index…</value></data>
@@ -152,6 +162,8 @@
   <data name="PeopleNamed" xml:space="preserve"><value>Named people</value></data>
   <data name="PeopleSuggestions" xml:space="preserve"><value>To confirm</value></data>
   <data name="PeopleUnnamed" xml:space="preserve"><value>Unnamed faces that look alike</value></data>
+  <data name="PeopleRecompute" xml:space="preserve"><value>Recompute groups</value></data>
+  <data name="PeopleRecomputeTip" xml:space="preserve"><value>Compares all unnamed faces again. Groups are kept between openings and only new faces are compared; recomputing also re-splits groups after many faces have been named.</value></data>
   <data name="PeopleDetect" xml:space="preserve"><value>Find missing faces</value></data>
   <data name="PeopleShowPhotos" xml:space="preserve"><value>Show photos</value></data>
   <data name="PeopleRename" xml:space="preserve"><value>Rename…</value></data>
@@ -160,6 +172,10 @@
   <data name="PeopleIgnoreGroup" xml:space="preserve"><value>Ignore</value></data>
   <data name="PeopleConfirm" xml:space="preserve"><value>Yes</value></data>
   <data name="PeopleReject" xml:space="preserve"><value>No</value></data>
+  <data name="PeopleShownCount" xml:space="preserve"><value>Faces shown:</value></data>
+  <data name="PeopleShownCountTip" xml:space="preserve"><value>Number of faces shown at once (20 to 1000). With many faces, the display is slower.</value></data>
+  <data name="PeopleSelectAll" xml:space="preserve"><value>Tick / untick all</value></data>
+  <data name="PeopleSelectHint" xml:space="preserve"><value>Tick faces to answer Yes or No for all of them at once.</value></data>
   <data name="PeopleRemoveFace" xml:space="preserve"><value>This is not this person</value></data>
   <data name="PeopleIgnoreFace" xml:space="preserve"><value>Ignore this face</value></data>
   <data name="PeopleNameFace" xml:space="preserve"><value>Name this face…</value></data>
@@ -197,8 +213,6 @@
   <data name="ViewZoomTip" xml:space="preserve"><value>Thumbnail size</value></data>
   <data name="MenuAnalyzeAllContent" xml:space="preserve"><value>Analyse the content of the whole database…</value></data>
   <data name="AnalyzeContentTitle" xml:space="preserve"><value>Detailed content analysis</value></data>
-  <data name="AnalyzeContentOne" xml:space="preserve"><value>Analyse the content of “{0}” in detail?</value></data>
-  <data name="AnalyzeContentMany" xml:space="preserve"><value>Analyse the content of {0} photos in detail?</value></data>
   <data name="AnalyzeContentAll" xml:space="preserve"><value>Analyse in detail the content of the {0} photo(s) that have no inventory yet?</value></data>
   <data name="AnalyzeContentNothingLeft" xml:space="preserve"><value>All photos in the database already have an inventory of visible elements.</value></data>
   <data name="AnalyzeContentDetail" xml:space="preserve"><value>The AI model looks at each photo (at full size, never the thumbnail) and lists the visible elements by category: people, body, clothing, animals, objects, nature and sky, place, vehicles, other. The inventory appears in the record, where you can correct it, and search uses it. The description does not change. Count the time of one description per photo; “Pause” and “Stop” remain available.</value></data>
@@ -207,14 +221,14 @@
   <data name="AnalyzeContentKeepEdited" xml:space="preserve"><value>Analyse except corrected inventories</value></data>
   <data name="AnalyzeContentOverwrite" xml:space="preserve"><value>Analyse all</value></data>
   <data name="DetailElements" xml:space="preserve"><value>Visible elements (detailed analysis)</value></data>
-  <data name="DetailElementsPlaceholder" xml:space="preserve"><value>Not analysed yet. Right-click the photo › Analyse content in detail… or one line per category, for example “Body: face, hands”.</value></data>
+  <data name="DetailElementsPlaceholder" xml:space="preserve"><value>Not analysed yet. Right-click the photo › AI analysis › Detailed content… or one line per category, for example “Body: face, hands”.</value></data>
   <data name="SettingsAnalyzeContent" xml:space="preserve"><value>Analyse content in detail during indexing</value></data>
   <data name="SettingsAnalyzeContentHelp" xml:space="preserve"><value>After the description, the model lists the visible elements (people, body, clothing, objects, nature…) of photos that do not have them yet. More precise search, but indexing takes about twice as long.</value></data>
   <data name="SettingsImageMaxSide" xml:space="preserve"><value>Size of the image sent to the model (long side, in pixels)</value></data>
   <data name="SettingsImageMaxSideHelp" xml:space="preserve"><value>For the description, the chat and the detailed analysis. The original photo (or the largest preview of a RAW) is reduced to this size; the thumbnail is never used. 1536 by default; larger = more detail, but slower. Between 512 and 4096.</value></data>
   <data name="ElementsEditedByUser" xml:space="preserve"><value>corrected by hand</value></data>
   <data name="ClearSearch" xml:space="preserve"><value>Clear the search and show the whole database</value></data>
-  <data name="ElementsAnalysisFailed" xml:space="preserve"><value>last analysis failed: {0} Right-click › Analyse content in detail… to try again.</value></data>
+  <data name="ElementsAnalysisFailed" xml:space="preserve"><value>last analysis failed: {0} Right-click › AI analysis › Detailed content… to try again.</value></data>
   <data name="PhotoFolders" xml:space="preserve"><value>Photo folders</value></data>
   <data name="PhotoFoldersEmpty" xml:space="preserve"><value>No folder. Click “Add a folder…”.</value></data>
   <data name="AddPhotoFolder" xml:space="preserve"><value>Add a folder…</value></data>
@@ -340,7 +354,7 @@
     <value>Translate descriptions…</value>
   </data>
   <data name="SettingsElementsPrompt" xml:space="preserve"><value>Detailed analysis prompt (visible elements)</value></data>
-  <data name="SettingsElementsPromptHelp" xml:space="preserve"><value>The program always appends the answer format (JSON) and the categories: you can rewrite the context and vocabulary without breaking how answers are read. The prompt sent is saved with each analysis. To apply it to photos already analysed, select them, then right-click › Analyse content in detail…</value></data>
+  <data name="SettingsElementsPromptHelp" xml:space="preserve"><value>The program always appends the answer format (JSON) and the categories: you can rewrite the context and vocabulary without breaking how answers are read. The prompt sent is saved with each analysis. To apply it to photos already analysed, select them, then right-click › AI analysis › Detailed content…</value></data>
   <data name="LocationsShowAll" xml:space="preserve">
     <value>Show all</value>
   </data>
@@ -389,4 +403,43 @@
   <data name="WebCandidatesTip" xml:space="preserve">
     <value>Library photos that look like this image, with their probability and the AI's verdict. To choose one: select it together with the web image, then right-click › Link the web image to its original.</value>
   </data>
+  <data name="SettingsPreventSleep" xml:space="preserve"><value>Prevent the computer from sleeping during indexing and other tasks</value></data>
+  <data name="SettingsPreventSleepHelp" xml:space="preserve"><value>The display may turn off, but the computer stays awake until the task ends. On a Mac laptop, sleep when closing the lid is only prevented on power with an external display: leave the lid open.</value></data>
+  <data name="SettingsServerWait" xml:space="preserve"><value>Maximum wait for an unreachable AI server (minutes)</value></data>
+  <data name="SettingsServerWaitHelp" xml:space="preserve"><value>If LM Studio or Ollama stops responding (closed, computer asleep, network down), PhotoDeepView checks the server at growing intervals (5 s, 10 s, 20 s… up to 2 min) and resumes as soon as it responds. With several servers, the others keep going and take over the waiting photo. After this time, indexing stops cleanly; the remaining photos will be processed next time.</value></data>
+  <data name="MenuErrorLog" xml:space="preserve"><value>Error log…</value></data>
+  <data name="PhotoFoldersToggleTip" xml:space="preserve"><value>Collapse or expand the folder list</value></data>
+  <data name="TaskBannerToggleTip" xml:space="preserve"><value>Collapse or expand the task details</value></data>
+  <data name="FreezeResults" xml:space="preserve"><value>Freeze view</value></data>
+  <data name="FreezeResultsTip" xml:space="preserve"><value>While indexing, the list or grid stops changing: new images appear when you click the button or untick the box.</value></data>
+  <data name="MenuPrint" xml:space="preserve"><value>Print…</value></data>
+  <data name="MenuBenchmark" xml:space="preserve"><value>Model performance…</value></data>
+  <data name="IndexingModeTip" xml:space="preserve"><value>Quick pass: all photos are first indexed without AI (metadata, thumbnails, faces, Lightroom), in a few minutes; the AI then describes them, in the order of the folder list. "AI later": start it whenever you want with File › Describe photos without description.</value></data>
+  <data name="ImageSizeLabel" xml:space="preserve"><value>Image sent:</value></data>
+  <data name="ImageSizeTip" xml:space="preserve"><value>Long side of the image sent to the model, in pixels. Smaller = faster, larger = more detail. 1536 by default. Same setting as in Settings › AI model.</value></data>
+  <data name="MovePhotoFolderUpTip" xml:space="preserve"><value>Move this folder up: its photos are described by the AI before those of the following folders</value></data>
+  <data name="MenuDescribeMissing" xml:space="preserve"><value>Describe photos without description</value></data>
+  <data name="SettingsQuickPassThreads" xml:space="preserve"><value>Cores used by the quick pass</value></data>
+  <data name="DescribeFirstMenu" xml:space="preserve"><value>Describe photos without description first</value></data>
+  <data name="CompareDescriptionsMenu" xml:space="preserve"><value>Compare with the current model…</value></data>
+  <data name="ResultsOrderTip" xml:space="preserve"><value>List order. Natural-language search keeps its relevance ranking.</value></data>
+  <data name="SettingsRulesTitle" xml:space="preserve"><value>Files ignored by indexing</value></data>
+  <data name="SettingsRulesHelp" xml:space="preserve"><value>These rules avoid indexing what is not a photo: icons, buttons and interface backgrounds of software, development folders. The photo folder you chose is never ignored itself, only its subfolders. RAW files are never skipped for their size.</value></data>
+  <data name="SettingsExcludedFolders" xml:space="preserve"><value>Ignored folders, with all their content (one name per line, case does not matter):</value></data>
+  <data name="SettingsExcludedFoldersReset" xml:space="preserve"><value>Restore the default list</value></data>
+  <data name="SettingsSkipSoftwareFolders" xml:space="preserve"><value>Ignore software folders (containing an .exe, a .dll…) and .app bundles</value></data>
+  <data name="SettingsMinImageSide" xml:space="preserve"><value>Ignore images smaller than (pixels, longest side; 0 = no limit):</value></data>
+  <data name="SettingsRulesCleanup" xml:space="preserve"><value>After saving, look for already indexed photos that these rules exclude (offered for the trash)</value></data>
+  <data name="RulesCleanupTitle" xml:space="preserve"><value>Photos excluded by the rules</value></data>
+  <data name="RulesCleanupMessage" xml:space="preserve"><value>{0} already indexed photo(s) are now excluded by the indexing rules (ignored folder, software folder or image too small).</value></data>
+  <data name="RulesCleanupDetail" xml:space="preserve"><value>They will go to the PhotoDeepView trash: removed from the list, restorable during the trash period. The files are never touched.</value></data>
+  <data name="RulesCleanupAction" xml:space="preserve"><value>Move to the trash</value></data>
+  <data name="RulesCleanupNone" xml:space="preserve"><value>No photo in the database is excluded by the indexing rules.</value></data>
+  <data name="SettingsEmbeddedHelp" xml:space="preserve"><value>The model runs inside PhotoDeepView, on this computer: neither LM Studio nor Ollama is needed, and the photos never leave it.</value></data>
+  <data name="SettingsEmbeddedModels" xml:space="preserve"><value>Built-in models…</value></data>
+  <data name="AiAnalysisMenu" xml:space="preserve"><value>AI analysis</value></data>
+  <data name="AiDescriptionMenu" xml:space="preserve"><value>Description…</value></data>
+  <data name="AiElementsMenu" xml:space="preserve"><value>Detailed content…</value></data>
+  <data name="AiBothMenu" xml:space="preserve"><value>Description + detailed content…</value></data>
+  <data name="RestorePreviousMenu" xml:space="preserve"><value>Restore the previous version…</value></data>
 </root>

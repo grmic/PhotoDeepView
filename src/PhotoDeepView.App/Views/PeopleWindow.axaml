@@ -18,7 +18,12 @@
     <DockPanel Margin="16">
         <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
             <TextBlock Text="{x:Static r:Strings.PeopleIntro}" TextWrapping="Wrap" Opacity="0.8" />
-            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{x:Static r:Strings.PeopleRecompute}" Click="Recompute_Click"
+                        ToolTip.Tip="{x:Static r:Strings.PeopleRecomputeTip}" IsEnabled="{Binding !IsBusy}" Margin="8,0,0,0" />
+                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <ProgressBar Value="{Binding Progress}" Maximum="100" IsVisible="{Binding IsBusy}" />
             <DockPanel IsVisible="{Binding HasMissing}">
                 <Button DockPanel.Dock="Right" Content="{x:Static r:Strings.PeopleDetect}" Click="Detect_Click"
                         IsEnabled="{Binding !Main.IsRunning}" Margin="8,0,0,0" />
@@ -26,7 +31,7 @@
             </DockPanel>
             <TextBlock Text="{Binding Main.TaskHeader}" IsVisible="{Binding Main.IsRunning}" TextWrapping="Wrap" Opacity="0.8" />
         </StackPanel>
-        <TabControl>
+        <TabControl x:Name="Tabs" IsEnabled="{Binding !IsBusy}">
             <!-- Personnes nommées -->
             <TabItem Header="{Binding PersonsHeader}">
                 <ScrollViewer>
@@ -72,6 +77,23 @@
 
             <!-- Visages qui ressemblent à une personne nommée -->
             <TabItem Header="{Binding SuggestionsHeader}">
+                <DockPanel>
+                <!-- 2.10.10 : cocher plusieurs visages, puis Oui ou Non pour tous -->
+                <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,4">
+                    <!-- 2.10.12 : nombre de visages affichés (60 par défaut, jusqu'à 1000) -->
+                    <TextBlock Text="{x:Static r:Strings.PeopleShownCount}" VerticalAlignment="Center" Margin="0,0,6,4" />
+                    <NumericUpDown Value="{Binding SuggestionsShown}" Minimum="20"
+                                   Maximum="1000" Increment="60" FormatString="0"
+                                   Width="130" Margin="0,0,8,4" ToolTip.Tip="{x:Static r:Strings.PeopleShownCountTip}" />
+                    <TextBlock Text="{Binding ShownText}" VerticalAlignment="Center" Opacity="0.7" Margin="0,0,16,4" />
+                    <Button Content="{x:Static r:Strings.PeopleSelectAll}" Click="SelectAll_Click" Margin="0,0,8,4" />
+                    <Button Content="{Binding ConfirmSelectedLabel}" Click="ConfirmSelected_Click" Classes="accent"
+                            IsVisible="{Binding HasSelection}" Margin="0,0,8,4" />
+                    <Button Content="{Binding RejectSelectedLabel}" Click="RejectSelected_Click"
+                            IsVisible="{Binding HasSelection}" Margin="0,0,8,4" />
+                    <TextBlock Text="{x:Static r:Strings.PeopleSelectHint}" IsVisible="{Binding !HasSelection}"
+                               Opacity="0.7" VerticalAlignment="Center" Margin="0,0,0,4" />
+                </WrapPanel>
                 <ScrollViewer>
                     <ItemsControl ItemsSource="{Binding Suggestions}">
                         <ItemsControl.ItemsPanel>
@@ -80,10 +102,18 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:FaceSuggestionViewModel">
                                 <StackPanel Width="150" Margin="0,8,12,8" Spacing="4">
-                                    <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceTile}" HorizontalAlignment="Left" />
+                                    <Panel HorizontalAlignment="Left" Tag="{Binding}" PointerPressed="SuggestionFace_Pressed" Cursor="Hand" Background="Transparent">
+                                        <ContentControl Content="{Binding Face}" ContentTemplate="{StaticResource FaceTile}" />
+                                        <!-- visage sélectionné : cadre de couleur d'accent -->
+                                        <Border Width="88" Height="88" Margin="0,0,6,6" CornerRadius="6" BorderThickness="3"
+                                                BorderBrush="{DynamicResource SystemAccentColor}" IsVisible="{Binding IsSelected}"
+                                                IsHitTestVisible="False" />
+                                    </Panel>
                                     <TextBlock Text="{Binding Question}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.7" />
                                     <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <CheckBox IsChecked="{Binding IsSelected}" Click="Select_Click" MinWidth="0" Padding="0"
+                                                  ToolTip.Tip="{x:Static r:Strings.PeopleSelectHint}" />
                                         <Button Content="{x:Static r:Strings.PeopleConfirm}" Click="Confirm_Click" Tag="{Binding}" Classes="accent" />
                                         <Button Content="{x:Static r:Strings.PeopleReject}" Click="Reject_Click" Tag="{Binding}" />
                                     </StackPanel>
@@ -92,6 +122,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
+                </DockPanel>
             </TabItem>
 
             <!-- Groupes de visages sans nom -->

@@ -226,7 +226,10 @@ public class VisionClientTests
         Assert.True(bare.IndexOf("Sujet principal", StringComparison.Ordinal) < bare.IndexOf("Mots-clés", StringComparison.Ordinal));
 
         const string complete = "Décris la photo, son cadrage, son sujet principal, et termine par « Mots-clés : » puis 5 mots.";
-        Assert.Equal(complete, PromptBuilder.Build("fr", complete));
+        // 2.10 : la ligne « NATURE: » est toujours demandée, sauf si la consigne la demande déjà.
+        Assert.Equal(complete + "\n" + PromptBuilder.NatureInstruction(french: true), PromptBuilder.Build("fr", complete));
+        Assert.Equal(complete + " NATURE: x", PromptBuilder.Build("fr", complete + " NATURE: x"));
+        Assert.Contains("NATURE:", PromptBuilder.Default("fr"));
 
         var english = PromptBuilder.Build("en", "Describe the photo briefly.");
         Assert.Contains("framing", english);

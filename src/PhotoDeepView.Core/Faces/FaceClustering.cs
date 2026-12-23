@@ -27,61 +27,145 @@ public static class FaceClustering
     /// <summary>Ressemblance minimale pour proposer un visage non nommé comme une personne nommée.</summary>
     public const float SuggestionThreshold = 0.40f;
 
-    public static float Similarity(float[] a, float[] b) => TensorPrimitives.Dot<float>(a, b);
+    /// <remarks>0 si une empreinte manque (archive anonymisée, 2.9) ou n'a pas la même taille.</remarks>
+    public static float Similarity(float[] a, float[] b) => a.Length == 0 || a.Length != b.Length ? 0f : TensorPrimitives.Dot<float>(a, b);
 
     /// <summary>Groupes d'au moins <paramref name="minSize"/> visages non nommés et non ignorés, les plus grands d'abord.</summary>
-    public static IReadOnlyList<FaceCluster> Cluster(IReadOnlyList<FaceRow> faces, int minSize = 2, float threshold = ClusterThreshold)
+    public static IReadOnlyList<FaceCluster> Cluster(IReadOnlyList<FaceRow> faces, int minSize = 2, float threshold = ClusterThreshold) =>
+        Cluster(faces, null, out _, minSize, threshold);
+
+    /// <summary>
+    /// Même chose, en reprenant les groupes déjà calculés (<paramref name="cachedRoots"/> : visage → groupe) : seuls
+    /// les visages qui n'y sont pas encore sont comparés, à tous les autres. Le calcul complet compare chaque paire
+    /// de visages (n²/2) : il est fait sur une matrice contiguë, sur tous les cœurs. <paramref name="roots"/> reçoit
+    /// le groupe de chaque visage non nommé, à garder pour la fois suivante.
+    /// </summary>
+    public static IReadOnlyList<FaceCluster> Cluster(IReadOnlyList<FaceRow> faces, IReadOnlyDictionary<long, long>? cachedRoots,
+        out Dictionary<long, long> roots, int minSize = 2, float threshold = ClusterThreshold,
+        IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
-        var unnamed = faces.Where(f => f.PersonId is null && !f.Ignored).ToList();
-        var parent = Enumerable.Range(0, unnamed.Count).ToArray();
-        int Root(int i)
+        var unnamed = faces.Where(f => f.PersonId is null && !f.Ignored && f.Embedding.Length > 0).ToList();
+        var dim = unnamed.Count == 0 ? 0 : unnamed.GroupBy(f => f.Embedding.Length).MaxBy(g => g.Count())!.Key;
+        unnamed = unnamed.Where(f => f.Embedding.Length == dim).ToList();
+        // Les visages déjà groupés d'abord, puis les nouveaux : seuls ceux-ci sont comparés.
+        var known = cachedRoots is null ? [] : unnamed.Where(f => cachedRoots.ContainsKey(f.Id)).ToList();
+        var fresh = cachedRoots is null ? unnamed : unnamed.Where(f => !cachedRoots.ContainsKey(f.Id)).ToList();
+        var ordered = known.Concat(fresh).ToList();
+        var n = ordered.Count;
+        var firstNew = known.Count;
+
+        var matrix = new float[(long)n * dim];
+        for (var i = 0; i < n; i++) ordered[i].Embedding.CopyTo(matrix, (long)i * dim);
+
+        var parent = Enumerable.Range(0, n).ToArray();
+        if (cachedRoots is not null)
         {
-            while (parent[i] != i) i = parent[i] = parent[parent[i]];
-            return i;
-        }
-        for (var a = 0; a < unnamed.Count; a++)
-        {
-            for (var b = a + 1; b < unnamed.Count; b++)
+            // Groupes repris : chaque visage est rattaché au premier visage de son groupe.
+            var firstOfGroup = new Dictionary<long, int>();
+            for (var i = 0; i < firstNew; i++)
             {
-                if (Root(a) != Root(b) && Similarity(unnamed[a].Embedding, unnamed[b].Embedding) >= threshold)
-                {
-                    parent[Root(a)] = Root(b);
-                }
+                var group = cachedRoots[ordered[i].Id];
+                if (firstOfGroup.TryGetValue(group, out var first)) parent[i] = first;
+                else firstOfGroup[group] = i;
             }
         }
-        return Enumerable.Range(0, unnamed.Count)
-            .GroupBy(Root)
+
+        long total = 0;
+        for (var i = firstNew; i < n; i++) total += i;
+        long done = 0;
+        var lastReport = 0L;
+        Parallel.For(firstNew, n, new ParallelOptions { CancellationToken = cancellationToken }, i =>
+        {
+            var row = matrix.AsSpan((int)((long)i * dim), dim);
+            for (var j = 0; j < i; j++)
+            {
+                if (TensorPrimitives.Dot<float>(row, matrix.AsSpan((int)((long)j * dim), dim)) < threshold) continue;
+                if (Find(parent, i) != Find(parent, j)) Union(parent, i, j);
+            }
+            var now = Interlocked.Add(ref done, i);
+            if (progress is not null && total > 0 && now - Interlocked.Read(ref lastReport) > total / 100)
+            {
+                Interlocked.Exchange(ref lastReport, now);
+                progress.Report((double)now / total);
+            }
+        });
+
+        roots = new Dictionary<long, long>(n);
+        var rootFace = new long[n];
+        for (var i = 0; i < n; i++) rootFace[i] = ordered[Find(parent, i)].Id;
+        for (var i = 0; i < n; i++) roots[ordered[i].Id] = rootFace[i];
+        return Enumerable.Range(0, n)
+            .GroupBy(i => rootFace[i])
             .Where(g => g.Count() >= minSize)
-            .Select(g => new FaceCluster(g.Select(i => unnamed[i]).OrderByDescending(f => f.Confidence).ToList()))
+            .Select(g => new FaceCluster(g.Select(i => ordered[i]).OrderByDescending(f => f.Confidence).ToList()))
             .OrderByDescending(c => c.Faces.Count)
             .ToList();
     }
 
+    /// <summary>Union-find sans verrou : les liens vont toujours vers le plus petit indice, il ne peut pas y avoir de cycle.</summary>
+    private static int Find(int[] parent, int x)
+    {
+        while (true)
+        {
+            var p = Volatile.Read(ref parent[x]);
+            if (p == x) return x;
+            var gp = Volatile.Read(ref parent[p]);
+            if (gp != p) Interlocked.CompareExchange(ref parent[x], gp, p); // raccourci du chemin
+            x = gp;
+        }
+    }
+
+    private static void Union(int[] parent, int a, int b)
+    {
+        while (true)
+        {
+            a = Find(parent, a);
+            b = Find(parent, b);
+            if (a == b) return;
+            if (a < b) (a, b) = (b, a);
+            if (Interlocked.CompareExchange(ref parent[a], b, a) == a) return;
+        }
+    }
+
+    /// <summary>Visages d'une personne comparés au plus pour les suggestions (répartis sur toute sa liste).</summary>
+    public const int SuggestionSamplesPerPerson = 64;
+
     /// <summary>
     /// Pour chaque visage non nommé, la personne nommée qui lui ressemble le plus (meilleure ressemblance avec
-    /// un de ses visages), si elle dépasse le seuil et que l'utilisateur ne l'a pas déjà refusée.
+    /// un de ses visages), si elle dépasse le seuil et que l'utilisateur ne l'a pas déjà refusée. Pour une personne
+    /// qui a beaucoup de visages, au plus <see cref="SuggestionSamplesPerPerson"/> d'entre eux, répartis sur toute
+    /// la liste, sont comparés. Le calcul se fait sur tous les cœurs.
     /// </summary>
     public static IReadOnlyList<FaceSuggestion> Suggest(IReadOnlyList<FaceRow> faces,
-        IReadOnlySet<(long FaceId, long PersonId)> rejections, float threshold = SuggestionThreshold)
+        IReadOnlySet<(long FaceId, long PersonId)> rejections, float threshold = SuggestionThreshold, CancellationToken cancellationToken = default)
     {
-        var named = faces.Where(f => f.PersonId is not null).GroupBy(f => f.PersonId!.Value).ToList();
-        var suggestions = new List<FaceSuggestion>();
-        if (named.Count == 0) return suggestions;
-        foreach (var face in faces.Where(f => f.PersonId is null && !f.Ignored))
-        {
-            FaceSuggestion? best = null;
-            foreach (var person in named)
+        var named = faces.Where(f => f.PersonId is not null && f.Embedding.Length > 0).GroupBy(f => f.PersonId!.Value)
+            .Select(g =>
             {
-                if (rejections.Contains((face.Id, person.Key))) continue;
-                var similarity = person.Max(p => Similarity(p.Embedding, face.Embedding));
-                if (similarity >= threshold && (best is null || similarity > best.Similarity))
+                var list = g.OrderBy(f => f.Id).ToList();
+                var step = Math.Max(1, (list.Count + SuggestionSamplesPerPerson - 1) / SuggestionSamplesPerPerson);
+                return (PersonId: g.Key, Samples: list.Where((_, i) => i % step == 0).Select(f => f.Embedding).ToArray());
+            }).ToList();
+        if (named.Count == 0) return [];
+        var unnamed = faces.Where(f => f.PersonId is null && !f.Ignored && f.Embedding.Length > 0).ToList();
+        var best = new FaceSuggestion?[unnamed.Count];
+        Parallel.For(0, unnamed.Count, new ParallelOptions { CancellationToken = cancellationToken }, i =>
+        {
+            var face = unnamed[i];
+            FaceSuggestion? found = null;
+            foreach (var (personId, samples) in named)
+            {
+                if (rejections.Contains((face.Id, personId))) continue;
+                var similarity = 0f;
+                foreach (var sample in samples) similarity = Math.Max(similarity, Similarity(sample, face.Embedding));
+                if (similarity >= threshold && (found is null || similarity > found.Similarity))
                 {
-                    best = new FaceSuggestion(face, person.Key, similarity);
+                    found = new FaceSuggestion(face, personId, similarity);
                 }
             }
-            if (best is not null) suggestions.Add(best);
-        }
-        return suggestions.OrderByDescending(s => s.Similarity).ToList();
+            best[i] = found;
+        });
+        return best.OfType<FaceSuggestion>().OrderByDescending(s => s.Similarity).ToList();
     }
 
     /// <summary>Recouvrement de deux cadres (intersection sur union), pour garder les noms quand une photo est réanalysée.</summary>

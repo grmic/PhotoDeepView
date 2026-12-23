@@ -4,6 +4,7 @@
     <Project Path="src/PhotoDeepView.Core/PhotoDeepView.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/PhotoDeepView.App.Tests/PhotoDeepView.App.Tests.csproj" />
     <Project Path="tests/PhotoDeepView.Core.Tests/PhotoDeepView.Core.Tests.csproj" />
   </Folder>
 </Solution>

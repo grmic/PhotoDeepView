@@ -62,7 +62,7 @@ public partial class MainViewModel
         if (index < 0 || target < 0 || target >= Results.Count) return;
         Results.Move(index, target);
         using var db = new PhotoDatabase(DatabasePath);
-        db.ReorderSeries(series.Id, Results.Select(r => r.Photo.Id).ToList());
+        db.ReorderSeries(series.Id, Results.Select(r => r.PhotoId).ToList());
         SelectedItem = item;
     }
 
@@ -95,6 +95,7 @@ public partial class MainViewModel
             ResetResults();
             var result = await Task.Run(() => DatabaseArchive.Import(archivePath, destination, mappings, allowNetworkPaths));
             if (OpenDatabase(result.DatabasePath, create: false) is { } error) return Status = error;
+            RememberMappings(mappings); // 2.7 : proposées la fois suivante
             var parts = new List<string> { L.F("Base importée : {0} photo(s).", result.Photos) };
             if (result.Remapped > 0) parts.Add(L.F("{0} chemin(s) adapté(s) à cet ordinateur.", result.Remapped));
             if (result.Conflicts > 0) parts.Add(L.F("{0} chemin(s) laissé(s) tel(s) quel(s) (déjà présent(s)).", result.Conflicts));

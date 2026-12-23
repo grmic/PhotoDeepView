@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.0.3. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.13.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -14,15 +14,26 @@ The published versions are not signed with a paid certificate. On a Mac, open **
 **Settings › Interface › Interface language**, then restart PhotoDeepView. By default, it follows the computer's language. The description language is set separately, in **Settings › AI model**.
 
 **Are descriptions already written translated when I change language?**
-No. To redo them in the other language, select the photos, right-click › **Describe again with the current prompt…**. Natural-language search with bge-m3 understands both languages, so it is not needed for searching.
+No. To redo them in the other language, select the photos, right-click › **AI analysis › Description…**. Natural-language search with bge-m3 understands both languages, so it is not needed for searching.
+
+## Backup and files
+
+**I deleted photos from the index by mistake.**
+They are in **File › Trash…** for 30 days, with their whole record: **Restore** puts them back as they were ([guide](user-guide.md#the-trash)). The photo files themselves are never deleted.
+
+**If I have to rebuild the database, do I lose my corrections and people's names?**
+No. Your human work (names, corrections, series, keywords, prints, collections…) is backed up automatically every day it changes, in a JSON file linked to the photos by the fingerprint of their content. **File › Backup and transfer › Human work…** reapplies it to the new database, after a preview ([guide](user-guide.md#human-work-backup)).
+
+**A photo is marked "Drive offline" or "Missing".**
+"Drive offline": its drive is not connected, nothing is lost. "Missing": the drive is there but the file is no longer at its path; **File › Check files…** looks for it by name, size and content, and links it to its new location ([guide](user-guide.md#8f-external-drives-and-missing-files)).
 
 ## Privacy and safety
 
 **Do my photos go to the Internet?**
-No. Pictures are only sent to the AI server you chose (LM Studio or Ollama, on your computer or your local network). Faces, duplicates and colours are analysed on the computer itself, without an AI model.
+No. With the built-in model, photos never leave the computer. With LM Studio or Ollama, pictures are only sent to that server, on your computer or your local network. Faces, duplicates and colours are analysed on the computer itself, without an AI model.
 
 **Does PhotoDeepView connect to the Internet?**
-Never on its own. The only possible connection is **Help › Check for updates…**, when you choose it: it reads the public list of versions on GitHub, without sending anything about you or your photos.
+Never on its own. Apart from your AI servers and the websites you index, it only connects when you ask: **Help › Check for updates…** (reads the public list of versions on GitHub) and downloading a built-in model from Hugging Face. No information about you or your photos is sent.
 
 **How do I update PhotoDeepView?**
 **Help › Check for updates…** tells you whether a newer version exists and opens its page. Download it and replace the old application: your databases and settings are kept.
@@ -37,29 +48,41 @@ PhotoDeepView recognises its own databases and refuses to open any other SQLite 
 No. Prints and sales (buyers, prices, places) stay in the database, on your computer. They are not written into the photos or anywhere else. When exporting, prices and buyers are only included if you deliberately tick the "Sale prices and buyers (confidential)" attribute.
 
 **Does translation send my photos?**
-No. Only the description text is sent to the AI server you configured (on your computer or local network); no image is transmitted. Original descriptions never change.
+No. Only the description text is given to the AI model you configured (built-in model, or a server on your computer or local network); no image is transmitted. Original descriptions never change.
 
 **Are the names I give to faces shared?**
 No. They stay in your database. They are written neither to the photos nor to Lightroom.
 
 ## AI models
 
-**Which model should I choose?**
-A vision model with 7 to 8 billion parameters gives good descriptions: Qwen3-VL 8B (LM Studio) or Qwen2.5-VL 7B (Ollama). For natural-language search, take bge-m3, in its GGUF version in LM Studio.
+**Do I still need LM Studio?**
+No. PhotoDeepView can run a model itself: **File › Built-in AI models…** ([user guide](user-guide.md#1a-built-in-ai-models)). LM Studio, Ollama and network servers still work, if you prefer them.
 
-**Indexing is slow. How can I speed it up?**
+**Which model should I choose?**
+With the built-in model, follow the advice of the models window: Qwen3-VL 2B (the fastest, with more errors in details), 4B (a good balance) or 8B (the most accurate). With a server, a vision model with 7 to 8 billion parameters gives good descriptions: Qwen3-VL 8B (LM Studio) or Qwen2.5-VL 7B (Ollama). For natural-language search, take bge-m3 (in its GGUF version in LM Studio).
+
+**Indexing with AI is slow: how can I speed it up?**
+- Keep the **Quick pass, then AI** mode (next to "Describe with AI"): photos are searchable within minutes, and the AI then describes them afterwards.
+- Choose a smaller image (**Image sent:** next to the indexing button, for example 1024 px instead of 1536 px). It is faster, with a little less detail.
 - Add a second computer on the network as an additional server (Settings › AI model). Photos are then shared between the servers.
-- Reduce the size of the image sent to the model (Settings › AI model, 1,536 px by default).
 - Leave detailed content analysis off during indexing, because it doubles the time. You can run it later.
+- Compare your models and servers in **File › Model performance…** to keep the fastest.
+- Run the description at night with **File › Describe photos without description**.
 
 **Does indexing stop when I search?**
 It pauses during the search or the chat answer, then resumes on its own. Only the **Pause** and **Stop** buttons really stop it.
 
 **Why didn't the detailed analysis name breasts or genitals?**
-Before version 1.9.3, the default prompt did not clearly ask to name the visible parts of the body, and the model often left them out. Since 1.9.3, it explains the context (a photographer's private catalogue, artistic nudes of adults, use limited to searching) and asks to name breasts, nipples, buttocks, pubis and genitals precisely, and to state "fully nude" or "partly nude". Some models may still be reticent: a different vision model may help (Settings › AI model). The prompt can be adjusted in **Settings › Prompts**, block "Detailed analysis prompt (visible elements)". To redo the analysis of photos already analysed, select them, right-click, then **Analyse content in detail…** (the whole-database command only handles photos not yet analysed).
+Before version 1.9.3, the default prompt did not clearly ask to name the visible parts of the body, and the model often left them out. Since 1.9.3, it explains the context (a photographer's private catalogue, artistic nudes of adults, use limited to searching) and asks to name breasts, nipples, buttocks, pubis and genitals precisely, and to state "fully nude" or "partly nude". Some models may still be reticent: a different vision model may help (Settings › AI model). The prompt can be adjusted in **Settings › Prompts**, block "Detailed analysis prompt (visible elements)". To redo the analysis of photos already analysed, select them, right-click, then **AI analysis › Detailed content…** (the whole-database command only handles photos not yet analysed).
+
+**I changed my AI model: do I have to describe everything again?**
+No. To redo just a few photos, right-click › **AI analysis**: you choose the model, and **Restore the previous version…** undoes it if you like the result less. **File › Compare descriptions between models…** has the new model write **proposals**, without replacing anything, then shows the old and the new description side by side, differences in colour. You take the new ones one by one or in a batch; records edited by hand are never replaced in a batch, and **Revert** undoes the last batch ([guide](user-guide.md#compare-descriptions-between-models)).
 
 **The model described a photo badly.**
 Correct the description in the record and click **Save record**. A record edited by hand is never replaced by the AI without your agreement, even if you run a description again.
+
+**How do I compare the speed of my models or servers?**
+**File › Model performance…** shows how long each model takes to answer on each server, measured during your indexings. For a fair comparison, run a **Speed test**: the ticked servers describe the same photos, and nothing is saved in the records. Do not index at the same time ([guide](user-guide.md#9a-model-performance)).
 
 ## Search
 
@@ -86,6 +109,21 @@ They were indexed before version 1.8 and do not have their dominant colours yet:
 
 **How do I see how many photos I have per year, or browse my photos by date?**
 **File › Timeline…**: a chart by year; click a bar to see the months, then the days, and double-click to show the period's photos in the main window ([user guide, section 3d](user-guide.md#3d-timeline)).
+
+**How do I search by camera, lens, focal length or aperture?**
+With the **Advanced search** button above the list, or directly in the search box: `85mm f/1.8`, `ISO 3200+`, `1/1000 s`, `portrait format`. These criteria are added to the classic search as well as to natural language ([guide](user-guide.md#advanced-search)).
+
+**How do I make a precise search, for example "Marie, 4 stars, not at the wedding"?**
+Start the search with `?`: `? person:Marie and rating>=4 not keyword:wedding`. This is the **filter language**: conditions on rating, people, camera, lens, dates, folders, file state…, combined with `and`, `or`, `not` and parentheses, and a sort (`sort:date-`). The **?** button in the box opens the help with examples, and a list suggests fields and values as you type ([guide](user-guide.md#filter-language)).
+
+**Can I keep my queries?**
+Yes: **★** button › **Save the query shown…**. A saved query can be run again, becomes a smart collection or an AI priority criterion, and is part of the human work backup. It is shown in the interface language.
+
+**Can a filter query damage my database?**
+No. It is fully checked before being run (only known fields and words are accepted), its values are never mixed into a command, and it runs read-only, with a time and size limit. There is no SQL mode.
+
+**Can I have the 2026 photos, or a folder, described first?**
+Yes: **AI priorities…**, next to the indexing button. Add criteria (year, folder, rating, Lightroom catalog, series, people, file type…), in the order you want, and choose whether to continue with the other photos afterwards or to stop ([guide](user-guide.md#ai-description-priorities)).
 
 ## Duplicates and people
 
@@ -119,7 +157,7 @@ Databases created with **File › New database…** are where you saved them.
 A single database is enough for a whole photo library, even with several folders. Separate databases are useful to keep things apart, for example one per external drive or per project.
 
 **I moved my photos.**
-**File › Check files…**, then **Search another folder…** pointing to the new location: the photos found (same name, same size, same content) are relinked to their new path, with their records, descriptions, keywords and faces ([guide](user-guide.md#8f-external-drives-and-missing-files)). Remember to add the new folder to the photo folders too.
+If a whole folder or drive has changed path, **File › Backup and transfer › Photo locations…**: give the new folder for each old one, check the **Preview** (photos and catalogs found, conflicts), then **Apply** ([guide](user-guide.md#photo-locations)). For isolated files, **File › Check files…**, then **Search another folder…**: the photos found (same name, size and date, same image, or same content) are relinked to their new path, with their records, descriptions, keywords and faces ([guide](user-guide.md#8f-external-drives-and-missing-files)). Remember to add the new folder to the photo folders too.
 
 **My photos are on an external drive.**
 When the drive is unplugged, its photos can still be viewed (record, thumbnail, preview) and are marked **Offline**. Previews are prepared after each indexing run; **File › Check files… › Prepare for offline viewing** computes them right away.
@@ -129,6 +167,12 @@ When the drive is unplugged, its photos can still be viewed (record, thumbnail, 
 
 **"This database comes from a newer version of PhotoDeepView".**
 The database was updated by a newer version (on another computer, for example). It was neither opened nor modified: update PhotoDeepView (**Help › Check for updates…**).
+
+**How do I hand over my database without revealing names, places or my folders?**
+**File › Backup and transfer › Export a shareable archive…**: people's names become "Person 1"…, faces lose their vectors, GPS, places, serial numbers, author and buyers are removed, folders are masked. Previews without metadata let the recipient see the photos, and the archive is encrypted with AES-256 by a password to send separately. Your database is not modified ([guide](user-guide.md#share-an-anonymized-encrypted-archive)).
+
+**I forgot the password of an encrypted archive.**
+There is no way to open it without the password: that is the point of encryption. Make a new archive from the original database.
 
 **Moving my database from Mac to PC (or the reverse)?**
 On the first computer, **Export a database archive…**; copy the archive and the photos to the second one, then **Import an archive…** and tell PhotoDeepView where the photos are: paths are adapted to the other system. Do not use the same `.db` file on two computers at once. For Lightroom catalogs created on the other system, there are drive mappings (user guide, section 6).
@@ -143,6 +187,9 @@ Select the photos, then right-click › **Publishing texts…**. The local model
 
 **How do I choose the order of photos for an exhibition?**
 Put them in a series, then **File › Series and projects…**, **My series** tab › **Suggest an order…**. Choose **Ask the AI** or **Visual transitions**, look at the proposed order, then **Apply this order** (or **Restore the previous order** to undo it).
+
+**How do I print photos?**
+**File › Print…** (Cmd+P / Ctrl+P) prepares a PDF contact sheet of the selected photos or of the list shown, then opens it in your system's PDF viewer: choose the printer there ([guide](user-guide.md#printing)).
 
 **The contact sheet has the wrong title.**
 The title is the first field of the export window. It is filled in with the current collection or search: simply type your own.
@@ -159,7 +206,7 @@ No. The pages only use the files of the folder created; a built-in security rule
 ## Troubleshooting
 
 **The application shows an unexpected error.**
-The details are written to `errors.log`, in the data folder. Attach this file to your report.
+The details are written to the error log: **Help › Error log…** opens the `logs` folder (one file per day, kept for 14 days). Attach that day's file to your report; it contains the paths of your photos but no API key.
 
 **Natural-language search is unavailable.**
 Open **Settings › Search** and click **Test**: the message says what is missing, for example a stopped server or a model that is not downloaded. Keyword search works in the meantime.

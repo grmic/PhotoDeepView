@@ -1,12 +1,16 @@
+using PhotoDeepView.Core.Background;
 using PhotoDeepView.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.VisualTree;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using PhotoDeepView.App.Resources;
 using PhotoDeepView.App.ViewModels;
+using PhotoDeepView.App.Controls;
+using Avalonia.Controls.Primitives;
 using PhotoDeepView.Core.Export;
 using PhotoDeepView.Core.Settings;
 
@@ -24,6 +28,8 @@ public partial class MainWindow : Window
             if (DataContext is MainViewModel vm)
             {
                 vm.Chat.Lines.CollectionChanged += (_, _) => ChatScroll.ScrollToEnd();
+                vm.NatureAnalysisSuggested += (_, count) => RunSafely(() => AskNatureAnalysisAsync(count));
+                vm.OfflinePreviewsSuggested += (_, count) => RunSafely(() => AskOfflinePreviewsAsync(count));
                 vm.PropertyChanged += (_, e) =>
                 {
                     // Le menu n'est construit qu'une fois : on met seulement à jour la liste des bases récentes,
@@ -39,6 +45,33 @@ public partial class MainWindow : Window
         // Recherche par image : une photo déposée sur la liste (depuis le Finder, l'Explorateur, un navigateur…).
         ResultsList.AddHandler(DragDrop.DragOverEvent, ResultsList_DragOver);
         ResultsList.AddHandler(DragDrop.DropEvent, ResultsList_Drop);
+        TrackShownRows();
+        InitFilterUi();
+    }
+
+    /// <summary>Ligne affichée par chaque case de la liste principale (les cases sont recyclées au défilement).</summary>
+    private readonly Dictionary<Control, PhotoItemViewModel> _shownRows = [];
+
+    /// <summary>
+    /// 2.10.14 : chaque ligne sait si elle est à l'écran. Une vignette demandée par une ligne qui a disparu au défilement
+    /// avant son tour n'est plus lue ; les lignes qui viennent d'apparaître passent en premier.
+    /// </summary>
+    private void TrackShownRows()
+    {
+        ResultsList.ContainerPrepared += (_, e) =>
+        {
+            if (_shownRows.Remove(e.Container, out var previous)) previous.MarkHidden();
+            if (e.Container.DataContext is PhotoItemViewModel item)
+            {
+                _shownRows[e.Container] = item;
+                item.MarkShown();
+                (DataContext as MainViewModel)?.OnRowShown(item);
+            }
+        };
+        ResultsList.ContainerClearing += (_, e) =>
+        {
+            if (_shownRows.Remove(e.Container, out var previous)) previous.MarkHidden();
+        };
     }
 
     private static readonly FilePickerFileType ImageFileType = new(L.T("Images"))
@@ -96,6 +129,32 @@ public partial class MainWindow : Window
     private FilesCheckWindow? _filesCheckWindow;
 
     /// <summary>Fichier › Vérifier les fichiers… (fenêtre non modale, une seule à la fois).</summary>
+    /// <summary>2.6 : fenêtre « Recherche avancée » (critères techniques).</summary>
+    private void Advanced_Click(object? sender, RoutedEventArgs e) => RunSafely(async () =>
+    {
+        var (cameras, lenses) = Vm.GetTechnicalChoices();
+        if (await new AdvancedSearchWindow(Vm.AdvancedFilter, cameras, lenses).ShowDialog<Core.Search.TechnicalFilter?>(this) is { } filter)
+        {
+            await Vm.ApplyAdvancedFilterAsync(filter);
+        }
+    });
+
+    private PriorityWindow? _priorityWindow;
+
+    private void Priorities_Click(object? sender, RoutedEventArgs e) => ShowPriorityWindow();
+
+    private void ShowPriorityWindow()
+    {
+        if (_priorityWindow is { } open)
+        {
+            open.Activate();
+            return;
+        }
+        _priorityWindow = new PriorityWindow(Vm);
+        _priorityWindow.Closed += (_, _) => _priorityWindow = null;
+        _priorityWindow.Show(this);
+    }
+
     private void ShowFilesCheckWindow()
     {
         if (_filesCheckWindow is { } open)
@@ -227,6 +286,29 @@ public partial class MainWindow : Window
         if (file?.TryGetLocalPath() is { } path) await Vm.ExportArchiveAsync(path, AboutWindow.AppVersion);
     }
 
+    /// <summary>Fichier › Sauvegarde et transfert › Exporter une archive à partager… (2.9).</summary>
+    private async Task ExportSharedArchiveAsync()
+    {
+        if (Vm.IsRunning)
+        {
+            Vm.Status = L.T("Une tâche est déjà en cours : attendez qu'elle se termine.");
+            return;
+        }
+        var options = await new ShareArchiveWindow(Vm.PhotoCount(), Vm.Results.Select(r => r.PhotoId).ToList(),
+            ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? []).ShowDialog<Core.Backup.ShareOptions?>(this);
+        if (options is null) return;
+        var name = L.T("partage") + "-" + DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = L.T("Exporter une archive à partager"),
+            SuggestedFileName = name + Core.Backup.DatabaseArchive.Extension,
+            DefaultExtension = Core.Backup.DatabaseArchive.Extension.TrimStart('.'),
+            FileTypeChoices = [ArchiveFileType],
+            ShowOverwritePrompt = false,
+        });
+        if (file?.TryGetLocalPath() is { } path) await Vm.ExportSharedArchiveAsync(path, AboutWindow.AppVersion, options);
+    }
+
     /// <summary>Fichier › Sauvegarde et transfert › Importer une archive… : dossiers à adapter, puis base à remplacer ou à créer.</summary>
     private async Task ImportArchiveAsync()
     {
@@ -236,6 +318,54 @@ public partial class MainWindow : Window
             FileTypeFilter = [ArchiveFileType, FilePickerFileTypes.All],
         });
         if (files.Count == 0 || files[0].TryGetLocalPath() is not { } archive) return;
+        // 2.9 : archive chiffrée, déchiffrée dans un fichier temporaire effacé après l'import.
+        string? decrypted = null;
+        if (Core.Backup.ArchiveCrypto.IsEncrypted(archive))
+        {
+            for (var attempt = 0; decrypted is null; attempt++)
+            {
+                var password = await new TextPromptWindow(L.T("Archive chiffrée"),
+                    attempt == 0 ? L.T("Cette archive est protégée par un mot de passe :") : L.T("Mot de passe incorrect, ou archive abîmée. Réessayez :"),
+                    string.Empty, L.T("Ouvrir")) { IsPassword = true }.ShowDialog<string?>(this);
+                if (password is null) return;
+                try
+                {
+                    Vm.Status = L.T("Déchiffrement de l'archive…");
+                    decrypted = await MainViewModel.DecryptArchiveAsync(archive, password);
+                }
+                catch (Core.Backup.WrongPasswordException)
+                {
+                    Vm.Status = L.T("Mot de passe incorrect, ou archive abîmée.");
+                }
+                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    Vm.Status = L.F("Importation impossible : {0}", ex.Message);
+                    return;
+                }
+            }
+            archive = decrypted;
+        }
+        try
+        {
+            await ImportArchiveFileAsync(archive);
+        }
+        finally
+        {
+            if (decrypted is not null)
+            {
+                try
+                {
+                    File.Delete(decrypted);
+                }
+                catch (IOException)
+                {
+                }
+            }
+        }
+    }
+
+    private async Task ImportArchiveFileAsync(string archive)
+    {
         Core.Backup.ArchiveManifest manifest;
         try
         {
@@ -246,7 +376,7 @@ public partial class MainWindow : Window
             Vm.Status = ex.Message;
             return;
         }
-        var choice = await new ImportArchiveWindow(manifest, Vm.DatabasePath).ShowDialog<ImportChoice?>(this);
+        var choice = await new ImportArchiveWindow(manifest, Vm.DatabasePath, archive, Vm).ShowDialog<ImportChoice?>(this);
         if (choice is null) return;
         var destination = Vm.DatabasePath;
         if (!choice.ReplaceCurrent)
@@ -266,7 +396,10 @@ public partial class MainWindow : Window
             }
             destination = path;
         }
-        await Vm.ImportArchiveAsync(archive, destination, choice.Mappings, choice.AllowNetworkPaths);
+        if (await Vm.ImportArchiveAsync(archive, destination, choice.Mappings, choice.AllowNetworkPaths) is null && manifest.Previews > 0)
+        {
+            Vm.ImportPreviews(archive);
+        }
         _seriesWindow?.RefreshSeries();
     }
 
@@ -343,17 +476,50 @@ public partial class MainWindow : Window
         if (_closing || e.Cancel || DataContext is not MainViewModel vm) return;
         e.Cancel = true;
         _closing = true;
+        // 2.10.3 : une question ou une fenêtre encore ouverte (Personnes, chat…) empêchait parfois la fenêtre de se
+        // fermer : il fallait quitter une deuxième fois. On les ferme d'abord.
+        foreach (var owned in OwnedWindows.ToList())
+        {
+            try { owned.Close(); } catch (InvalidOperationException) { }
+        }
         IsEnabled = false;
         vm.Status = L.T("Fermeture : arrêt de la tâche en cours et fermeture de la base…");
+        // 2.10.11 : la fermeture peut durer quelques secondes (tâche en cours, base refermée proprement) : on le dit.
+        var notice = ClosingNotice();
         try
         {
+            notice.Show(this);
             await vm.ShutdownAsync(TimeSpan.FromSeconds(20));
         }
         finally
         {
+            try { notice.Close(); } catch (InvalidOperationException) { }
             Close();
+            // Quitter pour de bon, même si une autre fenêtre est restée ouverte.
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) desktop.Shutdown();
         }
     }
+
+    /// <summary>Petite fenêtre « Fermeture en cours, patientez… », au milieu de la fenêtre principale.</summary>
+    private static Window ClosingNotice() => new()
+    {
+        Title = "PhotoDeepView",
+        SizeToContent = SizeToContent.WidthAndHeight,
+        CanResize = false,
+        ShowInTaskbar = false,
+        WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        Content = new StackPanel
+        {
+            Margin = new Thickness(28, 20),
+            Spacing = 12,
+            MinWidth = 280,
+            Children =
+            {
+                new TextBlock { Text = L.T("Fermeture en cours, patientez…"), FontWeight = Avalonia.Media.FontWeight.SemiBold },
+                new ProgressBar { IsIndeterminate = true },
+            },
+        },
+    };
 
     private readonly NativeMenu _recentMenu = new();
     private NativeMenuItem? _recentItem;
@@ -377,9 +543,14 @@ public partial class MainWindow : Window
         settings.Click += (_, _) => RunSafely(ShowSettingsAsync);
         var prepare = new NativeMenuItem(Strings.MenuPrepareSemanticSearch);
         prepare.Click += (_, _) => RunSafely(() => Vm.PrepareSemanticSearchCommand.ExecuteAsync(null));
+        // 2.4 : la passe IA, quand on veut (après une passe rapide, la nuit…).
+        var describeMissing = new NativeMenuItem(Strings.MenuDescribeMissing);
+        describeMissing.Click += (_, _) => RunSafely(() => Vm.DescribeMissingCommand.ExecuteAsync(null));
         var analyzeAll = new NativeMenuItem(Strings.MenuAnalyzeAllContent);
         analyzeAll.Click += (_, _) => RunSafely(ConfirmAnalyzeAllAsync);
         var duplicates = new NativeMenuItem(Strings.MenuDuplicates);
+        var nature = new NativeMenuItem(Strings.MenuAnalyzeNature);
+        nature.Click += (_, _) => RunSafely(Vm.AnalyzeNatureAsync);
         duplicates.Click += (_, _) => ShowDuplicates();
         var people = new NativeMenuItem(Strings.MenuPeople);
         people.Click += (_, _) => ShowPeople();
@@ -405,9 +576,34 @@ public partial class MainWindow : Window
         exportArchive.Click += (_, _) => RunSafely(ExportArchiveAsync);
         var importArchive = new NativeMenuItem(Strings.MenuImportArchive);
         importArchive.Click += (_, _) => RunSafely(ImportArchiveAsync);
-        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, importArchive } };
+        // 2.6 : sauvegarde du travail humain, corbeille, priorités de l'IA.
+        var humanWork = new NativeMenuItem(L.T("Travail humain…"));
+        humanWork.Click += (_, _) => new HumanWorkWindow(Vm).Show(this);
+        var trash = new NativeMenuItem(L.T("Corbeille…"));
+        trash.Click += (_, _) => new TrashWindow(Vm).Show(this);
+        var priorities = new NativeMenuItem(L.T("Priorités de la description par l'IA…"));
+        priorities.Click += (_, _) => ShowPriorityWindow();
+        // 2.8 : comparer les descriptions quand on change de modèle.
+        var compare = new NativeMenuItem(L.T("Comparer les descriptions entre modèles…"));
+        compare.Click += (_, _) => ShowCompareWindow();
+        var describeShown = new NativeMenuItem(L.T("Décrire d'abord les photos affichées"));
+        describeShown.Click += (_, _) => RunSafely(() => Vm.DescribeFirstAsync(Vm.Results.Select(r => r.PhotoId).ToList()));
+        // 2.7 : table de correspondance des emplacements.
+        var locations = new NativeMenuItem(L.T("Emplacements des photos…"));
+        locations.Click += (_, _) => new LocationMappingWindow(Vm).Show(this);
+        // 2.9 : archive à partager (anonymisée, chiffrée, avec aperçus).
+        var shareArchive = new NativeMenuItem(L.T("Exporter une archive à partager…"));
+        shareArchive.Click += (_, _) => RunSafely(ExportSharedArchiveAsync);
+        var backup = new NativeMenuItem(Strings.MenuBackup) { Menu = new NativeMenu { exportArchive, shareArchive, importArchive, new NativeMenuItemSeparator(), humanWork, locations } };
         var slideshow = new NativeMenuItem(Strings.MenuSlideshow);
         slideshow.Click += (_, _) => ShowViewer(play: true);
+        // 2.2 : durée des réponses par modèle et par serveur, et test de vitesse.
+        var benchmark = new NativeMenuItem(Strings.MenuBenchmark);
+        benchmark.Click += (_, _) => new BenchmarkWindow(Vm,
+            ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Path).ToList() ?? []).Show(this);
+        // 2.12 : modèles d'IA téléchargés et exécutés par PhotoDeepView.
+        var embeddedModels = new NativeMenuItem(L.T("Modèles d'IA intégrés…"));
+        embeddedModels.Click += (_, _) => ShowEmbeddedModels();
         var statistics = new NativeMenuItem(Strings.MenuStatistics);
         statistics.Click += (_, _) => RunSafely(() => new StatisticsWindow(Vm.DatabasePath).ShowDialog(this));
         var exportPdf = new NativeMenuItem(Strings.MenuExportPdf);
@@ -418,6 +614,9 @@ public partial class MainWindow : Window
         exportHtml.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Html));
         var exportCopy = new NativeMenuItem(Strings.MenuExportCopy);
         exportCopy.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.Copy));
+        // 2.2 : impression de la planche-contact (sélection ou liste affichée).
+        var print = new NativeMenuItem(Strings.MenuPrint) { Gesture = new KeyGesture(Key.P, PlatformCommand) };
+        print.Click += (_, _) => RunSafely(() => ExportAsync(ExportKind.ContactSheet, print: true));
         var export = new NativeMenuItem(Strings.MenuExport) { Menu = new NativeMenu { exportPdf, exportCsv, exportHtml, exportCopy } };
         var quit = new NativeMenuItem(Strings.MenuQuit) { Gesture = new KeyGesture(Key.Q, PlatformCommand) };
         quit.Click += (_, _) => Close();
@@ -431,8 +630,13 @@ public partial class MainWindow : Window
             new NativeMenuItemSeparator(),
             webSites,
             new NativeMenuItemSeparator(),
+            describeMissing,
+            describeShown,
+            priorities,
+            compare,
             prepare,
             analyzeAll,
+            nature,
             translate,
             searchByImage,
             colorSearch,
@@ -444,9 +648,13 @@ public partial class MainWindow : Window
             sales,
             slideshow,
             statistics,
+            benchmark,
             export,
+            print,
             backup,
             checkFiles,
+            trash,
+            embeddedModels,
             settings,
             new NativeMenuItemSeparator(),
             quit,
@@ -461,7 +669,14 @@ public partial class MainWindow : Window
         // Vérification des mises à jour : uniquement sur demande, jamais automatiquement.
         var updates = new NativeMenuItem(Strings.MenuCheckUpdates);
         updates.Click += (_, _) => RunSafely(() => new UpdateWindow().ShowDialog(this));
-        bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { updates, new NativeMenuItemSeparator(), about } });
+        // Journal des erreurs (2.1) : ouvre son dossier, pour lire le détail d'une erreur ou l'envoyer.
+        var errorLog = new NativeMenuItem(Strings.MenuErrorLog);
+        errorLog.Click += (_, _) =>
+        {
+            var problem = Core.Platform.FileLauncher.OpenFolder(MainViewModel.OpenErrorLogFolder());
+            if (problem is not null) Vm.Status = problem;
+        };
+        bar.Add(new NativeMenuItem(Strings.MenuHelp) { Menu = new NativeMenu { updates, errorLog, new NativeMenuItemSeparator(), about } });
         NativeMenu.SetMenu(this, bar);
     }
 
@@ -492,24 +707,70 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Vm.Status = L.F("Erreur : {0}", ex.Message);
+            Vm.Status = Errors.Show(ex);
         }
     }
 
     private static KeyModifiers PlatformCommand => OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
 
+    private EmbeddedModelsWindow? _embeddedModelsWindow;
+
+    private void ShowEmbeddedModels()
+    {
+        if (_embeddedModelsWindow is { } open)
+        {
+            open.Activate();
+            return;
+        }
+        _embeddedModelsWindow = new EmbeddedModelsWindow(Vm, Vm.UseEmbeddedModel, () => Vm.EmbeddedModelsInUse);
+        _embeddedModelsWindow.Closed += (_, _) => _embeddedModelsWindow = null;
+        _embeddedModelsWindow.Show(this);
+    }
+
+    /// <summary>2.12 : au tout premier lancement, propose une fois un modèle adapté à l'ordinateur. Rien n'est téléchargé sans clic.</summary>
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (DataContext is MainViewModel vm && vm.ShouldProposeEmbeddedModel())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(ShowEmbeddedModels, Avalonia.Threading.DispatcherPriority.Background);
+        }
+    }
+
     private async Task ShowSettingsAsync()
     {
         var window = new SettingsWindow
         {
-            DataContext = new SettingsViewModel(Vm.Settings, MainViewModel.DataFolder, Vm.DatabasePath, Vm.GetExclusions()),
+            Main = Vm,
+            DataContext = new SettingsViewModel(Vm.Settings, MainViewModel.DataFolder, Vm.DatabasePath, Vm.GetExclusions())
+            {
+                CurrentSettings = () => Vm.Settings,
+            },
         };
         if (await window.ShowDialog<AppSettings?>(this) is { } result)
         {
             var svm = (SettingsViewModel)window.DataContext!;
             Vm.UpdateExclusions(svm.AddedExclusions, svm.RemovedExclusions);
+            var previousModel = Vm.CurrentDescriptionModel;
             Vm.ApplySettings(result);
+            // 2.8 : changement de modèle de description, proposer la comparaison plutôt qu'une redescription aveugle.
+            Vm.SuggestComparisonAfterModelChange(previousModel);
+            if (svm.CleanupAfterSave) await CleanupExcludedByRulesAsync();
         }
+    }
+
+    /// <summary>2.11 : photos déjà indexées que les règles d'indexation écartent : proposées pour la corbeille.</summary>
+    private async Task CleanupExcludedByRulesAsync()
+    {
+        var ids = await Vm.FindExcludedByRulesAsync();
+        if (ids.Count == 0)
+        {
+            Vm.Status = Strings.RulesCleanupNone;
+            return;
+        }
+        var window = new RedescribeWindow(Strings.RulesCleanupTitle, string.Format(Strings.RulesCleanupMessage, ids.Count),
+            Strings.RulesCleanupDetail, string.Empty, 0, Strings.RulesCleanupAction, Strings.RulesCleanupAction, string.Empty);
+        if (await window.ShowDialog<RedescribeChoice>(this) == RedescribeChoice.KeepUserEdited) Vm.TrashExcludedByRules(ids);
     }
 
     private async Task NewDatabaseAsync()
@@ -607,34 +868,31 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Redescribe_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRedescribeSelectionAsync);
-
-    /// <summary>Demande confirmation, puis refait la description des photos sélectionnées avec le prompt actuel.</summary>
-    private async Task ConfirmRedescribeSelectionAsync()
+    /// <summary>2.6 : les photos sélectionnées sont décrites par l'IA avant les autres.</summary>
+    private void DescribeFirst_Click(object? sender, RoutedEventArgs e)
     {
-        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
-        if (items.Count == 0) return;
+        var ids = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? [];
         if (Vm.IsRunning)
         {
             Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
             return;
         }
-
-        var edited = Vm.CountUserEdited(items);
-        var message = items.Count == 1
-            ? L.F("Refaire la description de « {0} » avec le prompt actuel ?", items[0].FileName)
-            : L.F("Refaire la description de {0} photos avec le prompt actuel ?", items.Count);
-        var choice = await new RedescribeWindow(message, edited, items.Count).ShowDialog<RedescribeChoice>(this);
-        if (choice != RedescribeChoice.Cancel)
-        {
-            await Vm.RedescribeAsync(items, overwriteUserEdited: choice == RedescribeChoice.All);
-        }
+        RunSafely(() => Vm.DescribeFirstAsync(ids));
     }
 
-    private void AnalyzeContent_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmAnalyzeSelectionAsync);
+    private void CompareDescriptions_Click(object? sender, RoutedEventArgs e) => ShowCompareWindow();
 
-    /// <summary>Demande confirmation, puis lance l'analyse détaillée du contenu des photos sélectionnées.</summary>
-    private async Task ConfirmAnalyzeSelectionAsync()
+    /// <summary>Fenêtre de comparaison des descriptions (2.8), avec la sélection comme choix possible.</summary>
+    private void ShowCompareWindow() => new DescriptionCompareWindow(Vm,
+        ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? []).Show(this);
+
+    private void AiDescription_Click(object? sender, RoutedEventArgs e) => RunSafely(() => AnalyzeSelectionAsync(AnalysisPart.Description));
+    private void AiElements_Click(object? sender, RoutedEventArgs e) => RunSafely(() => AnalyzeSelectionAsync(AnalysisPart.Elements));
+    private void AiBoth_Click(object? sender, RoutedEventArgs e) =>
+        RunSafely(() => AnalyzeSelectionAsync(AnalysisPart.Description, AnalysisPart.Elements));
+
+    /// <summary>2.13 : montre ce qui existe déjà et laisse choisir le modèle, puis lance l'analyse des photos sélectionnées.</summary>
+    private async Task AnalyzeSelectionAsync(params AnalysisPart[] parts)
     {
         var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
         if (items.Count == 0) return;
@@ -643,14 +901,62 @@ public partial class MainWindow : Window
             Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
             return;
         }
-        var ids = items.Select(i => i.Photo.Id).ToList();
-        var message = items.Count == 1
-            ? string.Format(Strings.AnalyzeContentOne, items[0].FileName)
-            : string.Format(Strings.AnalyzeContentMany, items.Count);
-        await ConfirmAndAnalyzeAsync(ids, message);
+        var states = await Vm.GetAnalysisStatesAsync(items.Select(i => i.PhotoId).ToList());
+        if (states.Count == 0) return;
+        var window = new AnalysisWindow(states, parts, items.Count == 1 ? items[0].FileName : null,
+            listed => Vm.GetAnalysisModels(listed), Vm.ListServerModelsAsync);
+        if (await window.ShowDialog<AnalysisRequest?>(this) is { } request) await Vm.RunAnalysisAsync(request);
+    }
+
+    private void RestorePreviousVersion_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRestorePreviousAsync);
+
+    private async Task ConfirmRestorePreviousAsync()
+    {
+        var ids = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.PhotoId).ToList() ?? [];
+        if (ids.Count == 0) return;
+        var label = L.T("Revenir à la version précédente");
+        var choice = await new RedescribeWindow(label, L.F("Remettre la version d'avant la dernière analyse pour {0} photo(s) ?", ids.Count),
+            L.T("La description, le contenu détaillé, ou les deux s'ils ont été refaits ensemble. La version actuelle est gardée : refaire la même commande la remet."),
+            string.Empty, 0, label, label, label).ShowDialog<RedescribeChoice>(this);
+        if (choice != RedescribeChoice.Cancel) Vm.RestorePreviousVersions(ids);
     }
 
     /// <summary>Analyse détaillée de toutes les photos qui n'ont pas encore d'inventaire (reprend après un arrêt).</summary>
+    /// <summary>
+    /// 2.10.2 : des photos n'ont pas de nature d'après leurs métadonnées. Lire leurs images n'est jamais lancé sans
+    /// accord : maintenant, plus tard (Fichier › Déterminer la nature des photos), ou ne plus le proposer.
+    /// </summary>
+    private async Task AskNatureAnalysisAsync(int count)
+    {
+        var window = new RedescribeWindow(Strings.NatureAskTitle, string.Format(Strings.NatureAskMessage, count), Strings.NatureAskDetail,
+            string.Empty, 1, Strings.NatureAskNow, Strings.NatureAskNow, Strings.NatureAskNever) { CancelLabel = Strings.NatureAskLater };
+        switch (await window.ShowDialog<RedescribeChoice>(this))
+        {
+            case RedescribeChoice.KeepUserEdited:
+                await Vm.AnalyzeNatureAsync();
+                break;
+            case RedescribeChoice.All:
+                Vm.DeclineNatureAnalysis();
+                break;
+        }
+    }
+
+    /// <summary>2.10.2 : beaucoup d'aperçus hors ligne manquent ; les préparer lit les fichiers, donc on demande.</summary>
+    private async Task AskOfflinePreviewsAsync(int count)
+    {
+        var window = new RedescribeWindow(Strings.PreviewsAskTitle, string.Format(Strings.PreviewsAskMessage, count), Strings.PreviewsAskDetail,
+            string.Empty, 1, Strings.PreviewsAskNow, Strings.PreviewsAskNow, Strings.PreviewsAskNever) { CancelLabel = Strings.NatureAskLater };
+        switch (await window.ShowDialog<RedescribeChoice>(this))
+        {
+            case RedescribeChoice.KeepUserEdited:
+                await Vm.ComputePendingPreviewsAsync();
+                break;
+            case RedescribeChoice.All:
+                Vm.SetOfflinePreviews(false);
+                break;
+        }
+    }
+
     private async Task ConfirmAnalyzeAllAsync()
     {
         if (Vm.IsRunning)
@@ -689,7 +995,7 @@ public partial class MainWindow : Window
         if (_duplicatesWindow is { } open)
         {
             open.Activate();
-            ((DuplicatesViewModel)open.DataContext!).Refresh();
+            _ = ((DuplicatesViewModel)open.DataContext!).RefreshAsync();
             return;
         }
         _duplicatesWindow = new DuplicatesWindow(new DuplicatesViewModel(Vm));
@@ -701,10 +1007,10 @@ public partial class MainWindow : Window
     /// Export (planche-contact PDF, CSV, copie) des photos sélectionnées ou de toute la liste affichée.
     /// Seul le fichier ou le dossier choisi par l'utilisateur est écrit ; les photos ne sont jamais modifiées.
     /// </summary>
-    private async Task ExportAsync(ExportKind kind)
+    private async Task ExportAsync(ExportKind kind, bool print = false)
     {
         var selected = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? [];
-        var listed = Vm.Results.Select(i => i.Photo.Id).ToList();
+        var listed = Vm.Results.Select(i => i.PhotoId).ToList();
         if (selected.Count == 0 && listed.Count == 0)
         {
             Vm.Status = Strings.ExportNothing;
@@ -736,6 +1042,13 @@ public partial class MainWindow : Window
         }
 
         var pdf = kind == ExportKind.ContactSheet;
+        if (pdf && print)
+        {
+            var printPath = Path.Combine(MainViewModel.PrintFolder(),
+                SafeFileName(request.Sheet.Title) + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + ".pdf");
+            await Vm.ExportContactSheetAsync(ids, printPath, request.Sheet, collection, print: true);
+            return;
+        }
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = pdf ? Strings.MenuExportPdf : Strings.MenuExportCsv,
@@ -785,7 +1098,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void ShowViewer(bool play)
     {
-        var photos = Vm.Results.Select(i => i.Photo).ToList();
+        var photos = new LazyPhotoList(Vm.Results.ToList()); // 2.11 : fiches lues au fil du défilement
         if (photos.Count == 0)
         {
             Vm.Status = Strings.ViewerEmpty;

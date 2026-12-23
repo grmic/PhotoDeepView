@@ -6,6 +6,10 @@ namespace PhotoDeepView.Core.Imaging;
 public interface IColorAnalyzer
 {
     Task<ColorMode> AnalyzeAsync(string path, CancellationToken cancellationToken = default);
+
+    /// <summary>Couleur et, sur la même image réduite, indice sur la nature de l'image (2.10 ; null si l'analyseur ne le sait pas).</summary>
+    async Task<(ColorMode Mode, Nature.NatureClue? Look)> AnalyzeWithLookAsync(string path, CancellationToken cancellationToken = default) =>
+        (await AnalyzeAsync(path, cancellationToken).ConfigureAwait(false), null);
 }
 
 /// <summary>
@@ -24,11 +28,15 @@ public sealed class ColorAnalyzer : IColorAnalyzer
 
     private readonly MagickImagePreparer _preparer = new(maxLongSide: 256, jpegQuality: 95);
 
-    public async Task<ColorMode> AnalyzeAsync(string path, CancellationToken cancellationToken = default)
+    public async Task<ColorMode> AnalyzeAsync(string path, CancellationToken cancellationToken = default) =>
+        (await AnalyzeWithLookAsync(path, cancellationToken).ConfigureAwait(false)).Mode;
+
+    public async Task<(ColorMode Mode, Nature.NatureClue? Look)> AnalyzeWithLookAsync(string path, CancellationToken cancellationToken = default)
     {
         var image = await _preparer.PrepareAsync(path, cancellationToken).ConfigureAwait(false);
         using var magick = new ImageMagick.MagickImage(image.Bytes, ImageMagick.MagickFormat.Jpeg);
-        return Classify(magick.ToByteArray(ImageMagick.MagickFormat.Rgb));
+        var rgb = magick.ToByteArray(ImageMagick.MagickFormat.Rgb);
+        return (Classify(rgb), Nature.ImageLook.Classify(rgb, (int)magick.Width, (int)magick.Height));
     }
 
     /// <summary>Classe des pixels RGB 8 bits entrelacés (R, G, B, R, G, B…).</summary>

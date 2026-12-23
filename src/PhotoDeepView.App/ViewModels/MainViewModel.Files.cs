@@ -10,8 +10,20 @@ namespace PhotoDeepView.App.ViewModels;
 public partial class MainViewModel
 {
     private bool _fileBadgesScheduled;
+    private readonly List<PhotoItemViewModel> _badgeQueue = [];
 
-    /// <summary>Repère « Hors ligne » / « Introuvable » sur les lignes de la liste, vérifié en arrière-plan.</summary>
+    /// <summary>
+    /// 2.11 : une ligne vient d'apparaître à l'écran (appelé par la fenêtre). Son fichier est vérifié à ce moment-là :
+    /// avec toute la base dans la liste, vérifier chaque fichier (70 000, sur un partage réseau) prendrait des heures.
+    /// </summary>
+    public void OnRowShown(PhotoItemViewModel item)
+    {
+        if (item.FileChecked) return;
+        _badgeQueue.Add(item);
+        ScheduleFileBadges();
+    }
+
+    /// <summary>Repère « Hors ligne » / « Introuvable » sur les lignes affichées, vérifié en arrière-plan.</summary>
     private void ScheduleFileBadges()
     {
         if (_fileBadgesScheduled) return;
@@ -19,16 +31,17 @@ public partial class MainViewModel
         Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
         {
             _fileBadgesScheduled = false;
-            var items = Results.Where(r => !r.FileChecked).ToList();
+            var items = _badgeQueue.Where(r => !r.FileChecked && r.IsOnScreen).Distinct().ToList();
+            _badgeQueue.Clear();
             if (items.Count == 0) return;
             foreach (var item in items) item.FileChecked = true;
-            var states = await Task.Run(() => items.Select(i => FileChecker.StateOf(i.Photo.Path)).ToList());
+            var paths = items.Select(i => i.Photo.Path).ToList();
+            var states = await Task.Run(() => paths.Select(p => p.Length == 0 ? FileState.Online : FileChecker.StateOf(p)).ToList());
             for (var i = 0; i < items.Count; i++)
             {
                 items[i].FileBadge = states[i] switch
                 {
-                    FileState.Offline => L.T("Hors ligne"),
-                    FileState.Missing => L.T("Introuvable"),
+                    FileState.Offline or FileState.Missing => FileStates.Label(states[i]),
                     _ => null,
                 };
             }
@@ -36,6 +49,18 @@ public partial class MainViewModel
     }
 
     private readonly HashSet<long> _previewAttempted = [];
+
+    /// <summary>Au-delà, la préparation des aperçus hors ligne est proposée au lieu d'être lancée.</summary>
+    public const int AutomaticPreviewLimit = 200;
+
+    private bool _previewsSuggested;
+    private IReadOnlyList<long> _pendingPreviews = [];
+
+    /// <summary>Beaucoup d'aperçus hors ligne manquent : la fenêtre demande quoi faire (le nombre est donné).</summary>
+    public event EventHandler<int>? OfflinePreviewsSuggested;
+
+    /// <summary>Réponse « Préparer maintenant » à la question des aperçus hors ligne.</summary>
+    public Task ComputePendingPreviewsAsync() => ComputeOfflinePreviewsAsync(_pendingPreviews);
     private bool _afterTaskRunning;
 
     /// <summary>Après chaque tâche de fond : mots-clés à jour, puis aperçus hors ligne s'il en manque.</summary>
@@ -56,7 +81,16 @@ public partial class MainViewModel
                     .Where(r => File.Exists(r.Path) && !File.Exists(OfflineImages.Previews.PathFor(new Core.Models.PhotoRecord { Path = r.Path, Sha256 = r.Sha256 })))
                     .Select(r => r.Id).ToList();
             });
-            if (missing.Count > 0 && !IsRunning) await ComputeOfflinePreviewsAsync(missing);
+            if (missing.Count == 0 || IsRunning) return;
+            // 2.10.2 : un petit nombre (photos qui viennent d'être indexées) se prépare tout seul ; un gros lot lit des
+            // milliers de fichiers et n'est jamais lancé sans accord (une question par session).
+            if (missing.Count <= AutomaticPreviewLimit) await ComputeOfflinePreviewsAsync(missing);
+            else if (!_previewsSuggested)
+            {
+                _previewsSuggested = true;
+                _pendingPreviews = missing;
+                OfflinePreviewsSuggested?.Invoke(this, missing.Count);
+            }
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
         {
@@ -154,7 +188,7 @@ public partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Status = L.F("Erreur : {0}", ex.Message);
+            Status = Errors.Show(ex, TaskTitle);
         }
         finally
         {
@@ -164,17 +198,29 @@ public partial class MainViewModel
     }
 
     /// <summary>Vérifie les fichiers de toutes les photos de la base.</summary>
-    public async Task<FileCheckReport> CheckFilesAsync()
+    public async Task<(FileCheckReport Report, IReadOnlyList<MovedFile> Moved)> CheckFilesAsync()
     {
         var path = DatabasePath;
         return await Task.Run(() =>
         {
             using var db = new PhotoDatabase(path);
-            return FileChecker.Check(db.GetFileRows());
+            var report = FileChecker.Check(db.GetFileRows());
+            // 2.6 : les fichiers déjà retrouvés ailleurs restent « Déplacée » tant que leur nouveau chemin existe.
+            var moved = db.GetMovedProposals()
+                .Where(m => report.States.GetValueOrDefault(m.PhotoId) == FileState.Missing && File.Exists(m.NewPath)).ToList();
+            db.SaveFileStates(report, moved);
+            return (report, (IReadOnlyList<MovedFile>)moved);
         });
     }
 
-    /// <summary>Cherche, dans ces dossiers, les fichiers des photos introuvables (même nom, taille et contenu).</summary>
+    /// <summary>Enregistre les fichiers retrouvés : leurs photos passent à « Déplacée » en attendant d'être reliées.</summary>
+    public void MarkMoved(IReadOnlyList<MovedFile> moved)
+    {
+        using var db = new PhotoDatabase(DatabasePath);
+        db.MarkMoved(moved);
+    }
+
+    /// <summary>Cherche, dans ces dossiers, les fichiers des photos introuvables (2.7 : nom, taille et date ; image ; contenu).</summary>
     public async Task<IReadOnlyList<MovedFile>> FindMovedFilesAsync(IReadOnlyList<long> missingIds, IReadOnlyList<string> folders,
         IProgress<string>? progress, CancellationToken cancellationToken)
     {
@@ -189,7 +235,20 @@ public partial class MainViewModel
                 rows = db.GetFileRows().Where(r => wanted.Contains(r.Id)).ToList();
                 indexed = db.GetAllPaths().ToHashSet(StringComparer.OrdinalIgnoreCase);
             }
-            return await FileChecker.FindMovedAsync(rows, folders, indexed, progress, cancellationToken);
+            // 2.7 : nom + taille + date, puis même image (empreinte visuelle), puis contenu (SHA-256).
+            var printer = new Core.Duplicates.VisualFingerprinter();
+            return await FileChecker.FindMovedAsync(rows, folders, indexed, progress, cancellationToken, async (file, token) =>
+            {
+                if (!printer.CanCompute(file)) return null;
+                try
+                {
+                    return (await printer.ComputeAsync(file, token)).Hash;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ImageMagick.MagickException)
+                {
+                    return null;
+                }
+            });
         }, cancellationToken);
     }
 
@@ -199,7 +258,7 @@ public partial class MainViewModel
         using var db = new PhotoDatabase(DatabasePath);
         var done = moved.Count(m => db.RelinkPhoto(m.PhotoId, m.NewPath));
         Status = L.F("{0} photo(s) reliée(s) à leur nouvel emplacement. Leurs fiches sont gardées ; aucun fichier n'a été déplacé.", done);
-        foreach (var item in Results.Where(r => moved.Any(m => m.PhotoId == r.Photo.Id)).ToList())
+        foreach (var item in Results.Where(r => moved.Any(m => m.PhotoId == r.PhotoId)).ToList())
         {
             if (db.GetById(item.Photo.Id) is { } photo) Results[Results.IndexOf(item)] = new PhotoItemViewModel(photo);
         }
@@ -210,10 +269,8 @@ public partial class MainViewModel
     public int ForgetPhotos(IReadOnlyList<long> ids)
     {
         using var db = new PhotoDatabase(DatabasePath);
-        var deleted = db.DeletePhotos(ids);
-        foreach (var item in Results.Where(r => ids.Contains(r.Photo.Id)).ToList()) Results.Remove(item);
-        if (SelectedItem is not null && ids.Contains(SelectedItem.Photo.Id)) SelectedItem = null;
-        Status = L.F("{0} photo(s) retirée(s) de l'index.", deleted);
+        var deleted = TrashPhotos(db, ids, L.T("Introuvable"));
+        Status = L.F("{0} photo(s) mise(s) à la corbeille. Les fichiers n'ont pas été touchés.", deleted);
         return deleted;
     }
 

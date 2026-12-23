@@ -127,7 +127,7 @@ public partial class ChatViewModel(
         }
         catch (Exception ex)
         {
-            Lines.Add(new ChatLine("PhotoDeepView", L.F("Erreur : {0}", ex.Message), false));
+            Lines.Add(new ChatLine("PhotoDeepView", Errors.Show(ex), false));
         }
         finally
         {

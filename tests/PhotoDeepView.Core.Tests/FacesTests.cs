@@ -117,14 +117,14 @@ public class FacesTests
         Assert.All(clusters, c => Assert.Equal(2, c.Faces.Count));
         Assert.DoesNotContain(clusters.SelectMany(c => c.Faces), f => f.Id is 5 or 6 or 7);
 
-        var suggestions = FaceClustering.Suggest(faces, new HashSet<(long, long)>());
+        var suggestions = FaceClustering.Suggest(faces, new HashSet<(long, long)>(), cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal([1, 2], suggestions.Select(s => s.Face.Id).Order());
         Assert.All(suggestions, s => Assert.Equal(100, s.PersonId));
         Assert.Equal(1, suggestions[0].Face.Id); // le plus ressemblant d'abord
 
         // « Ce n'est pas Marie » : plus proposé.
-        Assert.Equal([2], FaceClustering.Suggest(faces, new HashSet<(long, long)> { (1, 100) }).Select(s => s.Face.Id));
-        Assert.Empty(FaceClustering.Suggest([Face(1, a)], new HashSet<(long, long)>()));
+        Assert.Equal([2], FaceClustering.Suggest(faces, new HashSet<(long, long)> { (1, 100) }, cancellationToken: TestContext.Current.CancellationToken).Select(s => s.Face.Id));
+        Assert.Empty(FaceClustering.Suggest([Face(1, a)], new HashSet<(long, long)>(), cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]

@@ -37,20 +37,27 @@
         <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
             <!-- Dossiers de photos à indexer, chacun avec son option « sous-dossiers » -->
             <Grid ColumnDefinitions="160,*,Auto" ColumnSpacing="8">
-                <TextBlock Text="{x:Static r:Strings.PhotoFolders}" VerticalAlignment="Top" Margin="0,6,0,0" />
-                <StackPanel Grid.Column="1" Spacing="4">
+                <!-- 2.2 : zone repliable pour gagner de la place -->
+                <Button Content="{Binding PhotoFoldersHeader}" Command="{Binding TogglePhotoFoldersCommand}" VerticalAlignment="Top"
+                        Background="Transparent" Padding="0,6,0,0" ToolTip.Tip="{x:Static r:Strings.PhotoFoldersToggleTip}" />
+                <TextBlock Grid.Column="1" Text="{Binding PhotoFoldersSummary}" IsVisible="{Binding PhotoFoldersCollapsed}"
+                           Opacity="0.7" VerticalAlignment="Top" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="1" Spacing="4" IsVisible="{Binding PhotoFoldersExpanded}">
                     <TextBlock Text="{x:Static r:Strings.PhotoFoldersEmpty}" IsVisible="{Binding HasNoPhotoFolder}" Opacity="0.7"
                                VerticalAlignment="Center" Margin="0,6,0,0" />
                     <ItemsControl ItemsSource="{Binding PhotoFolders}" MaxHeight="130">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:PhotoFolderItem">
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,1">
-                                    <TextBlock Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,1">
+                                    <Button Content="↑" Padding="6,2" ToolTip.Tip="{x:Static r:Strings.MovePhotoFolderUpTip}"
+                                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).MovePhotoFolderUpCommand}"
+                                            CommandParameter="{Binding}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                ToolTip.Tip="{Binding Path}" />
-                                    <TextBlock Text="{x:Static r:Strings.PhotoFolderMissing}" IsVisible="{Binding Missing}"
+                                    <TextBlock Grid.Column="1" Text="{x:Static r:Strings.PhotoFolderMissing}" IsVisible="{Binding Missing}"
                                                Foreground="#E08A00" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                    <CheckBox Grid.Column="1" Content="{x:Static r:Strings.IncludeSubfolders}" IsChecked="{Binding IncludeSubfolders}" />
-                                    <Button Grid.Column="2" Content="✕" ToolTip.Tip="{x:Static r:Strings.RemovePhotoFolderTip}"
+                                    <CheckBox Grid.Column="2" Content="{x:Static r:Strings.IncludeSubfolders}" IsChecked="{Binding IncludeSubfolders}" />
+                                    <Button Grid.Column="3" Content="✕" ToolTip.Tip="{x:Static r:Strings.RemovePhotoFolderTip}"
                                             Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemovePhotoFolderCommand}"
                                             CommandParameter="{Binding}" />
                                 </Grid>
@@ -61,11 +68,23 @@
                               ToolTip.Tip="{x:Static r:Strings.WatchFoldersTip}" />
                     <TextBlock Text="{Binding WatchStatus}" IsVisible="{Binding HasWatchStatus}" FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="2" Content="{x:Static r:Strings.AddPhotoFolder}" Click="BrowsePhotos_Click" VerticalAlignment="Top" />
+                <Button Grid.Column="2" Content="{x:Static r:Strings.AddPhotoFolder}" Click="BrowsePhotos_Click" VerticalAlignment="Top"
+                        IsVisible="{Binding PhotoFoldersExpanded}" />
             </Grid>
 
             <WrapPanel ItemSpacing="8" LineSpacing="8">
                 <CheckBox Content="{x:Static r:Strings.DescribeWithAi}" IsChecked="{Binding DescribeWithAi}" VerticalAlignment="Center" />
+                <!-- 2.4 : passe rapide puis IA, et taille de l'image envoyée au modèle -->
+                <ComboBox ItemsSource="{Binding IndexingModes}" SelectedItem="{Binding SelectedIndexingMode}" IsVisible="{Binding DescribeWithAi}"
+                          VerticalAlignment="Center" ToolTip.Tip="{x:Static r:Strings.IndexingModeTip}" />
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding DescribeWithAi}" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Static r:Strings.ImageSizeLabel}" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding ImageSizeChoices}" SelectedItem="{Binding SelectedImageSize}"
+                              ToolTip.Tip="{x:Static r:Strings.ImageSizeTip}" />
+                </StackPanel>
+                <!-- 2.6 : priorités de la description par l'IA -->
+                <Button Content="{Binding PriorityButtonLabel}" IsVisible="{Binding DescribeWithAi}" Click="Priorities_Click"
+                        Classes.accent="{Binding HasPrioritySummary}" VerticalAlignment="Center" />
                 <Button Content="{x:Static r:Strings.StartIndexing}" Command="{Binding StartCommand}" Classes="accent" />
                 <TextBlock Text="{Binding ModelSummary}" VerticalAlignment="Center" Opacity="0.7" />
             </WrapPanel>
@@ -73,20 +92,54 @@
             <!-- Tâche de fond en cours : visible tant qu'elle tourne, quoi que fasse l'utilisateur -->
             <Border IsVisible="{Binding IsRunning}" Background="#264A90E2" BorderBrush="#804A90E2" BorderThickness="1"
                     CornerRadius="6" Padding="10,8">
-                <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-                    <TextBlock Text="{Binding TaskHeader}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Grid.RowSpan="2" Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}"
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                    <!-- 2.2 : repliable, il ne reste alors qu'une ligne (titre, compteur, vitesse) -->
+                    <Button Content="{Binding TaskBannerToggleLabel}" Command="{Binding ToggleTaskBannerCommand}"
+                            Background="Transparent" Padding="4,0" VerticalAlignment="Center"
+                            ToolTip.Tip="{x:Static r:Strings.TaskBannerToggleTip}" />
+                    <WrapPanel Grid.Column="1" ItemSpacing="12" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TaskHeader}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TaskCounter}" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding TaskBannerCollapsed}" />
+                        <TextBlock Text="{Binding TaskSpeed}" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding TaskBannerCollapsed}" />
+                    </WrapPanel>
+                    <Button Grid.Column="2" Grid.RowSpan="2" Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}"
                             MinWidth="100" VerticalAlignment="Center" />
-                    <Button Grid.Column="2" Grid.RowSpan="2" Content="{x:Static r:Strings.Stop}" Command="{Binding CancelCommand}"
+                    <Button Grid.Column="3" Grid.RowSpan="2" Content="{x:Static r:Strings.Stop}" Command="{Binding CancelCommand}"
                             VerticalAlignment="Center" />
-                    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" IsVisible="{Binding TaskBannerExpanded}">
                         <ProgressBar Minimum="0" Maximum="{Binding TaskTotal}" Value="{Binding TaskDone}"
                                      IsIndeterminate="{Binding TaskIndeterminate}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding TaskCounter}" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding TaskSpeed}" FontSize="12" VerticalAlignment="Center" FontWeight="SemiBold" />
                     </Grid>
-                    <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding TaskDetail}" FontSize="12" Opacity="0.8"
-                               TextWrapping="Wrap" />
+                    <!-- 2.2 : fichier en cours, chemin complet, une ligne par serveur avec son adresse IP et sa vitesse -->
+                    <ItemsControl Grid.Row="2" Grid.ColumnSpan="4" ItemsSource="{Binding WorkerLines}">
+                        <ItemsControl.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="TaskBannerExpanded" />
+                                <Binding Path="HasWorkerLines" />
+                            </MultiBinding>
+                        </ItemsControl.IsVisible>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WorkerLine">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,1">
+                                    <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <SelectableTextBlock Grid.Column="1" Text="{Binding CurrentPath}" FontSize="12" Opacity="0.8"
+                                                         TextTrimming="LeadingCharacterEllipsis" ToolTip.Tip="{Binding CurrentPath}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Speed}" FontSize="12" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Grid.Row="3" Grid.ColumnSpan="4" Text="{Binding TaskDetail}" FontSize="12" Opacity="0.8"
+                               TextWrapping="Wrap" IsVisible="{Binding TaskBannerExpanded}" />
                 </Grid>
+            </Border>
+
+            <!-- 2.1 : serveur d'IA en panne, PhotoDeepView attend son retour et réessaie -->
+            <Border IsVisible="{Binding HasServerStatus}" Background="#26D08020" BorderBrush="#80D08020" BorderThickness="1"
+                    CornerRadius="6" Padding="10,6">
+                <SelectableTextBlock Text="{Binding ServerStatusText}" FontSize="12" TextWrapping="Wrap" />
             </Border>
 
             <!-- Export en cours : à part, il tourne en même temps que l'indexation ou l'analyse -->
@@ -122,17 +175,32 @@
                     <Button Grid.Column="3" Content="✕" Click="DeleteCollection_Click" ToolTip.Tip="{x:Static r:Strings.DeleteCollectionTip}"
                             IsEnabled="{Binding SelectedCollection, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </Grid>
-                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
-                    <TextBox Text="{Binding SearchText}" PlaceholderText="{Binding SearchPlaceholder}">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+                    <TextBox x:Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="{Binding SearchPlaceholder}">
                         <TextBox.InnerRightContent>
-                            <Button Content="✕" Command="{Binding ClearSearchCommand}" Padding="8,2" Margin="0,0,2,0"
-                                    Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
-                                    IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                    ToolTip.Tip="{x:Static r:Strings.ClearSearch}" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="✕" Command="{Binding ClearSearchCommand}" Padding="8,2" Margin="0,0,2,0"
+                                        Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
+                                        IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                        ToolTip.Tip="{x:Static r:Strings.ClearSearch}" />
+                                <!-- 2.7 : aide du langage de filtres (« ? objectif:85mm et iso>=3200 ») -->
+                                <Button x:Name="FilterHelpButton" Content="?" Click="FilterHelp_Click" Padding="8,2" Margin="0,0,2,0"
+                                        Background="Transparent" BorderThickness="0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
                         </TextBox.InnerRightContent>
                     </TextBox>
-                    <Button Grid.Column="1" Content="{x:Static r:Strings.Search}" Command="{Binding SearchCommand}" IsDefault="True" />
-                    <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                    <!-- 2.7 : suggestions du langage de filtres -->
+                    <Popup x:Name="SuggestionPopup" PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft"
+                           IsLightDismissEnabled="True">
+                        <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderThickness="1"
+                                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" CornerRadius="4">
+                            <ListBox x:Name="SuggestionList" MaxHeight="320" MinWidth="320" />
+                        </Border>
+                    </Popup>
+                    <!-- 2.7 : requêtes enregistrées -->
+                    <Button x:Name="SavedQueriesButton" Grid.Column="1" Content="★" Click="SavedQueries_Click" />
+                    <Button Grid.Column="2" Content="{x:Static r:Strings.Search}" Command="{Binding SearchCommand}" IsDefault="True" />
+                    <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnDefinitions="Auto,*" ColumnSpacing="16">
                         <ToggleSwitch IsChecked="{Binding NaturalLanguageSearch}" IsVisible="{Binding SemanticSearchAvailable}"
                                       OnContent="{x:Static r:Strings.NaturalLanguageSearch}" OffContent="{x:Static r:Strings.NaturalLanguageSearch}"
                                       ToolTip.Tip="{x:Static r:Strings.NaturalLanguageSearchTip}" />
@@ -147,9 +215,9 @@
                             <TextBlock Text="{Binding PrecisionLabel}" FontSize="12" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
-                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding SearchWarning}"
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="{Binding SearchWarning}"
                                IsVisible="{Binding HasSearchWarning}" Foreground="#E08A00" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding SearchSummary}" IsVisible="{Binding HasSearchSummary}"
+                    <TextBlock Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding SearchSummary}" IsVisible="{Binding HasSearchSummary}"
                                FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </Grid>
                 <!-- Recherche par image : photo de référence, mode de ressemblance, retour à toute la base -->
@@ -173,10 +241,11 @@
                     </StackPanel>
                 </Border>
                 <!-- Affichage de la liste : liste détaillée ou grille de vignettes avec zoom -->
-                <DockPanel DockPanel.Dock="Top" Margin="0,4,0,4">
+                <!-- Filtres de la liste : emplacements et recherche avancée (ligne à part, pour ne pas écraser les boutons d'affichage) -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,0,0,4">
                     <!-- Filtre « Emplacements » : dossiers, disques et sites web dont les photos sont affichées -->
-                    <DropDownButton DockPanel.Dock="Right" Content="{Binding LocationsSummary}" IsVisible="{Binding HasLocations}"
-                                    Classes.accent="{Binding IsLocationFilterActive}" Margin="8,0,0,0"
+                    <DropDownButton Content="{Binding LocationsSummary}" IsVisible="{Binding HasLocations}"
+                                    Classes.accent="{Binding IsLocationFilterActive}"
                                     ToolTip.Tip="{x:Static r:Strings.LocationsTip}">
                         <DropDownButton.Flyout>
                             <Flyout Placement="BottomEdgeAlignedRight">
@@ -210,6 +279,21 @@
                             </Flyout>
                         </DropDownButton.Flyout>
                     </DropDownButton>
+                    <!-- 2.6 : recherche avancée (appareil, objectif, focale, ouverture, ISO, vitesse, dates, format, visages, état du fichier) -->
+                    <Button Classes.accent="{Binding IsAdvancedActive}"
+                            MaxWidth="240" Click="Advanced_Click" ToolTip.Tip="{Binding AdvancedSummary}">
+                        <TextBlock Text="{Binding AdvancedSummary}" TextTrimming="CharacterEllipsis" />
+                    </Button>
+                </StackPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,4,0,4">
+                    <!-- 2.2 : figer la liste pendant l'indexation, les nouvelles images attendent un clic -->
+                    <Button DockPanel.Dock="Right" Content="{Binding PendingNewLabel}" Command="{Binding ShowNewImagesCommand}"
+                            IsVisible="{Binding HasPendingNew}" Classes="accent" Margin="8,0,0,0" />
+                    <CheckBox DockPanel.Dock="Right" Content="{x:Static r:Strings.FreezeResults}" IsChecked="{Binding FreezeResults}"
+                              ToolTip.Tip="{x:Static r:Strings.FreezeResultsTip}" Margin="8,0,0,0" />
+                    <!-- 2.11 : ordre de la liste (prise de vue, dossier, indexation) -->
+                    <ComboBox DockPanel.Dock="Right" x:Name="OrderBox" ItemsSource="{Binding OrderOptions}" SelectedItem="{Binding SelectedOrder}"
+                              ToolTip.Tip="{x:Static r:Strings.ResultsOrderTip}" Margin="8,0,0,0" MinWidth="150" />
                     <StackPanel Orientation="Horizontal" Spacing="2">
                         <ToggleButton Content="{x:Static r:Strings.ViewList}" IsChecked="{Binding IsListView, Mode=OneWay}"
                                       Click="ViewList_Click" ToolTip.Tip="{x:Static r:Strings.ViewListTip}" />
@@ -240,8 +324,16 @@
                             <MenuItem Header="{x:Static r:Strings.RevealInFolder}" Click="RevealInFolder_Click" />
                             <MenuItem Header="{x:Static r:Strings.OpenFile}" Click="OpenFile_Click" />
                             <Separator />
-                            <MenuItem Header="{x:Static r:Strings.RedescribeMenu}" Click="Redescribe_Click" />
-                            <MenuItem Header="{x:Static r:Strings.AnalyzeContentMenu}" Click="AnalyzeContent_Click" />
+                            <MenuItem x:Name="AiMenu" Header="{x:Static r:Strings.AiAnalysisMenu}">
+                                <MenuItem Header="{x:Static r:Strings.AiDescriptionMenu}" Click="AiDescription_Click" />
+                                <MenuItem Header="{x:Static r:Strings.AiElementsMenu}" Click="AiElements_Click" />
+                                <MenuItem Header="{x:Static r:Strings.AiBothMenu}" Click="AiBoth_Click" />
+                                <Separator />
+                                <MenuItem Header="{x:Static r:Strings.CompareDescriptionsMenu}" Click="CompareDescriptions_Click" />
+                                <MenuItem Header="{x:Static r:Strings.RestorePreviousMenu}" Click="RestorePreviousVersion_Click" />
+                                <Separator />
+                                <MenuItem Header="{x:Static r:Strings.DescribeFirstMenu}" Click="DescribeFirst_Click" />
+                            </MenuItem>
                             <Separator />
                             <MenuItem Header="{x:Static r:Strings.MenuExportPdf}" Click="ExportPdf_Click" />
                             <MenuItem Header="{x:Static r:Strings.MenuExportCsv}" Click="ExportCsv_Click" />
@@ -275,6 +367,12 @@
                                             <TextBlock Text="{Binding FileBadge}" FontSize="11" />
                                         </Border>
                                     </StackPanel>
+                                    <TextBlock x:Name="TakenInfoText" Text="{Binding TakenInfo}" FontSize="12" Opacity="0.65"
+                                               IsVisible="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ShowTakenInfo}" />
+                                    <TextBlock x:Name="FolderInfoText" Text="{Binding FolderInfo}" FontSize="12" Opacity="0.65" TextTrimming="LeadingCharacterEllipsis"
+                                               IsVisible="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ShowFolderInfo}" />
+                                    <TextBlock x:Name="IndexedInfoText" Text="{Binding IndexedInfo}" FontSize="12" Opacity="0.65"
+                                               IsVisible="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).ShowIndexedInfo}" />
                                     <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Opacity="0.8" />
                                 </StackPanel>
                             </Grid>
@@ -336,9 +434,15 @@
                                     IsEnabled="{Binding HasPhoto}">
                             <Image Source="{Binding Thumbnail}" MaxHeight="300" HorizontalAlignment="Left" />
                             <SelectableTextBlock Text="{Binding Photo.Path, FallbackValue=''}" Opacity="0.7" TextWrapping="Wrap" />
-                            <Border HorizontalAlignment="Left" Background="#33808080" CornerRadius="4" Padding="8,3">
-                                <TextBlock Text="{Binding ColorMode.Label}" FontWeight="SemiBold" />
-                            </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Background="#33808080" CornerRadius="4" Padding="8,3">
+                                    <TextBlock Text="{Binding ColorMode.Label}" FontWeight="SemiBold" />
+                                </Border>
+                                <Border Background="#33808080" CornerRadius="4" Padding="8,3" IsVisible="{Binding HasNatureBadge}"
+                                        ToolTip.Tip="{Binding NatureSummary}">
+                                    <TextBlock Text="{Binding NatureBadge}" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
 
                             <TextBlock Text="{x:Static r:Strings.Description}" FontWeight="SemiBold" />
                             <TextBox Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100" />
@@ -437,7 +541,7 @@
                                 </ItemsControl>
                             </Grid>
 
-                            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
                                 <TextBlock Text="{x:Static r:Strings.TakenAt}" VerticalAlignment="Center" />
                                 <TextBox Grid.Column="1" Text="{Binding TakenAt}" PlaceholderText="{x:Static r:Strings.TakenAtPlaceholder}" />
                                 <TextBlock Grid.Column="2" Text="{x:Static r:Strings.Camera}" VerticalAlignment="Center" />
@@ -448,6 +552,10 @@
                                 <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Longitude}" />
                                 <TextBlock Grid.Row="2" Text="{x:Static r:Strings.ColorMode}" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ColorModes}" SelectedItem="{Binding ColorMode}" HorizontalAlignment="Stretch" />
+                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{x:Static r:Strings.NatureLabel}" VerticalAlignment="Center" />
+                                <ComboBox Grid.Row="2" Grid.Column="3" ItemsSource="{Binding Natures}" SelectedItem="{Binding Nature}" HorizontalAlignment="Stretch"
+                                          ToolTip.Tip="{x:Static r:Strings.NatureTip}" />
+                                <TextBlock Grid.Row="3" Grid.ColumnSpan="4" Text="{Binding NatureSummary}" TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
                             </Grid>
 
                             <StackPanel Orientation="Horizontal" Spacing="8">

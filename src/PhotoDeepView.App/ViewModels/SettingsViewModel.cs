@@ -52,6 +52,12 @@ public partial class SettingsViewModel : ViewModelBase
         RerankVisually = settings.RerankVisually;
         AnalyzeContentDuringIndexing = settings.AnalyzeContentDuringIndexing;
         DetectFacesDuringIndexing = settings.DetectFacesDuringIndexing;
+        PreventSleepDuringTasks = settings.PreventSleepDuringTasks;
+        ServerWaitMinutes = Math.Clamp(settings.ServerWaitMinutes, MinServerWaitMinutes, MaxServerWaitMinutes);
+        QuickPassThreads = settings.EffectiveQuickPassThreads;
+        ExcludedFolderNamesText = string.Join(Environment.NewLine, settings.ExcludedFolderNames);
+        SkipSoftwareFolders = settings.SkipSoftwareFolders;
+        MinImageSide = Math.Clamp(settings.MinImageSide, 0, MaxMinImageSide);
         ImageMaxSide = settings.Vision.EffectiveImageMaxSide;
         foreach (var server in settings.ExtraVisionServers) ExtraServers.Add(new VisionServerItem(server));
         var embedding = settings.Embedding;
@@ -94,7 +100,12 @@ public partial class SettingsViewModel : ViewModelBase
 
     /// <summary>Le modèle d'embeddings est servi par le même serveur que le modèle vision.</summary>
     [ObservableProperty] public partial bool EmbeddingSameServer { get; set; }
-    [ObservableProperty] public partial VisionProvider EmbeddingProvider { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmbeddingServer))]
+    public partial VisionProvider EmbeddingProvider { get; set; }
+
+    /// <summary>Le modèle d'embeddings est sur un serveur (adresse et clé à indiquer), pas dans PhotoDeepView.</summary>
+    public bool IsEmbeddingServer => EmbeddingProvider != VisionProvider.Embedded;
     [ObservableProperty] public partial string EmbeddingEndpoint { get; set; } = string.Empty;
     [ObservableProperty] public partial string EmbeddingApiKey { get; set; } = string.Empty;
     [ObservableProperty] public partial string EmbeddingStatus { get; set; } = string.Empty;
@@ -108,9 +119,10 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private void AddExtraServer() => ExtraServers.Add(new VisionServerItem(new VisionServer
     {
-        Provider = Provider,
+        // Le modèle intégré n'est pas un serveur : il ne peut être que le modèle principal.
+        Provider = IsEmbeddedProvider ? VisionProvider.OpenAiCompatible : Provider,
         Endpoint = new Uri(Provider == VisionProvider.Ollama ? "http://192.168.1.2:11434" : "http://192.168.1.2:1234"),
-        Model = Model ?? string.Empty,
+        Model = IsEmbeddedProvider ? string.Empty : Model ?? string.Empty,
     }));
 
     [RelayCommand]
@@ -122,6 +134,24 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Analyse détaillée du contenu pendant l'indexation.</summary>
     [ObservableProperty] public partial bool AnalyzeContentDuringIndexing { get; set; }
     [ObservableProperty] public partial bool DetectFacesDuringIndexing { get; set; }
+
+    /// <summary>2.1 : pas de mise en veille pendant une tâche.</summary>
+    [ObservableProperty] public partial bool PreventSleepDuringTasks { get; set; }
+
+    /// <summary>2.1 : attente maximale d'un serveur d'IA injoignable (minutes).</summary>
+    [ObservableProperty] public partial decimal ServerWaitMinutes { get; set; }
+
+    /// <summary>Photos traitées en même temps sans IA (2.5) ; la moitié des cœurs par défaut.</summary>
+    [ObservableProperty] public partial decimal QuickPassThreads { get; set; } = AppSettings.DefaultQuickPassThreads;
+
+    public decimal MaxQuickPassThreads => Environment.ProcessorCount;
+
+    public string QuickPassThreadsHelp => Core.Localization.L.F(
+        "Pendant la passe rapide (et toute indexation sans IA), PhotoDeepView traite plusieurs photos en même temps. Cet ordinateur a {0} cœurs ; par défaut, la moitié ({1}). Plus de cœurs = plus rapide, mais l'ordinateur reste moins disponible pour autre chose. La description par l'IA n'est pas concernée.",
+        Environment.ProcessorCount, AppSettings.DefaultQuickPassThreads);
+
+    public decimal MinServerWaitMinutes => 1;
+    public decimal MaxServerWaitMinutes => 24 * 60;
 
     /// <summary>Côté long de l'image envoyée au modèle, en pixels.</summary>
     [ObservableProperty] public partial decimal? ImageMaxSide { get; set; } = VisionSettings.DefaultImageMaxSide;
@@ -149,7 +179,11 @@ public partial class SettingsViewModel : ViewModelBase
             AvailableEmbeddingModels.Clear();
             AvailableEmbeddingModels.Add(Strings.EmbeddingDisabled);
             foreach (var m in list.Models) AvailableEmbeddingModels.Add(m);
-            if (list.Models.Count == 0)
+            if (list.Models.Count == 0 && embedding.Provider == VisionProvider.Embedded)
+            {
+                EmbeddingStatus = L.T("Aucun modèle de recherche intégré n'est installé : voir Fichier › Modèles d'IA intégrés.");
+            }
+            else if (list.Models.Count == 0)
             {
                 EmbeddingStatus = L.T("Aucun modèle sur ce serveur. Téléchargez un modèle d'embeddings (LM Studio : bge-m3 ; Ollama : ollama pull bge-m3).");
             }
@@ -160,13 +194,13 @@ public partial class SettingsViewModel : ViewModelBase
             }
             if (current is not null && current != Strings.EmbeddingDisabled && !list.Models.Contains(current))
             {
-                EmbeddingStatus = L.F("Le modèle « {0} » est introuvable sur ce serveur ({1}). ", current, embedding.Endpoint.Authority) + EmbeddingStatus;
+                EmbeddingStatus = L.F("Le modèle « {0} » est introuvable sur ce serveur ({1}). ", current, embedding.ServerName) + EmbeddingStatus;
             }
             EmbeddingModel = current ?? Strings.EmbeddingDisabled;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            EmbeddingStatus = L.F("Échec de la connexion à {0} : {1}", embedding.Endpoint.Authority, ex.Message);
+            EmbeddingStatus = L.F("Échec de la connexion à {0} : {1}", embedding.ServerName, ex.Message);
             if (EmbeddingModel is not null && !AvailableEmbeddingModels.Contains(EmbeddingModel)) AvailableEmbeddingModels.Add(EmbeddingModel);
         }
         finally
@@ -195,7 +229,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            EmbeddingStatus = L.F("Le modèle « {0} » ne fonctionne pas sur {1} : {2}. ", embedding.Model, embedding.Endpoint.Authority, ex.Message)
+            EmbeddingStatus = L.F("Le modèle « {0} » ne fonctionne pas sur {1} : {2}. ", embedding.Model, embedding.ServerName, ex.Message)
                             + L.T("Vérifiez qu'il est téléchargé et que c'est bien un modèle d'embeddings (pas un modèle de chat).");
         }
         finally
@@ -256,6 +290,31 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Fichiers à ne plus indexer (base ouverte). Les changements ne sont appliqués qu'à l'enregistrement.</summary>
     public ObservableCollection<string> Exclusions { get; } = [];
 
+    // --- 2.11 : règles d'indexation (dossiers ignorés, dossiers de logiciels, images trop petites) ---
+
+    /// <summary>Dossiers ignorés, un nom par ligne.</summary>
+    [ObservableProperty] public partial string ExcludedFolderNamesText { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial bool SkipSoftwareFolders { get; set; } = true;
+
+    /// <summary>Côté le plus long minimal, en pixels (0 : aucune limite).</summary>
+    [ObservableProperty] public partial decimal MinImageSide { get; set; } = Core.Scanning.ScanRules.DefaultMinImageSide;
+
+    public const int MaxMinImageSide = 5000;
+
+    /// <summary>Après l'enregistrement, chercher les photos déjà indexées que ces règles écartent.</summary>
+    [ObservableProperty] public partial bool CleanupAfterSave { get; set; }
+
+    /// <summary>Remet la liste des dossiers ignorés par défaut.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void ResetExcludedFolders() =>
+        ExcludedFolderNamesText = string.Join(Environment.NewLine, Core.Scanning.ScanRules.DefaultExcludedFolderNames);
+
+    /// <summary>Noms saisis, nettoyés (lignes vides et doublons retirés).</summary>
+    internal List<string> ParsedExcludedFolderNames() => ExcludedFolderNamesText
+        .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     private readonly HashSet<string> _initialExclusions;
 
     public IReadOnlyCollection<string> AddedExclusions => Exclusions.Except(_initialExclusions, StringComparer.OrdinalIgnoreCase).ToList();
@@ -274,7 +333,32 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
-    [ObservableProperty] public partial VisionProvider Provider { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmbeddedProvider), nameof(IsServerProvider))]
+    public partial VisionProvider Provider { get; set; }
+
+    /// <summary>2.12 : le modèle tourne dans PhotoDeepView : ni adresse ni clé.</summary>
+    public bool IsEmbeddedProvider => Provider == VisionProvider.Embedded;
+    public bool IsServerProvider => !IsEmbeddedProvider;
+
+    /// <summary>Modèle choisi pour un serveur, et modèle intégré choisi : gardés quand on passe de l'un à l'autre.</summary>
+    private string? _serverModel, _embeddedModel;
+
+    /// <summary>Choisit un modèle intégré (fenêtre des modèles) ; appliqué à l'enregistrement, comme le reste.</summary>
+    public void UseEmbeddedModel(Core.Embedded.EmbeddedModel model)
+    {
+        if (model.Kind == Core.Embedded.EmbeddedModelKind.Embedding)
+        {
+            EmbeddingSameServer = false;
+            EmbeddingProvider = VisionProvider.Embedded;
+            if (!AvailableEmbeddingModels.Contains(model.Id)) AvailableEmbeddingModels.Add(model.Id);
+            EmbeddingModel = model.Id;
+            return;
+        }
+        Provider = VisionProvider.Embedded;
+        if (!AvailableModels.Contains(model.Id)) AvailableModels.Add(model.Id);
+        Model = model.Id;
+    }
     [ObservableProperty] public partial string Endpoint { get; set; }
     [ObservableProperty] public partial string? Model { get; set; }
     [ObservableProperty] public partial string ApiKey { get; set; }
@@ -324,9 +408,45 @@ public partial class SettingsViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(RefreshModelsCommand))]
     public partial bool IsTesting { get; set; }
 
-    partial void OnProviderChanged(VisionProvider value)
+    partial void OnProviderChanged(VisionProvider oldValue, VisionProvider newValue)
     {
-        if (!_providerInitialized) return;
+        if (!_providerInitialized || oldValue == newValue) return;
+        if (newValue == VisionProvider.Embedded || oldValue == VisionProvider.Embedded)
+        {
+            if (newValue == VisionProvider.Embedded)
+            {
+                _serverModel = Model;
+                KeepEmbeddingServer(oldValue);
+            }
+            else
+            {
+                _embeddedModel = Model;
+            }
+            Model = newValue == VisionProvider.Embedded ? _embeddedModel : _serverModel;
+            AvailableModels.Clear();
+            if (Model is { Length: > 0 } kept) AvailableModels.Add(kept);
+            if (RefreshModelsCommand.CanExecute(null)) RefreshModelsCommand.Execute(null);
+        }
+        SwapDefaultPort(newValue);
+    }
+
+    /// <summary>
+    /// Le modèle de recherche était servi par le même serveur que le modèle vision : il y reste, sinon la recherche en langage
+    /// naturel chercherait dans PhotoDeepView un modèle qui n'y est pas.
+    /// </summary>
+    private void KeepEmbeddingServer(VisionProvider server)
+    {
+        if (!EmbeddingSameServer || EmbeddingModel is not { Length: > 0 } model || model == Strings.EmbeddingDisabled) return;
+        EmbeddingSameServer = false;
+        EmbeddingProvider = server;
+        EmbeddingEndpoint = Endpoint;
+        EmbeddingApiKey = ApiKey;
+        EmbeddingModel = model;
+    }
+
+    private void SwapDefaultPort(VisionProvider value)
+    {
+        if (value == VisionProvider.Embedded) return;
         // Port par défaut du type de serveur choisi, si l'adresse était encore celle par défaut de l'autre.
         if (Endpoint.Contains(":11434", StringComparison.Ordinal) || Endpoint.Contains(":1234", StringComparison.Ordinal))
         {
@@ -352,7 +472,14 @@ public partial class SettingsViewModel : ViewModelBase
             var current = Model;
             AvailableModels.Clear();
             foreach (var m in models) AvailableModels.Add(m);
-            if (models.Count == 0)
+            if (IsEmbeddedProvider)
+            {
+                Model = current is not null && models.Contains(current) ? current : models.FirstOrDefault();
+                ConnectionStatus = models.Count == 0
+                    ? L.T("Aucun modèle intégré n'est installé. Cliquez sur « Modèles intégrés… » pour en télécharger un.")
+                    : L.F("{0} modèle(s) intégré(s) installé(s) sur cet ordinateur.", models.Count);
+            }
+            else if (models.Count == 0)
             {
                 ConnectionStatus = L.T("Connecté, mais aucun modèle n'est installé sur ce serveur.");
                 Model = null;
@@ -403,6 +530,13 @@ public partial class SettingsViewModel : ViewModelBase
     }
 
     /// <summary>Les réglages à enregistrer, ou null si un champ n'est pas valide (le message est dans <see cref="Error"/>).</summary>
+    /// <summary>
+    /// Réglages actuels de l'application au moment d'enregistrer. Ils peuvent avoir changé pendant que la
+    /// fenêtre était ouverte (dossiers, aperçus, taille des vignettes…) : on part d'eux, pas de la copie
+    /// prise à l'ouverture, pour ne pas annuler ces changements.
+    /// </summary>
+    public Func<AppSettings>? CurrentSettings { get; init; }
+
     public AppSettings? BuildResult()
     {
         if (!TryBuildVision(out var vision))
@@ -453,7 +587,7 @@ public partial class SettingsViewModel : ViewModelBase
             extra.Add(server);
         }
 
-        return _original with
+        return (CurrentSettings?.Invoke() ?? _original) with
         {
             Vision = vision,
             ExtraVisionServers = extra,
@@ -463,6 +597,13 @@ public partial class SettingsViewModel : ViewModelBase
             RerankVisually = RerankVisually,
             AnalyzeContentDuringIndexing = AnalyzeContentDuringIndexing,
             DetectFacesDuringIndexing = DetectFacesDuringIndexing,
+            PreventSleepDuringTasks = PreventSleepDuringTasks,
+            ServerWaitMinutes = (int)Math.Clamp(ServerWaitMinutes, MinServerWaitMinutes, MaxServerWaitMinutes),
+            // Valeur toujours enregistrée telle quelle : « 0 = défaut » changeait de sens d'une machine à l'autre.
+            QuickPassThreads = (int)Math.Clamp(QuickPassThreads, 1, MaxQuickPassThreads),
+            ExcludedFolderNames = ParsedExcludedFolderNames(),
+            SkipSoftwareFolders = SkipSoftwareFolders,
+            MinImageSide = (int)Math.Clamp(MinImageSide, 0, MaxMinImageSide),
             UiLanguage = UiLanguage.Code,
             ShowThumbnails = ShowThumbnails,
             ThumbnailSize = Math.Clamp(ThumbnailSize, 32, 160),

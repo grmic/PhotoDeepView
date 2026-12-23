@@ -1,4 +1,10 @@
+using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Avalonia.Interactivity;
 using PhotoDeepView.App.Resources;
 using PhotoDeepView.App.ViewModels;
@@ -20,7 +26,48 @@ public partial class PeopleWindow : Window
     {
         DataContext = vm;
         Opened += async (_, _) => await vm.RefreshAsync();
+        vm.PropertyChanged += OnVmPropertyChanged;
+        Closed += (_, _) => vm.PropertyChanged -= OnVmPropertyChanged;
     }
+
+    /// <summary>
+    /// 2.10.10 : quand le texte d'un onglet change (compteurs), la barre d'onglets est remesurée ; sur macOS elle gardait
+    /// sinon la largeur du texte précédent et cachait des onglets jusqu'au redimensionnement de la fenêtre.
+    /// </summary>
+    private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(PeopleViewModel.PersonsHeader) or nameof(PeopleViewModel.SuggestionsHeader)
+            or nameof(PeopleViewModel.ClustersHeader))) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var item in Tabs.GetLogicalDescendants().OfType<TabItem>()) item.InvalidateMeasure();
+            foreach (var panel in Tabs.GetVisualDescendants().OfType<Panel>().Where(p => p.Parent is Avalonia.Controls.Presenters.ItemsPresenter)) panel.InvalidateMeasure();
+            Tabs.InvalidateMeasure();
+        }, DispatcherPriority.Background);
+    }
+
+    private void Select_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ContextOf<FaceSuggestionViewModel>(sender) is { } suggestion) Vm.CheckboxChanged(suggestion);
+        else Vm.UpdateSelection();
+    }
+
+    /// <summary>Clic sur un visage : sélection comme dans le Finder ou l'Explorateur (Maj : plage ; Cmd ou Ctrl : un de plus).</summary>
+    private void SuggestionFace_Pressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (TagOf<FaceSuggestionViewModel>(sender) is not { } suggestion) return;
+        if (!e.GetCurrentPoint(sender as Visual).Properties.IsLeftButtonPressed) return;
+        var keys = e.KeyModifiers;
+        var toggle = keys.HasFlag(KeyModifiers.Control) || keys.HasFlag(KeyModifiers.Meta);
+        Vm.ClickSuggestion(suggestion, keys.HasFlag(KeyModifiers.Shift), toggle);
+        e.Handled = true;
+    }
+
+    private void SelectAll_Click(object? sender, RoutedEventArgs e) => Vm.ToggleSelectAll();
+
+    private async void ConfirmSelected_Click(object? sender, RoutedEventArgs e) => await Vm.ConfirmSelectedAsync();
+
+    private async void RejectSelected_Click(object? sender, RoutedEventArgs e) => await Vm.RejectSelectedAsync();
 
     private PeopleViewModel Vm => (PeopleViewModel)DataContext!;
 
@@ -28,14 +75,18 @@ public partial class PeopleWindow : Window
 
     private static T? ContextOf<T>(object? sender) where T : class => (sender as Control)?.DataContext as T;
 
-    private async Task<string?> AskNameAsync(string initial) =>
-        await new TextPromptWindow(Strings.PeopleTitle, Strings.PeopleNamePrompt, initial, Strings.PeopleNameOk).ShowDialog<string?>(this);
+    /// <summary>Nom à donner, avec auto-complétion des personnes déjà nommées (2.3).</summary>
+    private async Task<string?> AskNameAsync(string initial, long? renaming = null) =>
+        await new NamePromptWindow(Vm.Persons.Select(p => p.Person).ToList(), initial, renaming).ShowDialog<string?>(this);
 
     private async void Detect_Click(object? sender, RoutedEventArgs e)
     {
         await Vm.Main.DetectMissingFacesAsync();
         await Vm.RefreshAsync();
     }
+
+    /// <summary>Refait la comparaison complète des visages sans nom (les groupes gardés d'une fois à l'autre sont oubliés).</summary>
+    private async void Recompute_Click(object? sender, RoutedEventArgs e) => await Vm.RefreshAsync(recomputeGroups: true);
 
     private void ShowPerson_Click(object? sender, RoutedEventArgs e)
     {
@@ -45,7 +96,7 @@ public partial class PeopleWindow : Window
     private async void RenamePerson_Click(object? sender, RoutedEventArgs e)
     {
         if (TagOf<PersonViewModel>(sender) is not { } person) return;
-        if (await AskNameAsync(person.Name) is { } name) await Vm.RenameAsync(person, name);
+        if (await AskNameAsync(person.Name, person.Person.Id) is { } name) await Vm.RenameAsync(person, name);
     }
 
     private async void ForgetPerson_Click(object? sender, RoutedEventArgs e)

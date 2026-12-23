@@ -3,8 +3,8 @@ using PhotoDeepView.Core.Vision;
 namespace PhotoDeepView.Core.Search;
 
 /// <summary>
-/// Réglages du modèle d'embeddings (recherche en langage naturel). Le modèle n'est pas chargé par
-/// PhotoDeepView : il est servi par Ollama, LM Studio ou un autre serveur compatible OpenAI.
+/// Réglages du modèle d'embeddings (recherche en langage naturel). Le modèle est servi par
+/// Ollama, LM Studio ou un autre serveur compatible OpenAI, ou exécuté par PhotoDeepView (modèle intégré, 2.12).
 /// </summary>
 public sealed record EmbeddingSettings
 {
@@ -16,6 +16,9 @@ public sealed record EmbeddingSettings
     public Uri Endpoint { get; init; } = new("http://localhost:1234");
 
     public string? ApiKey { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ServerName => Provider == VisionProvider.Embedded ? VisionSettings.EmbeddedServerName : Endpoint.Authority;
 
     /// <summary>Nom du modèle tel que le serveur le liste. Vide = recherche en langage naturel désactivée.</summary>
     public string Model { get; init; } = string.Empty;

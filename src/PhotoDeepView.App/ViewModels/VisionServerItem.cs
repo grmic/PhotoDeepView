@@ -22,7 +22,7 @@ public partial class VisionServerItem : ViewModelBase
         if (!string.IsNullOrWhiteSpace(Model)) AvailableModels.Add(Model);
     }
 
-    public IReadOnlyList<VisionProvider> Providers { get; } = Enum.GetValues<VisionProvider>();
+    public IReadOnlyList<VisionProvider> Providers { get; } = ProviderLabels.Servers;
 
     [ObservableProperty] public partial VisionProvider Provider { get; set; }
     [ObservableProperty] public partial string Endpoint { get; set; }
