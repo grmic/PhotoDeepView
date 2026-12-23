@@ -50,11 +50,20 @@ public sealed class AnalysisMenuTests : IDisposable
             {
                 return;
             }
+            _ = Task.Run(() => AnswerAsync(context));
+        }
+    }
+
+    private async Task AnswerAsync(HttpListenerContext context)
+    {
+        try
+        {
             using var reader = new StreamReader(context.Request.InputStream);
             var body = await reader.ReadToEndAsync();
             string answer;
             if (context.Request.Url!.AbsolutePath == "/api/tags")
             {
+                await Task.Delay(400); // liste lente : la fenêtre peut être validée avant de la recevoir
                 answer = """{"models":[{"name":"petit"},{"name":"grand"}]}""";
             }
             else
@@ -70,9 +79,12 @@ public sealed class AnalysisMenuTests : IDisposable
                 }.ToJsonString();
             }
             context.Response.ContentType = "application/json";
-            var bytes = Encoding.UTF8.GetBytes(answer);
-            await context.Response.OutputStream.WriteAsync(bytes);
+            await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(answer));
             context.Response.Close();
+        }
+        catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or IOException)
+        {
+            // La fenêtre fermée a coupé sa demande : comme un vrai serveur, on continue à répondre aux autres.
         }
     }
 
