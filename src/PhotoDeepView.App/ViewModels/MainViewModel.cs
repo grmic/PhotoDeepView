@@ -894,71 +894,6 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Nombre de photos parmi <paramref name="items"/> dont la fiche a été modifiée à la main.</summary>
-    public int CountUserEdited(IReadOnlyList<PhotoItemViewModel> items)
-    {
-        using var db = new PhotoDatabase(DatabasePath);
-        return items.Count(i => db.GetById(i.Photo.Id)?.UserEdited == true);
-    }
-
-    /// <summary>
-    /// Refait la description des photos choisies avec le prompt actuel (Paramètres › Prompts).
-    /// Les fiches modifiées à la main ne sont remplacées que si <paramref name="overwriteUserEdited"/> est vrai.
-    /// Le bouton « Arrêter » interrompt l'opération ; les photos déjà traitées gardent leur nouvelle description.
-    /// </summary>
-    public async Task RedescribeAsync(IReadOnlyList<PhotoItemViewModel> items, bool overwriteUserEdited)
-    {
-        if (items.Count == 0 || IsRunning) return;
-        var token = BeginTask(L.T("Nouvelle description"), items.Count);
-        int done = 0, skipped = 0, failed = 0;
-        var databases = new List<PhotoDatabase>();
-        try
-        {
-            using var servers = new VisionWorkerSet(Settings.BackgroundVisionServers);
-            TaskTitle += servers.Summary;
-            var selectedId = SelectedItem?.Photo.Id;
-            var names = items.ToDictionary(i => i.Photo.Id, i => i.FileName);
-            // Un travailleur par serveur d'IA, chacun avec sa connexion à la base.
-            var workers = servers.Servers.Select(server =>
-            {
-                var db = new PhotoDatabase(DatabasePath);
-                databases.Add(db);
-                var redescriber = new PhotoRedescriber(db, server.Client,
-                    new MagickImagePreparer(server.Settings.EffectiveImageMaxSide), server.Settings);
-                return (Func<long, CancellationToken, Task<RedescribeOutcome>>)(async (id, ct) =>
-                {
-                    var outcome = await redescriber.RedescribeAsync(id, overwriteUserEdited, ct);
-                    if (outcome == RedescribeOutcome.Described)
-                    {
-                        Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshItem(id, selectedId));
-                    }
-                    return outcome;
-                });
-            }).ToList();
-            var result = await Task.Run(() => BatchRunner.RunAsync(names.Keys.ToList(), workers,
-                _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token,
-                isFailure: o => o is not (RedescribeOutcome.Described or RedescribeOutcome.SkippedUserEdited)));
-            done = result.Outcomes.Values.Count(o => o == RedescribeOutcome.Described);
-            skipped = result.Outcomes.Values.Count(o => o == RedescribeOutcome.SkippedUserEdited);
-            failed = items.Count - done - skipped;
-            Status = RedescribeSummary(done, skipped, failed);
-            await PrepareSemanticSearchCoreAsync(Status + " ", token);
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-            Status = L.T("Arrêté. Les photos déjà traitées gardent leur nouvelle description.");
-        }
-        catch (Exception ex)
-        {
-            Status = Errors.Show(ex, TaskTitle);
-        }
-        finally
-        {
-            foreach (var db in databases) db.Dispose();
-            EndTask();
-        }
-    }
-
     /// <summary>Avancement d'une tâche de fond dans le bandeau ; une attente (serveur occupé) y est expliquée.</summary>
     private void ShowBatchProgress(BatchProgress p, IReadOnlyDictionary<long, string> names)
     {
@@ -975,12 +910,6 @@ public partial class MainViewModel : ViewModelBase
         TaskDetail = string.Join(" — ", parts) + (p.Waiting is null ? string.Empty : $". {p.Waiting}");
     }
 
-    private static string RedescribeSummary(int done, int skipped, int failed) =>
-        L.F("{0} photo(s) décrite(s) à nouveau avec le prompt actuel", done)
-        + (skipped > 0 ? L.F(", {0} fiche(s) modifiée(s) à la main laissée(s) telle(s) quelle(s)", skipped) : "")
-        + (failed > 0 ? L.F(", {0} impossible(s) (fichier introuvable, format non pris en charge ou erreur du modèle)", failed) : "")
-        + ".";
-
     /// <summary>Nombre de photos dont l'inventaire des éléments visibles a été corrigé à la main.</summary>
     public int CountUserEditedElements(IReadOnlyList<long> ids)
     {
@@ -994,80 +923,6 @@ public partial class MainViewModel : ViewModelBase
         using var db = new PhotoDatabase(DatabasePath);
         return db.IdsWithoutElements();
     }
-
-    /// <summary>
-    /// Analyse détaillée du contenu : le modèle vision dresse l'inventaire des éléments visibles de chaque photo.
-    /// En tâche de fond, avec Pause (après la photo en cours) et Arrêter ; les photos déjà analysées restent enregistrées.
-    /// Les inventaires corrigés à la main ne sont remplacés que si <paramref name="overwriteUserEdited"/> est vrai.
-    /// </summary>
-    public async Task AnalyzeContentAsync(IReadOnlyList<long> ids, bool overwriteUserEdited)
-    {
-        if (ids.Count == 0 || IsRunning) return;
-        var token = BeginTask(L.T("Analyse détaillée du contenu"), ids.Count);
-        var databases = new List<PhotoDatabase>();
-        try
-        {
-            using var servers = new VisionWorkerSet(Settings.BackgroundVisionServers);
-            TaskTitle += servers.Summary;
-            IReadOnlyDictionary<long, string> names;
-            using (var db = new PhotoDatabase(DatabasePath)) names = db.GetFileNames(ids);
-            // Un travailleur par serveur d'IA, chacun avec sa connexion à la base.
-            var workers = servers.Servers.Select(server =>
-            {
-                var db = new PhotoDatabase(DatabasePath);
-                databases.Add(db);
-                var analyzer = new ContentAnalyzer(db, server.Client,
-                    new MagickImagePreparer(server.Settings.EffectiveImageMaxSide), server.Settings);
-                return (Func<long, CancellationToken, Task<AnalysisOutcome>>)(async (id, ct) =>
-                {
-                    var outcome = await analyzer.AnalyzeAsync(id, overwriteUserEdited, ct);
-                    if (outcome == AnalysisOutcome.Analyzed)
-                    {
-                        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                        {
-                            if (SelectedItem?.Photo.Id == id) _ = Detail.LoadAsync(id);
-                        });
-                    }
-                    return outcome;
-                });
-            }).ToList();
-            var model = Settings.Vision.Model;
-            var path = DatabasePath;
-            var result = await Task.Run(() => BatchRunner.RunAsync(ids, workers,
-                _pause, new Progress<BatchProgress>(p => ShowBatchProgress(p, names)), token,
-                // Au bout des essais : photo marquée « échec d'analyse » (raison dans la fiche), puis la suivante.
-                onGiveUp: (id, ex) =>
-                {
-                    using var db = new PhotoDatabase(path);
-                    db.SetElementsError(id, BatchRunner.Describe(ex), model);
-                },
-                isFailure: o => o is not (AnalysisOutcome.Analyzed or AnalysisOutcome.SkippedUserEdited)));
-            var done = result.Outcomes.Values.Count(o => o == AnalysisOutcome.Analyzed);
-            var skipped = result.Outcomes.Values.Count(o => o == AnalysisOutcome.SkippedUserEdited);
-            Status = AnalysisSummary(done, skipped, ids.Count - done - skipped);
-            await PrepareSemanticSearchCoreAsync(Status + " ", token);
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-            Status = L.T("Analyse arrêtée. Les photos déjà analysées sont enregistrées ; ")
-                + L.T("« Analyser le contenu de toute la base » reprend là où vous vous êtes arrêté.");
-        }
-        catch (Exception ex)
-        {
-            Status = Errors.Show(ex, TaskTitle);
-        }
-        finally
-        {
-            foreach (var db in databases) db.Dispose();
-            EndTask();
-        }
-    }
-
-    private static string AnalysisSummary(int done, int skipped, int failed) =>
-        L.F("Contenu analysé en détail pour {0} photo(s)", done)
-        + (skipped > 0 ? L.F(", {0} inventaire(s) corrigé(s) à la main laissé(s) tel(s) quel(s)", skipped) : "")
-        + (failed > 0 ? L.F(", {0} impossible(s) (fichier introuvable, format non pris en charge, réponse illisible ou erreur du modèle)", failed) : "")
-        + ".";
 
     /// <summary>Met à jour une photo dans la liste après sa nouvelle description, et sa fiche si elle est affichée.</summary>
     private void RefreshItem(long id, long? selectedId)

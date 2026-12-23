@@ -9,7 +9,7 @@ namespace PhotoDeepView.Core.Storage;
 /// <summary>Base SQLite de PhotoDeepView : photos, métadonnées, liens Lightroom, recherche plein texte (FTS5).</summary>
 public sealed partial class PhotoDatabase : IDisposable
 {
-    public const int SchemaVersion = 33;
+    public const int SchemaVersion = 34;
 
     /// <summary>Signature écrite dans l'en-tête SQLite (PRAGMA application_id) : « PDVB ».</summary>
     public const int ApplicationId = 0x50445642;
@@ -584,6 +584,25 @@ public sealed partial class PhotoDatabase : IDisposable
             Execute("UPDATE photos SET indexed_utc = updated_utc WHERE indexed_utc IS NULL;", tx);
         }
 
+        if (current < 34)
+        {
+            // 2.13 : anciens inventaires des éléments visibles, gardés quand une nouvelle analyse les remplace.
+            Execute("""
+                CREATE TABLE IF NOT EXISTS elements_history (
+                    id           INTEGER PRIMARY KEY,
+                    photo_id     INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+                    elements     TEXT,
+                    model        TEXT,
+                    prompt       TEXT,
+                    elements_utc TEXT,
+                    edited       INTEGER NOT NULL DEFAULT 0,
+                    replaced_utc TEXT NOT NULL,
+                    batch        TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_elements_history_photo ON elements_history(photo_id);
+                """, tx);
+        }
+
         Execute($"PRAGMA user_version = {SchemaVersion};", tx);
         tx.Commit();
         if (current >= 1 && Convert.ToInt64(Scalar("PRAGMA application_id;"), CultureInfo.InvariantCulture) == 0)
@@ -825,11 +844,16 @@ public sealed partial class PhotoDatabase : IDisposable
     /// <summary>
     /// Enregistre l'inventaire établi par le modèle. Rien n'est écrit si l'inventaire a changé depuis <paramref name="expectedStamp"/>,
     /// ni s'il a été corrigé à la main et que <paramref name="overwriteUserEdited"/> est faux.
+    /// Avec <paramref name="historyBatch"/>, l'inventaire remplacé est gardé dans l'historique sous ce lot.
     /// </summary>
     public bool SetAiElements(long id, IReadOnlyList<Content.ElementGroup> groups, string model, string? expectedStamp,
-        bool overwriteUserEdited = false, string? prompt = null)
+        bool overwriteUserEdited = false, string? prompt = null, string? historyBatch = null)
     {
+        var now = Iso(DateTimeOffset.UtcNow);
+        using var tx = _connection.BeginTransaction();
+        if (historyBatch is not null) KeepElements(id, now, historyBatch, tx);
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = """
             UPDATE photos SET elements = $e, elements_model = $model, elements_utc = $now, elements_edited = 0, elements_updated = $now,
                 elements_error = NULL, elements_prompt = $prompt
@@ -843,8 +867,11 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.Parameters.AddWithValue("$stamp", (object?)expectedStamp ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$overwrite", overwriteUserEdited ? 1 : 0);
         cmd.Parameters.AddWithValue("$prompt", (object?)prompt ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        return cmd.ExecuteNonQuery() == 1;
+        cmd.Parameters.AddWithValue("$now", now);
+        if (cmd.ExecuteNonQuery() != 1) return false; // rien n'est écrit, l'historique non plus
+        if (historyBatch is not null) TrimVersions("elements_history", id, tx);
+        tx.Commit();
+        return true;
     }
 
     /// <summary>Consigne envoyée lors de la dernière analyse détaillée de la photo (null avant la 1.9.3 ou sans analyse).</summary>
@@ -1365,12 +1392,17 @@ public sealed partial class PhotoDatabase : IDisposable
     /// </summary>
     /// <returns>Vrai si la description a été enregistrée.</returns>
     public bool SetAiDescription(long id, string description, string language, string model, string prompt,
-        string? expectedStamp, bool overwriteUserEdited = false)
+        string? expectedStamp, bool overwriteUserEdited = false, string? historyBatch = null)
     {
         // 2.10 : la ligne « NATURE: » demandée au modèle n'est pas gardée dans la description ; elle devient un indice.
         var (text, nature) = Nature.NatureAnswer.Split(description);
         description = text;
+        var now = Iso(DateTimeOffset.UtcNow);
+        using var tx = _connection.BeginTransaction();
+        // 2.13 : la description remplacée est gardée (même horodatage que la nouvelle, pour RevertBatch).
+        if (historyBatch is not null) KeepDescription(id, now, historyBatch, tx);
         using var cmd = _connection.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = """
             UPDATE photos SET description = $desc, description_language = $lang, description_model = $model,
                 description_prompt = $prompt, described_utc = $now, status = $status, updated_utc = $now
@@ -1386,10 +1418,12 @@ public sealed partial class PhotoDatabase : IDisposable
         cmd.Parameters.AddWithValue("$status", (int)PhotoStatus.Described);
         cmd.Parameters.AddWithValue("$stamp", (object?)expectedStamp ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$overwrite", overwriteUserEdited ? 1 : 0);
-        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        var saved = cmd.ExecuteNonQuery() == 1;
-        if (saved && nature is { } n) SetAiNature(id, n, model);
-        return saved;
+        cmd.Parameters.AddWithValue("$now", now);
+        if (cmd.ExecuteNonQuery() != 1) return false; // rien n'est écrit, l'historique non plus
+        if (historyBatch is not null) TrimVersions("description_history", id, tx);
+        tx.Commit();
+        if (nature is { } n) SetAiNature(id, n, model);
+        return true;
     }
 
     /// <summary>Photos dont le nom de fichier correspond (casse ignorée), ex. « IMG3456.jpg ».</summary>

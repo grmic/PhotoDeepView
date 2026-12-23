@@ -134,15 +134,8 @@ public sealed partial class PhotoDatabase
                     continue;
                 }
             }
-            Execute("""
-                INSERT INTO description_history(photo_id, description, language, model, prompt, described_utc, replaced_utc, batch)
-                SELECT id, description, description_language, description_model, description_prompt, described_utc, $now, $batch
-                FROM photos WHERE id = $id;
-                """, tx, ("$id", id), ("$now", batch), ("$batch", batch));
-            Execute("""
-                DELETE FROM description_history WHERE photo_id = $id AND id NOT IN (
-                    SELECT id FROM description_history WHERE photo_id = $id ORDER BY id DESC LIMIT $keep);
-                """, tx, ("$id", id), ("$keep", DescriptionHistoryPerPhoto));
+            KeepDescription(id, batch, batch, tx);
+            TrimVersions("description_history", id, tx);
             Execute("""
                 UPDATE photos SET description = p.description, description_language = p.language, description_model = p.model,
                     description_prompt = p.prompt, described_utc = $now, status = $status, updated_utc = $now

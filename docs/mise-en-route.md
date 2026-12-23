@@ -122,7 +122,7 @@ Cliquez sur **Enregistrer**.
 5. **La fiche.** Cliquez sur une photo pour voir sa description, ses informations de prise de vue et les catalogues Lightroom qui la contiennent. Vous pouvez corriger la description : vos corrections ne seront jamais écrasées.
 6. **En grand.** Double-cliquez sur une photo pour l'afficher en plein écran ; les flèches passent d'une photo à l'autre et **Espace** lance le diaporama. **Échap** ferme la visionneuse.
 6. **Le chat.** Onglet **Chat** : posez une question sur la photo sélectionnée (« Donne-moi un titre poétique »). Si la réponse vous plaît, enregistrez-la dans la fiche.
-7. **Clic droit sur une photo** : **Afficher dans le dossier**, **Ouvrir le fichier**, exporter, etc.
+7. **Clic droit sur une photo** : **Afficher dans le dossier**, **Ouvrir le fichier**, **Analyse par l'IA**, exporter, etc.
 
 Pour aller plus loin (collections, doublons, personnes, export, Lightroom), lisez le **[guide utilisateur](guide-utilisateur.md)**.
 

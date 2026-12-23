@@ -627,6 +627,21 @@ translateWindow.Close();
     compareWindow.Close();
 }
 
+// 2.13 : analyse par l'IA, modèle au choix.
+{
+    var analysisStates = vm.Results.Take(12).Select((r, i) => new PhotoDeepView.Core.Background.AnalysisState(
+        r.PhotoId, i < 9, i < 9 ? "qwen3-vl-8b" : null, false, i < 8, i < 8 ? "qwen3-vl-8b" : null, i == 2)).ToList();
+    var analysisServer = new PhotoDeepView.Core.Vision.VisionSettings { Model = "gemma-3-27b" };
+    var analysisWindow = new AnalysisWindow(analysisStates,
+        [PhotoDeepView.Core.Background.AnalysisPart.Description, PhotoDeepView.Core.Background.AnalysisPart.Elements], null,
+        _ => [new PhotoDeepView.Core.Background.AnalysisModelChoice("gemma-3-27b · localhost:11434", [analysisServer])],
+        _ => Task.FromResult<IReadOnlyList<string>>([]));
+    analysisWindow.Show(main);
+    Pump(40);
+    Save(analysisWindow, "analyse-ia.png");
+    analysisWindow.Close();
+}
+
 // 2.9 : archive à partager.
 {
     var shareWindow = new ShareArchiveWindow(vm.PhotoCount(), vm.Results.Select(r => r.Photo.Id).ToList(), []);

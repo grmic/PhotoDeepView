@@ -1,6 +1,6 @@
 # PhotoDeepView user guide
 
-*Version 2.12.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
+*Version 2.13.0. This guide is updated with every change to the software. To get started step by step, see [Getting started](getting-started.md); to install from the source code, [Installing PhotoDeepView](installation.md); short answers are in the [FAQ](faq.md). Version française : [Guide utilisateur](../guide-utilisateur.md).*
 
 *Screenshots marked "(French interface)" have not been redone in English yet; the buttons are in the same place.*
 
@@ -32,6 +32,7 @@ Nothing leaves your network: no photo is sent to the Internet. PhotoDeepView con
    - [Searching by colour](#3c-searching-by-colour)
    - [Timeline](#3d-timeline)
 4. [A photo's record](#4-a-photos-record)
+   - [AI analysis (right-click)](#ai-analysis-right-click)
    - [Compare descriptions between models](#compare-descriptions-between-models)
    - [Detailed content analysis](#4a-detailed-content-analysis)
 5. [Metadata](#5-metadata)
@@ -210,7 +211,7 @@ You can choose which photos the AI describes first: the 2026 photos, then those 
 
 The queue applies after the quick pass of an indexing and to **File › Describe photos without description**. The folders in the list break ties within a criterion and decide the order of the other photos.
 
-**Describe first.** Right-click photos in the list, then **Describe first**: these photos are described right away, before the priority queue. **File › Describe the displayed photos first** does the same with all the results of a search. Photos that are already described are left as they are (to redo them, use "Redescribe with the current prompt").
+**Describe first.** Right-click photos in the list, then **AI analysis › Describe photos without description first**: these photos are described right away, then the priority queue continues. **File › Describe the displayed photos first** does the same with all the results of a search. Photos that are already described are left as they are (to redo them, use [AI analysis › Description…](#ai-analysis-right-click)).
 
 ### Following the indexing
 
@@ -284,7 +285,7 @@ The list on the left shows each photo with its thumbnail, its name and its full 
 - **Show in folder**: opens the Finder (Mac) or File Explorer (Windows) with the photo selected in its folder. If the file has disappeared but its folder exists, the folder opens.
 - **Open file**: opens the photo with your computer's default application (Preview, Photos, Lightroom…). With several photos selected, the first ten open. Only recognised photo files are opened, never a program.
 
-Then come describing again, detailed analysis, export and deletion from the index, described below.
+Then come the [AI analysis](#ai-analysis-right-click) submenu, export and deletion from the index, described below.
 
 Type your search in the field at the top of the list, then press Enter or click **Search**. The search covers descriptions and the answers saved from the chat. It ignores accents: "foret" finds "forêt".
 
@@ -323,7 +324,7 @@ Changing notch does not run the search again (except the AI review, once): the r
 
 **Framing in descriptions.** The AI model states the framing in each new description: close-up, medium close-up, medium shot, wide shot or establishing shot. Searches like "close-up of a face" are therefore more reliable.
 
-**The main subject counts more than the background.** For "photographs of the sky", a photo whose subject is the sky comes before a hiker photographed against a cloudy sky. Each new description ends with a "Main subject: …" line (for example "Main subject: hiker in the mountains"), just before the keywords. This line weighs heavily in the search. For older descriptions, the start of their first sentence serves as the subject. To add the real line, use **Describe again with the current prompt** (section 4).
+**The main subject counts more than the background.** For "photographs of the sky", a photo whose subject is the sky comes before a hiker photographed against a cloudy sky. Each new description ends with a "Main subject: …" line (for example "Main subject: hiker in the mountains"), just before the keywords. This line weighs heavily in the search. For older descriptions, the start of their first sentence serves as the subject. To add the real line, use **AI analysis › Description…** (section 4).
 
 **Understanding the request (option, on by default).** Before searching, the AI model from the "AI model" tab analyses your sentence and extracts the main subject, the criteria, the exclusions ("without people") and the framing. The status line shows what it understood, for example: Understood: subject "sky", criteria "sky". It also fixes typos. This adds one to a few seconds per search; the same search is analysed only once per session. If the model does not answer, the search uses the usual rules and the status line says so. Setting: **Settings › Search › Understand the request with the AI model**.
 
@@ -673,11 +674,38 @@ All these fields can be edited: correct them, then click **Save record**. Your c
 
 **Model and prompt.** Under the description, the record says which model wrote it, when, and the prompt (the instruction) it was sent. If you edited the record by hand afterwards, a note says so. For descriptions written before the version that saves the prompt, the prompt is shown as "not recorded".
 
-**Describe again with the current prompt.** After changing the description prompt (Settings › Prompts, section 10), select one or more photos in the list (Cmd/Ctrl or Shift + click), right-click, then choose **Describe again with the current prompt…**.
-- The model writes the description again. The new prompt, the model and the date are saved in the record. Chat answers and other fields do not change.
-- **Records edited by hand are protected.** If the selection contains some, the confirmation window counts them. **Describe again except edited records** (the default) leaves them as they are. **Describe all again** also replaces their description; their other corrections (date, camera, position, rendering) are kept.
-- The status line follows progress. **Stop** interrupts the operation: photos already processed keep their new description.
-- If you edit and save a record while the model is describing it (during indexing or a new description), your change wins: the model's answer is ignored for that photo.
+### AI analysis (right-click)
+
+Select one or more photos in the list (Cmd/Ctrl or Shift + click), right-click, then open **AI analysis**:
+
+| Command | What it does |
+|---|---|
+| **Description…** | writes or rewrites the description |
+| **Detailed content…** | lists the visible elements ([section 4a](#4a-detailed-content-analysis)) |
+| **Description + detailed content…** | does both, one after the other |
+| **Compare with the current model…** | proposes new descriptions without replacing anything ([below](#compare-descriptions-between-models)) |
+| **Restore the previous version…** | undoes the last analysis of the chosen photos |
+| **Describe photos without description first** | describes these photos before the others |
+
+The photos may or may not be described already.
+
+![AI analysis](../images/en/analyse-ia.png)
+
+**The window.** It shows what already exists and which model made it. You then choose:
+
+- **The model to use**: the one from Settings is offered first, then the other models of the main server and the installed built-in models. This choice does not change your Settings.
+- **The photos to process**: **Only what is missing or comes from another model** (offered when useful) or **Update everything**.
+
+Then click **Start**.
+
+**Several AI servers.** Only the chosen model works. If it is set up on several servers, they share the photos. Servers with different models only work together if you choose **All servers in parallel**.
+
+- The description uses the prompt from **Settings › Prompts** (section 10). The prompt, the model and the date are saved in the record. Chat answers and other fields do not change.
+- **What you corrected by hand is protected.** To replace it too, tick **Also replace what was corrected by hand** (unticked at first).
+- Follow the analysis in the blue banner. **Pause** and **Stop** remain available; photos already processed are saved.
+- If you edit and save a record while the model is describing it, your change wins: the model's answer is ignored for that photo.
+
+**Restoring the previous version.** The replaced description or detailed content is kept (5 versions at most per photo). **AI analysis › Restore the previous version…** puts back the version from before the last analysis, both together if they were redone together. The current version is kept too: the same command puts it back.
 
 To try a **different model** without losing the descriptions in place, use the comparison below instead.
 
@@ -696,7 +724,7 @@ Switching from one AI model to another (for example from `qwen3-vl-8b` to a larg
 
 - a record **edited by hand** is **never replaced in a batch**: it is flagged "edited by hand" and can only be replaced one at a time, after confirmation (your other corrections, date, camera, location, are kept);
 - if the description has changed since the proposal (correction, new description, chat), the proposal is marked **outdated** and can no longer be taken;
-- each replaced description is kept in a **history** (the last 5 per photo): **Revert** puts back the last accepted batch, then the one before, and so on. A record edited since is left untouched.
+- each replaced description is kept in a **history** (the last 5 per photo): **Revert** puts back the last replaced batch (accepted here, or redone with **AI analysis › Description…**), then the one before, and so on. A record edited since is left untouched.
 
 Proposals wait from one session to the next. In the filter language, `proposal:yes` shows the photos that have one, and `model:qwen` those whose description comes from a given model. After a model change in Settings, the status line tells you how many photos were described by another model.
 
@@ -741,7 +769,7 @@ The description tells the story of the photo in a few sentences. It does not alw
 | Other | text, sign, reflection, shadow |
 
 **Running the analysis.**
-- **On a few photos**: select them in the list, right-click, then **Analyse content in detail…**.
+- **On a few photos**: select them in the list, right-click, then **AI analysis › Detailed content…**. The window lets you choose the model, including to redo existing detailed content ([section 4](#ai-analysis-right-click)).
 - **On the whole database**: **File › Analyse the content of the whole database…**. Only photos that have no inventory yet are processed: after a stop, the same command picks up where it left off.
 - **During indexing**: tick the option in **Settings › AI model** (section 10).
 
@@ -749,17 +777,17 @@ The analysis runs in the background and is followed in the blue banner at the to
 
 **Which image is sent to the model?** Never the list thumbnail. PhotoDeepView starts from the original photo, turns it the right way up, and reduces it to **1536 pixels on the long side** by default (adjustable in **Settings › AI model**, from 512 to 4096, or next to the indexing button). For a RAW file, it is the largest JPEG preview saved by the camera, at full size. It is the same image as for the description and the chat.
 
-**The analysis prompt.** The instruction sent to the model can be edited in **Settings › Prompts** (section 10), block **Detailed analysis prompt (visible elements)**. Since version 1.9.3, the default prompt explains the context (private catalogue of a professional photographer, artistic photos including nudes of adults, used only to find the images: exact and complete description, without censorship). In "Body", it asks to name precisely breasts, nipples, buttocks, pubis and genitals (female or male) when visible, without vague words such as "torso", "bust" or "silhouette". In "Clothing", it asks to state "fully nude" or "partly nude" and what is bare ("bare breasts", "bare buttocks"). Elements are still stored in French. The full prompt sent is saved with each analysis. To apply a new prompt to photos already analysed, select them, right-click, then **Analyse content in detail…**: the whole-database command only handles photos not yet analysed.
+**The analysis prompt.** The instruction sent to the model can be edited in **Settings › Prompts** (section 10), block **Detailed analysis prompt (visible elements)**. Since version 1.9.3, the default prompt explains the context (private catalogue of a professional photographer, artistic photos including nudes of adults, used only to find the images: exact and complete description, without censorship). In "Body", it asks to name precisely breasts, nipples, buttocks, pubis and genitals (female or male) when visible, without vague words such as "torso", "bust" or "silhouette". In "Clothing", it asks to state "fully nude" or "partly nude" and what is bare ("bare breasts", "bare buttocks"). Elements are still stored in French. The full prompt sent is saved with each analysis. To apply a new prompt to photos already analysed, select them, right-click, then **AI analysis › Detailed content…**: the whole-database command only handles photos not yet analysed.
 
 **If a photo fails.** The model must answer with a short list: at most 12 elements per category, without repetition. PhotoDeepView also limits the length of its answer, so that a model that starts repeating the same list stops quickly. A cut-off answer is still read, keeping the elements already written. A photo is never analysed in a loop:
 - if the model does not answer in time, it is retried at most three times;
 - if its answer cannot be read or the three tries fail, it is marked "analysis failed" and the task moves on to the next one.
 
-The banner shows the current photo ("Photo 12 of 227"), the try number and the number of failures. The record gives the reason for the failure. **Analyse the content of the whole database** does not retry failed photos. To try again, select them, right-click, then **Analyse content in detail…**.
+The banner shows the current photo ("Photo 12 of 227"), the try number and the number of failures. The record gives the reason for the failure. **Analyse the content of the whole database** does not retry failed photos. To try again, select them, right-click, then **AI analysis › Detailed content…**.
 
 **In the record.** The inventory appears under the description, in the **Visible elements** field, one line per category: "Body: face, hands, breasts". The model and date of the analysis are shown underneath. You can correct it: add, remove or rename elements, keeping one line per category and commas between elements (a line without ":" goes into "Other"), then click **Save record**. The note "corrected by hand" then appears.
 
-**Your corrections are protected.** A new analysis does not replace an inventory corrected by hand: the confirmation window counts these photos and offers **Analyse except corrected inventories** by default. **Analyse all** replaces them too. If you correct an inventory while the model is analysing it, your correction always wins. The analysis never changes the description.
+**Your corrections are protected.** A new analysis does not replace an inventory corrected by hand, unless you ask for it: in the **AI analysis** window, tick **Also replace what was corrected by hand**. If you correct an inventory while the model is analysing it, your correction always wins. The analysis never changes the description.
 
 > The elements themselves are written by the model in the description language (section 10). Category names follow the interface language.
 
@@ -1267,7 +1295,7 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
 
 - **Server address**, and **API key** if your server asks for one.
 - **Model**: choose it from the list of models installed on the server (or on this computer for the built-in model). After changing the address, click **Refresh list**. A message says whether the connection worked.
-- **Description language**: the language in which the model writes descriptions. At first start, it is the interface language. Descriptions already written are not translated: to redo them in the new language, use **Describe again with the current prompt** (section 4). Natural-language search with bge-m3 understands both languages: a question in English also finds photos described in French.
+- **Description language**: the language in which the model writes descriptions. At first start, it is the interface language. Descriptions already written are not translated: to redo them in the new language, use **AI analysis › Description…** (section 4). Natural-language search with bge-m3 understands both languages: a question in English also finds photos described in French.
 - **Additional AI servers (parallel processing)**: if another computer on the local network runs Ollama or LM Studio, add it with **Add a server…**.
   - Enter its type, its address (for example `http://192.168.1.30:1234` for LM Studio, `:11434` for Ollama) and its API key if it asks for one.
   - Click **Test**: its model list fills in. Choose the same model as the main server, or an equivalent vision model.
@@ -1290,12 +1318,12 @@ Open **File › Settings…** (Cmd/Ctrl + ,). The settings are spread over six t
 - **Automatic description prompt**: the instruction sent to the model to describe each photo during indexing. Change it freely: style, length, points to describe…
   - Search needs the framing and the "Keywords:" line. If your text does not ask for them, PhotoDeepView adds them at the end.
   - The prompt actually sent is saved in each photo's record.
-  - The new prompt applies to photos described afterwards. To apply it to photos already described, use **Describe again with the current prompt** (section 4).
+  - The new prompt applies to photos described afterwards. To apply it to photos already described, use **AI analysis › Description…** (section 4).
   - As long as you have not changed it, the default prompt follows the **description language**.
 - **Detailed analysis prompt (visible elements)**: the instruction sent to the model to make the inventory of visible elements (section 4a). You can rewrite the context or the vocabulary.
   - PhotoDeepView always appends, after your text, the answer format (JSON with the fixed categories, at most 12 elements per category): your changes cannot prevent the answers from being read.
   - The full prompt sent is saved with each analysis.
-  - To apply it to photos already analysed, select them then right-click › **Analyse content in detail…**.
+  - To apply it to photos already analysed, select them then right-click › **AI analysis › Detailed content…**.
 - **Chat prompt**: the model's role in the chat and the topics it accepts. The rule that flags off-topic questions (section 7) is always added, even if you change this text.
 - **Restore the default prompt**: one click puts back the original text. Then click **Save**.
 

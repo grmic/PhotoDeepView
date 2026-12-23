@@ -130,7 +130,7 @@ public sealed partial class PhotoDatabase
                          {
                              ("photos", "id", "description"), ("photos", "id", "elements"), ("annotations", "id", "title"),
                              ("annotations", "id", "content"), ("publish_texts", "rowid", "text"), ("description_translations", "rowid", "text"),
-                             ("description_history", "id", "description"), ("description_proposals", "photo_id", "description"),
+                             ("description_history", "id", "description"), ("elements_history", "id", "elements"), ("description_proposals", "photo_id", "description"),
                              ("description_proposals", "photo_id", "old_description"), ("series", "id", "name"), ("series", "id", "note"),
                              ("saved_queries", "id", "name"), ("collections", "id", "name"), ("keywords", "id", "name"), ("keyword_aliases", "rowid", "alias"),
                              ("web_images", "photo_id", "alt_text"), ("metadata", "rowid", "value"),

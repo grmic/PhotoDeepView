@@ -99,7 +99,7 @@ public sealed class PriorityWindow : Window
 
         var help = new TextBlock
         {
-            Text = L.T("Les photos du premier critère sont décrites d'abord, puis celles du deuxième, et ainsi de suite. Une photo ne compte qu'une fois, dans le premier critère auquel elle répond. La file s'applique après la passe rapide d'une indexation, à Fichier › Décrire les photos sans description et à « Décrire en priorité » (clic droit sur des photos)."),
+            Text = L.T("Les photos du premier critère sont décrites d'abord, puis celles du deuxième, et ainsi de suite. Une photo ne compte qu'une fois, dans le premier critère auquel elle répond. La file s'applique après la passe rapide d'une indexation, à Fichier › Décrire les photos sans description et à « Décrire en priorité les photos sans description » (clic droit sur des photos › Analyse par l'IA)."),
             TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.7,
         };
         var content = new StackPanel

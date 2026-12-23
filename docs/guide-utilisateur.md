@@ -1,6 +1,6 @@
 # Guide utilisateur de PhotoDeepView
 
-*Version 2.12.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
+*Version 2.13.0. Ce guide est mis à jour à chaque évolution du logiciel. Pour démarrer pas à pas, voir la [Mise en route](mise-en-route.md) ; pour installer depuis le code source, [Installer PhotoDeepView](installation.md) ; les réponses courtes sont dans la [FAQ](faq.md). English version: [User guide](en/user-guide.md).*
 
 PhotoDeepView référence une photothèque personnelle. Il parcourt un dossier de photos, lit toutes leurs métadonnées, fait décrire chaque image par un modèle d'IA vision qui tourne sur votre ordinateur ou sur votre réseau, retrouve les catalogues Lightroom Classic qui contiennent chaque photo, et range le tout dans une base que l'on peut interroger en texte libre.
 
@@ -30,6 +30,7 @@ Rien ne quitte votre réseau : aucune photo n'est envoyée sur Internet. PhotoDe
    - [Rechercher par couleur](#3-quater-rechercher-par-couleur)
    - [Frise chronologique](#3-quinquies-frise-chronologique)
 4. [La fiche d'une photo](#4-la-fiche-dune-photo)
+   - [Analyse par l'IA (clic droit)](#analyse-par-lia-clic-droit)
    - [Comparer les descriptions entre modèles](#comparer-les-descriptions-entre-modèles)
    - [L'analyse détaillée du contenu](#4-bis-lanalyse-détaillée-du-contenu)
 5. [Les métadonnées](#5-les-métadonnées)
@@ -208,7 +209,7 @@ Vous pouvez choisir quelles photos l'IA décrit en premier : d'abord les photos 
 
 La file s'applique après la passe rapide d'une indexation et à **Fichier › Décrire les photos sans description**. Les dossiers de la liste départagent les photos à l'intérieur d'un critère et pour les autres photos.
 
-**Décrire en priorité.** Clic droit sur des photos de la liste, puis **Décrire en priorité** : ces photos sont décrites tout de suite, avant la file de priorités. **Fichier › Décrire d'abord les photos affichées** fait de même avec tous les résultats d'une recherche. Les photos déjà décrites sont laissées telles quelles (pour les refaire, utilisez « Redécrire avec le prompt actuel »).
+**Décrire en priorité.** Clic droit sur des photos de la liste, puis **Analyse par l'IA › Décrire en priorité les photos sans description** : ces photos sont décrites tout de suite, puis la file de priorités continue. **Fichier › Décrire d'abord les photos affichées** fait de même avec tous les résultats d'une recherche. Les photos déjà décrites sont laissées telles quelles (pour les refaire, utilisez [Analyse par l'IA › Description…](#analyse-par-lia-clic-droit)).
 
 ### Suivre l'indexation
 
@@ -282,7 +283,7 @@ La liste de gauche montre chaque photo avec sa vignette, son nom et sa descripti
 - **Afficher dans le dossier** : ouvre le Finder (Mac) ou l'Explorateur (Windows) avec la photo sélectionnée dans son dossier. Si le fichier a disparu mais que son dossier existe, le dossier s'ouvre.
 - **Ouvrir le fichier** : ouvre la photo avec l'application par défaut de votre ordinateur (Aperçu, Photos, Lightroom…). Avec plusieurs photos sélectionnées, les dix premières s'ouvrent. Seuls les fichiers photo reconnus sont ouverts, jamais un programme.
 
-Viennent ensuite la nouvelle description, l'analyse détaillée, l'export et la suppression de l'index, décrits plus bas.
+Viennent ensuite le sous-menu [Analyse par l'IA](#analyse-par-lia-clic-droit), l'export et la suppression de l'index, décrits plus bas.
 
 Tapez votre recherche dans le champ en haut de la liste, puis appuyez sur Entrée ou cliquez sur **Rechercher**. La recherche porte sur les descriptions et les réponses enregistrées depuis le chat. Elle ignore les accents : « foret » trouve « forêt ».
 
@@ -320,7 +321,7 @@ Changer de cran ne relance pas la recherche (sauf la relecture par l'IA, une seu
 
 **Le cadrage dans les descriptions.** Depuis cette version, le modèle d'IA précise le cadrage dans chaque nouvelle description : gros plan, plan rapproché, plan moyen, plan large ou plan d'ensemble. Les recherches comme « visage en gros plan » sont donc plus fiables pour les photos décrites à partir de maintenant. Les descriptions existantes ne changent pas.
 
-**Le sujet principal compte plus que le décor.** Pour « photographies du ciel », une photo dont le ciel est le sujet passe devant un randonneur photographié devant un ciel nuageux. Chaque nouvelle description se termine par une ligne « Sujet principal : … » (par exemple « Sujet principal : randonneur en montagne »), juste avant les mots-clés. Cette ligne pèse lourd dans la recherche, par le sens comme par les mots. Pour les descriptions faites avant cette version, c'est le début de leur première phrase qui tient lieu de sujet, sans les compléments de décor : dans « Une femme est assise…, la tête levée vers le ciel » ou « une scène de festival…, sous un ciel bleu », le ciel n'est pas le sujet. Quand des photos ont le sujet demandé, les autres sont écartées si le modèle d'IA a compris la demande (option ci-dessous), ou nettement pénalisées sinon. Pour leur ajouter la vraie ligne, utilisez **Redécrire avec le prompt actuel** (section 4). Après la mise à jour, la première recherche prépare à nouveau toutes les fiches : cela peut prendre quelques minutes.
+**Le sujet principal compte plus que le décor.** Pour « photographies du ciel », une photo dont le ciel est le sujet passe devant un randonneur photographié devant un ciel nuageux. Chaque nouvelle description se termine par une ligne « Sujet principal : … » (par exemple « Sujet principal : randonneur en montagne »), juste avant les mots-clés. Cette ligne pèse lourd dans la recherche, par le sens comme par les mots. Pour les descriptions faites avant cette version, c'est le début de leur première phrase qui tient lieu de sujet, sans les compléments de décor : dans « Une femme est assise…, la tête levée vers le ciel » ou « une scène de festival…, sous un ciel bleu », le ciel n'est pas le sujet. Quand des photos ont le sujet demandé, les autres sont écartées si le modèle d'IA a compris la demande (option ci-dessous), ou nettement pénalisées sinon. Pour leur ajouter la vraie ligne, utilisez **Analyse par l'IA › Description…** (section 4). Après la mise à jour, la première recherche prépare à nouveau toutes les fiches : cela peut prendre quelques minutes.
 
 **Comprendre la demande (option, activée par défaut).** Avant de chercher, le modèle d'IA de l'onglet « Modèle d'IA » analyse votre phrase et en tire le sujet principal, les critères, les exclusions (« sans personne ») et le cadrage. La ligne d'état affiche ce qu'il a compris, par exemple : « Compris : sujet « ciel », critères « ciel » ». Il corrige aussi les fautes de frappe (« photgraphies du ciel »). Cela ajoute une à quelques secondes par recherche ; une même recherche n'est analysée qu'une fois par session. Si le modèle ne répond pas, la recherche utilise les règles habituelles et la ligne d'état le signale. Réglage : **Paramètres › Recherche › Comprendre la demande avec le modèle d'IA**.
 
@@ -670,13 +671,40 @@ Tous ces champs sont modifiables : corrigez-les, puis cliquez sur **Enregistrer 
 
 **Modèle et prompt.** Sous la description, la fiche indique quel modèle l'a rédigée, quand, et le prompt (la consigne) qui lui a été envoyé. Si vous avez modifié la fiche à la main ensuite, une mention le signale. Pour les descriptions rédigées avant la version qui enregistre le prompt, le prompt est indiqué « non enregistré ».
 
-**Redécrire avec le prompt actuel.** Après avoir changé le prompt de description (Paramètres › Prompts, section 10), sélectionnez une ou plusieurs photos dans la liste (Cmd/Ctrl ou Maj + clic), faites un clic droit, puis choisissez **Redécrire avec le prompt actuel…**.
-- Le modèle refait la description. Le nouveau prompt, le modèle et la date sont enregistrés dans la fiche. Les réponses du chat et les autres champs ne changent pas.
-- **Les fiches modifiées à la main sont protégées.** Si la sélection en contient, la fenêtre de confirmation les compte. **Redécrire sauf les fiches modifiées** (le choix par défaut) les laisse telles quelles. **Tout redécrire** remplace aussi leur description ; leurs autres corrections (date, appareil, position, rendu) sont gardées.
-- La ligne d'état suit la progression. **Arrêter** interrompt l'opération : les photos déjà traitées gardent leur nouvelle description.
-- Si vous modifiez et enregistrez une fiche pendant que le modèle la décrit (pendant une indexation ou une nouvelle description), votre modification l'emporte : la réponse du modèle est ignorée pour cette photo.
+### Analyse par l'IA (clic droit)
 
-Pour essayer un **autre modèle** sans perdre les descriptions en place, utilisez plutôt la comparaison ci-dessous.
+Sélectionnez une ou plusieurs photos dans la liste (Cmd/Ctrl ou Maj + clic), faites un clic droit, puis ouvrez **Analyse par l'IA** :
+
+| Commande | Effet |
+|---|---|
+| **Description…** | rédige ou refait la description |
+| **Contenu détaillé…** | dresse l'inventaire des éléments visibles ([section 4 bis](#4-bis-lanalyse-détaillée-du-contenu)) |
+| **Description + contenu détaillé…** | fait les deux, l'un après l'autre |
+| **Comparer avec le modèle actuel…** | propose de nouvelles descriptions sans rien remplacer ([ci-dessous](#comparer-les-descriptions-entre-modèles)) |
+| **Revenir à la version précédente…** | annule la dernière analyse des photos choisies |
+| **Décrire en priorité les photos sans description** | décrit ces photos avant les autres |
+
+Les photos peuvent être déjà décrites ou non.
+
+![Analyse par l'IA](images/analyse-ia.png)
+
+**La fenêtre.** Elle indique ce qui existe déjà et quel modèle l'a fait. Vous choisissez ensuite :
+
+- **Le modèle à utiliser** : celui des Paramètres est proposé en premier, puis les autres modèles du serveur principal et les modèles intégrés installés. Ce choix ne change pas vos Paramètres.
+- **Les photos à traiter** : **Seulement ce qui manque ou vient d'un autre modèle** (proposé quand c'est utile) ou **Tout mettre à jour**.
+
+Puis cliquez sur **Lancer**.
+
+**Plusieurs serveurs d'IA.** Seul le modèle choisi travaille. S'il est réglé sur plusieurs serveurs, ils se partagent les photos. Des serveurs avec des modèles différents ne travaillent ensemble que si vous choisissez **Tous les serveurs en parallèle**.
+
+- La description utilise le prompt de **Paramètres › Prompts** (section 10). Le prompt, le modèle et la date sont enregistrés dans la fiche. Les réponses du chat et les autres champs ne changent pas.
+- **Ce que vous avez corrigé à la main est protégé.** Pour le remplacer aussi, cochez **Remplacer aussi ce qui a été corrigé à la main** (décochée au départ).
+- L'analyse se suit dans le bandeau bleu. **Pause** et **Arrêter** restent disponibles ; les photos déjà traitées sont enregistrées.
+- Si vous modifiez et enregistrez une fiche pendant que le modèle la décrit, votre modification l'emporte : la réponse du modèle est ignorée pour cette photo.
+
+**Revenir à la version précédente.** La description ou le contenu détaillé remplacé est gardé (5 versions au plus par photo). **Analyse par l'IA › Revenir à la version précédente…** remet la version d'avant la dernière analyse, les deux ensemble s'ils ont été refaits ensemble. La version actuelle est gardée aussi : la même commande la remet.
+
+Pour essayer un **autre modèle** sans rien remplacer, utilisez plutôt la comparaison ci-dessous.
 
 ### Comparer les descriptions entre modèles
 
@@ -693,7 +721,7 @@ Vous passez d'un modèle d'IA à un autre (par exemple de `qwen3-vl-8b` à un mo
 
 - une fiche **corrigée à la main** n'est **jamais remplacée par lot** : elle est signalée « corrigée à la main » et ne se remplace qu'une par une, après confirmation (vos autres corrections, date, appareil, position, sont gardées) ;
 - si la description a changé depuis la proposition (correction, nouvelle description, chat), la proposition est marquée **dépassée** et ne peut plus être prise ;
-- chaque description remplacée est gardée dans un **historique** (les 5 dernières par photo) : **Revenir en arrière** remet le dernier lot accepté, puis le précédent, etc. Une fiche modifiée depuis n'est pas touchée.
+- chaque description remplacée est gardée dans un **historique** (les 5 dernières par photo) : **Revenir en arrière** remet le dernier lot remplacé (accepté ici, ou refait par **Analyse par l'IA › Description…**), puis le précédent, etc. Une fiche modifiée depuis n'est pas touchée.
 
 Les propositions restent en attente d'une session à l'autre. Dans le langage de filtres, `proposition:oui` montre les photos qui en ont une, et `modèle:qwen` celles dont la description vient d'un modèle donné. Après un changement de modèle dans les Paramètres, la ligne d'état indique combien de photos ont été décrites par un autre modèle.
 
@@ -736,7 +764,7 @@ La description raconte la photo en quelques phrases. Elle ne cite pas toujours c
 | Autres | texte, enseigne, reflet, ombre |
 
 **Lancer l'analyse.**
-- **Sur quelques photos** : sélectionnez-les dans la liste, faites un clic droit, puis **Analyser le contenu en détail…**.
+- **Sur quelques photos** : sélectionnez-les dans la liste, faites un clic droit, puis **Analyse par l'IA › Contenu détaillé…**. La fenêtre permet de choisir le modèle, y compris pour refaire un contenu détaillé existant ([section 4](#analyse-par-lia-clic-droit)).
 - **Sur toute la base** : **Fichier › Analyser le contenu de toute la base…**. Seules les photos qui n'ont pas encore d'inventaire sont traitées : après un arrêt, la même commande reprend là où elle s'était arrêtée.
 - **Pendant l'indexation** : cochez l'option dans **Paramètres › Modèle d'IA** (section 10).
 
@@ -744,17 +772,17 @@ L'analyse se fait en tâche de fond, suivie dans le bandeau bleu en haut de la f
 
 **Quelle image est envoyée au modèle ?** Jamais la vignette de la liste. PhotoDeepView part de la photo d'origine, la remet à l'endroit, et la réduit à **1536 pixels de côté long** par défaut (réglable dans **Paramètres › Modèle d'IA**, de 512 à 4096, ou à côté du bouton d'indexation). Pour un RAW, c'est le plus grand aperçu JPEG enregistré par l'appareil, en pleine taille. C'est la même image que pour la description et le chat.
 
-**Le prompt de l'analyse.** La consigne envoyée au modèle se modifie dans **Paramètres › Prompts** (section 10), bloc **Consigne de l'analyse détaillée (éléments visibles)**. Depuis la version 1.9.3, le prompt par défaut explique le contexte (catalogue privé d'un photographe professionnel, photos artistiques dont des nus d'adultes, utilisées seulement pour retrouver les images : description exacte et complète, sans censure). Dans « Corps », il demande de nommer précisément seins, tétons, fesses, pubis et sexe (féminin ou masculin) quand ils sont visibles, sans mots vagues comme « torse », « buste » ou « silhouette ». Dans « Vêtements », il demande d'indiquer « nu intégral » ou « nu partiel » et ce qui est nu (« seins nus », « fesses nues »). Les éléments restent enregistrés en français. Le prompt complet envoyé est enregistré avec chaque analyse. Pour appliquer un nouveau prompt à des photos déjà analysées, sélectionnez-les, faites un clic droit, puis **Analyser le contenu en détail…** : la commande sur toute la base ne traite que les photos pas encore analysées.
+**Le prompt de l'analyse.** La consigne envoyée au modèle se modifie dans **Paramètres › Prompts** (section 10), bloc **Consigne de l'analyse détaillée (éléments visibles)**. Depuis la version 1.9.3, le prompt par défaut explique le contexte (catalogue privé d'un photographe professionnel, photos artistiques dont des nus d'adultes, utilisées seulement pour retrouver les images : description exacte et complète, sans censure). Dans « Corps », il demande de nommer précisément seins, tétons, fesses, pubis et sexe (féminin ou masculin) quand ils sont visibles, sans mots vagues comme « torse », « buste » ou « silhouette ». Dans « Vêtements », il demande d'indiquer « nu intégral » ou « nu partiel » et ce qui est nu (« seins nus », « fesses nues »). Les éléments restent enregistrés en français. Le prompt complet envoyé est enregistré avec chaque analyse. Pour appliquer un nouveau prompt à des photos déjà analysées, sélectionnez-les, faites un clic droit, puis **Analyse par l'IA › Contenu détaillé…** : la commande sur toute la base ne traite que les photos pas encore analysées.
 
 **Si une photo échoue.** Le modèle doit répondre par une liste courte : au plus 12 éléments par catégorie, sans répétition. PhotoDeepView limite aussi la longueur de sa réponse, pour qu'un modèle qui se met à répéter la même liste s'arrête vite. Une réponse coupée est lue quand même, en gardant les éléments déjà écrits. Une photo n'est jamais analysée en boucle :
 - si le modèle ne répond pas à temps, elle est réessayée au plus trois fois ;
 - si sa réponse est illisible ou si les trois essais échouent, elle est marquée « échec d'analyse » et la tâche passe à la suivante.
 
-Le bandeau indique la photo en cours (« Photo 12 sur 227 »), le numéro d'essai et le nombre d'échecs. La fiche donne la raison de l'échec. **Analyser le contenu de toute la base** ne reprend pas les photos en échec. Pour réessayer, sélectionnez-les, faites un clic droit, puis **Analyser le contenu en détail…**.
+Le bandeau indique la photo en cours (« Photo 12 sur 227 »), le numéro d'essai et le nombre d'échecs. La fiche donne la raison de l'échec. **Analyser le contenu de toute la base** ne reprend pas les photos en échec. Pour réessayer, sélectionnez-les, faites un clic droit, puis **Analyse par l'IA › Contenu détaillé…**.
 
 **Dans la fiche.** L'inventaire s'affiche sous la description, dans le champ **Éléments visibles**, une ligne par catégorie : « Corps : visage, mains, seins ». Le modèle et la date de l'analyse sont indiqués dessous. Vous pouvez le corriger : ajoutez, retirez ou renommez des éléments en gardant une ligne par catégorie et des virgules entre les éléments (une ligne sans « : » va dans « Autres »), puis cliquez sur **Enregistrer la fiche**. La mention « corrigé à la main » apparaît alors.
 
-**Vos corrections sont protégées.** Une nouvelle analyse ne remplace pas un inventaire corrigé à la main : la fenêtre de confirmation compte ces photos et propose par défaut **Analyser sauf les inventaires corrigés**. **Tout analyser** les remplace aussi. Si vous corrigez un inventaire pendant que le modèle l'analyse, votre correction l'emporte toujours. L'analyse ne change jamais la description.
+**Vos corrections sont protégées.** Une nouvelle analyse ne remplace pas un inventaire corrigé à la main, sauf si vous le demandez : dans la fenêtre **Analyse par l'IA**, cochez **Remplacer aussi ce qui a été corrigé à la main**. Si vous corrigez un inventaire pendant que le modèle l'analyse, votre correction l'emporte toujours. L'analyse ne change jamais la description.
 
 ## 5. Les métadonnées
 
@@ -1258,7 +1286,7 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 
 - **Adresse du serveur**, et **clé d'API** si votre serveur en demande une.
 - **Modèle** : choisissez-le dans la liste des modèles installés sur le serveur (ou sur cet ordinateur pour le modèle intégré). Après avoir changé d'adresse, cliquez sur **Actualiser la liste**. Un message indique si la connexion a réussi.
-- **Langue des descriptions** : la langue dans laquelle le modèle écrit les descriptions. Au premier lancement, c'est la langue de l'interface. Les descriptions déjà écrites ne sont pas traduites : pour les refaire dans la nouvelle langue, utilisez **Redécrire avec le prompt actuel** (section 4). La recherche en langage naturel avec bge-m3 comprend les deux langues : une question en anglais trouve aussi des photos décrites en français.
+- **Langue des descriptions** : la langue dans laquelle le modèle écrit les descriptions. Au premier lancement, c'est la langue de l'interface. Les descriptions déjà écrites ne sont pas traduites : pour les refaire dans la nouvelle langue, utilisez **Analyse par l'IA › Description…** (section 4). La recherche en langage naturel avec bge-m3 comprend les deux langues : une question en anglais trouve aussi des photos décrites en français.
 - **Serveurs d'IA supplémentaires (traitement en parallèle)** : si un autre ordinateur du réseau local fait tourner Ollama ou LM Studio, ajoutez-le avec **Ajouter un serveur…**.
   - Indiquez son type, son adresse (par exemple `http://192.168.1.30:1234` pour LM Studio, `:11434` pour Ollama) et sa clé d'API s'il en demande une.
   - Cliquez sur **Tester** : la liste de ses modèles se remplit. Choisissez le même modèle que le serveur principal, ou un modèle vision équivalent.
@@ -1281,12 +1309,12 @@ Ouvrez **Fichier › Paramètres…** (Cmd/Ctrl + ,). Les réglages sont répart
 - **Prompt de description automatique** : la consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Modifiez-la librement : style, longueur, points à décrire…
   - La recherche a besoin du cadrage et de la ligne « Mots-clés : ». Si votre texte ne les demande pas, PhotoDeepView les ajoute à la fin.
   - Le prompt réellement envoyé est enregistré dans la fiche de chaque photo.
-  - Le nouveau prompt s'applique aux photos décrites ensuite. Pour l'appliquer à des photos déjà décrites, utilisez **Redécrire avec le prompt actuel** (section 4).
+  - Le nouveau prompt s'applique aux photos décrites ensuite. Pour l'appliquer à des photos déjà décrites, utilisez **Analyse par l'IA › Description…** (section 4).
   - Tant que vous ne l'avez pas modifié, le prompt par défaut suit la **langue des descriptions**.
 - **Consigne de l'analyse détaillée (éléments visibles)** : la consigne envoyée au modèle pour faire l'inventaire des éléments visibles (section 4 bis). Vous pouvez réécrire le contexte ou le vocabulaire.
   - PhotoDeepView ajoute toujours, après votre texte, le format de réponse (JSON avec les catégories fixes, 12 éléments au plus par catégorie) : vos changements ne peuvent pas empêcher de lire les réponses.
   - Le prompt complet envoyé est enregistré avec chaque analyse.
-  - Pour l'appliquer à des photos déjà analysées, sélectionnez-les puis clic droit › **Analyser le contenu en détail…**.
+  - Pour l'appliquer à des photos déjà analysées, sélectionnez-les puis clic droit › **Analyse par l'IA › Contenu détaillé…**.
 - **Prompt du chat** : le rôle du modèle dans le chat et les sujets qu'il accepte. La règle qui signale les questions hors sujet (section 7) est toujours ajoutée, même si vous modifiez ce texte.
 - **Rétablir le prompt par défaut** : un clic remet le texte d'origine. Cliquez ensuite sur **Enregistrer**.
 

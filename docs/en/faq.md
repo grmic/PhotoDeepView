@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-*Version 2.12.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
+*Version 2.13.0. See also [Getting started](getting-started.md), the [user guide](user-guide.md) and [installation](installation.md). Version française : [FAQ](../faq.md).*
 
 ## Installation and language
 
@@ -14,7 +14,7 @@ The published versions are not signed with a paid certificate. On a Mac, open **
 **Settings › Interface › Interface language**, then restart PhotoDeepView. By default, it follows the computer's language. The description language is set separately, in **Settings › AI model**.
 
 **Are descriptions already written translated when I change language?**
-No. To redo them in the other language, select the photos, right-click › **Describe again with the current prompt…**. Natural-language search with bge-m3 understands both languages, so it is not needed for searching.
+No. To redo them in the other language, select the photos, right-click › **AI analysis › Description…**. Natural-language search with bge-m3 understands both languages, so it is not needed for searching.
 
 ## Backup and files
 
@@ -73,10 +73,10 @@ With the built-in model, follow the advice of the models window: Qwen3-VL 2B (th
 It pauses during the search or the chat answer, then resumes on its own. Only the **Pause** and **Stop** buttons really stop it.
 
 **Why didn't the detailed analysis name breasts or genitals?**
-Before version 1.9.3, the default prompt did not clearly ask to name the visible parts of the body, and the model often left them out. Since 1.9.3, it explains the context (a photographer's private catalogue, artistic nudes of adults, use limited to searching) and asks to name breasts, nipples, buttocks, pubis and genitals precisely, and to state "fully nude" or "partly nude". Some models may still be reticent: a different vision model may help (Settings › AI model). The prompt can be adjusted in **Settings › Prompts**, block "Detailed analysis prompt (visible elements)". To redo the analysis of photos already analysed, select them, right-click, then **Analyse content in detail…** (the whole-database command only handles photos not yet analysed).
+Before version 1.9.3, the default prompt did not clearly ask to name the visible parts of the body, and the model often left them out. Since 1.9.3, it explains the context (a photographer's private catalogue, artistic nudes of adults, use limited to searching) and asks to name breasts, nipples, buttocks, pubis and genitals precisely, and to state "fully nude" or "partly nude". Some models may still be reticent: a different vision model may help (Settings › AI model). The prompt can be adjusted in **Settings › Prompts**, block "Detailed analysis prompt (visible elements)". To redo the analysis of photos already analysed, select them, right-click, then **AI analysis › Detailed content…** (the whole-database command only handles photos not yet analysed).
 
 **I changed my AI model: do I have to describe everything again?**
-No. **File › Compare descriptions between models…** has the new model write **proposals**, without replacing anything, then shows the old and the new description side by side, differences in colour. You take the new ones one by one or in a batch; records edited by hand are never replaced in a batch, and **Revert** undoes the last batch ([guide](user-guide.md#compare-descriptions-between-models)).
+No. To redo just a few photos, right-click › **AI analysis**: you choose the model, and **Restore the previous version…** undoes it if you like the result less. **File › Compare descriptions between models…** has the new model write **proposals**, without replacing anything, then shows the old and the new description side by side, differences in colour. You take the new ones one by one or in a batch; records edited by hand are never replaced in a batch, and **Revert** undoes the last batch ([guide](user-guide.md#compare-descriptions-between-models)).
 
 **The model described a photo badly.**
 Correct the description in the record and click **Save record**. A record edited by hand is never replaced by the AI without your agreement, even if you run a description again.
