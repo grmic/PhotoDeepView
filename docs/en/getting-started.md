@@ -122,7 +122,7 @@ Click **Save**.
 5. **The record.** Click a photo to see its description, its shooting information and the Lightroom catalogs that contain it. You can correct the description: your corrections are never overwritten.
 6. **In large.** Double-click a photo to show it full screen; the arrow keys move from one photo to the next and **Space** starts the slideshow. **Esc** closes the viewer.
 6. **The chat.** **Chat** tab: ask a question about the selected photo ("Give me a poetic title"). If you like the answer, save it in the record.
-7. **Right-click a photo**: **Show in folder**, **Open file**, export, and so on.
+7. **Right-click a photo**: **Show in folder**, **Open file**, **AI analysis**, export, and so on.
 
 To go further (collections, duplicates, people, export, Lightroom), read the **[user guide](user-guide.md)**.
 

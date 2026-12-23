@@ -1,6 +1,6 @@
 # Questions fréquentes
 
-*Version 2.12.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
+*Version 2.13.0. Voir aussi la [mise en route](mise-en-route.md), le [guide utilisateur](guide-utilisateur.md) et l'[installation](installation.md). English version: [FAQ](en/faq.md).*
 
 ## Installation et langue
 
@@ -14,7 +14,7 @@ Les versions publiées ne sont pas signées par un certificat payant. Sur Mac, o
 **Paramètres › Interface › Langue de l'interface**, puis redémarrez PhotoDeepView. Par défaut, elle suit la langue de l'ordinateur. La langue des descriptions se règle à part, dans **Paramètres › Modèle d'IA**.
 
 **Les descriptions déjà écrites sont-elles traduites quand je change de langue ?**
-Non. Pour les refaire dans l'autre langue, sélectionnez les photos, clic droit › **Redécrire avec le prompt actuel…**. La recherche en langage naturel avec bge-m3 comprend les deux langues, donc ce n'est pas nécessaire pour chercher.
+Non. Pour les refaire dans l'autre langue, sélectionnez les photos, clic droit › **Analyse par l'IA › Description…**. La recherche en langage naturel avec bge-m3 comprend les deux langues, donc ce n'est pas nécessaire pour chercher.
 
 ## Sauvegarde et fichiers
 
@@ -73,10 +73,10 @@ Avec le modèle intégré, suivez le conseil de la fenêtre des modèles : Qwen3
 Elle se met en pause le temps de la recherche ou de la réponse du chat, puis reprend seule. Seuls les boutons **Pause** et **Arrêter** l'arrêtent vraiment.
 
 **Pourquoi l'analyse détaillée ne nommait-elle pas les seins ou le sexe ?**
-Avant la version 1.9.3, le prompt par défaut ne demandait pas assez nettement de nommer les parties du corps visibles, et le modèle les omettait souvent. Depuis la 1.9.3, il explique le contexte (catalogue privé d'un photographe, nus artistiques d'adultes, usage limité à la recherche) et demande de nommer précisément seins, tétons, fesses, pubis et sexe, et d'indiquer « nu intégral » ou « nu partiel ». Certains modèles restent parfois réticents : un autre modèle vision peut aider (Paramètres › Modèle d'IA). Le prompt se règle dans **Paramètres › Prompts**, bloc « Consigne de l'analyse détaillée (éléments visibles) ». Pour refaire l'analyse de photos déjà analysées, sélectionnez-les, faites un clic droit, puis **Analyser le contenu en détail…** (la commande sur toute la base ne traite que les photos pas encore analysées).
+Avant la version 1.9.3, le prompt par défaut ne demandait pas assez nettement de nommer les parties du corps visibles, et le modèle les omettait souvent. Depuis la 1.9.3, il explique le contexte (catalogue privé d'un photographe, nus artistiques d'adultes, usage limité à la recherche) et demande de nommer précisément seins, tétons, fesses, pubis et sexe, et d'indiquer « nu intégral » ou « nu partiel ». Certains modèles restent parfois réticents : un autre modèle vision peut aider (Paramètres › Modèle d'IA). Le prompt se règle dans **Paramètres › Prompts**, bloc « Consigne de l'analyse détaillée (éléments visibles) ». Pour refaire l'analyse de photos déjà analysées, sélectionnez-les, faites un clic droit, puis **Analyse par l'IA › Contenu détaillé…** (la commande sur toute la base ne traite que les photos pas encore analysées).
 
 **J'ai changé de modèle d'IA : faut-il tout redécrire ?**
-Non. **Fichier › Comparer les descriptions entre modèles…** fait rédiger par le nouveau modèle des **propositions**, sans rien remplacer, puis montre l'ancienne et la nouvelle description côte à côte, différences en couleur. Vous prenez les nouvelles une par une ou par lot ; les fiches corrigées à la main ne sont jamais remplacées par lot, et **Revenir en arrière** annule le dernier lot ([guide](guide-utilisateur.md#comparer-les-descriptions-entre-modèles)).
+Non. Pour refaire seulement quelques photos, clic droit › **Analyse par l'IA** : vous choisissez le modèle, et **Revenir à la version précédente…** annule si le résultat vous plaît moins. **Fichier › Comparer les descriptions entre modèles…** fait rédiger par le nouveau modèle des **propositions**, sans rien remplacer, puis montre l'ancienne et la nouvelle description côte à côte, différences en couleur. Vous prenez les nouvelles une par une ou par lot ; les fiches corrigées à la main ne sont jamais remplacées par lot, et **Revenir en arrière** annule le dernier lot ([guide](guide-utilisateur.md#comparer-les-descriptions-entre-modèles)).
 
 **Le modèle a mal décrit une photo.**
 Corrigez la description dans la fiche et cliquez sur **Enregistrer la fiche**. Une fiche modifiée à la main n'est jamais remplacée par l'IA sans votre accord, même si vous relancez une description.

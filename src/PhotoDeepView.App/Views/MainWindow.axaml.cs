@@ -1,3 +1,4 @@
+using PhotoDeepView.Core.Background;
 using PhotoDeepView.Core.Localization;
 using Avalonia;
 using Avalonia.Controls;
@@ -879,16 +880,19 @@ public partial class MainWindow : Window
         RunSafely(() => Vm.DescribeFirstAsync(ids));
     }
 
-    private void Redescribe_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRedescribeSelectionAsync);
-
     private void CompareDescriptions_Click(object? sender, RoutedEventArgs e) => ShowCompareWindow();
 
     /// <summary>Fenêtre de comparaison des descriptions (2.8), avec la sélection comme choix possible.</summary>
     private void ShowCompareWindow() => new DescriptionCompareWindow(Vm,
         ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.Photo.Id).ToList() ?? []).Show(this);
 
-    /// <summary>Demande confirmation, puis refait la description des photos sélectionnées avec le prompt actuel.</summary>
-    private async Task ConfirmRedescribeSelectionAsync()
+    private void AiDescription_Click(object? sender, RoutedEventArgs e) => RunSafely(() => AnalyzeSelectionAsync(AnalysisPart.Description));
+    private void AiElements_Click(object? sender, RoutedEventArgs e) => RunSafely(() => AnalyzeSelectionAsync(AnalysisPart.Elements));
+    private void AiBoth_Click(object? sender, RoutedEventArgs e) =>
+        RunSafely(() => AnalyzeSelectionAsync(AnalysisPart.Description, AnalysisPart.Elements));
+
+    /// <summary>2.13 : montre ce qui existe déjà et laisse choisir le modèle, puis lance l'analyse des photos sélectionnées.</summary>
+    private async Task AnalyzeSelectionAsync(params AnalysisPart[] parts)
     {
         var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
         if (items.Count == 0) return;
@@ -897,35 +901,24 @@ public partial class MainWindow : Window
             Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
             return;
         }
-
-        var edited = Vm.CountUserEdited(items);
-        var message = items.Count == 1
-            ? L.F("Refaire la description de « {0} » avec le prompt actuel ?", items[0].FileName)
-            : L.F("Refaire la description de {0} photos avec le prompt actuel ?", items.Count);
-        var choice = await new RedescribeWindow(message, edited, items.Count).ShowDialog<RedescribeChoice>(this);
-        if (choice != RedescribeChoice.Cancel)
-        {
-            await Vm.RedescribeAsync(items, overwriteUserEdited: choice == RedescribeChoice.All);
-        }
+        var states = await Vm.GetAnalysisStatesAsync(items.Select(i => i.PhotoId).ToList());
+        if (states.Count == 0) return;
+        var window = new AnalysisWindow(states, parts, items.Count == 1 ? items[0].FileName : null,
+            listed => Vm.GetAnalysisModels(listed), Vm.ListServerModelsAsync);
+        if (await window.ShowDialog<AnalysisRequest?>(this) is { } request) await Vm.RunAnalysisAsync(request);
     }
 
-    private void AnalyzeContent_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmAnalyzeSelectionAsync);
+    private void RestorePreviousVersion_Click(object? sender, RoutedEventArgs e) => RunSafely(ConfirmRestorePreviousAsync);
 
-    /// <summary>Demande confirmation, puis lance l'analyse détaillée du contenu des photos sélectionnées.</summary>
-    private async Task ConfirmAnalyzeSelectionAsync()
+    private async Task ConfirmRestorePreviousAsync()
     {
-        var items = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().ToList() ?? [];
-        if (items.Count == 0) return;
-        if (Vm.IsRunning)
-        {
-            Vm.Status = L.T("Une tâche de fond est déjà en cours : attendez qu'elle se termine, ou arrêtez-la, avant d'en lancer une autre.");
-            return;
-        }
-        var ids = items.Select(i => i.Photo.Id).ToList();
-        var message = items.Count == 1
-            ? string.Format(Strings.AnalyzeContentOne, items[0].FileName)
-            : string.Format(Strings.AnalyzeContentMany, items.Count);
-        await ConfirmAndAnalyzeAsync(ids, message);
+        var ids = ResultsList.SelectedItems?.OfType<PhotoItemViewModel>().Select(i => i.PhotoId).ToList() ?? [];
+        if (ids.Count == 0) return;
+        var label = L.T("Revenir à la version précédente");
+        var choice = await new RedescribeWindow(label, L.F("Remettre la version d'avant la dernière analyse pour {0} photo(s) ?", ids.Count),
+            L.T("La description, le contenu détaillé, ou les deux s'ils ont été refaits ensemble. La version actuelle est gardée : refaire la même commande la remet."),
+            string.Empty, 0, label, label, label).ShowDialog<RedescribeChoice>(this);
+        if (choice != RedescribeChoice.Cancel) Vm.RestorePreviousVersions(ids);
     }
 
     /// <summary>Analyse détaillée de toutes les photos qui n'ont pas encore d'inventaire (reprend après un arrêt).</summary>

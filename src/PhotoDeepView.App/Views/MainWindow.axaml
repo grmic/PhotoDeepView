@@ -324,10 +324,16 @@
                             <MenuItem Header="{x:Static r:Strings.RevealInFolder}" Click="RevealInFolder_Click" />
                             <MenuItem Header="{x:Static r:Strings.OpenFile}" Click="OpenFile_Click" />
                             <Separator />
-                            <MenuItem Header="{x:Static r:Strings.DescribeFirstMenu}" Click="DescribeFirst_Click" />
-                            <MenuItem Header="{x:Static r:Strings.RedescribeMenu}" Click="Redescribe_Click" />
-                            <MenuItem Header="{x:Static r:Strings.CompareDescriptionsMenu}" Click="CompareDescriptions_Click" />
-                            <MenuItem Header="{x:Static r:Strings.AnalyzeContentMenu}" Click="AnalyzeContent_Click" />
+                            <MenuItem x:Name="AiMenu" Header="{x:Static r:Strings.AiAnalysisMenu}">
+                                <MenuItem Header="{x:Static r:Strings.AiDescriptionMenu}" Click="AiDescription_Click" />
+                                <MenuItem Header="{x:Static r:Strings.AiElementsMenu}" Click="AiElements_Click" />
+                                <MenuItem Header="{x:Static r:Strings.AiBothMenu}" Click="AiBoth_Click" />
+                                <Separator />
+                                <MenuItem Header="{x:Static r:Strings.CompareDescriptionsMenu}" Click="CompareDescriptions_Click" />
+                                <MenuItem Header="{x:Static r:Strings.RestorePreviousMenu}" Click="RestorePreviousVersion_Click" />
+                                <Separator />
+                                <MenuItem Header="{x:Static r:Strings.DescribeFirstMenu}" Click="DescribeFirst_Click" />
+                            </MenuItem>
                             <Separator />
                             <MenuItem Header="{x:Static r:Strings.MenuExportPdf}" Click="ExportPdf_Click" />
                             <MenuItem Header="{x:Static r:Strings.MenuExportCsv}" Click="ExportCsv_Click" />

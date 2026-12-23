@@ -125,19 +125,12 @@
   <data name="SettingsRerankHelp" xml:space="preserve"><value>Le modèle d'IA de l'onglet « Modèle d'IA » relit les 25 meilleurs résultats et garde en tête ceux qui correspondent vraiment à votre description.</value></data>
   <data name="SettingsPromptsSection" xml:space="preserve"><value>Prompts</value></data>
   <data name="SettingsDescriptionPrompt" xml:space="preserve"><value>Prompt de description automatique</value></data>
-  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Si votre texte ne demande pas le cadrage ou la ligne « Mots-clés : », PhotoDeepView les ajoute, car la recherche en a besoin. Le prompt réellement utilisé est enregistré dans la fiche. Le nouveau prompt s'applique aux photos décrites ensuite. Pour des photos déjà décrites : clic droit dans la liste › « Redécrire avec le prompt actuel ».</value></data>
+  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Consigne envoyée au modèle pour décrire chaque photo pendant l'indexation. Si votre texte ne demande pas le cadrage ou la ligne « Mots-clés : », PhotoDeepView les ajoute, car la recherche en a besoin. Le prompt réellement utilisé est enregistré dans la fiche. Le nouveau prompt s'applique aux photos décrites ensuite. Pour des photos déjà décrites : clic droit dans la liste › « Analyse par l'IA › Description… ».</value></data>
   <data name="SettingsChatPrompt" xml:space="preserve"><value>Prompt du chat</value></data>
   <data name="SettingsChatPromptHelp" xml:space="preserve"><value>Consigne donnée au modèle au début de chaque conversation du chat : son rôle et les sujets qu'il accepte. La règle qui signale les questions hors sujet est toujours ajoutée, même si vous modifiez ce texte.</value></data>
   <data name="SettingsResetPrompt" xml:space="preserve"><value>Rétablir le prompt par défaut</value></data>
-  <data name="DescribeFirstMenu" xml:space="preserve"><value>Décrire en priorité</value></data>
+  <data name="DescribeFirstMenu" xml:space="preserve"><value>Décrire en priorité les photos sans description</value></data>
   <data name="CompareDescriptionsMenu" xml:space="preserve"><value>Comparer avec le modèle actuel…</value></data>
-  <data name="RedescribeMenu" xml:space="preserve"><value>Redécrire avec le prompt actuel…</value></data>
-  <data name="RedescribeTitle" xml:space="preserve"><value>Redécrire avec le prompt actuel</value></data>
-  <data name="RedescribeDetail" xml:space="preserve"><value>Le modèle d'IA refait la description avec le prompt de Paramètres › Prompts. L'ancienne description est remplacée ; le nouveau prompt, le modèle et la date sont enregistrés dans la fiche. Les réponses du chat et les autres champs ne changent pas. « Arrêter » interrompt l'opération.</value></data>
-  <data name="RedescribeEditedWarning" xml:space="preserve"><value>Fiches modifiées à la main : {0} sur {1}. Par défaut, elles sont laissées telles quelles. « Tout redécrire » remplace aussi leur description.</value></data>
-  <data name="RedescribeKeepEdited" xml:space="preserve"><value>Redécrire sauf les fiches modifiées</value></data>
-  <data name="RedescribeAll" xml:space="preserve"><value>Tout redécrire</value></data>
-  <data name="Redescribe" xml:space="preserve"><value>Redécrire</value></data>
   <data name="SettingsInterpretQuery" xml:space="preserve"><value>Comprendre la demande avec le modèle d'IA</value></data>
   <data name="SettingsInterpretQueryHelp" xml:space="preserve"><value>Avant de chercher, le modèle d'IA de l'onglet « Modèle d'IA » analyse votre phrase : sujet principal, critères exigés, exclusions (« sans personne ») et cadrage. Une photo dont le sujet correspond passe devant une photo où il n'est que dans le décor. Ajoute une à quelques secondes par recherche. Si le modèle ne répond pas, la recherche utilise les règles habituelles.</value></data>
   <data name="SettingsRerankVisually" xml:space="preserve"><value>Vérifier les meilleurs résultats en regardant les images</value></data>
@@ -145,7 +138,6 @@
   <data name="SearchPrecisionLarge" xml:space="preserve"><value>Large</value></data>
   <data name="SearchPrecisionAiVerified" xml:space="preserve"><value>Validé IA</value></data>
   <data name="SearchPrecisionTip" xml:space="preserve"><value>Large : toutes les photos proches par le sens. Équilibrée : réglage par défaut. Précise : tous les critères figurent dans le sujet ou les mots-clés de la fiche. Très précise : le sujet principal correspond. Validée par l'IA : le modèle d'IA relit toutes les photos de « Précise » et ne garde que celles qu'il valide (quelques secondes par lot de 25). Changer de cran ne relance pas la recherche.</value></data>
-  <data name="AnalyzeContentMenu" xml:space="preserve"><value>Analyser le contenu en détail…</value></data>
   <data name="MenuDuplicates" xml:space="preserve"><value>Doublons et photos similaires…</value></data>
   <data name="DuplicatesTitle" xml:space="preserve"><value>Doublons et photos similaires</value></data>
   <data name="DuplicatesIntro" xml:space="preserve"><value>Les groupes sont calculés à partir de l'empreinte visuelle de chaque photo. La photo suggérée (★) est la plus nette, puis la plus lourde ; pour des fichiers identiques, celle dont la fiche est la plus complète. Aucun fichier n'est jamais supprimé : « Retirer de l'index » ne touche que la base.</value></data>
@@ -223,8 +215,6 @@
   <data name="ViewZoomTip" xml:space="preserve"><value>Taille des vignettes</value></data>
   <data name="MenuAnalyzeAllContent" xml:space="preserve"><value>Analyser le contenu de toute la base…</value></data>
   <data name="AnalyzeContentTitle" xml:space="preserve"><value>Analyse détaillée du contenu</value></data>
-  <data name="AnalyzeContentOne" xml:space="preserve"><value>Analyser en détail le contenu de « {0} » ?</value></data>
-  <data name="AnalyzeContentMany" xml:space="preserve"><value>Analyser en détail le contenu de {0} photos ?</value></data>
   <data name="AnalyzeContentAll" xml:space="preserve"><value>Analyser en détail le contenu des {0} photo(s) qui n'ont pas encore d'inventaire ?</value></data>
   <data name="AnalyzeContentNothingLeft" xml:space="preserve"><value>Toutes les photos de la base ont déjà un inventaire des éléments visibles.</value></data>
   <data name="AnalyzeContentDetail" xml:space="preserve"><value>Le modèle d'IA regarde chaque photo (en grande taille, jamais la vignette) et fait l'inventaire des éléments visibles par catégorie : personnes, corps, vêtements, animaux, objets, nature et ciel, lieu, véhicules, autres. L'inventaire s'affiche dans la fiche, où vous pouvez le corriger, et la recherche en tient compte. La description ne change pas. Comptez le temps d'une description par photo ; « Pause » et « Arrêter » restent disponibles.</value></data>
@@ -233,14 +223,14 @@
   <data name="AnalyzeContentKeepEdited" xml:space="preserve"><value>Analyser sauf les inventaires corrigés</value></data>
   <data name="AnalyzeContentOverwrite" xml:space="preserve"><value>Tout analyser</value></data>
   <data name="DetailElements" xml:space="preserve"><value>Éléments visibles (analyse détaillée)</value></data>
-  <data name="DetailElementsPlaceholder" xml:space="preserve"><value>Pas encore analysé. Clic droit sur la photo › Analyser le contenu en détail… ou une ligne par catégorie, par exemple « Corps : visage, mains ».</value></data>
+  <data name="DetailElementsPlaceholder" xml:space="preserve"><value>Pas encore analysé. Clic droit sur la photo › Analyse par l'IA › Contenu détaillé… ou une ligne par catégorie, par exemple « Corps : visage, mains ».</value></data>
   <data name="SettingsAnalyzeContent" xml:space="preserve"><value>Analyser le contenu en détail pendant l'indexation</value></data>
   <data name="SettingsAnalyzeContentHelp" xml:space="preserve"><value>Après la description, le modèle fait l'inventaire des éléments visibles (personnes, corps, vêtements, objets, nature…) des photos qui n'en ont pas encore. Recherche plus précise, mais l'indexation prend environ deux fois plus de temps.</value></data>
   <data name="SettingsImageMaxSide" xml:space="preserve"><value>Taille de l'image envoyée au modèle (côté long, en pixels)</value></data>
   <data name="SettingsImageMaxSideHelp" xml:space="preserve"><value>Pour la description, le chat et l'analyse détaillée. La photo d'origine (ou le plus grand aperçu d'un RAW) est réduite à cette taille ; la vignette n'est jamais utilisée. 1536 par défaut ; plus grand = plus de détails, mais plus lent. Entre 512 et 4096.</value></data>
   <data name="ElementsEditedByUser" xml:space="preserve"><value>corrigé à la main</value></data>
   <data name="ClearSearch" xml:space="preserve"><value>Effacer la recherche et afficher toute la base</value></data>
-  <data name="ElementsAnalysisFailed" xml:space="preserve"><value>échec de la dernière analyse : {0} Clic droit › Analyser le contenu en détail… pour réessayer.</value></data>
+  <data name="ElementsAnalysisFailed" xml:space="preserve"><value>échec de la dernière analyse : {0} Clic droit › Analyse par l'IA › Contenu détaillé… pour réessayer.</value></data>
   <data name="PhotoFolders" xml:space="preserve"><value>Dossiers de photos</value></data>
   <data name="PhotoFoldersEmpty" xml:space="preserve"><value>Aucun dossier. Cliquez sur « Ajouter un dossier… ».</value></data>
   <data name="AddPhotoFolder" xml:space="preserve"><value>Ajouter un dossier…</value></data>
@@ -366,7 +356,7 @@
     <value>Traduire les descriptions…</value>
   </data>
   <data name="SettingsElementsPrompt" xml:space="preserve"><value>Consigne de l'analyse détaillée (éléments visibles)</value></data>
-  <data name="SettingsElementsPromptHelp" xml:space="preserve"><value>Le programme ajoute toujours à la fin le format de réponse (JSON) et les catégories : vous pouvez réécrire le contexte et le vocabulaire sans casser la lecture des réponses. Le prompt envoyé est enregistré avec chaque analyse. Pour l'appliquer aux photos déjà analysées, sélectionnez-les puis clic droit › Analyser le contenu en détail…</value></data>
+  <data name="SettingsElementsPromptHelp" xml:space="preserve"><value>Le programme ajoute toujours à la fin le format de réponse (JSON) et les catégories : vous pouvez réécrire le contexte et le vocabulaire sans casser la lecture des réponses. Le prompt envoyé est enregistré avec chaque analyse. Pour l'appliquer aux photos déjà analysées, sélectionnez-les puis clic droit › Analyse par l'IA › Contenu détaillé…</value></data>
   <data name="LocationsShowAll" xml:space="preserve">
     <value>Tout afficher</value>
   </data>
@@ -447,4 +437,9 @@
   <data name="RulesCleanupNone" xml:space="preserve"><value>Aucune photo de la base n'est écartée par les règles d'indexation.</value></data>
   <data name="SettingsEmbeddedHelp" xml:space="preserve"><value>Le modèle tourne dans PhotoDeepView, sur cet ordinateur : ni LM Studio ni Ollama ne sont nécessaires, et les photos ne le quittent pas.</value></data>
   <data name="SettingsEmbeddedModels" xml:space="preserve"><value>Modèles intégrés…</value></data>
+  <data name="AiAnalysisMenu" xml:space="preserve"><value>Analyse par l'IA</value></data>
+  <data name="AiDescriptionMenu" xml:space="preserve"><value>Description…</value></data>
+  <data name="AiElementsMenu" xml:space="preserve"><value>Contenu détaillé…</value></data>
+  <data name="AiBothMenu" xml:space="preserve"><value>Description + contenu détaillé…</value></data>
+  <data name="RestorePreviousMenu" xml:space="preserve"><value>Revenir à la version précédente…</value></data>
 </root>

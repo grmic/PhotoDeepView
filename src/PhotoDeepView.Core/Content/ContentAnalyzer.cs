@@ -29,6 +29,9 @@ public enum AnalysisOutcome
 /// </summary>
 public sealed partial class ContentAnalyzer(PhotoDatabase database, IVisionClient vision, IImagePreparer preparer, VisionSettings settings)
 {
+    /// <summary>Lot sous lequel les inventaires remplacés sont gardés (le même pour toute une tâche).</summary>
+    public string HistoryBatch { get; init; } = PhotoDatabase.Iso(DateTimeOffset.UtcNow);
+
     /// <summary>
     /// Consigne par défaut de l'analyse détaillée, modifiable dans Paramètres › Prompts. Elle situe le contexte
     /// (catalogue privé d'un photographe, photos artistiques, nus entre adultes) pour que le modèle nomme
@@ -220,7 +223,7 @@ public sealed partial class ContentAnalyzer(PhotoDatabase database, IVisionClien
             database.SetElementsError(photoId, "Réponse du modèle illisible (pas d'inventaire JSON).", settings.Model);
             return AnalysisOutcome.Unreadable;
         }
-        return database.SetAiElements(photoId, groups, settings.Model, stamp, overwriteUserEdited, prompt)
+        return database.SetAiElements(photoId, groups, settings.Model, stamp, overwriteUserEdited, prompt, HistoryBatch)
             ? AnalysisOutcome.Analyzed
             : AnalysisOutcome.SkippedUserEdited;
     }

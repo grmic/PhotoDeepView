@@ -125,17 +125,10 @@
   <data name="SettingsRerankHelp" xml:space="preserve"><value>The AI model from the “AI model” tab rereads the 25 best results and keeps first those that really match your description.</value></data>
   <data name="SettingsPromptsSection" xml:space="preserve"><value>Prompts</value></data>
   <data name="SettingsDescriptionPrompt" xml:space="preserve"><value>Automatic description prompt</value></data>
-  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Instruction sent to the model to describe each photo during indexing. If your text does not ask for the framing or the “Keywords:” line, PhotoDeepView adds them, because search needs them. The prompt actually used is saved in the record. The new prompt applies to photos described afterwards. For photos already described: right-click in the list › “Describe again with the current prompt”.</value></data>
+  <data name="SettingsDescriptionPromptHelp" xml:space="preserve"><value>Instruction sent to the model to describe each photo during indexing. If your text does not ask for the framing or the “Keywords:” line, PhotoDeepView adds them, because search needs them. The prompt actually used is saved in the record. The new prompt applies to photos described afterwards. For photos already described: right-click in the list › “AI analysis › Description…”.</value></data>
   <data name="SettingsChatPrompt" xml:space="preserve"><value>Chat prompt</value></data>
   <data name="SettingsChatPromptHelp" xml:space="preserve"><value>Instruction given to the model at the start of each chat conversation: its role and the topics it accepts. The rule that flags off-topic questions is always added, even if you change this text.</value></data>
   <data name="SettingsResetPrompt" xml:space="preserve"><value>Restore the default prompt</value></data>
-  <data name="RedescribeMenu" xml:space="preserve"><value>Describe again with the current prompt…</value></data>
-  <data name="RedescribeTitle" xml:space="preserve"><value>Describe again with the current prompt</value></data>
-  <data name="RedescribeDetail" xml:space="preserve"><value>The AI model writes the description again with the prompt from Settings › Prompts. The old description is replaced; the new prompt, the model and the date are saved in the record. Chat answers and other fields do not change. “Stop” interrupts the operation.</value></data>
-  <data name="RedescribeEditedWarning" xml:space="preserve"><value>Records edited by hand: {0} of {1}. By default they are left as they are. “Describe all again” also replaces their description.</value></data>
-  <data name="RedescribeKeepEdited" xml:space="preserve"><value>Describe again except edited records</value></data>
-  <data name="RedescribeAll" xml:space="preserve"><value>Describe all again</value></data>
-  <data name="Redescribe" xml:space="preserve"><value>Describe again</value></data>
   <data name="SettingsInterpretQuery" xml:space="preserve"><value>Understand the request with the AI model</value></data>
   <data name="SettingsInterpretQueryHelp" xml:space="preserve"><value>Before searching, the AI model from the “AI model” tab analyses your sentence: main subject, required criteria, exclusions (“without people”) and framing. A photo whose subject matches comes before a photo where it is only in the background. Adds one to a few seconds per search. If the model does not answer, search uses the usual rules.</value></data>
   <data name="SettingsRerankVisually" xml:space="preserve"><value>Check the best results by looking at the pictures</value></data>
@@ -143,7 +136,6 @@
   <data name="SearchPrecisionLarge" xml:space="preserve"><value>Broad</value></data>
   <data name="SearchPrecisionAiVerified" xml:space="preserve"><value>AI-verified</value></data>
   <data name="SearchPrecisionTip" xml:space="preserve"><value>Broad: all photos close in meaning. Balanced: default setting. Precise: all criteria appear in the record's subject or keywords. Very precise: the main subject matches. AI-verified: the AI model rereads all “Precise” photos and keeps only those it confirms (a few seconds per batch of 25). Changing the notch does not run the search again.</value></data>
-  <data name="AnalyzeContentMenu" xml:space="preserve"><value>Analyse content in detail…</value></data>
   <data name="MenuDuplicates" xml:space="preserve"><value>Duplicates and similar photos…</value></data>
   <data name="DuplicatesTitle" xml:space="preserve"><value>Duplicates and similar photos</value></data>
   <data name="DuplicatesIntro" xml:space="preserve"><value>Groups are computed from each photo's visual fingerprint. The suggested photo (★) is the sharpest, then the largest; for identical files, the one with the most complete record. No file is ever deleted: “Remove from index” only touches the database.</value></data>
@@ -221,8 +213,6 @@
   <data name="ViewZoomTip" xml:space="preserve"><value>Thumbnail size</value></data>
   <data name="MenuAnalyzeAllContent" xml:space="preserve"><value>Analyse the content of the whole database…</value></data>
   <data name="AnalyzeContentTitle" xml:space="preserve"><value>Detailed content analysis</value></data>
-  <data name="AnalyzeContentOne" xml:space="preserve"><value>Analyse the content of “{0}” in detail?</value></data>
-  <data name="AnalyzeContentMany" xml:space="preserve"><value>Analyse the content of {0} photos in detail?</value></data>
   <data name="AnalyzeContentAll" xml:space="preserve"><value>Analyse in detail the content of the {0} photo(s) that have no inventory yet?</value></data>
   <data name="AnalyzeContentNothingLeft" xml:space="preserve"><value>All photos in the database already have an inventory of visible elements.</value></data>
   <data name="AnalyzeContentDetail" xml:space="preserve"><value>The AI model looks at each photo (at full size, never the thumbnail) and lists the visible elements by category: people, body, clothing, animals, objects, nature and sky, place, vehicles, other. The inventory appears in the record, where you can correct it, and search uses it. The description does not change. Count the time of one description per photo; “Pause” and “Stop” remain available.</value></data>
@@ -231,14 +221,14 @@
   <data name="AnalyzeContentKeepEdited" xml:space="preserve"><value>Analyse except corrected inventories</value></data>
   <data name="AnalyzeContentOverwrite" xml:space="preserve"><value>Analyse all</value></data>
   <data name="DetailElements" xml:space="preserve"><value>Visible elements (detailed analysis)</value></data>
-  <data name="DetailElementsPlaceholder" xml:space="preserve"><value>Not analysed yet. Right-click the photo › Analyse content in detail… or one line per category, for example “Body: face, hands”.</value></data>
+  <data name="DetailElementsPlaceholder" xml:space="preserve"><value>Not analysed yet. Right-click the photo › AI analysis › Detailed content… or one line per category, for example “Body: face, hands”.</value></data>
   <data name="SettingsAnalyzeContent" xml:space="preserve"><value>Analyse content in detail during indexing</value></data>
   <data name="SettingsAnalyzeContentHelp" xml:space="preserve"><value>After the description, the model lists the visible elements (people, body, clothing, objects, nature…) of photos that do not have them yet. More precise search, but indexing takes about twice as long.</value></data>
   <data name="SettingsImageMaxSide" xml:space="preserve"><value>Size of the image sent to the model (long side, in pixels)</value></data>
   <data name="SettingsImageMaxSideHelp" xml:space="preserve"><value>For the description, the chat and the detailed analysis. The original photo (or the largest preview of a RAW) is reduced to this size; the thumbnail is never used. 1536 by default; larger = more detail, but slower. Between 512 and 4096.</value></data>
   <data name="ElementsEditedByUser" xml:space="preserve"><value>corrected by hand</value></data>
   <data name="ClearSearch" xml:space="preserve"><value>Clear the search and show the whole database</value></data>
-  <data name="ElementsAnalysisFailed" xml:space="preserve"><value>last analysis failed: {0} Right-click › Analyse content in detail… to try again.</value></data>
+  <data name="ElementsAnalysisFailed" xml:space="preserve"><value>last analysis failed: {0} Right-click › AI analysis › Detailed content… to try again.</value></data>
   <data name="PhotoFolders" xml:space="preserve"><value>Photo folders</value></data>
   <data name="PhotoFoldersEmpty" xml:space="preserve"><value>No folder. Click “Add a folder…”.</value></data>
   <data name="AddPhotoFolder" xml:space="preserve"><value>Add a folder…</value></data>
@@ -364,7 +354,7 @@
     <value>Translate descriptions…</value>
   </data>
   <data name="SettingsElementsPrompt" xml:space="preserve"><value>Detailed analysis prompt (visible elements)</value></data>
-  <data name="SettingsElementsPromptHelp" xml:space="preserve"><value>The program always appends the answer format (JSON) and the categories: you can rewrite the context and vocabulary without breaking how answers are read. The prompt sent is saved with each analysis. To apply it to photos already analysed, select them, then right-click › Analyse content in detail…</value></data>
+  <data name="SettingsElementsPromptHelp" xml:space="preserve"><value>The program always appends the answer format (JSON) and the categories: you can rewrite the context and vocabulary without breaking how answers are read. The prompt sent is saved with each analysis. To apply it to photos already analysed, select them, then right-click › AI analysis › Detailed content…</value></data>
   <data name="LocationsShowAll" xml:space="preserve">
     <value>Show all</value>
   </data>
@@ -430,7 +420,7 @@
   <data name="MovePhotoFolderUpTip" xml:space="preserve"><value>Move this folder up: its photos are described by the AI before those of the following folders</value></data>
   <data name="MenuDescribeMissing" xml:space="preserve"><value>Describe photos without description</value></data>
   <data name="SettingsQuickPassThreads" xml:space="preserve"><value>Cores used by the quick pass</value></data>
-  <data name="DescribeFirstMenu" xml:space="preserve"><value>Describe first</value></data>
+  <data name="DescribeFirstMenu" xml:space="preserve"><value>Describe photos without description first</value></data>
   <data name="CompareDescriptionsMenu" xml:space="preserve"><value>Compare with the current model…</value></data>
   <data name="ResultsOrderTip" xml:space="preserve"><value>List order. Natural-language search keeps its relevance ranking.</value></data>
   <data name="SettingsRulesTitle" xml:space="preserve"><value>Files ignored by indexing</value></data>
@@ -447,4 +437,9 @@
   <data name="RulesCleanupNone" xml:space="preserve"><value>No photo in the database is excluded by the indexing rules.</value></data>
   <data name="SettingsEmbeddedHelp" xml:space="preserve"><value>The model runs inside PhotoDeepView, on this computer: neither LM Studio nor Ollama is needed, and the photos never leave it.</value></data>
   <data name="SettingsEmbeddedModels" xml:space="preserve"><value>Built-in models…</value></data>
+  <data name="AiAnalysisMenu" xml:space="preserve"><value>AI analysis</value></data>
+  <data name="AiDescriptionMenu" xml:space="preserve"><value>Description…</value></data>
+  <data name="AiElementsMenu" xml:space="preserve"><value>Detailed content…</value></data>
+  <data name="AiBothMenu" xml:space="preserve"><value>Description + detailed content…</value></data>
+  <data name="RestorePreviousMenu" xml:space="preserve"><value>Restore the previous version…</value></data>
 </root>

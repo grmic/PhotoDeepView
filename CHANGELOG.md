@@ -1,5 +1,14 @@
 # Historique des versions
 
+## 2.13.0 — Analyse par l'IA au clic droit, avec le modèle de votre choix
+
+- Nouveau sous-menu **Analyse par l'IA** au clic droit sur une ou plusieurs photos : **Description…**, **Contenu détaillé…** ou les deux, même si elles sont déjà analysées.
+- Une fenêtre montre ce qui existe et quel modèle l'a fait. Vous choisissez le modèle, sans changer vos Paramètres, et refaites tout ou seulement ce qui manque ou vient d'un autre modèle.
+- Ce qui a été corrigé à la main reste protégé, sauf si vous cochez la case pour le remplacer.
+- La version remplacée est gardée (5 au plus par photo) : **Revenir à la version précédente…** la remet.
+- **Redécrire**, **Analyser le contenu en détail** et **Décrire en priorité** sont regroupés dans ce sous-menu.
+- La base passe au schéma 34 (copie de sécurité automatique avant la mise à jour) ; les versions précédentes ne pourront plus l'ouvrir.
+
 ## 2.12.0 — Un modèle d'IA intégré, sans autre logiciel
 
 - PhotoDeepView peut maintenant faire tourner lui-même un modèle d'IA : **LM Studio ou Ollama ne sont plus obligatoires**. Ils fonctionnent comme avant : c'est un choix.
